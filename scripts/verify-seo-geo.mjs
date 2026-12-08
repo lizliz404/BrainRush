@@ -1,13 +1,13 @@
-import { readFile } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
+import { canonicalPath, gameSlugs, playPath, siteUrl } from './seo/catalog.mjs';
 
 const root = process.cwd();
 const distDir = path.join(root, 'dist');
-const siteUrl = 'https://brainrush.run';
-const gameSlugs = ['afterbell', 'rewire', 'rush', 'flappy', 'holopinch'];
 
 const failures = [];
 const receipts = [];
+const visibleCounts = {};
 
 function fail(message) {
   failures.push(message);
@@ -57,9 +57,8 @@ function ogUrlOf(html) {
   return tag ? getAttr(tag, 'content') : null;
 }
 
-function h1Of(html) {
-  const match = html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i);
-  return match ? visibleText(match[1]) : '';
+function h1Texts(html) {
+  return [...html.matchAll(/<h1\b[^>]*>([\s\S]*?)<\/h1>/gi)].map((match) => visibleText(match[1]));
 }
 
 function jsonLdBlocks(html, file) {
@@ -78,16 +77,35 @@ function jsonLdBlocks(html, file) {
   }).filter(Boolean);
 }
 
-function schemaTypes(schema) {
-  const nodes = schema?.['@graph'] ?? [schema];
-  return new Set(nodes.flatMap((node) => Array.isArray(node?.['@type']) ? node['@type'] : [node?.['@type']]).filter(Boolean));
+function schemaNodes(schema) {
+  return schema?.['@graph'] ?? [schema];
+}
+
+function schemaTypes(node) {
+  return Array.isArray(node?.['@type']) ? node['@type'] : [node?.['@type']];
+}
+
+function findGameNode(schemas) {
+  return schemas.flatMap(schemaNodes).find((node) => {
+    const types = schemaTypes(node);
+    return types.includes('VideoGame') && types.includes('WebApplication');
+  });
 }
 
 async function readDist(file) {
   return readFile(path.join(distDir, file), 'utf8');
 }
 
-async function verifyPrerenderedPage(file, expectedCanonical, requiredTypes) {
+async function exists(file) {
+  try {
+    await stat(path.join(distDir, file));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function verifyCanonicalPage(file, expectedCanonical, minimumVisibleChars, { gameSlug = null } = {}) {
   let html;
   try {
     html = await readDist(file);
@@ -97,8 +115,8 @@ async function verifyPrerenderedPage(file, expectedCanonical, requiredTypes) {
   }
 
   const visibleCount = visibleText(html).length;
-  if (visibleCount <= 500) {
-    fail(`${file}: only ${visibleCount} visible characters, expected more than 500`);
+  if (visibleCount <= minimumVisibleChars) {
+    fail(`${file}: only ${visibleCount} visible characters, expected more than ${minimumVisibleChars}`);
   }
   pass(`${file}: ${visibleCount} visible characters`);
 
@@ -112,16 +130,52 @@ async function verifyPrerenderedPage(file, expectedCanonical, requiredTypes) {
     fail(`${file}: og:url is ${ogUrl ?? 'missing'}, expected ${expectedCanonical}`);
   }
 
-  const h1 = h1Of(html);
-  if (!h1) {
-    fail(`${file}: missing visible H1 text`);
+  const h1s = h1Texts(html);
+  if (h1s.length !== 1 || !h1s[0]) {
+    fail(`${file}: expected exactly one visible H1, found ${h1s.length}`);
+  }
+
+  if (/hreflang=/i.test(html) || html.includes('/flappy/zh/') || html.includes('/holopinch/zh/')) {
+    fail(`${file}: contains deprecated or unlocalized hreflang/zh alternate`);
   }
 
   const schemas = jsonLdBlocks(html, file);
-  const types = new Set(schemas.flatMap((schema) => [...schemaTypes(schema)]));
-  for (const type of requiredTypes) {
-    if (!types.has(type)) {
-      fail(`${file}: JSON-LD missing @type ${type}`);
+  if (JSON.stringify(schemas).includes('FAQPage')) {
+    fail(`${file}: contains deprecated FAQPage schema`);
+  }
+
+  if (gameSlug) {
+    const gameNode = findGameNode(schemas);
+    if (!gameNode) {
+      fail(`${file}: JSON-LD missing co-typed VideoGame + WebApplication node`);
+    } else {
+      if (gameNode.url !== expectedCanonical) fail(`${file}: VideoGame url is ${gameNode.url}, expected ${expectedCanonical}`);
+      if (gameNode.mainEntityOfPage !== expectedCanonical) fail(`${file}: mainEntityOfPage is ${gameNode.mainEntityOfPage}, expected ${expectedCanonical}`);
+      if (gameNode.isAccessibleForFree !== true) fail(`${file}: isAccessibleForFree is not true`);
+      if (gameNode.operatingSystem !== 'Any (Web Browser)') fail(`${file}: operatingSystem is ${gameNode.operatingSystem}, expected Any (Web Browser)`);
+      if (!gameNode.image || !String(gameNode.image).startsWith(`${siteUrl}/${gameSlug}/`)) {
+        fail(`${file}: image is not aligned under the canonical game subpath`);
+      }
+      if ('aggregateRating' in gameNode || 'review' in gameNode) {
+        fail(`${file}: contains fabricated or unsupported ratings/reviews`);
+      }
+    }
+
+    const iframeSrc = `src="/play/${gameSlug}/"`;
+    if (!html.includes(iframeSrc)) {
+      fail(`${file}: missing same-origin iframe ${iframeSrc}`);
+    }
+    if (!html.includes('allow="autoplay; fullscreen; camera; microphone; gamepad"') || !html.includes('allowfullscreen')) {
+      fail(`${file}: iframe missing required allow/fullscreen attributes`);
+    }
+    if (!html.includes('window.location.search') || !html.includes('data-direct-play')) {
+      fail(`${file}: missing query-forwarding/direct-play boot script`);
+    }
+
+    for (const otherSlug of gameSlugs.filter((slug) => slug !== gameSlug)) {
+      if (!html.includes(`href="/${otherSlug}/"`)) {
+        fail(`${file}: missing cross-link to /${otherSlug}/`);
+      }
     }
   }
 
@@ -139,25 +193,18 @@ async function verifySitemap() {
   const urls = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]);
   const expected = [
     `${siteUrl}/`,
-    ...gameSlugs.map((slug) => `${siteUrl}/games/${slug}/`),
-    `${siteUrl}/afterbell/`,
-    `${siteUrl}/rewire/`,
-    `${siteUrl}/rush/`,
-    `${siteUrl}/flappy/`,
-    `${siteUrl}/holopinch/`,
-    `${siteUrl}/flappy/zh/`,
-    `${siteUrl}/holopinch/zh/`,
+    ...gameSlugs.map((slug) => `${siteUrl}/${slug}/`),
   ];
-  for (const url of expected) {
-    if (!urls.includes(url)) fail(`sitemap.xml: missing ${url}`);
+  const missing = expected.filter((url) => !urls.includes(url));
+  const extra = urls.filter((url) => !expected.includes(url));
+  if (missing.length) fail(`sitemap.xml: missing ${missing.join(', ')}`);
+  if (extra.length) fail(`sitemap.xml: has non-canonical URLs ${extra.join(', ')}`);
+  if (urls.length !== expected.length) fail(`sitemap.xml: has ${urls.length} URLs, expected ${expected.length}`);
+  if (xml.includes('/games/') || xml.includes('/play/') || xml.includes('/zh/')) {
+    fail('sitemap.xml: contains guide split, internal play, or fake zh URLs');
   }
-  if (urls.length !== expected.length) {
-    fail(`sitemap.xml: has ${urls.length} URLs, expected ${expected.length}`);
-  }
-  if (!xml.includes('<lastmod>')) {
-    fail('sitemap.xml: missing lastmod entries');
-  }
-  pass(`sitemap.xml: ${urls.length} URLs`);
+  if (!xml.includes('<lastmod>')) fail('sitemap.xml: missing lastmod entries');
+  pass(`sitemap.xml: exactly ${urls.length} canonical URLs`);
   return urls.length;
 }
 
@@ -166,8 +213,10 @@ async function verifyRobotsAndLlms() {
     const robots = await readDist('robots.txt');
     if (!/^User-agent: \*$/m.test(robots) || !/^Allow: \/$/m.test(robots) || !robots.includes(`Sitemap: ${siteUrl}/sitemap.xml`)) {
       fail('robots.txt: missing Allow: / or correct sitemap line');
+    } else if (/^Disallow:\s*\/play/im.test(robots)) {
+      fail('robots.txt: must not block /play runtime resources needed for rendering');
     } else {
-      pass('robots.txt: Allow: / and sitemap present');
+      pass('robots.txt: Allow: / and sitemap present without /play crawl block');
     }
   } catch {
     fail('robots.txt: missing');
@@ -175,57 +224,69 @@ async function verifyRobotsAndLlms() {
 
   try {
     const llms = await readDist('llms.txt');
-    const missing = gameSlugs.filter((slug) => !llms.includes(`${siteUrl}/${slug}/`) || !llms.includes(`${siteUrl}/games/${slug}/`));
+    const missing = gameSlugs.filter((slug) => !llms.includes(`${siteUrl}/${slug}/`));
     if (missing.length > 0) {
-      fail(`llms.txt: missing play or guide URLs for ${missing.join(', ')}`);
-    } else {
-      pass('llms.txt: all five play and guide URLs present');
+      fail(`llms.txt: missing canonical URLs for ${missing.join(', ')}`);
     }
+    if (llms.includes(`${siteUrl}/games/`) || llms.includes(`${siteUrl}/play/`) || llms.includes('/zh/')) {
+      fail('llms.txt: contains split guide/play or fake zh URLs');
+    }
+    if (!llms.includes(`${siteUrl}/`)) {
+      fail('llms.txt: missing arcade hub URL');
+    }
+    if (missing.length === 0) pass('llms.txt: hub plus all five canonical game URLs present');
   } catch {
     fail('llms.txt: missing');
   }
 }
 
-async function verifyRushBuild() {
+async function verifyRushRuntime() {
   let html;
   try {
-    html = await readDist('rush/index.html');
+    html = await readDist('play/rush/index.html');
   } catch {
-    fail('dist/rush/index.html: missing');
+    fail('dist/play/rush/index.html: missing');
     return;
   }
 
-  if (!html.includes('src="/rush/assets/') && !html.includes("src='/rush/assets/")) {
-    fail('dist/rush/index.html: no /rush/assets/ script reference found');
+  if (!html.includes('src="/play/rush/assets/') && !html.includes("src='/play/rush/assets/")) {
+    fail('dist/play/rush/index.html: no /play/rush/assets/ script reference found');
   }
   if (/(?:src|href)=["']\/assets\//i.test(html)) {
-    fail('dist/rush/index.html: contains broken root /assets/ reference');
+    fail('dist/play/rush/index.html: contains broken root /assets/ reference');
   }
-  if (canonicalOf(html) !== `${siteUrl}/rush/`) {
-    fail(`dist/rush/index.html: canonical is ${canonicalOf(html) ?? 'missing'}, expected ${siteUrl}/rush/`);
+  if (!/noindex/i.test(html)) {
+    fail('dist/play/rush/index.html: raw runtime is missing noindex metadata');
   }
-  pass('dist/rush/index.html: exists with /rush/ asset URLs and canonical');
+  pass('dist/play/rush/index.html: exists with /play/rush/ asset URLs and noindex metadata');
 }
 
-const visibleCounts = {};
-visibleCounts.index = await verifyPrerenderedPage(
-  'index.html',
-  `${siteUrl}/`,
-  ['Organization', 'WebSite', 'CollectionPage', 'ItemList'],
-);
+async function verifyNoLegacyOutput() {
+  if (await exists('games')) {
+    fail('dist/games: deprecated guide output must not exist');
+  } else {
+    pass('dist/games: absent');
+  }
+}
+
+visibleCounts['/'] = await verifyCanonicalPage('index.html', `${siteUrl}/`, 500);
 for (const slug of gameSlugs) {
-  visibleCounts[slug] = await verifyPrerenderedPage(
-    `games/${slug}/index.html`,
-    `${siteUrl}/games/${slug}/`,
-    ['VideoGame', 'FAQPage', 'BreadcrumbList'],
+  visibleCounts[`/${slug}/`] = await verifyCanonicalPage(
+    `${slug}/index.html`,
+    `${siteUrl}${canonicalPath(slug)}`,
+    800,
+    { gameSlug: slug },
   );
 }
 const sitemapCount = await verifySitemap();
 await verifyRobotsAndLlms();
-await verifyRushBuild();
+await verifyRushRuntime();
+await verifyNoLegacyOutput();
 
 console.log('\nSEO/GEO verification receipts');
 for (const receipt of receipts) console.log(`✓ ${receipt}`);
+console.log('\nVisible character counts');
+for (const [route, count] of Object.entries(visibleCounts)) console.log(`VISIBLE_COUNT ${route} ${count}`);
 
 if (failures.length > 0) {
   console.error('\nSEO/GEO verification failed');
@@ -233,4 +294,4 @@ if (failures.length > 0) {
   process.exit(1);
 }
 
-console.log(`\nPASS: pre-rendered pages all exceed 500 visible characters; sitemap URL count ${sitemapCount}.`);
+console.log(`\nPASS: all 6 canonical pages verified; sitemap URL count ${sitemapCount}; zero FAQPage; runtime embedded under ${gameSlugs.map((slug) => playPath(slug)).join(', ')}.`);
