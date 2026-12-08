@@ -228,7 +228,23 @@ async function testStorefrontAssetProxy() {
   };
   await handleRequest(new Request('https://brainrush.run/afterbell/favicon.svg'), makeEnv({ AFTERBELL: afterbell }));
   assert.deepEqual(afterbellSeen, ['/favicon.svg']);
-  console.log('✓ storefront OG/favicon asset URLs proxy to child workers without noindex');
+
+  const rushAssetsSeen: string[] = [];
+  const rushAssets: Fetcher = {
+    fetch: async (input) => {
+      const url = urlOf(input);
+      rushAssetsSeen.push(url.pathname);
+      if (url.pathname === '/rush/brain-rush-social.png') {
+        return new Response('rush png', { status: 200, headers: { 'Content-Type': 'image/png' } });
+      }
+      return new Response('missing', { status: 404 });
+    },
+  };
+  const rushSocial = await handleRequest(new Request('https://brainrush.run/rush/brain-rush-social.png'), makeEnv({ ASSETS: rushAssets }));
+  assert.equal(rushSocial.status, 200);
+  assert.equal(await rushSocial.text(), 'rush png');
+  assert.deepEqual(rushAssetsSeen, ['/rush/brain-rush-social.png']);
+  console.log('✓ storefront OG/favicon asset URLs proxy to child workers without noindex; Rush social stays local');
 }
 
 async function testCanonicalPageUsesAssetsNotChild() {
