@@ -83,6 +83,8 @@ const isPlayableVocab = (item: VocabItem): boolean => {
 };
 
 const PLAYABLE_VOCAB = VOCAB.filter(isPlayableVocab);
+const ALL_ZH_OPTIONS = PLAYABLE_VOCAB.map(item => getMeaningHead(item.zh));
+const ALL_EN_OPTIONS = PLAYABLE_VOCAB.map(item => normalizeSpaces(item.en));
 
 const getPrimaryPos = (item: VocabItem): string => {
   const meta = VOCAB_META[normalizeWord(item.en)];
@@ -104,6 +106,7 @@ const pickOptions = (
   primaryPool: string[],
   fallbackPool: string[],
   totalOptionsCount: number,
+  random: () => number,
 ): string[] => {
   const options = new Set<string>([answer]);
 
@@ -114,49 +117,55 @@ const pickOptions = (
     }
   };
 
-  for (const candidate of shuffleArray(primaryPool)) {
+  for (const candidate of shuffleArray(primaryPool, random)) {
     addCandidate(candidate);
     if (options.size >= totalOptionsCount) {
-      return shuffleArray(Array.from(options));
+      return shuffleArray(Array.from(options), random);
     }
   }
 
-  for (const candidate of shuffleArray(fallbackPool)) {
+  for (const candidate of shuffleArray(fallbackPool, random)) {
     addCandidate(candidate);
     if (options.size >= totalOptionsCount) {
       break;
     }
   }
 
-  return shuffleArray(Array.from(options));
+  return shuffleArray(Array.from(options), random);
 };
 
-export const generateWordQuestion = (difficulty: Difficulty): Question => {
-  return generateWordQuestionWithTuning(difficulty, {
-    allowCloze: false,
-    directionMode: WordDirectionMode.MIXED,
-  });
+export const generateWordQuestion = (difficulty: Difficulty, random: () => number = Math.random): Question => {
+  return generateWordQuestionWithTuning(
+    difficulty,
+    {
+      allowCloze: false,
+      directionMode: WordDirectionMode.MIXED,
+    },
+    random,
+  );
 };
 
-export const generateWordQuestionWithTuning = (difficulty: Difficulty, tuning: WordTuning): Question => {
+export const generateWordQuestionWithTuning = (
+  difficulty: Difficulty,
+  tuning: WordTuning,
+  random: () => number = Math.random,
+): Question => {
   const optionCount = getOptionCount(difficulty);
   const vocabPool = pickDifficultyPool(PLAYABLE_VOCAB, difficulty, Math.max(optionCount, MIN_VOCAB_POOL_SIZE));
-  const vocab = getRandomItem(vocabPool);
+  const vocab = getRandomItem(vocabPool, random);
   const isEnToZh =
     tuning.directionMode === WordDirectionMode.EN_TO_ZH
       ? true
       : tuning.directionMode === WordDirectionMode.ZH_TO_EN
         ? false
-        : Math.random() < 0.5;
-  const allZh = PLAYABLE_VOCAB.map(item => getMeaningHead(item.zh));
-  const allEn = PLAYABLE_VOCAB.map(item => normalizeSpaces(item.en));
+        : random() < 0.5;
 
   if (isEnToZh) {
     const answer = getMeaningHead(vocab.zh);
     return {
       text: normalizeSpaces(vocab.en),
       answer,
-      options: pickOptions(answer, getDistractorPool(vocab, vocabPool, 'zh'), allZh, optionCount),
+      options: pickOptions(answer, getDistractorPool(vocab, vocabPool, 'zh'), ALL_ZH_OPTIONS, optionCount, random),
     };
   }
 
@@ -164,6 +173,21 @@ export const generateWordQuestionWithTuning = (difficulty: Difficulty, tuning: W
   return {
     text: getMeaningHead(vocab.zh),
     answer,
-    options: pickOptions(answer, getDistractorPool(vocab, vocabPool, 'en'), allEn, optionCount),
+    options: pickOptions(answer, getDistractorPool(vocab, vocabPool, 'en'), ALL_EN_OPTIONS, optionCount, random),
+  };
+};
+
+export const generateWordDistractorsForMistake = (
+  questionText: string,
+  correctAnswer: string,
+  optionCount = 4,
+  random: () => number = Math.random,
+): Question => {
+  const answerIsChinese = /[\u4e00-\u9fff]/.test(correctAnswer);
+  const pool = answerIsChinese ? ALL_ZH_OPTIONS : ALL_EN_OPTIONS;
+  return {
+    text: questionText,
+    answer: correctAnswer,
+    options: pickOptions(correctAnswer, pool, pool, optionCount, random),
   };
 };

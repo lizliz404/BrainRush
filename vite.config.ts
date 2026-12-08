@@ -22,8 +22,6 @@ export default defineConfig({
       output: {
         manualChunks: {
           vendor: ['react', 'react-dom', 'react/jsx-runtime'],
-          icons: ['@heroicons/react', 'lucide-react'],
-          motion: ['animejs'],
         },
       },
     },

@@ -9,7 +9,8 @@
     "test:math": "tsx scripts/test-math-service.ts",
     "test:word": "tsx scripts/test-word-service.ts",
     "test:feel": "tsx scripts/test-feel-tuning.ts",
-    "test": "npm run test:math && npm run test:word && npm run test:feel && npm run test:worker",
+    "test:sim": "tsx scripts/test-simulation.ts",
+    "test": "npm run test:math && npm run test:word && npm run test:feel && npm run test:sim && npm run test:worker",
     "build": "npm run check && npm run test && vite build && npm run build:hub && npm run verify:seo",
     "preview": "vite preview",
     "test:worker": "tsx scripts/test-worker-router.ts",
@@ -17,9 +18,9 @@
     "verify:seo": "tsx scripts/verify-seo-geo.ts"
   },
   "dependencies": {
-    "@heroicons/react": "^2.2.0",
+    "@fontsource-variable/jetbrains-mono": "^5.3.1",
+    "@fontsource-variable/space-grotesk": "^5.3.1",
     "animejs": "^4.4.1",
-    "lucide-react": "^0.562.0",
     "react": "^19.2.3",
     "react-dom": "^19.2.3"
   },
