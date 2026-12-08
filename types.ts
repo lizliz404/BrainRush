@@ -8,7 +8,9 @@ export enum GameState {
 
 export enum PlayMode {
   CLASSIC = 'CLASSIC',
-  QUICK_60 = 'QUICK_60'
+  QUICK_60 = 'QUICK_60',
+  DAILY_60 = 'DAILY_60',
+  MISTAKE_DRILL = 'MISTAKE_DRILL'
 }
 
 export enum SubjectMode {
@@ -82,6 +84,9 @@ export interface TimedRunRecord {
   accuracy: number;
   correct: number;
   attempts: number;
+  bestStreak?: number;
+  isDaily?: boolean;
+  dailyDate?: string;
   timestamp: string;
 }
 
@@ -106,6 +111,7 @@ export interface BlockEntity {
   correctAnswer: string;
   x: number; // Percentage 0-100
   y: number; // Percentage 0-100
+  laneIndex: number;
   value: string;
   width: number; // Percentage
   height: number; // Percentage (relative to screen aspect)

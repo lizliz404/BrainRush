@@ -1,69 +1,56 @@
-// 消除 any 类型的扩展声明
 declare global {
   interface Window {
     webkitAudioContext?: typeof AudioContext;
   }
 }
 
-// ==========================================
-// 1. 常量化与配置分离 (配置不同维度的空间听感)
-// ==========================================
 export type BgmMode = 'menu' | 'game';
-enum AudioState { IDLE, MENU, GAME, TRANSITIONING }
+enum AudioState {
+  IDLE,
+  MENU,
+  GAME,
+}
+
+// Warm bright C-major pentatonic climb for streak dopamine (Lumines / Two Dots feel)
+const STREAK_SCALE_HZ = [
+  523.25, // C5
+  587.33, // D5
+  659.25, // E5
+  783.99, // G5
+  880.0,  // A5
+  1046.5, // C6
+  1174.66,// D6
+  1318.51,// E6
+  1567.98,// G6
+];
 
 const BGM_CONFIG = {
   menu: {
-    // 菜单：空间感更"近"、温暖、沉浸（正弦波、窄声像、短混响）
-    volume: 0.09,
+    volume: 0.045,
     wave: 'sine' as OscillatorType,
-    notes: [261.63, 329.63, 392.0, 523.25], // C4, E4, G4, C5
-    stepMs: 720,
-    noteGain: 0.2,
-    
-    panSpread: 0.35,          // 窄声像展开
-    haasDelayMs: [0, 18],     // 主声部 0ms，单影子声部延迟 18ms
-    detuneCents: 4,           // 轻微失谐，温暖合唱感
-    
-    reverbDelays: [0.03, 0.05], // 较小的房间混响
-    reverbDecay: 0.25,        // 混响衰减快
-    reverbWet: 0.15,          // 较少的环境音染
+    notes: [261.63, 329.63, 392.0, 493.88, 392.0, 329.63],
+    stepMs: 780,
+    noteGain: 0.18,
   },
   game: {
-    // 游戏：空间感更"宽"、高能、紧张（三角波、宽声像、长混响）
-    volume: 0.115,
+    volume: 0.055,
     wave: 'triangle' as OscillatorType,
-    notes: [392.0, 440.0, 523.25, 659.25], // G4, A4, C5, E5
-    stepMs: 360,
-    noteGain: 0.16,
-    
-    panSpread: 0.7,           // 宽广的声像展开
-    haasDelayMs: [0, 15, 32], // 主声部 0ms，左右双影子声部延迟 15ms/32ms
-    detuneCents: 8,           // 较强失谐，声音更厚重
-    
-    reverbDelays: [0.03, 0.05, 0.07], // 较空旷的混响
-    reverbDecay: 0.35,        // 混响衰减慢
-    reverbWet: 0.25,          // 更多的环境音染
+    notes: [261.63, 329.63, 392.0, 523.25, 392.0, 440.0, 392.0, 329.63],
+    stepMs: 320,
+    noteGain: 0.14,
   },
 } as const;
 
-// ==========================================
-// 2. 类封装与生命周期管理
-// ==========================================
 class AudioManager {
   private ctx: AudioContext | null = null;
   private state: AudioState = AudioState.IDLE;
-  
-  // 活跃状态的节点引用（用于彻底销毁）
   private activeMasterGain: GainNode | null = null;
-  private activeReverbInput: GainNode | null = null;
   private timerId: number | null = null;
   private activeOscillators: Set<OscillatorNode> = new Set();
-  private graphNodesToDispose: Set<AudioNode> = new Set();
   private muted = false;
 
   constructor() {
     if (typeof window !== 'undefined') {
-      // 监听页面卸载，防止内存泄漏
       window.addEventListener('beforeunload', () => this.dispose());
     }
   }
@@ -78,175 +65,96 @@ class AudioManager {
         }
       }
       if (this.ctx && this.ctx.state === 'suspended') {
-        this.ctx.resume();
+        void this.ctx.resume();
       }
-    } catch (e) {
-      console.warn('AudioContext initialization failed (silent fallback):', e);
+    } catch {
+      // Silent fallback
     }
   }
 
-  // 统一释放所有资源
   public dispose() {
     this.stopBgm(true);
-    this.activeOscillators.forEach(osc => {
-      try { osc.stop(); osc.disconnect(); } catch (_) {}
+    this.activeOscillators.forEach((osc) => {
+      try {
+        osc.stop();
+        osc.disconnect();
+      } catch {
+        // ignore
+      }
     });
     this.activeOscillators.clear();
-    
-    this.graphNodesToDispose.forEach(node => {
-      try { node.disconnect(); } catch (_) {}
-    });
-    this.graphNodesToDispose.clear();
-
     if (this.ctx && this.ctx.state !== 'closed') {
-      try { this.ctx.close(); } catch (_) {}
+      try {
+        void this.ctx.close();
+      } catch {
+        // ignore
+      }
     }
     this.ctx = null;
   }
 
-  // 跨浏览器兼容的立体声像节点
-  private createPanner(panValue: number): AudioNode {
-    if (!this.ctx) throw new Error('No AudioContext');
-    
-    if (this.ctx.createStereoPanner) {
-      const panner = this.ctx.createStereoPanner();
-      panner.pan.value = panValue;
-      return panner;
-    } else {
-      // 老版本 Safari 的 fallback
-      const panner = this.ctx.createPanner();
-      panner.panningModel = 'equalpower';
-      panner.setPosition(panValue, 0, 1 - Math.abs(panValue));
-      return panner;
-    }
-  }
-
-  // 构建并行混响槽 (Reverb Bus)
-  private buildReverbBus(config: typeof BGM_CONFIG[BgmMode], dest: AudioNode): GainNode | null {
-    if (!this.ctx) return null;
-
-    const reverbInput = this.ctx.createGain();
-    const reverbWetGain = this.ctx.createGain();
-    
-    reverbInput.gain.value = 1;
-    reverbWetGain.gain.value = config.reverbWet;
-    reverbWetGain.connect(dest);
-
-    // 并联多个不同延迟时间的 DelayNode 模拟房间反射
-    config.reverbDelays.forEach(delayTimeSec => {
-      const delayNode = this.ctx!.createDelay(1);
-      const feedbackNode = this.ctx!.createGain();
-      
-      delayNode.delayTime.value = delayTimeSec;
-      feedbackNode.gain.value = config.reverbDecay;
-
-      reverbInput.connect(delayNode);
-      delayNode.connect(feedbackNode);
-      feedbackNode.connect(delayNode);
-      delayNode.connect(reverbWetGain);
-
-      this.graphNodesToDispose.add(delayNode).add(feedbackNode);
-    });
-
-    this.graphNodesToDispose.add(reverbInput).add(reverbWetGain);
-    return reverbInput;
-  }
-
-  // ==========================================
-  // 3. 核心 BGM 逻辑：Haas效应与声像处理
-  // ==========================================
-  private createVoice(
-    freq: number, 
-    mode: BgmMode, 
-    delayMs: number, 
-    pan: number, 
-    gainMultiplier: number
-  ) {
-    if (!this.ctx || !this.activeMasterGain) return;
-
-    const config = BGM_CONFIG[mode];
-    const now = this.ctx.currentTime;
-    // 核心：使用调度时间实现 Haas Effect 延迟，极其精准且无额外节点开销
-    const startTime = now + delayMs / 1000; 
-
-    const osc = this.ctx.createOscillator();
-    const gainNode = this.ctx.createGain();
-    const pannerNode = this.createPanner(pan);
-
-    osc.type = config.wave;
-    osc.frequency.setValueAtTime(freq, startTime);
-    
-    // Chorus: 针对影子声部做随机失谐，防止出现相位抵消 (Phasing)
-    const randomDetune = (Math.random() - 0.5) * 2 * config.detuneCents;
-    osc.detune.setValueAtTime(randomDetune, startTime);
-
-    // 声音包络 (ADSR)
-    gainNode.gain.setValueAtTime(0.0001, startTime);
-    gainNode.gain.exponentialRampToValueAtTime(config.noteGain * gainMultiplier, startTime + 0.04);
-    gainNode.gain.exponentialRampToValueAtTime(0.0001, startTime + config.stepMs / 1000 * 0.82);
-
-    // 节点连接: Osc -> Gain -> Panner -> (Master & Reverb)
-    osc.connect(gainNode);
-    gainNode.connect(pannerNode);
-    
-    pannerNode.connect(this.activeMasterGain);
-    if (this.activeReverbInput) {
-      pannerNode.connect(this.activeReverbInput);
-    }
-
-    osc.start(startTime);
-    osc.stop(startTime + config.stepMs / 1000 * 0.9);
-    
-    this.activeOscillators.add(osc);
-    this.graphNodesToDispose.add(gainNode).add(pannerNode);
-
-    osc.onended = () => {
-      this.activeOscillators.delete(osc);
-      try {
-        osc.disconnect();
-        gainNode.disconnect();
-        pannerNode.disconnect();
-        this.graphNodesToDispose.delete(gainNode);
-        this.graphNodesToDispose.delete(pannerNode);
-      } catch (_) {}
-    };
-  }
-
-  private playBgmNote(mode: BgmMode, index: number) {
-    if (!this.ctx || !this.activeMasterGain) return;
-    if (this.state !== AudioState.MENU && this.state !== AudioState.GAME) return;
-
-    const config = BGM_CONFIG[mode];
-    const freq = config.notes[index % config.notes.length];
-
-    // 1. 主声部 (居中或极其轻微随机声像，无延迟)
-    const centerPan = (Math.random() * 0.1 - 0.05); 
-    this.createVoice(freq, mode, config.haasDelayMs[0], centerPan, 1);
-
-    // 2. 影子声部1 (左侧，存在微小延迟)
-    if (config.haasDelayMs.length > 1) {
-      this.createVoice(freq, mode, config.haasDelayMs[1], -config.panSpread, 0.6);
-    }
-
-    // 3. 影子声部2 (右侧，延迟更长，通常用于 Game 模式增加厚度)
-    if (config.haasDelayMs.length > 2) {
-      this.createVoice(freq, mode, config.haasDelayMs[2], config.panSpread, 0.6);
-    }
-
-    // 循环调度下一个音符
-    this.timerId = window.setTimeout(() => {
-      this.timerId = null;
-      this.playBgmNote(mode, index + 1);
-    }, config.stepMs);
-  }
-
   public setMuted(nextMuted: boolean) {
     this.muted = nextMuted;
-    if (nextMuted) this.stopBgm();
+    if (nextMuted) {
+      this.stopBgm(true);
+      if (this.ctx && this.ctx.state === 'running') {
+        void this.ctx.suspend().catch(() => {});
+      }
+    } else if (this.ctx && this.ctx.state === 'suspended') {
+      void this.ctx.resume().catch(() => {});
+    }
   }
 
   public isMuted() {
     return this.muted;
+  }
+
+  private playBgmStep(mode: BgmMode, index: number) {
+    if (this.muted || !this.ctx || !this.activeMasterGain) return;
+    const expected = mode === 'menu' ? AudioState.MENU : AudioState.GAME;
+    if (this.state !== expected) return;
+
+    const config = BGM_CONFIG[mode];
+    const freq = config.notes[index % config.notes.length];
+    const now = this.ctx.currentTime;
+    const dur = (config.stepMs / 1000) * 0.85;
+
+    const osc = this.ctx.createOscillator();
+    const filter = this.ctx.createBiquadFilter();
+    const env = this.ctx.createGain();
+
+    osc.type = config.wave;
+    osc.frequency.setValueAtTime(freq, now);
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(mode === 'game' ? 1100 : 750, now);
+
+    env.gain.setValueAtTime(0.0001, now);
+    env.gain.linearRampToValueAtTime(config.noteGain, now + 0.02);
+    env.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+    osc.connect(filter);
+    filter.connect(env);
+    env.connect(this.activeMasterGain);
+
+    this.activeOscillators.add(osc);
+    osc.onended = () => {
+      this.activeOscillators.delete(osc);
+      try {
+        osc.disconnect();
+        filter.disconnect();
+        env.disconnect();
+      } catch {
+        // ignore
+      }
+    };
+
+    osc.start(now);
+    osc.stop(now + dur + 0.02);
+
+    this.timerId = window.setTimeout(() => {
+      this.timerId = null;
+      this.playBgmStep(mode, index + 1);
+    }, config.stepMs);
   }
 
   public startBgm(mode: BgmMode) {
@@ -257,27 +165,19 @@ class AudioManager {
       const targetState = mode === 'menu' ? AudioState.MENU : AudioState.GAME;
       if (this.state === targetState) return;
 
-      this.stopBgm(); // 平滑淡出旧 BGM
+      this.stopBgm();
       this.state = targetState;
 
       const config = BGM_CONFIG[mode];
-      
-      // 创建【独立全新的】局部混音图，避免淡出时的状态冲突爆音
       const masterGain = this.ctx.createGain();
-      const reverbInput = this.buildReverbBus(config, masterGain);
-
       masterGain.gain.setValueAtTime(0.0001, this.ctx.currentTime);
-      masterGain.gain.exponentialRampToValueAtTime(config.volume, this.ctx.currentTime + 0.28);
+      masterGain.gain.exponentialRampToValueAtTime(config.volume, this.ctx.currentTime + 0.25);
       masterGain.connect(this.ctx.destination);
-
-      // 绑定到实例以便追踪管理
       this.activeMasterGain = masterGain;
-      this.activeReverbInput = reverbInput;
-      this.graphNodesToDispose.add(masterGain);
 
-      this.playBgmNote(mode, 0);
-    } catch (e) {
-      console.warn('Start BGM failed (silent fallback):', e);
+      this.playBgmStep(mode, 0);
+    } catch {
+      // Silent fallback
     }
   }
 
@@ -289,90 +189,129 @@ class AudioManager {
       }
       this.state = AudioState.IDLE;
 
-      // 捕获当前的局部节点（使用闭包防止在新 BGM start 时被误杀）
       const gainToFade = this.activeMasterGain;
       const oscToStop = Array.from(this.activeOscillators);
-      
-      // 断开类实例引用，为新的 BGM 腾出空间
       this.activeMasterGain = null;
-      this.activeReverbInput = null;
-      oscToStop.forEach(osc => this.activeOscillators.delete(osc));
+      oscToStop.forEach((osc) => this.activeOscillators.delete(osc));
 
       if (!this.ctx || !gainToFade) {
-        oscToStop.forEach(osc => { try { osc.stop(); osc.disconnect(); } catch (_) {} });
+        oscToStop.forEach((osc) => {
+          try {
+            osc.stop();
+            osc.disconnect();
+          } catch {
+            // ignore
+          }
+        });
         return;
       }
 
       const now = this.ctx.currentTime;
       if (immediate) {
-        gainToFade.gain.setValueAtTime(0, now);
+        gainToFade.gain.setValueAtTime(0.0001, now);
       } else {
-        // 平滑 Fade-out
         gainToFade.gain.cancelScheduledValues(now);
         gainToFade.gain.setValueAtTime(Math.max(gainToFade.gain.value, 0.0001), now);
-        gainToFade.gain.exponentialRampToValueAtTime(0.0001, now + 0.25);
+        gainToFade.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
       }
 
-      // 定时彻底断开被隔离的旧节点
       window.setTimeout(() => {
-        oscToStop.forEach(osc => { try { osc.stop(); osc.disconnect(); } catch (_) {} });
-        try { gainToFade.disconnect(); } catch (_) {}
-        this.graphNodesToDispose.delete(gainToFade);
-      }, immediate ? 0 : 320);
-
-    } catch (e) {
-      console.warn('Stop BGM failed (silent fallback):', e);
+        oscToStop.forEach((osc) => {
+          try {
+            osc.stop();
+            osc.disconnect();
+          } catch {
+            // ignore
+          }
+        });
+        try {
+          gainToFade.disconnect();
+        } catch {
+          // ignore
+        }
+      }, immediate ? 0 : 260);
+    } catch {
+      // Silent fallback
     }
   }
 
-  // ==========================================
-  // 4. 短促音效
-  // ==========================================
-  public playSuccessSound() {
-    this.playSimpleSound('sine', [523.25, 659.25], 0.2);
-  }
-
-  public playErrorSound() {
-    this.playSimpleSound('sawtooth', [150, 50], 0.3);
-  }
-
-  private playSimpleSound(type: OscillatorType, freqs: [number, number], duration: number) {
+  private playTone(
+    freqStart: number,
+    freqEnd: number,
+    durationSec: number,
+    peakGain: number,
+    type: OscillatorType = 'sine',
+    delaySec = 0,
+  ) {
     if (this.muted) return;
     try {
       this.init();
       if (!this.ctx) return;
 
+      const now = this.ctx.currentTime + delaySec;
       const osc = this.ctx.createOscillator();
-      const gainNode = this.ctx.createGain();
-
+      const env = this.ctx.createGain();
       osc.type = type;
-      osc.connect(gainNode);
-      gainNode.connect(this.ctx.destination);
+      osc.frequency.setValueAtTime(freqStart, now);
+      if (freqEnd !== freqStart) {
+        osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), now + durationSec);
+      }
 
-      const now = this.ctx.currentTime;
-      osc.frequency.setValueAtTime(freqs[0], now);
-      osc.frequency.setValueAtTime(freqs[1], now + duration * 0.5);
-      osc.frequency.exponentialRampToValueAtTime(freqs[1], now + duration);
+      env.gain.setValueAtTime(0.0001, now);
+      env.gain.linearRampToValueAtTime(peakGain, now + 0.012);
+      env.gain.exponentialRampToValueAtTime(0.0001, now + durationSec);
 
-      gainNode.gain.setValueAtTime(0, now);
-      gainNode.gain.linearRampToValueAtTime(0.22, now + 0.05);
-      gainNode.gain.exponentialRampToValueAtTime(0.01, now + duration);
+      osc.connect(env);
+      env.connect(this.ctx.destination);
+      osc.onended = () => {
+        try {
+          osc.disconnect();
+          env.disconnect();
+        } catch {
+          // ignore
+        }
+      };
 
       osc.start(now);
-      osc.stop(now + duration);
-
-      osc.onended = () => {
-        try { osc.disconnect(); gainNode.disconnect(); } catch (_) {}
-      };
-    } catch (e) {
-      console.warn('Audio play failed (silent fallback):', e);
+      osc.stop(now + durationSec + 0.02);
+    } catch {
+      // Silent fallback
     }
+  }
+
+  public playCatchSound(streak = 1) {
+    const idx = Math.min(Math.max(0, streak - 1), STREAK_SCALE_HZ.length - 1);
+    const root = STREAK_SCALE_HZ[idx];
+    // Warm marimba fundamental + quick upper harmonic sparkle
+    this.playTone(root, root * 1.01, 0.16, 0.2, 'triangle', 0);
+    this.playTone(root * 1.5, root * 1.5, 0.14, streak >= 5 ? 0.12 : 0.07, 'sine', 0.045);
+    if (streak >= 10) {
+      this.playTone(root * 2, root * 2, 0.18, 0.09, 'sine', 0.08);
+    }
+  }
+
+  public playMissSound() {
+    // Tactile low woodblock thud — never harsh sawtooth screech
+    this.playTone(195, 108, 0.18, 0.22, 'triangle', 0);
+    this.playTone(130, 82, 0.16, 0.14, 'sine', 0.03);
+  }
+
+  public playSlamSound() {
+    this.playTone(340, 175, 0.085, 0.09, 'sine', 0);
+  }
+
+  public playLaneTick() {
+    this.playTone(680, 520, 0.028, 0.035, 'triangle', 0);
+  }
+
+  public playRecordSound() {
+    const chord = [523.25, 659.25, 783.99, 1046.5];
+    chord.forEach((f, i) => {
+      this.playTone(f, f, 0.26, 0.13, 'triangle', i * 0.065);
+    });
   }
 }
 
-// ==========================================
-// 5. 保持现有 API 导出签名完全向后兼容
-// ==========================================
 const audioManager = new AudioManager();
 
 export const initAudio = () => audioManager.init();
@@ -380,6 +319,9 @@ export const startMenuBgm = () => audioManager.startBgm('menu');
 export const startGameBgm = () => audioManager.startBgm('game');
 export const stopBgm = () => audioManager.stopBgm();
 export const stopMenuBgm = () => audioManager.stopBgm();
-export const playSuccessSound = () => audioManager.playSuccessSound();
-export const playErrorSound = () => audioManager.playErrorSound();
+export const playSuccessSound = (streak = 1) => audioManager.playCatchSound(streak);
+export const playErrorSound = () => audioManager.playMissSound();
+export const playSlamSound = () => audioManager.playSlamSound();
+export const playLaneTick = () => audioManager.playLaneTick();
+export const playRecordSound = () => audioManager.playRecordSound();
 export const setAudioMuted = (muted: boolean) => audioManager.setMuted(muted);
