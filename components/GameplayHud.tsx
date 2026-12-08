@@ -30,6 +30,19 @@ export const GameplayHud: React.FC<GameplayHudProps> = ({
   onToggleMute,
 }) => {
   const t = COPY[lang];
+  const [hasHubBack, setHasHubBack] = React.useState(false);
+
+  React.useEffect(() => {
+    try {
+      if (window.self !== window.top && window.parent?.document) {
+        const backEl = window.parent.document.querySelector('.br-back');
+        setHasHubBack(Boolean(backEl && !backEl.hasAttribute('hidden')));
+      }
+    } catch {
+      setHasHubBack(false);
+    }
+  }, []);
+
   const isTimed = playMode === PlayMode.QUICK_60 || playMode === PlayMode.DAILY_60;
   const isDrill = playMode === PlayMode.MISTAKE_DRILL;
   const isLowTime = isTimed && hud.timeLeftSec <= 10;
@@ -52,7 +65,7 @@ export const GameplayHud: React.FC<GameplayHudProps> = ({
   };
 
   const renderLeftControls = () => (
-    <div className="pointer-events-auto flex items-center gap-2">
+    <div className={`pointer-events-auto flex items-center gap-2 ${hasHubBack ? 'pl-10' : ''}`}>
       <button
         type="button"
         onClick={onExit}
@@ -60,7 +73,7 @@ export const GameplayHud: React.FC<GameplayHudProps> = ({
         title={t.exitGame}
         className="inline-flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-xl border-2 border-studio-ink bg-white text-studio-ink shadow-[0_3px_0_#151821] active:translate-y-0.5 active:shadow-none cursor-pointer"
       >
-        <Icon name="exit" size={17} />
+        <Icon name={hasHubBack ? 'home' : 'exit'} size={17} />
       </button>
 
       <div className="inline-flex h-9 sm:h-10 items-center gap-1.5 sm:gap-2 rounded-xl border-2 border-studio-ink bg-white px-2.5 sm:px-3 shadow-[0_3px_0_#151821]">

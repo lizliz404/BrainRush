@@ -13,6 +13,7 @@ export type IconName =
   | 'soundOff'
   | 'heart'
   | 'heartEmpty'
+  | 'home'
   | 'exit'
   | 'close'
   | 'copy'
@@ -131,6 +132,13 @@ export const Icon: React.FC<IconProps> = ({ name, size = 18, className = '' }) =
       return (
         <svg {...common}>
           <path d="M12 19.8 5.2 13.3a4.4 4.4 0 0 1 6.3-6.2l.5.5.5-.5a4.4 4.4 0 0 1 6.3 6.2L12 19.8Z" />
+        </svg>
+      );
+    case 'home':
+      return (
+        <svg {...common}>
+          <path d="M4 10.5 12 4l8 6.5" />
+          <path d="M6.5 9.5V19a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1V9.5" />
         </svg>
       );
     case 'exit':

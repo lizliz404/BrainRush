@@ -15,7 +15,7 @@
 1. **111KB `App.tsx` Monolith (2,297 lines)** → Dismantled into pure deterministic simulation (`src/game/simulation.ts`), Canvas renderer (`src/game/renderer.ts`), sprite atlas module (`src/game/characterSprites.ts`), typed storage (`src/game/storage.ts`), i18n (`src/game/i18n.ts`), and thin focused UI components (all ≤450 lines).
 2. **`Fredoka` + Flat Rounded Rectangles** → Replaced with self-hosted `@fontsource-variable/space-grotesk` (display/UI) + `@fontsource-variable/jetbrains-mono` (equations/numbers/timers) + clean CJK fallback stack; zero CDN dependency, zero FOUT. Falling blocks redesigned as sculpted mechanical keycaps with 3D bottom plinth, lane index pips (`1–5`), and active-lane target-lock borders.
 3. **Dark Navy AI-Slop Palette (`#0c111d` + `#1e1b4b`)** → Replaced with disciplined 4-token **Warm Studio Paper** palette (`#F6F2E9` surface, `#151821` obsidian ink, `#2457F5` cobalt primary, semantic Emerald/Amber/Coral feedback only) matching the `brainrush.run` Hub aesthetic.
-4. **18×18 Rectangle Box Characters (`pixelPlayer.ts`)** → Replaced with a cohesive studio-illustrated 8-character chibi sprite atlas (with instant vector fallback) plus physics-driven squash-and-stretch, velocity lean, grounded contact shadow, dust puffs, and rounded-square portrait cards in the Locker Room.
+4. **18×18 Rectangle Box Characters (`pixelPlayer.ts`)** → Replaced with a cohesive studio-illustrated 8-character chibi sprite atlas (with instant vector fallback) plus physics-driven squash-and-stretch, velocity lean, grounded contact shadow, dust puffs, and rounded-square portrait cards unlocked Day-1 right on the Start Screen.
 5. **Passive Slow-Fall Ceiling** → Added **Fast-Drop Slam**, **Combo/Fever Flow**, **Daily 60s Seed Sprint** (Mulberry32 deterministic daily run + shareable Wordle-style score card), and **Mistake Revenge Drill** (instant replay of missed questions).
 
 ### Build-vs-Buy ROI Verdict on Question Engines (`mathService.ts` & `wordService.ts`)
@@ -38,15 +38,14 @@ index.tsx
       │    ├── src/game/simulation.ts   (Pure deterministic physics, collision, streak/fever, fast-drop)
       │    ├── src/game/renderer.ts     (High-DPI studio arena, sculpted keycap tiles, particles ≤50)
       │    └── src/game/characterSprites.ts (Studio atlas + squash/stretch/lean/mood animation)
-      ├── GameplayHud.tsx        (Obsidian prompt board, SVG hearts, live timer/streak pill)
-      ├── LockerRoom.tsx         (Live stage preview + 8 rounded-square portraits + feel tuning)
+      ├── GameplayHud.tsx        (Obsidian prompt board, SVG hearts, live timer/streak pill, Hub .br-back safe offset)
       ├── GameOverModal.tsx      (Stats, Copy Result card, Mistake Revenge Drill, instant replay)
-      ├── TuningSheet.tsx        (Math/Word presets & granular controls)
+      ├── TuningSheet.tsx        (Math/Word presets, granular controls & decoupled Arena Feel)
       └── Modals.tsx             (Mistake Book + CSV export, Story/How-to-Play, Feedback)
 ```
 
 ## 3. 9/10 Objective Industry Bar
 - **Readability (<120ms scan)**: High-contrast obsidian prompt board separated cleanly from porcelain keycap choices; zero collision ambiguity via lane alignment reticle.
 - **Tactile Game Feel**: Smooth spring-damped movement, 1-tap lane zip + drag on mobile, Fast-Drop slam, 35ms catch hitstop, pentatonic pitch-climbing Web Audio, capped ≤50 particles.
-- **Character Charm**: All 8 unlockable characters read as distinct, joyful studio mascots in both gameplay and rounded-square Locker Room avatars while preserving legacy `AvatarConfig` localStorage compatibility.
+- **Character Charm**: All 8 unlocked characters read as distinct, joyful studio mascots in both gameplay and rounded-square Start Screen avatars while preserving legacy `AvatarConfig` localStorage compatibility.
 - **Mechanical Integrity**: `npm run check && npm test && npm run build` 100% pass (including new simulation unit tests and Hub/Worker/SEO gates); 0 console errors, 0 404s, 0 overflow on `1280×720` and `390×844`.
