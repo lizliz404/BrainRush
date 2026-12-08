@@ -68,6 +68,7 @@ const GameEngine: React.FC<GameEngineProps> = ({
   const previousTimeRef = useRef<number>(0);
   
   const gameStateRef = useRef(gameState);
+  const previousGameStateRef = useRef(gameState);
   const difficultyRef = useRef(difficulty);
   const playModeRef = useRef(playMode);
   const tuningRef = useRef(tuning);
@@ -101,6 +102,10 @@ const GameEngine: React.FC<GameEngineProps> = ({
 
   useEffect(() => {
     gameStateRef.current = gameState;
+    if (gameState !== GameState.PLAYING) {
+      isMovingLeft.current = false;
+      isMovingRight.current = false;
+    }
   }, [gameState]);
 
   useEffect(() => {
@@ -167,7 +172,7 @@ const GameEngine: React.FC<GameEngineProps> = ({
     const laneWidthPct = availableWidthPct / Math.max(1, laneCount);
     const blockWidthPct = Math.min(
       laneWidthPct * (isPortrait ? 0.9 : 0.72),
-      isPortrait ? 23 : 14
+      isPortrait ? 20.5 : 13
     );
     const playerSizePx = Math.max(
       shortSide * (isPortrait ? PLAYER_VISUAL_CONFIG.mobileSizeRatio : PLAYER_VISUAL_CONFIG.desktopSizeRatio),
@@ -192,7 +197,7 @@ const GameEngine: React.FC<GameEngineProps> = ({
   };
 
   const blockSizeClamp = (value: number, laneWidth: number) => {
-    const minWidth = Math.max(8.5, laneWidth * 0.7);
+    const minWidth = 8.5;
     const maxWidth = laneWidth * 0.92;
     return Math.max(minWidth, Math.min(maxWidth, value));
   };
@@ -246,7 +251,7 @@ const GameEngine: React.FC<GameEngineProps> = ({
         questionText: q.text,
         correctAnswer: q.answer,
         x: laneCenter + randomOffset,
-        y: -20 - (Math.random() * 10), 
+        y: 17 + (Math.random() * 3),
         value: opt,
         width: blockSizeClamp(metrics.blockWidthPct, laneWidth),
         height: 0, 
@@ -287,15 +292,23 @@ const GameEngine: React.FC<GameEngineProps> = ({
   };
 
   useEffect(() => {
+    const isMovementKey = (e: KeyboardEvent) =>
+      e.code === 'ArrowLeft' || e.code === 'ArrowRight' || e.code === 'KeyA' || e.code === 'KeyD';
+
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (!isMovementKey(e)) return;
+      if (gameStateRef.current === GameState.PLAYING) e.preventDefault();
+      if (e.repeat) return;
       if (gameStateRef.current !== GameState.PLAYING) return;
-      if (e.key === 'ArrowLeft' || e.key === 'a') isMovingLeft.current = true;
-      if (e.key === 'ArrowRight' || e.key === 'd') isMovingRight.current = true;
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') isMovingLeft.current = true;
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') isMovingRight.current = true;
     };
 
     const handleKeyUp = (e: KeyboardEvent) => {
-      if (e.key === 'ArrowLeft' || e.key === 'a') isMovingLeft.current = false;
-      if (e.key === 'ArrowRight' || e.key === 'd') isMovingRight.current = false;
+      if (!isMovementKey(e)) return;
+      if (gameStateRef.current === GameState.PLAYING) e.preventDefault();
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') isMovingLeft.current = false;
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') isMovingRight.current = false;
     };
 
     window.addEventListener('keydown', handleKeyDown);
@@ -368,7 +381,9 @@ const GameEngine: React.FC<GameEngineProps> = ({
       update(dt);
     }
     
-    updateEffects(dt);
+    if (gameStateRef.current !== GameState.PAUSED) {
+      updateEffects(dt);
+    }
     draw();
     
     requestRef.current = requestAnimationFrame(animate);
@@ -651,6 +666,26 @@ const GameEngine: React.FC<GameEngineProps> = ({
     const py = h * metrics.playerYRatio; 
     const size = metrics.playerSizePx; 
 
+    // Quiet lane system: enough spatial information to aim, never a busy background.
+    ctx.save();
+    ctx.globalAlpha = 0.18;
+    ctx.strokeStyle = '#74d6c9';
+    ctx.lineWidth = 1;
+    for (let lane = 1; lane < laneCount; lane += 1) {
+      const laneX = ((metrics.horizontalPaddingPct + lane * metrics.laneWidthPct) / 100) * w;
+      ctx.beginPath();
+      ctx.moveTo(laneX, h * 0.13);
+      ctx.lineTo(laneX, h * 0.93);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 0.32;
+    ctx.strokeStyle = '#f2b84b';
+    ctx.beginPath();
+    ctx.moveTo(w * 0.05, py + size * 0.95);
+    ctx.lineTo(w * 0.95, py + size * 0.95);
+    ctx.stroke();
+    ctx.restore();
+
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
 
@@ -682,7 +717,10 @@ const GameEngine: React.FC<GameEngineProps> = ({
       const bW = (block.width / 100) * w;
       const bH = bW * (metrics.isPortrait ? 0.62 : 0.52);
 
-      ctx.fillStyle = 'white';
+      ctx.fillStyle = '#f4eddc';
+      ctx.shadowColor = 'rgba(5, 7, 12, 0.34)';
+      ctx.shadowBlur = 10;
+      ctx.shadowOffsetY = 4;
       ctx.beginPath();
       if (typeof ctx.roundRect === 'function') {
         ctx.roundRect(bx - bW/2, by, bW, bH, Math.max(6, bW * 0.06));
@@ -690,8 +728,14 @@ const GameEngine: React.FC<GameEngineProps> = ({
         ctx.rect(bx - bW/2, by, bW, bH);
       }
       ctx.fill();
+      ctx.shadowColor = 'transparent';
+      ctx.shadowBlur = 0;
+      ctx.shadowOffsetY = 0;
+      ctx.strokeStyle = 'rgba(116, 214, 201, 0.32)';
+      ctx.lineWidth = Math.max(1.5, bW * 0.018);
+      ctx.stroke();
 
-      ctx.fillStyle = '#1e1b4b'; 
+      ctx.fillStyle = '#0c111d';
       const text = block.value.toString();
       const textMaxWidth = bW * (metrics.isPortrait ? 0.9 : 0.78);
       const fontSize = fitTextSize(text, textMaxWidth, bH * (metrics.isPortrait ? 0.54 : 0.42), Math.max(10, bH * 0.22));
@@ -749,7 +793,9 @@ const GameEngine: React.FC<GameEngineProps> = ({
   }, []); 
 
   useEffect(() => {
-    if (gameState === GameState.PLAYING) {
+    const previousGameState = previousGameStateRef.current;
+    previousGameStateRef.current = gameState;
+    if (gameState === GameState.PLAYING && previousGameState !== GameState.PAUSED) {
       scoreRef.current = 0;
       attemptsRef.current = 0;
       correctRef.current = 0;

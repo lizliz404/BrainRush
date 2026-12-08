@@ -59,6 +59,7 @@ class AudioManager {
   private timerId: number | null = null;
   private activeOscillators: Set<OscillatorNode> = new Set();
   private graphNodesToDispose: Set<AudioNode> = new Set();
+  private muted = false;
 
   constructor() {
     if (typeof window !== 'undefined') {
@@ -239,7 +240,17 @@ class AudioManager {
     }, config.stepMs);
   }
 
+  public setMuted(nextMuted: boolean) {
+    this.muted = nextMuted;
+    if (nextMuted) this.stopBgm();
+  }
+
+  public isMuted() {
+    return this.muted;
+  }
+
   public startBgm(mode: BgmMode) {
+    if (this.muted) return;
     try {
       this.init();
       if (!this.ctx) return;
@@ -326,6 +337,7 @@ class AudioManager {
   }
 
   private playSimpleSound(type: OscillatorType, freqs: [number, number], duration: number) {
+    if (this.muted) return;
     try {
       this.init();
       if (!this.ctx) return;
@@ -370,3 +382,4 @@ export const stopBgm = () => audioManager.stopBgm();
 export const stopMenuBgm = () => audioManager.stopBgm();
 export const playSuccessSound = () => audioManager.playSuccessSound();
 export const playErrorSound = () => audioManager.playErrorSound();
+export const setAudioMuted = (muted: boolean) => audioManager.setMuted(muted);
