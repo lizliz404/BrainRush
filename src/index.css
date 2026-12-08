@@ -2,18 +2,18 @@
 
 @theme {
   --font-sans: "Fredoka", sans-serif;
-  --color-game-bg: #1e1b4b;
-  --color-game-accent: #4f46e5;
-  --color-game-correct: #22c55e;
-  --color-game-wrong: #ef4444;
-  --color-game-player: #06b6d4;
+  --color-game-bg: #0c111d;
+  --color-game-accent: #f2b84b;
+  --color-game-correct: #74d6c9;
+  --color-game-wrong: #e15d54;
+  --color-game-player: #74d6c9;
   --color-game-text: #f8fafc;
 }
 
 body {
   margin: 0;
   overflow: hidden;
-  background-color: #1e1b4b;
+  background-color: #0c111d;
   color: white;
   touch-action: none;
 }
@@ -30,7 +30,7 @@ body {
   font-size: 1rem;
   letter-spacing: 0.02em;
   color: rgba(248, 250, 252, 0.72);
-  background: #1e1b4b;
+  background: #0c111d;
   z-index: 1;
 }
 
@@ -83,4 +83,32 @@ body {
   .animate-pulse {
     animation: none !important;
   }
+}
+
+.rush-keycap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.45rem;
+  padding: 0.1rem 0.34rem;
+  border-radius: 0.28rem;
+  background: #f4eddc;
+  color: #0c111d;
+  font-size: 0.72rem;
+  font-weight: 900;
+  line-height: 1.25;
+  box-shadow: inset 0 -2px 0 rgba(5, 7, 12, 0.24);
+}
+.rush-panel {
+  background: rgba(21, 28, 42, 0.86);
+  border: 1px solid rgba(244, 237, 220, 0.13);
+  box-shadow: 0 24px 80px rgba(5, 7, 12, 0.38);
+  backdrop-filter: blur(18px);
+}
+.rush-primary-button {
+  box-shadow: 0 5px 0 #3b938a;
+}
+.rush-primary-button:active {
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 #3b938a;
 }

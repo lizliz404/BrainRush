@@ -7,15 +7,15 @@
     <meta name="description" content="Brain Rush 是 Liz 做的免费儿童口算与英语单词反应小游戏：60 秒速算、单词中英互译、错题本、本地成绩，适合碎片时间练速度与注意力。" />
     <meta name="keywords" content="Brain Rush,头脑冲刺,口算训练,数学速算,小学数学,英语单词练习,记单词,60秒练习,儿童数学游戏,教育游戏,错题本" />
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
-    <meta name="theme-color" content="#1e1b4b" />
+    <meta name="theme-color" content="#0c111d" />
     <meta name="application-name" content="Brain Rush" />
     <meta name="apple-mobile-web-app-title" content="Brain Rush" />
-    <link rel="canonical" href="https://brainrush.run/" />
+    <link rel="canonical" href="https://brainrush.run/rush/" />
     <!-- One URL serves both languages, so hreflang annotations for zh-CN and en
          would point at the same document and be ignored. x-default alone is honest. -->
-    <link rel="alternate" hreflang="x-default" href="https://brainrush.run/" />
+    <link rel="alternate" hreflang="x-default" href="https://brainrush.run/rush/" />
     <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
-    <link rel="preload" href="/brand-assets/brain-rush-icon-v3.svg" as="image" type="image/svg+xml" />
+    <link rel="preload" href="./brain-rush-icon.svg" as="image" type="image/svg+xml" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="preconnect" href="https://www.googletagmanager.com" />
@@ -23,7 +23,7 @@
     <meta property="og:site_name" content="Brain Rush" />
     <meta property="og:title" content="Brain Rush｜60 秒口算训练与英语单词小游戏" />
     <meta property="og:description" content="Liz 做的免费儿童口算与英语单词反应小游戏：60 秒速算、单词中英互译、错题本和本地成绩。" />
-    <meta property="og:url" content="https://brainrush.run/" />
+    <meta property="og:url" content="https://brainrush.run/rush/" />
     <meta property="og:image" content="https://brainrush.run/brain-rush-social.png?v=20260522" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
@@ -44,9 +44,9 @@
             "@id": "https://brainrush.run/#organization",
             "name": "Brain Rush",
             "url": "https://brainrush.run/",
-            "logo": "https://brainrush.run/brand-assets/brain-rush-icon-v3.svg",
+            "logo": "https://brainrush.run/brain-rush-icon.svg",
             "sameAs": [
-              "https://pep-words.brainrush.run/",
+              "https://pep-words.lizliz.xyz/",
               "https://lizliz.xyz/"
             ]
           },
@@ -63,10 +63,10 @@
           },
           {
             "@type": ["WebApplication", "VideoGame"],
-            "@id": "https://brainrush.run/#app",
+            "@id": "https://brainrush.run/rush/#game",
             "name": "Brain Rush",
             "alternateName": ["头脑冲刺", "BrainRush"],
-            "url": "https://brainrush.run/",
+            "url": "https://brainrush.run/rush/",
             "image": "https://brainrush.run/brain-rush-social.png?v=20260522",
             "applicationCategory": "EducationalApplication",
             "genre": ["Educational game", "Mental math", "Vocabulary"],
@@ -98,15 +98,20 @@
         ]
       }
     </script>
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-TXVLTJJ878"></script>
     <script>
-      window.dataLayer = window.dataLayer || [];
-      function gtag(){dataLayer.push(arguments);}
-      gtag('js', new Date());
-      gtag('config', 'G-TXVLTJJ878');
+      if (location.hostname === 'brainrush.run' || location.hostname === 'www.brainrush.run') {
+        const analyticsScript = document.createElement('script');
+        analyticsScript.async = true;
+        analyticsScript.src = 'https://www.googletagmanager.com/gtag/js?id=G-TXVLTJJ878';
+        document.head.appendChild(analyticsScript);
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+        gtag('config', 'G-TXVLTJJ878');
+      }
     </script>
-    <link rel="icon" href="/brand-assets/brain-rush-icon-v3.svg" type="image/svg+xml">
-    <link rel="apple-touch-icon" href="/brand-assets/brain-rush-icon-v3.svg">
+    <link rel="icon" href="./brain-rush-icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="./brain-rush-icon.svg">
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
   </head>
   <body>
@@ -150,13 +155,13 @@
             <h2 style="font-size:1.15rem;margin:1.5rem 0 .5rem">Links</h2>
             <ul style="margin:0;padding-left:1.15rem">
               <li><a href="https://brainrush.run/" style="color:#7dd3fc">brainrush.run</a></li>
-              <li><a href="https://pep-words.brainrush.run/" style="color:#7dd3fc">PEP Words</a> — companion English vocabulary tool by the same maker</li>
+              <li><a href="https://pep-words.lizliz.xyz/" style="color:#7dd3fc">PEP Words</a> — companion English vocabulary tool by the same maker</li>
               <li><a href="/llms.txt" style="color:#7dd3fc">llms.txt</a></li>
             </ul>
           </section>
         </main>
       </div>
     </div>
-  <script type="module" src="/index.tsx"></script>
+  <script type="module" src="./index.tsx"></script>
 </body>
 </html>

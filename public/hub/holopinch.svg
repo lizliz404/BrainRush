@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" role="img" aria-labelledby="title desc">
+  <title id="title">HoloPinch emblem</title>
+  <desc id="desc">Two pinching hands holding a luminous holographic mesh.</desc>
+  <rect width="240" height="160" rx="18" fill="#151c2a"/>
+  <path d="M58 30C42 44 35 65 38 91c2 18 13 30 29 34l7-20c-9-4-14-10-15-20-1-15 5-28 16-37Z" fill="#f4eddc" opacity=".9"/>
+  <path d="M182 30c16 14 23 35 20 61-2 18-13 30-29 34l-7-20c9-4 14-10 15-20 1-15-5-28-16-37Z" fill="#f4eddc" opacity=".9"/>
+  <path d="M77 46 98 78M163 46l-21 32" stroke="#f4eddc" stroke-width="13" stroke-linecap="round"/>
+  <circle cx="101" cy="82" r="9" fill="#f2b84b"/>
+  <circle cx="139" cy="82" r="9" fill="#f2b84b"/>
+  <path d="M101 82l19-26 19 26-19 38Z" fill="#74d6c9" opacity=".22" stroke="#74d6c9" stroke-width="3"/>
+  <path d="M101 82h38M110 68l20 28M130 68l-20 28M120 56v64" stroke="#74d6c9" stroke-width="2" opacity=".8"/>
+  <circle cx="120" cy="82" r="4" fill="#f2b84b"/>
+  <path d="M74 126c25 14 67 14 92 0" stroke="#74d6c9" stroke-width="3" fill="none" opacity=".55"/>
+</svg>

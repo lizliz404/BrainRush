@@ -1,6 +1,6 @@
 import type { ImgHTMLAttributes } from 'react';
 
-const PEP_WORDS_LOGO_SRC = '/pep-words-logo.svg';
+const PEP_WORDS_LOGO_SRC = `${import.meta.env.BASE_URL}pep-words-logo.svg`;
 
 type PepWordsLogoIconProps = ImgHTMLAttributes<HTMLImageElement>;
 

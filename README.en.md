@@ -4,7 +4,7 @@
 
 ![Brain Rush screenshot](screenshot.png)
 
-**[brainrush.run](https://brainrush.run)** · Free · fully client-side · offline-friendly · all data stays local · *[中文](README.md)*
+**[brainrush.run/rush](https://brainrush.run/rush/)** · Free · fully client-side · offline-friendly · all data stays local · *[中文](README.md)*
 
 ## Why it exists
 
@@ -86,7 +86,7 @@ The word bank is local (`data/vocab.ts` + `data/cloze.ts`), works offline, and u
 
 React 19 · TypeScript · Vite · Tailwind CSS · Canvas 2D · animejs · Web Audio API
 
-Deployed on Cloudflare Pages — push to GitHub and it's live.
+Deployed on Cloudflare Workers (Static Assets + Service Bindings) through Git-connected Workers Builds. The game lives at `/rush/`; do not run local `wrangler deploy`.
 
 ---
 

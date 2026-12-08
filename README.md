@@ -4,7 +4,7 @@
 
 ![Brain Rush 截图](screenshot.png)
 
-**[brainrush.run](https://brainrush.run)** · 免费 · 纯前端 · 离线可玩 · 数据只存本地浏览器 · *[English](README.en.md)*
+**[brainrush.run/rush](https://brainrush.run/rush/)** · 免费 · 纯前端 · 离线可玩 · 数据只存本地浏览器 · *[English](README.en.md)*
 
 ## 为什么做
 
@@ -86,7 +86,7 @@ npm run build      # 生产构建（含类型检查 + 测试）
 
 React 19 · TypeScript · Vite · Tailwind CSS · Canvas 2D · animejs · Web Audio API
 
-部署在 Cloudflare Pages，GitHub push 即上线。
+部署在 Cloudflare Workers（Static Assets + Service Bindings），GitHub push 触发 Workers Builds 即上线。游戏本体位于 `/rush/`；不要本地 `wrangler deploy`。
 
 ---
 

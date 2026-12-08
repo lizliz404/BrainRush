@@ -5,20 +5,40 @@ import GameEngine from './components/GameEngine';
 import BrainRushLogoIcon from './components/BrainRushLogoIcon';
 import PepWordsLogoIcon from './components/PepWordsLogoIcon';
 import PixelPlayerPreview from './components/PixelPlayerPreview';
-import { Play, RotateCcw, Trophy, Heart, Lock, ArrowLeft, Shirt, SlidersHorizontal, MessageCircle } from 'lucide-react';
+import { Play, RotateCcw, Trophy, Heart, Lock, ArrowLeft, Shirt, SlidersHorizontal, MessageCircle, Pause, Volume2, VolumeX } from 'lucide-react';
 import { ArrowLeftStartOnRectangleIcon, BookOpenIcon, LanguageIcon, QuestionMarkCircleIcon, XMarkIcon } from '@heroicons/react/24/outline';
-import { initAudio, startGameBgm, startMenuBgm, stopBgm } from './services/audioService';
+import { initAudio, startGameBgm, startMenuBgm, stopBgm, setAudioMuted } from './services/audioService';
 import { initPremiumOnePager } from './src/lib/premium-one-pager';
 
 type Language = 'en' | 'zh';
 type DeferredPointerAction = { confirm: () => void; message?: string };
+type InputMode = 'keyboard' | 'touch';
+
+type LocalDataSnapshot = {
+  highScores: Record<SubjectMode, number>;
+  avatar: AvatarConfig;
+  tuning: GameTuning;
+  wordTuning: WordTuning;
+  feelTuning: GameFeelTuning;
+  mistakeBook: Record<SubjectMode, MistakeRecord[]>;
+  timedRunHistory: Record<SubjectMode, TimedRunRecord[]>;
+  muted: boolean;
+};
+
+const isEditableTarget = (target: EventTarget | null) =>
+  target instanceof HTMLElement && (
+    target instanceof HTMLInputElement ||
+    target instanceof HTMLTextAreaElement ||
+    target instanceof HTMLSelectElement ||
+    target.isContentEditable
+  );
 
 const prefersReducedMotion = () =>
   typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-const PEP_WORDS_URL = 'https://pep-words.brainrush.run';
+const PEP_WORDS_URL = 'https://pep-words.lizliz.xyz';
 const TRANSITION_MS = 220;
-const CONFETTI_COLORS = ['#22d3ee', '#a78bfa', '#f472b6', '#facc15', '#34d399', '#fb7185'];
+const CONFETTI_COLORS = ['#74d6c9', '#f2b84b', '#f4eddc'];
 
 const INTERACTION_CONFIG = {
   touchTooltipMs: 1800,
@@ -147,7 +167,28 @@ const TRANSLATIONS = {
     ],
     storyClose: 'Back to game',
     dataExported: 'Brain Rush data exported.',
-    dataCleared: 'Local Brain Rush data cleared.',
+    dataCleared: 'Local Brain Rush data cleared. Undo is available for 5 seconds.',
+    undo: 'Undo',
+    dataRestored: 'Local Brain Rush data restored.',
+    paused: 'Paused',
+    resume: 'Resume',
+    restart: 'Restart',
+    muted: 'Muted',
+    unmuted: 'Sound on',
+    pauseGame: 'Pause game',
+    resumeGame: 'Resume game',
+    muteGame: 'Mute sound',
+    unmuteGame: 'Unmute sound',
+    keyboardStartHint: 'Space / Enter starts instantly',
+    keyboardReplayHint: 'Space / Enter restarts instantly',
+    keyboardMoveHint: 'Move with A/D or ←/→',
+    touchMoveHint: 'Drag or tap sideways to move',
+    firstRunBadge: 'First run: one minute is enough',
+    bestRunBadge: 'Best on this device',
+    zeroScoreTitle: 'Warm-up round complete',
+    zeroScoreHint: 'The next correct catch is one tap away.',
+    emptyMistakeCta: 'Play a 60s round',
+    pausedHint: 'The falling answers are frozen exactly here.',
   },
   zh: {
     title: '头脑冲刺',
@@ -252,7 +293,28 @@ const TRANSLATIONS = {
     ],
     storyClose: '回到游戏',
     dataExported: 'Brain Rush 数据已导出。',
-    dataCleared: '本地 Brain Rush 数据已清除。',
+    dataCleared: '本地 Brain Rush 数据已清除。5 秒内可以撤销。',
+    undo: '撤销',
+    dataRestored: '本地 Brain Rush 数据已恢复。',
+    paused: '已暂停',
+    resume: '继续',
+    restart: '重新开始',
+    muted: '已静音',
+    unmuted: '声音开启',
+    pauseGame: '暂停游戏',
+    resumeGame: '继续游戏',
+    muteGame: '静音',
+    unmuteGame: '取消静音',
+    keyboardStartHint: '空格 / 回车立即开始',
+    keyboardReplayHint: '空格 / 回车立即重开',
+    keyboardMoveHint: '用 A/D 或 ←/→ 移动',
+    touchMoveHint: '横向拖动或点按来移动',
+    firstRunBadge: '第一次玩：一分钟就够',
+    bestRunBadge: '本机最好成绩',
+    zeroScoreTitle: '热身局结束',
+    zeroScoreHint: '下一个正确答案，点一下就再来。',
+    emptyMistakeCta: '玩一局 60 秒',
+    pausedHint: '下落的答案就冻在这里。',
   }
 };
 
@@ -320,6 +382,7 @@ const TIMED_RUN_STORAGE_KEYS: Record<SubjectMode, string> = {
 
 const LEGACY_HIGH_SCORE_KEY = 'brainRushHighScore';
 const WORD_TUNING_STORAGE_KEY = 'brainRushWordTuning';
+const MUTED_STORAGE_KEY = 'brainRushMuted';
 const LOCAL_DATA_KEYS = [
   ...Object.values(HIGH_SCORE_STORAGE_KEYS),
   ...Object.values(MISTAKE_STORAGE_KEYS),
@@ -327,6 +390,7 @@ const LOCAL_DATA_KEYS = [
   LEGACY_HIGH_SCORE_KEY,
   WORD_TUNING_STORAGE_KEY,
   FEEL_TUNING_STORAGE_KEY,
+  MUTED_STORAGE_KEY,
   'brainRushAvatar',
   'brainRushTuning',
 ];
@@ -474,6 +538,16 @@ export default function App() {
   const [feedbackView, setFeedbackView] = useState<'form' | 'wechat'>('form');
   const [wechatQrReady, setWechatQrReady] = useState(true);
   const [activeTooltip, setActiveTooltip] = useState<string | null>(null);
+  const [inputMode, setInputMode] = useState<InputMode>(() =>
+    typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches ? 'touch' : 'keyboard'
+  );
+  const [muted, setMuted] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    return localStorage.getItem(MUTED_STORAGE_KEY) === '1';
+  });
+  const [undoToastOpen, setUndoToastOpen] = useState(false);
+  const undoSnapshotRef = useRef<LocalDataSnapshot | null>(null);
+  const undoTimerRef = useRef<number | null>(null);
   const [deferredPointerAction, setDeferredPointerAction] = useState<DeferredPointerAction | null>(null);
   const lastPointerConfettiRef = useRef(0);
   const touchTooltipRef = useRef({ key: '', shownAt: 0 });
@@ -505,6 +579,19 @@ export default function App() {
       enableProgress: true,
       enableNoise: true,
     });
+  }, []);
+
+  useEffect(() => {
+    setAudioMuted(muted);
+    localStorage.setItem(MUTED_STORAGE_KEY, muted ? '1' : '0');
+  }, [muted]);
+
+  useEffect(() => {
+    const onPointerDown = (event: PointerEvent) => {
+      setInputMode(event.pointerType === 'touch' ? 'touch' : 'keyboard');
+    };
+    window.addEventListener('pointerdown', onPointerDown, { passive: true });
+    return () => window.removeEventListener('pointerdown', onPointerDown);
   }, []);
 
   // Load saved data
@@ -985,7 +1072,18 @@ export default function App() {
       <div className={`rounded-2xl border p-4 text-left ${isLight ? 'border-slate-200 bg-slate-50' : 'border-white/10 bg-black/20'}`}>
         <h3 className={`text-sm font-bold ${isLight ? 'text-game-bg' : 'text-white'}`}>{t.recentMistakes}</h3>
         {mistakes.length === 0 ? (
-          <p className={`mt-3 text-sm ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>{t.noMistakes}</p>
+          <div className="mt-3">
+            <p className={`text-sm ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>{t.noMistakes}</p>
+            {!isLight && (
+              <button
+                type="button"
+                onClick={() => { closeMistakes(); startQuickPractice(); }}
+                className="mt-3 rounded-full bg-cyan-300 px-4 py-2 text-xs font-black text-slate-950 transition hover:bg-cyan-200"
+              >
+                {t.emptyMistakeCta}
+              </button>
+            )}
+          </div>
         ) : (
           <div className="mt-3 space-y-3">
             {mistakes.slice(0, 5).map(mistake => (
@@ -1122,16 +1220,111 @@ export default function App() {
     stopBgm();
   };
 
+
+  const pauseGame = () => {
+    if (gameState !== GameState.PLAYING) return;
+    setGameState(GameState.PAUSED);
+  };
+
+  const resumeGame = () => {
+    if (gameState !== GameState.PAUSED) return;
+    setGameState(GameState.PLAYING);
+  };
+
+  const restartCurrentMode = () => {
+    if (playMode === PlayMode.QUICK_60) startQuickPractice();
+    else startGame();
+  };
+
   useEffect(() => {
-    const handleEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && gameState === GameState.PLAYING) {
-        exitGame();
+    const pauseIfPlaying = () => {
+      if (gameState === GameState.PLAYING) setGameState(GameState.PAUSED);
+    };
+    const onVisibilityChange = () => {
+      if (document.hidden) pauseIfPlaying();
+    };
+    const onWindowBlur = () => pauseIfPlaying();
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    window.addEventListener('blur', onWindowBlur);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      window.removeEventListener('blur', onWindowBlur);
+    };
+  }, [gameState]);
+
+  useEffect(() => {
+    const handleKeyboardCommand = (event: KeyboardEvent) => {
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      if (isEditableTarget(event.target)) return;
+      if (event.key === 'Escape' || event.code === 'Space' || event.code.startsWith('Arrow')) {
+        if (gameState !== GameState.MENU) event.preventDefault();
+      }
+      if (event.repeat) return;
+
+      if (event.key.length === 1 || event.code.startsWith('Arrow')) setInputMode('keyboard');
+
+      if (event.code === 'KeyM') {
+        event.preventDefault();
+        setMuted(current => !current);
+        return;
+      }
+
+      if (event.key === 'Escape') {
+        if (feedbackOpen) { closeFeedback(); return; }
+        if (storyOpen) { closeStory(); return; }
+        if (mistakesOpen) { closeMistakes(); return; }
+        if (gameState === GameState.MENU && menuView === 'tuning') { setMenuView('main'); return; }
+        if (gameState === GameState.PLAYING) { pauseGame(); return; }
+        if (gameState === GameState.PAUSED) { resumeGame(); return; }
+        if (gameState === GameState.CUSTOMIZE) { setGameState(GameState.MENU); return; }
+      }
+
+      if (event.code === 'KeyP') {
+        event.preventDefault();
+        if (gameState === GameState.PLAYING) pauseGame();
+        else if (gameState === GameState.PAUSED) resumeGame();
+        return;
+      }
+
+      if (gameState === GameState.MENU) {
+        if (event.code === 'Digit1') {
+          event.preventDefault();
+          setSubjectMode(SubjectMode.MATH);
+          return;
+        }
+        if (event.code === 'Digit2') {
+          event.preventDefault();
+          setSubjectMode(SubjectMode.WORD);
+          return;
+        }
+        if (event.code === 'Space' || event.code === 'Enter') {
+          if (feedbackOpen || storyOpen || mistakesOpen) return;
+          event.preventDefault();
+          startGame();
+          return;
+        }
+        if (event.code === 'KeyQ') {
+          event.preventDefault();
+          startQuickPractice();
+          return;
+        }
+      }
+
+      if (gameState === GameState.PAUSED && (event.code === 'Space' || event.code === 'Enter')) {
+        event.preventDefault();
+        resumeGame();
+        return;
+      }
+
+      if (gameState === GameState.GAME_OVER && (event.code === 'Space' || event.code === 'Enter')) {
+        event.preventDefault();
+        restartCurrentMode();
       }
     };
 
-    window.addEventListener('keydown', handleEscape);
-    return () => window.removeEventListener('keydown', handleEscape);
-  }, [gameState]);
+    window.addEventListener('keydown', handleKeyboardCommand);
+    return () => window.removeEventListener('keydown', handleKeyboardCommand);
+  }, [gameState, menuView, feedbackOpen, storyOpen, mistakesOpen, playMode, difficulty, subjectMode]);
 
   const submitFeedback = async () => {
     const message = feedbackText.trim();
@@ -1168,7 +1361,16 @@ export default function App() {
   };
 
   const clearLocalData = () => {
-    if (!window.confirm(t.clearDataConfirm)) return;
+    undoSnapshotRef.current = {
+      highScores,
+      avatar,
+      tuning,
+      wordTuning,
+      feelTuning,
+      mistakeBook,
+      timedRunHistory,
+      muted,
+    };
 
     LOCAL_DATA_KEYS.forEach(key => localStorage.removeItem(key));
     setHighScores({ [SubjectMode.MATH]: 0, [SubjectMode.WORD]: 0 });
@@ -1179,7 +1381,33 @@ export default function App() {
     setMistakeBook({ [SubjectMode.MATH]: [], [SubjectMode.WORD]: [] });
     setTimedRunHistory({ [SubjectMode.MATH]: [], [SubjectMode.WORD]: [] });
     resetSessionMistakes();
-    window.alert(t.dataCleared);
+    setMuted(false);
+    setUndoToastOpen(true);
+
+    if (undoTimerRef.current !== null) window.clearTimeout(undoTimerRef.current);
+    undoTimerRef.current = window.setTimeout(() => {
+      undoSnapshotRef.current = null;
+      setUndoToastOpen(false);
+      undoTimerRef.current = null;
+    }, 5000);
+  };
+
+  const undoLocalDataClear = () => {
+    const snapshot = undoSnapshotRef.current;
+    if (!snapshot) return;
+
+    if (undoTimerRef.current !== null) window.clearTimeout(undoTimerRef.current);
+    undoTimerRef.current = null;
+    undoSnapshotRef.current = null;
+    setUndoToastOpen(false);
+    setHighScores(snapshot.highScores);
+    setAvatar(snapshot.avatar);
+    setTuning(snapshot.tuning);
+    setWordTuning(snapshot.wordTuning);
+    setFeelTuning(snapshot.feelTuning);
+    setMistakeBook(snapshot.mistakeBook);
+    setTimedRunHistory(snapshot.timedRunHistory);
+    setMuted(snapshot.muted);
   };
 
 
@@ -1196,24 +1424,26 @@ export default function App() {
       {/* Top Actions */}
       {gameState === GameState.MENU && menuView === 'main' && (
         <div className="absolute left-4 right-4 top-5 z-50 flex items-center justify-between gap-2">
-          <a
-            href={PEP_WORDS_URL}
-            onClick={(event) => {
-              shouldRunTooltipAction('pep-words', event, {
-                confirm: () => window.open(PEP_WORDS_URL, '_blank', 'noopener,noreferrer'),
-                message: 'PEP Words',
-              });
-            }}
-            onMouseEnter={() => setActiveTooltip('pep-words')}
-            onMouseLeave={() => setActiveTooltip(current => (current === 'pep-words' ? null : current))}
-            onFocus={() => setActiveTooltip('pep-words')}
-            onBlur={() => setActiveTooltip(current => (current === 'pep-words' ? null : current))}
-            className="group relative flex h-10 w-10 items-center justify-center rounded-full border border-sky-200/25 bg-slate-950/70 text-sky-50/85 shadow-[0_18px_48px_rgba(0,0,0,0.26)] backdrop-blur-md transition-all duration-[220ms] ease-out hover:-translate-y-0.5 hover:border-sky-200/50 hover:bg-slate-900/85 hover:text-white"
-            aria-label="PEP Words"
-          >
-            <PepWordsLogoIcon className="h-5 w-5" />
-            <span className={`pointer-events-none absolute left-0 top-[calc(100%+0.55rem)] z-50 whitespace-nowrap rounded-full border border-sky-200/20 bg-slate-950/95 px-3 py-1.5 text-xs font-black text-sky-50 shadow-2xl transition ${activeTooltip === 'pep-words' ? 'translate-y-0 opacity-100' : '-translate-y-1 opacity-0'}`}>PEP Words</span>
-          </a>
+          <div className="flex items-center gap-2">
+            <a
+              href={PEP_WORDS_URL}
+              onClick={(event) => {
+                shouldRunTooltipAction('pep-words', event, {
+                  confirm: () => window.open(PEP_WORDS_URL, '_blank', 'noopener,noreferrer'),
+                  message: 'PEP Words',
+                });
+              }}
+              onMouseEnter={() => setActiveTooltip('pep-words')}
+              onMouseLeave={() => setActiveTooltip(current => (current === 'pep-words' ? null : current))}
+              onFocus={() => setActiveTooltip('pep-words')}
+              onBlur={() => setActiveTooltip(current => (current === 'pep-words' ? null : current))}
+              className="group relative flex h-10 w-10 items-center justify-center rounded-full border border-sky-200/25 bg-slate-950/70 text-sky-50/85 shadow-[0_18px_48px_rgba(0,0,0,0.26)] backdrop-blur-md transition-all duration-[220ms] ease-out hover:-translate-y-0.5 hover:border-sky-200/50 hover:bg-slate-900/85 hover:text-white"
+              aria-label="PEP Words"
+            >
+              <PepWordsLogoIcon className="h-5 w-5" />
+              <span className={`pointer-events-none absolute left-0 top-[calc(100%+0.55rem)] z-50 whitespace-nowrap rounded-full border border-sky-200/20 bg-slate-950/95 px-3 py-1.5 text-xs font-black text-sky-50 shadow-2xl transition ${activeTooltip === 'pep-words' ? 'translate-y-0 opacity-100' : '-translate-y-1 opacity-0'}`}>PEP Words</span>
+            </a>
+          </div>
           <div className="flex items-center gap-2">
           <button
             type="button"
@@ -1391,7 +1621,7 @@ export default function App() {
               <div className="mt-4 rounded-2xl border border-emerald-300/20 bg-emerald-400/10 p-4 text-center">
                 <div className="mx-auto flex h-56 w-56 max-w-full items-center justify-center overflow-hidden rounded-2xl border border-emerald-200/20 bg-white p-2 shadow-[0_18px_50px_rgba(16,185,129,0.16)] sm:h-64 sm:w-64">
                   {wechatQrReady ? (
-                    <img src="/wechat-qr.png" alt={t.feedbackWechatQrAlt} className="h-full w-full object-cover" onError={() => setWechatQrReady(false)} />
+                    <img src={`${import.meta.env.BASE_URL}wechat-qr.png`} alt={t.feedbackWechatQrAlt} className="h-full w-full object-cover" onError={() => setWechatQrReady(false)} />
                   ) : (
                     <div className="text-sm font-black leading-6 text-slate-500">{t.feedbackWechatMissing}</div>
                   )}
@@ -1494,6 +1724,26 @@ export default function App() {
           >
             <ArrowLeftStartOnRectangleIcon className="h-5 w-5" aria-hidden="true" />
           </button>
+          <div className="pointer-events-auto absolute right-3 top-3 flex items-center gap-2">
+            <button
+              type="button"
+              onClick={pauseGame}
+              className="flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-black/40 text-white/75 shadow-lg backdrop-blur-md transition hover:bg-white/10 hover:text-white"
+              aria-label={t.pauseGame}
+              title={inputMode === 'keyboard' ? `${t.pauseGame} (P)` : t.pauseGame}
+            >
+              <Pause className="h-5 w-5" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setMuted(current => !current)}
+              className="flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-black/40 text-white/75 shadow-lg backdrop-blur-md transition hover:bg-white/10 hover:text-white"
+              aria-label={muted ? t.unmuteGame : t.muteGame}
+              title={inputMode === 'keyboard' ? `${muted ? t.unmuteGame : t.muteGame} (M)` : (muted ? t.unmuteGame : t.muteGame)}
+            >
+              {muted ? <VolumeX className="h-5 w-5" aria-hidden="true" /> : <Volume2 className="h-5 w-5" aria-hidden="true" />}
+            </button>
+          </div>
           <div className="flex flex-col items-center gap-2">
 
             <div className="flex flex-wrap items-center justify-center gap-3">
@@ -1521,7 +1771,7 @@ export default function App() {
             </div>
             
             <p className="text-white/40 text-[11px] md:text-xs font-semibold tracking-wide uppercase mt-0.5 motion-safe:animate-pulse">
-               {t.movePrompt}
+               {inputMode === 'touch' ? t.touchMoveHint : `${t.keyboardMoveHint} · P ${t.pauseGame} · M ${t.muteGame}`}
             </p>
           </div>
         </div>
@@ -1532,16 +1782,23 @@ export default function App() {
       {/* Main Menu */}
       {gameState === GameState.MENU && (
         <div
-          className="absolute inset-0 z-30 flex items-center justify-center bg-black/60 p-4 pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-4 backdrop-blur-sm animate-fade-in"
+          className={`absolute inset-0 z-30 flex justify-center bg-slate-950/38 p-4 pt-[calc(2.5rem+env(safe-area-inset-top))] pb-[calc(1rem+env(safe-area-inset-bottom))] backdrop-blur-[2px] animate-fade-in md:pt-4 md:pb-4 ${menuView === 'tuning' ? 'items-end md:items-center md:justify-end md:pr-[7vw]' : 'items-start md:items-center'}`}
           onPointerDown={(event) => event.stopPropagation()}
           onClick={(event) => event.stopPropagation()}
         >
-          <div className="relative w-full max-w-md overflow-hidden bg-white/5 border border-white/10 p-6 pb-12 md:p-8 rounded-3xl shadow-2xl text-center max-h-[calc(100dvh-3rem-env(safe-area-inset-bottom))] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
+          <div className="rush-panel relative w-full max-w-[26rem] overflow-hidden rounded-3xl p-4 pb-4 text-center max-h-full overflow-y-auto md:p-5 md:pb-4 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
             <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_74%_70%,rgba(148,163,184,0.16),transparent_58%),radial-gradient(circle_at_30%_22%,rgba(255,255,255,0.055),transparent_46%),linear-gradient(145deg,rgba(255,255,255,0.035),rgba(99,102,241,0.06)_58%,rgba(15,23,42,0.05))]" />
             <div className="relative z-10">
             {menuView === 'main' ? (
               <>
-            <div className="absolute left-4 top-4 z-20">
+            <div className="relative z-20 flex items-center justify-between gap-2">
+              <a
+                href="/"
+                className="rounded-full border border-white/10 bg-black/35 px-2.5 py-1.5 text-[11px] font-black text-slate-300 shadow-lg transition hover:border-white/25 hover:text-white"
+                aria-label="All games / 全部游戏"
+              >
+                ← All Games / 全部游戏
+              </a>
               <div className="bg-black/50 border border-white/10 rounded-xl p-1 flex items-center gap-1 shadow-lg">
                 <button
                   onClick={() => setSubjectMode(SubjectMode.MATH)}
@@ -1557,8 +1814,8 @@ export default function App() {
                 </button>
               </div>
             </div>
-            <div className="mb-6 flex justify-center">
-              <BrainRushLogoIcon className="h-20 w-20 rounded-[1.5rem] shadow-[0_0_30px_-5px_rgba(79,70,229,0.5)] md:h-24 md:w-24" />
+            <div className="mb-2 mt-2 flex justify-center">
+              <BrainRushLogoIcon className="h-12 w-12 rounded-xl shadow-[0_0_24px_-8px_rgba(116,214,201,0.55)] md:h-14 md:w-14" />
             </div>
             <div className="relative mb-2 inline-flex justify-center">
               <button
@@ -1574,7 +1831,7 @@ export default function App() {
                 aria-label={t.seoLabel}
                 aria-describedby="brain-rush-seo-description"
               >
-                <h1 className="text-4xl md:text-5xl font-black text-transparent bg-clip-text bg-gradient-to-br from-white via-[#f1f5f9] to-[#a5b4fc] drop-shadow-[0_0_22px_rgba(99,102,241,0.18)]">
+                <h1 className="text-3xl md:text-4xl font-black text-transparent bg-clip-text bg-gradient-to-br from-white via-[#f1f5f9] to-[#a5b4fc] drop-shadow-[0_0_22px_rgba(99,102,241,0.18)]">
                   {subjectMode === SubjectMode.WORD ? t.wordMode : t.title}
                 </h1>
               </button>
@@ -1586,17 +1843,22 @@ export default function App() {
                 {t.seoDescription}
               </p>
             </div>
-            <p className="text-slate-300 text-base md:text-lg mb-3 font-medium">
+            <p className="text-slate-300 text-sm md:text-base mb-3 font-medium">
               {subjectMode === SubjectMode.WORD ? t.wordModeDescription : t.subtitle}
             </p>
+            <p className="mb-3 text-xs font-black text-cyan-100">
+              {highScores[subjectMode] > 0
+                ? `${t.bestRunBadge}: ${highScores[subjectMode]}`
+                : t.firstRunBadge}
+            </p>
             {/* Difficulty Selector */}
-            <div className="mb-8">
+            <div className="mb-3">
               <div className="flex bg-black/40 rounded-xl p-1 gap-1">
                 {Object.values(Difficulty).map(diff => (
                   <button
                     key={diff}
                     onClick={() => setDifficulty(diff)}
-                    className={`flex-1 rounded-lg px-1.5 py-2 text-xs md:text-sm font-bold transition-all duration-300 ease-out ${
+                    className={`flex-1 rounded-lg px-1 py-1.5 text-[11px] md:text-xs font-bold transition-all duration-300 ease-out ${
                       difficulty === diff 
                         ? 'bg-white/95 text-game-bg shadow-md scale-[1.02]' 
                         : 'text-slate-400 hover:text-white hover:bg-white/10'
@@ -1613,7 +1875,7 @@ export default function App() {
               </div>
             </div>
 
-            <div className="mb-8 rounded-2xl border border-white/10 bg-black/20 p-4 text-left">
+            <div className="mb-3 rounded-2xl border border-white/10 bg-black/20 p-3 text-left">
               <div className="flex items-center justify-between gap-4">
                 <h2 className="text-sm font-bold text-white">
                   {subjectMode === SubjectMode.MATH ? t.practiceTuning : t.wordPracticeTuning}
@@ -1626,39 +1888,27 @@ export default function App() {
                   <SlidersHorizontal size={18} />
                 </button>
               </div>
-              <div className="mt-4 flex flex-wrap gap-2 text-xs font-semibold text-slate-200">
+              <div className="mt-2 flex flex-wrap gap-1.5 text-[11px] font-semibold text-slate-200">
                 {subjectMode === SubjectMode.MATH ? (
                   <>
                     <button
                       onClick={() => setMenuView('tuning')}
-                      className="rounded-full bg-white/10 px-3 py-1.5 transition-all duration-200 hover:bg-white/20 active:scale-95"
+                      className="rounded-full bg-white/10 px-2.5 py-1 transition-all duration-200 hover:bg-white/20 active:scale-95"
                     >
                       {t.operationFocus}: {getOperationLabel(tuning.operationFocus)}
                     </button>
                     <button
                       onClick={() => setMenuView('tuning')}
-                      className="rounded-full bg-white/10 px-3 py-1.5 transition-all duration-200 hover:bg-white/20 active:scale-95"
+                      className="rounded-full bg-white/10 px-2.5 py-1 transition-all duration-200 hover:bg-white/20 active:scale-95"
                     >
                       {t.numberRange}: {getRangeLabel(tuning.numberRange)}
-                    </button>
-                    <button
-                      onClick={() => setTuning(prev => ({ ...prev, allowRemainder: !prev.allowRemainder }))}
-                      className="rounded-full bg-white/10 px-3 py-1.5 transition-all duration-200 hover:bg-white/20 active:scale-95"
-                    >
-                      {t.allowRemainder}: {getToggleLabel(tuning.allowRemainder)}
-                    </button>
-                    <button
-                      onClick={() => setTuning(prev => ({ ...prev, allowNegative: !prev.allowNegative }))}
-                      className="rounded-full bg-white/10 px-3 py-1.5 transition-all duration-200 hover:bg-white/20 active:scale-95"
-                    >
-                      {t.allowNegative}: {getToggleLabel(tuning.allowNegative)}
                     </button>
                   </>
                 ) : (
                   <>
                     <button
                       onClick={() => setMenuView('tuning')}
-                      className="rounded-full bg-white/10 px-3 py-1.5 transition-all duration-200 hover:bg-white/20 active:scale-95"
+                      className="rounded-full bg-white/10 px-2.5 py-1 transition-all duration-200 hover:bg-white/20 active:scale-95"
                     >
                       {t.wordDirection}: {getWordDirectionLabel(wordTuning.directionMode)}
                     </button>
@@ -1668,32 +1918,48 @@ export default function App() {
               </div>
             </div>
 
-            <button 
-              onClick={startGame}
-              className="group w-full relative overflow-hidden bg-game-player hover:bg-cyan-400 text-game-bg font-black text-lg md:text-xl py-4 md:py-5 rounded-2xl transition-all duration-200 shadow-[0_4px_0_0_#0e7490] hover:translate-y-1 hover:shadow-none active:translate-y-1 active:shadow-none flex items-center justify-center gap-3 mb-4"
-            >
-              <Play className="fill-current w-5 h-5 md:w-6 md:h-6" />
-              {t.startGame}
-            </button>
+            {subjectMode === SubjectMode.MATH && (
+              <div className="mb-3 flex flex-wrap justify-center gap-1.5" aria-label={t.presets}>
+                {presets.slice(0, 3).map(preset => (
+                  <button
+                    key={preset.key}
+                    type="button"
+                    onClick={() => setTuning(preset.value)}
+                    className="rounded-full border border-cyan-200/20 bg-cyan-300/10 px-2.5 py-1 text-[11px] font-black text-cyan-100 transition hover:bg-cyan-300/20"
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+              </div>
+            )}
 
-            <button
-              onClick={startQuickPractice}
-              className="w-full bg-amber-300 hover:bg-amber-200 text-game-bg font-black text-base md:text-lg py-3 md:py-4 rounded-2xl transition-colors mb-2"
-            >
-              {t.quickStart}
-            </button>
-            <div className="mb-4"></div>
+            <div className="mb-3 grid gap-2 md:grid-cols-2">
+              <button
+                onClick={startGame}
+                className="group relative flex w-full items-center justify-center gap-2 overflow-hidden rounded-2xl bg-game-player py-3 text-base font-black text-game-bg transition-all duration-200 rush-primary-button hover:bg-cyan-400 hover:translate-y-1 hover:shadow-none active:translate-y-1 active:shadow-none md:py-3.5"
+              >
+                <Play className="h-5 w-5 fill-current" />
+                {t.startGame}
+              </button>
+
+              <button
+                onClick={startQuickPractice}
+                className="w-full rounded-2xl bg-amber-300 py-3 text-base font-black text-game-bg transition-colors hover:bg-amber-200 md:py-3.5"
+              >
+                {t.quickStart}
+              </button>
+            </div>
 
             <button 
               onClick={() => setGameState(GameState.CUSTOMIZE)}
-              className="w-full bg-white/10 hover:bg-white/20 text-white font-black text-base md:text-lg py-3 md:py-4 rounded-2xl transition-all duration-200 shadow-[0_4px_0_0_rgba(148,163,184,0.35)] hover:translate-y-1 hover:shadow-none active:translate-y-1 active:shadow-none flex items-center justify-center gap-2"
+              className="w-full bg-white/10 hover:bg-white/20 text-white font-black text-sm md:text-base py-2 md:py-2.5 rounded-2xl transition-all duration-200 shadow-[0_4px_0_0_rgba(148,163,184,0.35)] hover:translate-y-1 hover:shadow-none active:translate-y-1 active:shadow-none flex items-center justify-center gap-2"
             >
               <Shirt size={18} />
               {t.customize}
             </button>
             
             
-            <div className="mt-6 flex items-center justify-center gap-3 text-[11px] text-slate-500">
+            <div className="mt-2 flex items-center justify-center gap-3 text-[10px] text-slate-500">
               <button type="button" onClick={exportLocalData} className="hover:text-slate-300 transition-colors">
                 {t.exportData}
               </button>
@@ -1702,11 +1968,16 @@ export default function App() {
                 {t.clearData}
               </button>
             </div>
-            <div className="mt-6 md:mt-8 text-xs md:text-sm text-slate-500">
-              {lang === 'zh' ? (
-                <>使用 <span className="font-bold text-slate-300">← →</span> 方向键或 <span className="font-bold text-slate-300">拖拽</span> 来移动</>
+            <div className="mt-2 text-[11px] md:text-xs text-slate-400">
+              {inputMode === 'touch' ? (
+                <span>{t.touchMoveHint}</span>
               ) : (
-                <>Use <span className="font-bold text-slate-300">← →</span> arrows or <span className="font-bold text-slate-300">Drag</span> to move</>
+                <span className="inline-flex flex-wrap items-center justify-center gap-1.5">
+                  <kbd className="rush-keycap">A</kbd><kbd className="rush-keycap">D</kbd>
+                  <span>{t.keyboardMoveHint}</span>
+                  <kbd className="rush-keycap">Space</kbd><span>{t.keyboardStartHint}</span>
+                  <kbd className="rush-keycap">1</kbd><kbd className="rush-keycap">2</kbd><span>{lang === 'zh' ? '科目' : 'subject'}</span>
+                </span>
               )}
             </div>
               </>
@@ -1886,14 +2157,64 @@ export default function App() {
             )}
             </div>
           </div>
+          {menuView === 'main' && (
+          <div className="pointer-events-none absolute right-[7vw] top-1/2 hidden w-72 -translate-y-1/2 md:block" aria-hidden="true">
+            <div className="relative h-80 rounded-[2rem] border border-white/10 bg-white/[0.035] p-6 shadow-[0_30px_90px_rgba(5,7,12,0.3)] backdrop-blur-[2px]">
+              <div className="absolute left-7 top-8 h-14 w-20 rounded-xl bg-[#f4eddc] text-center text-2xl font-black leading-[3.5rem] text-slate-950 shadow-lg">54</div>
+              <div className="absolute left-1/2 top-24 h-14 w-20 -translate-x-1/2 rounded-xl bg-[#74d6c9] text-center text-2xl font-black leading-[3.5rem] text-slate-950 shadow-lg">56</div>
+              <div className="absolute right-7 top-16 h-14 w-20 rounded-xl bg-[#f2b84b] text-center text-2xl font-black leading-[3.5rem] text-slate-950 shadow-lg">63</div>
+              <div className="absolute bottom-16 left-1/2 -translate-x-1/2">
+                <PixelPlayerPreview avatar={avatar} size={92} animated className="h-23 w-23" />
+              </div>
+              <div className="absolute bottom-5 left-6 right-6 border-t border-cyan-200/30 pt-3 text-center text-xs font-black uppercase tracking-[0.18em] text-cyan-100/70">
+                {lang === 'zh' ? '接住正确答案' : 'Catch the right answer'}
+              </div>
+            </div>
+          </div>
+          )}
         </div>
       )}
+      {gameState === GameState.PAUSED && (
+        <div className="absolute inset-0 z-30 flex items-center justify-center bg-slate-950/42 p-4 backdrop-blur-[3px] animate-fade-in">
+          <div className="rush-panel w-full max-w-sm rounded-3xl p-6 text-center">
+            <h2 className="text-3xl font-black text-white">{t.paused}</h2>
+            <p className="mt-2 text-sm font-semibold text-slate-300">{t.pausedHint}</p>
+            <div className="mt-5 grid gap-3">
+              <button
+                type="button"
+                onClick={resumeGame}
+                className="rush-primary-button flex w-full items-center justify-center gap-2 rounded-2xl bg-cyan-300 py-3 text-lg font-black text-slate-950 transition hover:bg-cyan-200"
+              >
+                <Play size={20} /> {t.resume}
+              </button>
+              <button
+                type="button"
+                onClick={restartCurrentMode}
+                className="flex w-full items-center justify-center gap-2 rounded-2xl bg-amber-300 py-3 font-black text-slate-950 transition hover:bg-amber-200"
+              >
+                <RotateCcw size={18} /> {t.restart}
+              </button>
+              <button
+                type="button"
+                onClick={() => setGameState(GameState.MENU)}
+                className="w-full rounded-2xl border border-white/10 bg-white/8 py-3 font-black text-white transition hover:bg-white/15"
+              >
+                {t.mainMenu}
+              </button>
+            </div>
+            {inputMode === 'keyboard' && (
+              <p className="mt-4 text-xs font-bold text-slate-400"><kbd className="rush-keycap">Space</kbd> {t.resume} · <kbd className="rush-keycap">P</kbd> {t.resume} · <kbd className="rush-keycap">M</kbd> {t.muteGame}</p>
+            )}
+          </div>
+        </div>
+      )}
+
       {gameState === GameState.GAME_OVER && (
-        <div className="absolute inset-0 z-30 flex items-center justify-center bg-red-900/80 p-4 backdrop-blur-md animate-fade-in">
+        <div className="absolute inset-0 z-30 flex items-center justify-center bg-slate-950/48 p-4 backdrop-blur-[3px] animate-fade-in">
           <div className="w-full max-w-md bg-white text-game-bg p-6 md:p-8 rounded-3xl shadow-2xl text-center max-h-[90vh] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
-            <h2 className="text-3xl md:text-4xl font-black text-game-wrong mb-2">{t.gameOver}</h2>
+            <h2 className="text-3xl md:text-4xl font-black text-game-wrong mb-2">{score === 0 ? t.zeroScoreTitle : t.gameOver}</h2>
             <p className="text-slate-500 font-bold mb-6 text-sm md:text-base">
-              {playMode === PlayMode.QUICK_60 ? `${t.timer} 60s` : t.missed}
+              {score === 0 ? t.zeroScoreHint : (playMode === PlayMode.QUICK_60 ? `${t.timer} 60s` : t.missed)}
             </p>
             
             <div className="bg-slate-100 rounded-2xl p-4 md:p-6 mb-8">
@@ -1938,6 +2259,9 @@ export default function App() {
             {playMode === PlayMode.QUICK_60 && renderTimedBoard()}
             {sessionMistakes.length > 0 && <div className="mt-4">{renderMistakeList(sessionMistakes, 'light')}</div>}
 
+            {inputMode === 'keyboard' && (
+              <p className="mb-3 text-xs font-black text-slate-500"><kbd className="rush-keycap">Space</kbd> / <kbd className="rush-keycap">Enter</kbd> {t.keyboardReplayHint}</p>
+            )}
             <button 
               onClick={playMode === PlayMode.QUICK_60 ? startQuickPractice : startGame}
               className="w-full bg-game-bg hover:bg-slate-800 text-white font-black text-lg md:text-xl py-4 md:py-5 rounded-2xl transition-colors flex items-center justify-center gap-3 shadow-lg mb-4"
@@ -1953,6 +2277,18 @@ export default function App() {
               {t.mainMenu}
             </button>
           </div>
+        </div>
+      )}
+      {undoToastOpen && (
+        <div className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] left-1/2 z-[90] flex w-[min(28rem,calc(100%-2rem))] -translate-x-1/2 items-center justify-between gap-3 rounded-2xl border border-white/10 bg-slate-950/92 px-4 py-3 text-left shadow-2xl backdrop-blur-md animate-pop-in" role="status">
+          <p className="text-sm font-bold text-white">{t.dataCleared}</p>
+          <button
+            type="button"
+            onClick={undoLocalDataClear}
+            className="shrink-0 rounded-full bg-amber-300 px-4 py-2 text-xs font-black text-slate-950 transition hover:bg-amber-200"
+          >
+            {t.undo}
+          </button>
         </div>
       )}
     </div>
