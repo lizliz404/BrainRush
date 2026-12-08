@@ -296,6 +296,7 @@ const GameEngine: React.FC<GameEngineProps> = ({
       e.code === 'ArrowLeft' || e.code === 'ArrowRight' || e.code === 'KeyA' || e.code === 'KeyD';
 
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
       if (!isMovementKey(e)) return;
       if (gameStateRef.current === GameState.PLAYING) e.preventDefault();
       if (e.repeat) return;

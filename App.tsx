@@ -1254,10 +1254,12 @@ export default function App() {
 
   useEffect(() => {
     const handleKeyboardCommand = (event: KeyboardEvent) => {
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
       if (isEditableTarget(event.target)) return;
       if (event.key === 'Escape' || event.code === 'Space' || event.code.startsWith('Arrow')) {
         if (gameState !== GameState.MENU) event.preventDefault();
       }
+      if (event.repeat) return;
 
       if (event.key.length === 1 || event.code.startsWith('Arrow')) setInputMode('keyboard');
 

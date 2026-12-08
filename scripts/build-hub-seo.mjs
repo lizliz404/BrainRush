@@ -1181,6 +1181,13 @@ ${siteFooter()}
     const target = event.target;
     if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) return;
 
+    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+      event.preventDefault();
+      openPalette();
+      return;
+    }
+    if (event.metaKey || event.ctrlKey || event.altKey) return;
+
     if (event.key === '/' || event.key.toLowerCase() === 'k') {
       event.preventDefault();
       openPalette();
