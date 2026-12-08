@@ -4,7 +4,7 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 
 export default defineConfig({
-  base: '/rush/',
+  base: '/play/rush/',
   server: {
     port: 3000,
     host: '0.0.0.0',
@@ -16,7 +16,7 @@ export default defineConfig({
     }
   },
   build: {
-    outDir: 'dist/rush',
+    outDir: 'dist/play/rush',
     copyPublicDir: false,
     rollupOptions: {
       output: {

@@ -3,10 +3,10 @@ import { handleRequest, type Env } from '../worker/index.ts';
 
 type Fetcher = Env['ASSETS'];
 
-const htmlResponse = (body: string, status = 200) =>
+const htmlResponse = (body: string, status = 200, headers: HeadersInit = {}) =>
   new Response(body, {
     status,
-    headers: { 'Content-Type': 'text/html; charset=utf-8' },
+    headers: { 'Content-Type': 'text/html; charset=utf-8', ...headers },
   });
 
 const urlOf = (input: Request | string) => new URL(typeof input === 'string' ? input : input.url);
@@ -16,17 +16,36 @@ const headerOf = (input: Request | string, name: string, init?: RequestInit) => 
   return new Headers(init?.headers).get(name);
 };
 
+function childResponse(body = 'child ok', headers: HeadersInit = {}) {
+  return new Response(body, {
+    status: 200,
+    headers: {
+      'Content-Type': body.includes('<') ? 'text/html; charset=utf-8' : 'application/octet-stream',
+      'Cache-Control': 'public, max-age=0, must-revalidate',
+      'X-Frame-Options': 'DENY',
+      'Content-Security-Policy': "default-src 'self'; frame-ancestors 'none'",
+      ...headers,
+    },
+  });
+}
+
 function makeEnv(overrides: Partial<Env> = {}): Env {
   const assets: Fetcher = {
     fetch: async (input) => {
       const url = urlOf(input);
       if (url.pathname === '/') return htmlResponse('<h1>hub</h1>');
       if (url.pathname === '/404.html') return htmlResponse('<h1>404 page</h1>');
-      if (url.pathname === '/rush/index.html') return htmlResponse('<h1>rush</h1>');
+      if (url.pathname === '/flappy/') return htmlResponse('<h1>flappy canonical</h1>');
+      if (url.pathname === '/rush/') return htmlResponse('<h1>rush canonical</h1>');
+      if (url.pathname === '/play/rush/') return htmlResponse('<h1>rush raw</h1>');
+      if (url.pathname.startsWith('/play/rush/assets/')) return new Response('asset', {
+        status: 200,
+        headers: { 'Content-Type': 'application/javascript', 'Cache-Control': 'public, max-age=0, must-revalidate' },
+      });
       return new Response('asset missing', { status: 404 });
     },
   };
-  const child = (): Fetcher => ({ fetch: async () => new Response('child ok') });
+  const child = (): Fetcher => ({ fetch: async () => childResponse('<h1>child</h1>') });
 
   return {
     ASSETS: assets,
@@ -38,14 +57,20 @@ function makeEnv(overrides: Partial<Env> = {}): Env {
   };
 }
 
-async function testWwwRedirect() {
-  const response = await handleRequest(
-    new Request('https://www.brainrush.run/games/rush/?subject=math&mode=60'),
-    makeEnv(),
-  );
-  assert.equal(response.status, 301);
-  assert.equal(response.headers.get('Location'), 'https://brainrush.run/games/rush/?subject=math&mode=60');
-  console.log('✓ www redirects to apex with path and query preserved');
+async function testHttpsAndWwwCanonicalization() {
+  const cases = [
+    ['http://brainrush.run/', 'https://brainrush.run/'],
+    ['http://brainrush.run/rush/?a=1', 'https://brainrush.run/rush/?a=1'],
+    ['http://www.brainrush.run/x?a=1', 'https://brainrush.run/x?a=1'],
+    ['https://www.brainrush.run/games/rush/?subject=math&mode=60', 'https://brainrush.run/games/rush/?subject=math&mode=60'],
+  ] as const;
+
+  for (const [input, expected] of cases) {
+    const response = await handleRequest(new Request(input), makeEnv());
+    assert.equal(response.status, 301, input);
+    assert.equal(response.headers.get('Location'), expected, input);
+  }
+  console.log('✓ HTTP and www canonicalize to HTTPS apex in one redirect');
 }
 
 async function testLegacyHostRedirects() {
@@ -53,8 +78,8 @@ async function testLegacyHostRedirects() {
     ['https://pep-words.brainrush.run/lesson/3?utm=legacy', 'https://pep-words.lizliz.xyz/lesson/3?utm=legacy'],
     ['https://afterbell.brainrush.run/wing/physics?x=1', 'https://brainrush.run/afterbell/wing/physics?x=1'],
     ['https://rewire.brainrush.run/interchange?x=1', 'https://brainrush.run/rewire/interchange?x=1'],
-    ['https://flappybird.lizliz.xyz/zh/?x=1', 'https://brainrush.run/flappy/zh/?x=1'],
-    ['https://holopinch.lizliz.xyz/zh/?x=1', 'https://brainrush.run/holopinch/zh/?x=1'],
+    ['https://flappybird.lizliz.xyz/zh/?x=1', 'https://brainrush.run/flappy/?x=1'],
+    ['https://holopinch.lizliz.xyz/zh/?x=1', 'https://brainrush.run/holopinch/?x=1'],
   ] as const;
 
   for (const [input, expected] of cases) {
@@ -65,36 +90,37 @@ async function testLegacyHostRedirects() {
 
   const root = await handleRequest(new Request('https://afterbell.brainrush.run/'), makeEnv());
   assert.equal(root.headers.get('Location'), 'https://brainrush.run/afterbell/');
-  console.log('✓ legacy game and PEP Words hosts redirect with paths and query strings preserved');
+  console.log('✓ legacy game and PEP Words hosts redirect toward canonical subpaths');
 }
 
-async function testTrailingSlashRedirects() {
+async function testGamesAndLocaleRedirects() {
   const cases = [
-    ['/afterbell?x=1', 'https://brainrush.run/afterbell/?x=1'],
-    ['/rewire?x=1', 'https://brainrush.run/rewire/?x=1'],
-    ['/flappy?x=1', 'https://brainrush.run/flappy/?x=1'],
-    ['/holopinch?x=1', 'https://brainrush.run/holopinch/?x=1'],
-    ['/rush?x=1', 'https://brainrush.run/rush/?x=1'],
-    ['/games/rush?x=1', 'https://brainrush.run/games/rush/?x=1'],
+    ['https://brainrush.run/games/flappy?x=1', 'https://brainrush.run/flappy/?x=1'],
+    ['https://brainrush.run/games/flappy/?x=1', 'https://brainrush.run/flappy/?x=1'],
+    ['https://brainrush.run/games/rush/?subject=math', 'https://brainrush.run/rush/?subject=math'],
+    ['https://brainrush.run/flappy/zh/?x=1', 'https://brainrush.run/flappy/?x=1'],
+    ['https://brainrush.run/holopinch/zh?x=1', 'https://brainrush.run/holopinch/?x=1'],
+    ['https://brainrush.run/rush?x=1', 'https://brainrush.run/rush/?x=1'],
+    ['https://brainrush.run/afterbell?x=1', 'https://brainrush.run/afterbell/?x=1'],
   ] as const;
 
-  for (const [path, expected] of cases) {
-    const response = await handleRequest(new Request(`https://brainrush.run${path}`), makeEnv());
-    assert.equal(response.status, 301, path);
-    assert.equal(response.headers.get('Location'), expected, path);
+  for (const [input, expected] of cases) {
+    const response = await handleRequest(new Request(input), makeEnv());
+    assert.equal(response.status, 301, input);
+    assert.equal(response.headers.get('Location'), expected, input);
   }
-  console.log('✓ missing trailing slashes redirect with query strings preserved');
+  console.log('✓ /games split URLs and fake /zh alternates collapse to canonical game URLs');
 }
 
-async function testChildServicePrefixStripping() {
+async function testPlayServicePrefixStripping() {
   const cases = [
-    ['/afterbell', 'AFTERBELL'],
-    ['/rewire', 'REWIRE_CITY'],
-    ['/flappy', 'FLAPPY_FPV'],
-    ['/holopinch', 'HOLOPINCH'],
+    ['afterbell', 'AFTERBELL'],
+    ['rewire', 'REWIRE_CITY'],
+    ['flappy', 'FLAPPY_FPV'],
+    ['holopinch', 'HOLOPINCH'],
   ] as const;
 
-  for (const [prefix, binding] of cases) {
+  for (const [slug, binding] of cases) {
     const seen: Array<{ pathname: string; search: string; method: string; testHeader: string | null }> = [];
     const service: Fetcher = {
       fetch: async (input, init) => {
@@ -105,11 +131,11 @@ async function testChildServicePrefixStripping() {
           method: methodOf(input, init),
           testHeader: headerOf(input, 'x-test', init),
         });
-        return new Response('ok');
+        return childResponse('<h1>child</h1>');
       },
     };
     const env = makeEnv({ [binding]: service } as Partial<Env>);
-    const request = new Request(`https://brainrush.run${prefix}/deep/path?x=1&y=2`, {
+    const request = new Request(`https://brainrush.run/play/${slug}/deep/path?x=1&y=2`, {
       method: 'POST',
       headers: { 'x-test': 'preserved' },
     });
@@ -121,10 +147,10 @@ async function testChildServicePrefixStripping() {
     const bodyService: Fetcher = {
       fetch: async (input, init) => {
         bodies.push(typeof input === 'string' ? String(init?.body ?? '') : await input.text());
-        return new Response('ok');
+        return childResponse('ok');
       },
     };
-    const bodyRequest = new Request(`https://brainrush.run${prefix}/submit`, {
+    const bodyRequest = new Request(`https://brainrush.run/play/${slug}/submit`, {
       method: 'POST',
       body: 'payload-body',
       duplex: 'half',
@@ -137,24 +163,117 @@ async function testChildServicePrefixStripping() {
   const rootService: Fetcher = {
     fetch: async (input) => {
       rootSeen.push(urlOf(input).pathname);
-      return new Response('ok');
+      return childResponse('<h1>root</h1>');
     },
   };
-  await handleRequest(new Request('https://brainrush.run/afterbell/?x=1'), makeEnv({ AFTERBELL: rootService }));
+  await handleRequest(new Request('https://brainrush.run/play/afterbell/?x=1'), makeEnv({ AFTERBELL: rootService }));
   assert.deepEqual(rootSeen, ['/']);
-  console.log('✓ all four child service bindings receive stripped paths, methods, headers, and queries');
+  console.log('✓ /play child bindings receive stripped paths, methods, headers, bodies, and queries');
 }
 
-async function testChildRedirectRewrite() {
+async function testPlayHeadersAndFramePolicy() {
+  const response = await handleRequest(new Request('https://brainrush.run/play/flappy/assets/index-abc123.js'), makeEnv());
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('X-Robots-Tag'), 'noindex, follow');
+  assert.equal(response.headers.get('X-Frame-Options'), 'SAMEORIGIN');
+  assert.equal(response.headers.get('Cache-Control'), 'public, max-age=31536000, immutable');
+  assert.equal(response.headers.get('X-Content-Type-Options'), 'nosniff');
+  assert.match(response.headers.get('Content-Security-Policy') ?? '', /frame-ancestors 'self'/);
+  assert.doesNotMatch(response.headers.get('Content-Security-Policy') ?? '', /frame-ancestors 'none'/);
+
+  const holo = await handleRequest(new Request('https://brainrush.run/play/holopinch/'), makeEnv());
+  assert.equal(holo.headers.get('X-Robots-Tag'), 'noindex, follow');
+  assert.equal(holo.headers.get('Permissions-Policy'), 'camera=(self), microphone=()');
+  assert.equal(holo.headers.get('Referrer-Policy'), 'strict-origin-when-cross-origin');
+  console.log('✓ /play responses are noindex, frameable same-origin, immutable for hashed assets, and camera-safe for HoloPinch');
+}
+
+async function testRushPlayServedFromAssets() {
+  const seen: string[] = [];
+  const assets: Fetcher = {
+    fetch: async (input) => {
+      const url = urlOf(input);
+      seen.push(url.pathname);
+      if (url.pathname === '/play/rush/') return htmlResponse('<h1>rush raw</h1>');
+      return new Response('missing', { status: 404 });
+    },
+  };
+  const response = await handleRequest(new Request('https://brainrush.run/play/rush/?seed=1'), makeEnv({ ASSETS: assets }));
+  assert.equal(response.status, 200);
+  assert.equal(await response.text(), '<h1>rush raw</h1>');
+  assert.deepEqual(seen, ['/play/rush/']);
+  assert.equal(response.headers.get('X-Robots-Tag'), 'noindex, follow');
+  console.log('✓ /play/rush/ is served from local ASSETS with noindex headers');
+}
+
+async function testStorefrontAssetProxy() {
+  const seen: string[] = [];
+  const flappy: Fetcher = {
+    fetch: async (input) => {
+      seen.push(urlOf(input).pathname);
+      return new Response('png bytes', { status: 200, headers: { 'Content-Type': 'image/png' } });
+    },
+  };
+  const response = await handleRequest(new Request('https://brainrush.run/flappy/og.png?v=1'), makeEnv({ FLAPPY_FPV: flappy }));
+  assert.equal(response.status, 200);
+  assert.deepEqual(seen, ['/og.png']);
+  assert.equal(response.headers.get('X-Robots-Tag'), null);
+
+  const afterbellSeen: string[] = [];
+  const afterbell: Fetcher = {
+    fetch: async (input) => {
+      afterbellSeen.push(urlOf(input).pathname);
+      return new Response('svg', { status: 200, headers: { 'Content-Type': 'image/svg+xml' } });
+    },
+  };
+  await handleRequest(new Request('https://brainrush.run/afterbell/favicon.svg'), makeEnv({ AFTERBELL: afterbell }));
+  assert.deepEqual(afterbellSeen, ['/favicon.svg']);
+
+  const rushAssetsSeen: string[] = [];
+  const rushAssets: Fetcher = {
+    fetch: async (input) => {
+      const url = urlOf(input);
+      rushAssetsSeen.push(url.pathname);
+      if (url.pathname === '/rush/brain-rush-social.png') {
+        return new Response('rush png', { status: 200, headers: { 'Content-Type': 'image/png' } });
+      }
+      return new Response('missing', { status: 404 });
+    },
+  };
+  const rushSocial = await handleRequest(new Request('https://brainrush.run/rush/brain-rush-social.png'), makeEnv({ ASSETS: rushAssets }));
+  assert.equal(rushSocial.status, 200);
+  assert.equal(await rushSocial.text(), 'rush png');
+  assert.deepEqual(rushAssetsSeen, ['/rush/brain-rush-social.png']);
+  console.log('✓ storefront OG/favicon asset URLs proxy to child workers without noindex; Rush social stays local');
+}
+
+async function testCanonicalPageUsesAssetsNotChild() {
+  const childCalls: string[] = [];
+  const flappy: Fetcher = {
+    fetch: async (input) => {
+      childCalls.push(urlOf(input).pathname);
+      return childResponse('<h1>wrong child</h1>');
+    },
+  };
+  const response = await handleRequest(new Request('https://brainrush.run/flappy/'), makeEnv({ FLAPPY_FPV: flappy }));
+  assert.equal(response.status, 200);
+  assert.equal(await response.text(), '<h1>flappy canonical</h1>');
+  assert.deepEqual(childCalls, []);
+  assert.equal(response.headers.get('X-Frame-Options'), 'SAMEORIGIN');
+  assert.equal(response.headers.get('Referrer-Policy'), 'strict-origin-when-cross-origin');
+  console.log('✓ canonical /<slug>/ HTML is served from static ASSETS, not the child runtime');
+}
+
+async function testChildRedirectRewriteUnderPlay() {
   const service: Fetcher = {
     fetch: async () => new Response(null, {
       status: 302,
-      headers: { Location: '/next?from=child' },
+      headers: { Location: '/zh/?from=child' },
     }),
   };
-  const response = await handleRequest(new Request('https://brainrush.run/afterbell/start'), makeEnv({ AFTERBELL: service }));
+  const response = await handleRequest(new Request('https://brainrush.run/play/flappy/start'), makeEnv({ FLAPPY_FPV: service }));
   assert.equal(response.status, 302);
-  assert.equal(response.headers.get('Location'), 'https://brainrush.run/afterbell/next?from=child');
+  assert.equal(response.headers.get('Location'), 'https://brainrush.run/play/flappy/zh/?from=child');
 
   const externalService: Fetcher = {
     fetch: async () => new Response(null, {
@@ -162,49 +281,45 @@ async function testChildRedirectRewrite() {
       headers: { Location: 'https://example.com/outside' },
     }),
   };
-  const external = await handleRequest(new Request('https://brainrush.run/afterbell/start'), makeEnv({ AFTERBELL: externalService }));
+  const external = await handleRequest(new Request('https://brainrush.run/play/flappy/start'), makeEnv({ FLAPPY_FPV: externalService }));
   assert.equal(external.headers.get('Location'), 'https://example.com/outside');
-
-  const legacyAbsoluteService: Fetcher = {
-    fetch: async () => new Response(null, {
-      status: 301,
-      headers: { Location: 'https://afterbell.brainrush.run/next?absolute=1' },
-    }),
-  };
-  const legacyAbsolute = await handleRequest(new Request('https://brainrush.run/afterbell/start'), makeEnv({ AFTERBELL: legacyAbsoluteService }));
-  assert.equal(legacyAbsolute.headers.get('Location'), 'https://brainrush.run/afterbell/next?absolute=1');
-  console.log('✓ child redirects stay under the public subpath unless external');
+  console.log('✓ child redirects stay under /play/<slug>/ unless external');
 }
 
-async function testAssetPassthroughAndReal404() {
+async function testPlaySlashRedirect() {
+  const response = await handleRequest(new Request('https://brainrush.run/play/flappy?x=1'), makeEnv());
+  assert.equal(response.status, 301);
+  assert.equal(response.headers.get('Location'), 'https://brainrush.run/play/flappy/?x=1');
+  console.log('✓ /play/<slug> without slash redirects with query preserved');
+}
+
+async function testReal404() {
   const requested: string[] = [];
   const assets: Fetcher = {
     fetch: async (input) => {
       const url = urlOf(input);
       requested.push(url.pathname);
-      if (url.pathname === '/') return htmlResponse('<h1>hub</h1>');
       if (url.pathname === '/404.html') return htmlResponse('<h1>real 404</h1>');
       return new Response('asset missing', { status: 404 });
     },
   };
-  const env = makeEnv({ ASSETS: assets });
-
-  const home = await handleRequest(new Request('https://brainrush.run/'), env);
-  assert.equal(home.status, 200);
-  assert.equal(await home.text(), '<h1>hub</h1>');
-
-  const missing = await handleRequest(new Request('https://brainrush.run/not-a-page?x=1'), env);
+  const missing = await handleRequest(new Request('https://brainrush.run/not-a-page?x=1'), makeEnv({ ASSETS: assets }));
   assert.equal(missing.status, 404);
   assert.equal(await missing.text(), '<h1>real 404</h1>');
-  assert.deepEqual(requested, ['/', '/not-a-page', '/404.html']);
-  console.log('✓ assets pass through and unknown non-/rush paths return a real 404 page');
+  assert.deepEqual(requested, ['/not-a-page', '/404.html']);
+  console.log('✓ unknown paths return a real 404 page');
 }
 
-await testWwwRedirect();
+await testHttpsAndWwwCanonicalization();
 await testLegacyHostRedirects();
-await testTrailingSlashRedirects();
-await testChildServicePrefixStripping();
-await testChildRedirectRewrite();
-await testAssetPassthroughAndReal404();
+await testGamesAndLocaleRedirects();
+await testPlayServicePrefixStripping();
+await testPlayHeadersAndFramePolicy();
+await testRushPlayServedFromAssets();
+await testStorefrontAssetProxy();
+await testCanonicalPageUsesAssetsNotChild();
+await testChildRedirectRewriteUnderPlay();
+await testPlaySlashRedirect();
+await testReal404();
 
 console.log('Worker router tests passed.');

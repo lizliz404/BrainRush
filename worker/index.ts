@@ -28,14 +28,18 @@ type FeedbackPayload = {
   userAgent?: string;
 };
 
-const CHILD_SERVICES: Array<{ prefix: string; binding: ChildServiceBinding; redirectHosts: string[] }> = [
-  { prefix: '/afterbell', binding: 'AFTERBELL', redirectHosts: ['afterbell.brainrush.run'] },
-  { prefix: '/rewire', binding: 'REWIRE_CITY', redirectHosts: ['rewire.brainrush.run'] },
-  { prefix: '/flappy', binding: 'FLAPPY_FPV', redirectHosts: ['flappybird.lizliz.xyz'] },
-  { prefix: '/holopinch', binding: 'HOLOPINCH', redirectHosts: ['holopinch.lizliz.xyz'] },
+const GAME_SLUGS = ['afterbell', 'rewire', 'rush', 'flappy', 'holopinch'] as const;
+type GameSlug = (typeof GAME_SLUGS)[number];
+
+const CHILD_SERVICES: Array<{ slug: Exclude<GameSlug, 'rush'>; binding: ChildServiceBinding; redirectHosts: string[] }> = [
+  { slug: 'afterbell', binding: 'AFTERBELL', redirectHosts: ['afterbell.brainrush.run'] },
+  { slug: 'rewire', binding: 'REWIRE_CITY', redirectHosts: ['rewire.brainrush.run'] },
+  { slug: 'flappy', binding: 'FLAPPY_FPV', redirectHosts: ['flappybird.lizliz.xyz'] },
+  { slug: 'holopinch', binding: 'HOLOPINCH', redirectHosts: ['holopinch.lizliz.xyz'] },
 ];
 
-const EXACT_SLASH_REDIRECTS = new Set(['/afterbell', '/rewire', '/flappy', '/holopinch', '/rush']);
+const CHILD_BY_SLUG = new Map(CHILD_SERVICES.map((child) => [child.slug, child]));
+const EXACT_SLASH_REDIRECTS = new Set(GAME_SLUGS.map((slug) => `/${slug}`));
 const APEX_HOST = 'brainrush.run';
 const WWW_HOST = 'www.brainrush.run';
 const LEGACY_HOST_REDIRECTS: Record<string, { targetOrigin: string; prefix?: string }> = {
@@ -57,6 +61,16 @@ const redirectTo = (url: URL) =>
     status: 301,
     headers: { Location: url.toString() },
   });
+
+function withHeaders(response: Response, update: (headers: Headers) => void): Response {
+  const headers = new Headers(response.headers);
+  update(headers);
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
 
 async function handleFeedback(request: Request, env: Env): Promise<Response> {
   let payload: FeedbackPayload;
@@ -131,7 +145,20 @@ async function handleFeedback(request: Request, env: Env): Promise<Response> {
   return json({ ok: true, deliveredTo: results });
 }
 
-function rewriteChildLocation(location: string, prefix: string, childUrl: URL, redirectHosts: string[]): string {
+function legacyRedirectUrl(url: URL, targetOrigin: string, prefix?: string): URL {
+  let pathname = `${prefix ?? ''}${url.pathname === '/' ? '/' : url.pathname}`;
+  if (prefix && url.pathname !== '/') {
+    pathname = `${prefix}${url.pathname}`;
+  }
+
+  if ((prefix === '/flappy' || prefix === '/holopinch') && (pathname === `${prefix}/zh` || pathname === `${prefix}/zh/`)) {
+    pathname = `${prefix}/`;
+  }
+
+  return new URL(`${targetOrigin}${pathname}${url.search}`);
+}
+
+function rewriteChildLocation(location: string, publicPrefix: string, childUrl: URL, redirectHosts: string[]): string {
   let target: URL;
   try {
     target = new URL(location, childUrl);
@@ -144,8 +171,8 @@ function rewriteChildLocation(location: string, prefix: string, childUrl: URL, r
     return location;
   }
 
-  if (target.pathname !== prefix && !target.pathname.startsWith(`${prefix}/`)) {
-    target.pathname = target.pathname === '/' ? `${prefix}/` : `${prefix}${target.pathname}`;
+  if (target.pathname !== publicPrefix && !target.pathname.startsWith(`${publicPrefix}/`)) {
+    target.pathname = target.pathname === '/' ? `${publicPrefix}/` : `${publicPrefix}${target.pathname}`;
   }
   target.protocol = childUrl.protocol;
   target.hostname = childUrl.hostname;
@@ -153,39 +180,118 @@ function rewriteChildLocation(location: string, prefix: string, childUrl: URL, r
   return target.toString();
 }
 
+function relaxFrameAncestors(csp: string): string {
+  const directives = csp.split(';').map((directive) => directive.trim()).filter(Boolean);
+  let found = false;
+  const rewritten = directives.map((directive) => {
+    if (!directive.toLowerCase().startsWith('frame-ancestors')) return directive;
+    found = true;
+    return "frame-ancestors 'self'";
+  });
+  if (!found) rewritten.push("frame-ancestors 'self'");
+  return rewritten.join('; ');
+}
+
+const isImmutableAssetPath = (pathname: string) =>
+  pathname.startsWith('/assets/') || /^\/play\/[^/]+\/assets\//.test(pathname);
+
+function applyImmutableAssetCache(headers: Headers, pathname: string) {
+  if (!isImmutableAssetPath(pathname)) return;
+  const cacheControl = headers.get('Cache-Control') ?? '';
+  if (!cacheControl.includes('immutable')) {
+    headers.set('Cache-Control', 'public, max-age=31536000, immutable');
+  }
+}
+
+function normalizePublicResponse(response: Response, pathname: string): Response {
+  return withHeaders(response, (headers) => {
+    headers.set('X-Content-Type-Options', 'nosniff');
+    applyImmutableAssetCache(headers, pathname);
+
+    if ((headers.get('Content-Type') ?? '').includes('text/html')) {
+      headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+      headers.set('X-Frame-Options', 'SAMEORIGIN');
+    }
+  });
+}
+
+function normalizePlayResponse(response: Response, pathname: string, slug: GameSlug): Response {
+  return withHeaders(response, (headers) => {
+    headers.set('X-Robots-Tag', 'noindex, follow');
+    headers.set('X-Frame-Options', 'SAMEORIGIN');
+    headers.set('X-Content-Type-Options', 'nosniff');
+    applyImmutableAssetCache(headers, pathname);
+
+    if ((headers.get('Content-Type') ?? '').includes('text/html')) {
+      headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+    }
+
+    const csp = headers.get('Content-Security-Policy');
+    if (csp) {
+      headers.set('Content-Security-Policy', relaxFrameAncestors(csp));
+    }
+
+    if (slug === 'holopinch' && !headers.has('Permissions-Policy')) {
+      headers.set('Permissions-Policy', 'camera=(self), microphone=()');
+    }
+  });
+}
+
 async function fetchChildService(
   request: Request,
   env: Env,
-  prefix: string,
+  publicPrefix: string,
   binding: ChildServiceBinding,
   redirectHosts: string[],
 ): Promise<Response> {
   const childUrl = new URL(request.url);
-  childUrl.pathname = childUrl.pathname.slice(prefix.length) || '/';
+  childUrl.pathname = childUrl.pathname.slice(publicPrefix.length) || '/';
 
   const childRequest = new Request(childUrl.toString(), request);
   const response = await env[binding].fetch(childRequest);
   const location = response.headers.get('Location');
 
   if (response.status >= 300 && response.status < 400 && location) {
-    const headers = new Headers(response.headers);
-    headers.set('Location', rewriteChildLocation(location, prefix, childUrl, redirectHosts));
-    return new Response(response.body, {
-      status: response.status,
-      statusText: response.statusText,
-      headers,
+    return withHeaders(response, (headers) => {
+      headers.set('Location', rewriteChildLocation(location, publicPrefix, childUrl, redirectHosts));
     });
   }
 
   return response;
 }
 
+async function fetchPlayService(request: Request, env: Env, child: (typeof CHILD_SERVICES)[number]): Promise<Response> {
+  const publicPrefix = `/play/${child.slug}`;
+  const response = await fetchChildService(request, env, publicPrefix, child.binding, child.redirectHosts);
+  return normalizePlayResponse(response, new URL(request.url).pathname, child.slug);
+}
+
+async function fetchRushPlayAsset(request: Request, env: Env): Promise<Response> {
+  const response = await env.ASSETS.fetch(request);
+  return normalizePlayResponse(response, new URL(request.url).pathname, 'rush');
+}
+
+function storefrontAssetMatch(pathname: string): { slug: Exclude<GameSlug, 'rush'>; assetPath: string } | null {
+  const match = pathname.match(/^\/(afterbell|rewire|flappy|holopinch)\/(og-image\.png|og\.png|favicon\.[^/]+|apple-touch-icon\.png|manifest\.webmanifest|brain-rush-social\.png|audio\/bgm\.mp3)$/);
+  if (!match) return null;
+  return {
+    slug: match[1] as Exclude<GameSlug, 'rush'>,
+    assetPath: `/${match[2]}`,
+  };
+}
+
+async function fetchStorefrontAsset(request: Request, env: Env, slug: Exclude<GameSlug, 'rush'>): Promise<Response> {
+  const child = CHILD_BY_SLUG.get(slug);
+  if (!child) return new Response('Not found', { status: 404 });
+  return fetchChildService(request, env, `/${slug}`, child.binding, child.redirectHosts);
+}
+
 async function fetchAssetWithReal404(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url);
   const assetResponse = await env.ASSETS.fetch(request);
 
-  if (assetResponse.status !== 404 || url.pathname.startsWith('/rush/')) {
-    return assetResponse;
+  if (assetResponse.status !== 404) {
+    return normalizePublicResponse(assetResponse, url.pathname);
   }
 
   const notFoundUrl = new URL(request.url);
@@ -194,14 +300,23 @@ async function fetchAssetWithReal404(request: Request, env: Env): Promise<Respon
   const notFoundResponse = await env.ASSETS.fetch(new Request(notFoundUrl.toString(), request));
 
   if (!notFoundResponse.ok) {
-    return assetResponse;
+    return normalizePublicResponse(assetResponse, url.pathname);
   }
 
-  return new Response(notFoundResponse.body, {
+  return normalizePublicResponse(new Response(notFoundResponse.body, {
     status: 404,
     statusText: 'Not Found',
     headers: notFoundResponse.headers,
-  });
+  }), url.pathname);
+}
+
+function playRouteMatch(pathname: string): { slug: GameSlug; slashMissing: boolean } | null {
+  for (const slug of GAME_SLUGS) {
+    const prefix = `/play/${slug}`;
+    if (pathname === prefix) return { slug, slashMissing: true };
+    if (pathname.startsWith(`${prefix}/`)) return { slug, slashMissing: false };
+  }
+  return null;
 }
 
 export async function handleRequest(request: Request, env: Env): Promise<Response> {
@@ -209,16 +324,32 @@ export async function handleRequest(request: Request, env: Env): Promise<Respons
   const legacyRedirect = LEGACY_HOST_REDIRECTS[url.hostname];
 
   if (legacyRedirect) {
-    return redirectTo(new URL(`${legacyRedirect.targetOrigin}${legacyRedirect.prefix ?? ''}${url.pathname}${url.search}`));
+    return redirectTo(legacyRedirectUrl(url, legacyRedirect.targetOrigin, legacyRedirect.prefix));
   }
 
-  if (url.hostname === WWW_HOST) {
+  if ((url.hostname === APEX_HOST || url.hostname === WWW_HOST) && (url.protocol === 'http:' || url.hostname === WWW_HOST)) {
     const canonicalUrl = new URL(request.url);
+    canonicalUrl.protocol = 'https:';
     canonicalUrl.hostname = APEX_HOST;
+    canonicalUrl.port = '';
     return redirectTo(canonicalUrl);
   }
 
-  if (EXACT_SLASH_REDIRECTS.has(url.pathname) || /^\/games\/[^/]+$/.test(url.pathname)) {
+  const gamesMatch = url.pathname.match(/^\/games\/(afterbell|rewire|rush|flappy|holopinch)\/?$/);
+  if (gamesMatch) {
+    const canonicalUrl = new URL(request.url);
+    canonicalUrl.pathname = `/${gamesMatch[1]}/`;
+    return redirectTo(canonicalUrl);
+  }
+
+  const localeMatch = url.pathname.match(/^\/(flappy|holopinch)\/zh\/?$/);
+  if (localeMatch) {
+    const canonicalUrl = new URL(request.url);
+    canonicalUrl.pathname = `/${localeMatch[1]}/`;
+    return redirectTo(canonicalUrl);
+  }
+
+  if (EXACT_SLASH_REDIRECTS.has(url.pathname as `/${GameSlug}`)) {
     const canonicalUrl = new URL(request.url);
     canonicalUrl.pathname = `${url.pathname}/`;
     return redirectTo(canonicalUrl);
@@ -228,10 +359,26 @@ export async function handleRequest(request: Request, env: Env): Promise<Respons
     return handleFeedback(request, env);
   }
 
-  for (const child of CHILD_SERVICES) {
-    if (url.pathname === child.prefix || url.pathname.startsWith(`${child.prefix}/`)) {
-      return fetchChildService(request, env, child.prefix, child.binding, child.redirectHosts);
+  const playRoute = playRouteMatch(url.pathname);
+  if (playRoute?.slashMissing) {
+    const canonicalUrl = new URL(request.url);
+    canonicalUrl.pathname = `${url.pathname}/`;
+    return redirectTo(canonicalUrl);
+  }
+
+  if (playRoute) {
+    if (playRoute.slug === 'rush') {
+      return fetchRushPlayAsset(request, env);
     }
+    const child = CHILD_BY_SLUG.get(playRoute.slug as Exclude<GameSlug, 'rush'>);
+    if (child) {
+      return fetchPlayService(request, env, child);
+    }
+  }
+
+  const storefrontAsset = storefrontAssetMatch(url.pathname);
+  if (storefrontAsset) {
+    return fetchStorefrontAsset(request, env, storefrontAsset.slug);
   }
 
   return fetchAssetWithReal404(request, env);
