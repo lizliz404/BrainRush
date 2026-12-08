@@ -1,0 +1,38 @@
+{
+  "name": "brainrush",
+  "compatibility_date": "2026-12-08",
+  "main": "worker/index.ts",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  },
+  "services": [
+    {
+      "binding": "AFTERBELL",
+      "service": "afterbell"
+    },
+    {
+      "binding": "REWIRE_CITY",
+      "service": "rewire-city"
+    },
+    {
+      "binding": "FLAPPY_FPV",
+      "service": "flappy-fpv"
+    },
+    {
+      "binding": "HOLOPINCH",
+      "service": "holopinch"
+    }
+  ],
+  "routes": [
+    {
+      "pattern": "brainrush.run/*",
+      "zone_name": "brainrush.run"
+    },
+    {
+      "pattern": "www.brainrush.run/*",
+      "zone_name": "brainrush.run"
+    }
+  ]
+}

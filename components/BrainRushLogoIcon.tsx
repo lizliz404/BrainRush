@@ -1,6 +1,6 @@
 import React from 'react';
 
-const BRAIN_RUSH_ICON_SRC = '/brand-assets/brain-rush-icon-v3.svg';
+const BRAIN_RUSH_ICON_SRC = `${import.meta.env.BASE_URL}brain-rush-icon.svg`;
 
 type BrainRushLogoIconProps = {
   className?: string;

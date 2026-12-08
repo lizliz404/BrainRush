@@ -16,7 +16,7 @@ type DeferredPointerAction = { confirm: () => void; message?: string };
 const prefersReducedMotion = () =>
   typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-const PEP_WORDS_URL = 'https://pep-words.brainrush.run';
+const PEP_WORDS_URL = 'https://pep-words.lizliz.xyz';
 const TRANSITION_MS = 220;
 const CONFETTI_COLORS = ['#22d3ee', '#a78bfa', '#f472b6', '#facc15', '#34d399', '#fb7185'];
 
@@ -1196,24 +1196,26 @@ export default function App() {
       {/* Top Actions */}
       {gameState === GameState.MENU && menuView === 'main' && (
         <div className="absolute left-4 right-4 top-5 z-50 flex items-center justify-between gap-2">
-          <a
-            href={PEP_WORDS_URL}
-            onClick={(event) => {
-              shouldRunTooltipAction('pep-words', event, {
-                confirm: () => window.open(PEP_WORDS_URL, '_blank', 'noopener,noreferrer'),
-                message: 'PEP Words',
-              });
-            }}
-            onMouseEnter={() => setActiveTooltip('pep-words')}
-            onMouseLeave={() => setActiveTooltip(current => (current === 'pep-words' ? null : current))}
-            onFocus={() => setActiveTooltip('pep-words')}
-            onBlur={() => setActiveTooltip(current => (current === 'pep-words' ? null : current))}
-            className="group relative flex h-10 w-10 items-center justify-center rounded-full border border-sky-200/25 bg-slate-950/70 text-sky-50/85 shadow-[0_18px_48px_rgba(0,0,0,0.26)] backdrop-blur-md transition-all duration-[220ms] ease-out hover:-translate-y-0.5 hover:border-sky-200/50 hover:bg-slate-900/85 hover:text-white"
-            aria-label="PEP Words"
-          >
-            <PepWordsLogoIcon className="h-5 w-5" />
-            <span className={`pointer-events-none absolute left-0 top-[calc(100%+0.55rem)] z-50 whitespace-nowrap rounded-full border border-sky-200/20 bg-slate-950/95 px-3 py-1.5 text-xs font-black text-sky-50 shadow-2xl transition ${activeTooltip === 'pep-words' ? 'translate-y-0 opacity-100' : '-translate-y-1 opacity-0'}`}>PEP Words</span>
-          </a>
+          <div className="flex items-center gap-2">
+            <a
+              href={PEP_WORDS_URL}
+              onClick={(event) => {
+                shouldRunTooltipAction('pep-words', event, {
+                  confirm: () => window.open(PEP_WORDS_URL, '_blank', 'noopener,noreferrer'),
+                  message: 'PEP Words',
+                });
+              }}
+              onMouseEnter={() => setActiveTooltip('pep-words')}
+              onMouseLeave={() => setActiveTooltip(current => (current === 'pep-words' ? null : current))}
+              onFocus={() => setActiveTooltip('pep-words')}
+              onBlur={() => setActiveTooltip(current => (current === 'pep-words' ? null : current))}
+              className="group relative flex h-10 w-10 items-center justify-center rounded-full border border-sky-200/25 bg-slate-950/70 text-sky-50/85 shadow-[0_18px_48px_rgba(0,0,0,0.26)] backdrop-blur-md transition-all duration-[220ms] ease-out hover:-translate-y-0.5 hover:border-sky-200/50 hover:bg-slate-900/85 hover:text-white"
+              aria-label="PEP Words"
+            >
+              <PepWordsLogoIcon className="h-5 w-5" />
+              <span className={`pointer-events-none absolute left-0 top-[calc(100%+0.55rem)] z-50 whitespace-nowrap rounded-full border border-sky-200/20 bg-slate-950/95 px-3 py-1.5 text-xs font-black text-sky-50 shadow-2xl transition ${activeTooltip === 'pep-words' ? 'translate-y-0 opacity-100' : '-translate-y-1 opacity-0'}`}>PEP Words</span>
+            </a>
+          </div>
           <div className="flex items-center gap-2">
           <button
             type="button"
@@ -1391,7 +1393,7 @@ export default function App() {
               <div className="mt-4 rounded-2xl border border-emerald-300/20 bg-emerald-400/10 p-4 text-center">
                 <div className="mx-auto flex h-56 w-56 max-w-full items-center justify-center overflow-hidden rounded-2xl border border-emerald-200/20 bg-white p-2 shadow-[0_18px_50px_rgba(16,185,129,0.16)] sm:h-64 sm:w-64">
                   {wechatQrReady ? (
-                    <img src="/wechat-qr.png" alt={t.feedbackWechatQrAlt} className="h-full w-full object-cover" onError={() => setWechatQrReady(false)} />
+                    <img src={`${import.meta.env.BASE_URL}wechat-qr.png`} alt={t.feedbackWechatQrAlt} className="h-full w-full object-cover" onError={() => setWechatQrReady(false)} />
                   ) : (
                     <div className="text-sm font-black leading-6 text-slate-500">{t.feedbackWechatMissing}</div>
                   )}
@@ -1532,16 +1534,23 @@ export default function App() {
       {/* Main Menu */}
       {gameState === GameState.MENU && (
         <div
-          className="absolute inset-0 z-30 flex items-center justify-center bg-black/60 p-4 pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-4 backdrop-blur-sm animate-fade-in"
+          className="absolute inset-0 z-30 flex items-start justify-center bg-black/60 p-4 pt-[calc(4.5rem+env(safe-area-inset-top))] pb-[calc(1rem+env(safe-area-inset-bottom))] backdrop-blur-sm animate-fade-in md:items-center md:pt-4 md:pb-4"
           onPointerDown={(event) => event.stopPropagation()}
           onClick={(event) => event.stopPropagation()}
         >
-          <div className="relative w-full max-w-md overflow-hidden bg-white/5 border border-white/10 p-6 pb-12 md:p-8 rounded-3xl shadow-2xl text-center max-h-[calc(100dvh-3rem-env(safe-area-inset-bottom))] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
+          <div className="relative w-full max-w-md overflow-hidden bg-white/5 border border-white/10 p-6 pb-12 md:p-8 rounded-3xl shadow-2xl text-center max-h-full overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
             <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_74%_70%,rgba(148,163,184,0.16),transparent_58%),radial-gradient(circle_at_30%_22%,rgba(255,255,255,0.055),transparent_46%),linear-gradient(145deg,rgba(255,255,255,0.035),rgba(99,102,241,0.06)_58%,rgba(15,23,42,0.05))]" />
             <div className="relative z-10">
             {menuView === 'main' ? (
               <>
-            <div className="absolute left-4 top-4 z-20">
+            <div className="relative z-20 flex items-center justify-between gap-2">
+              <a
+                href="/"
+                className="rounded-full border border-white/10 bg-black/35 px-2.5 py-1.5 text-[11px] font-black text-slate-300 shadow-lg transition hover:border-white/25 hover:text-white"
+                aria-label="All games / 全部游戏"
+              >
+                ← All Games / 全部游戏
+              </a>
               <div className="bg-black/50 border border-white/10 rounded-xl p-1 flex items-center gap-1 shadow-lg">
                 <button
                   onClick={() => setSubjectMode(SubjectMode.MATH)}
@@ -1557,7 +1566,7 @@ export default function App() {
                 </button>
               </div>
             </div>
-            <div className="mb-6 flex justify-center">
+            <div className="mb-6 mt-5 flex justify-center">
               <BrainRushLogoIcon className="h-20 w-20 rounded-[1.5rem] shadow-[0_0_30px_-5px_rgba(79,70,229,0.5)] md:h-24 md:w-24" />
             </div>
             <div className="relative mb-2 inline-flex justify-center">

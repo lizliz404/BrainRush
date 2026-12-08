@@ -4,6 +4,7 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 
 export default defineConfig({
+  base: '/rush/',
   server: {
     port: 3000,
     host: '0.0.0.0',
@@ -15,6 +16,8 @@ export default defineConfig({
     }
   },
   build: {
+    outDir: 'dist/rush',
+    copyPublicDir: false,
     rollupOptions: {
       output: {
         manualChunks: {
