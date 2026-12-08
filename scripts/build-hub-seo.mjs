@@ -28,6 +28,8 @@ const games = [
     genre: ['Puzzle', 'Adventure'],
     summaryEn: 'A night-campus science puzzle adventure. After the evening blackout, a student escapes six pixel-art wings by using light, sound, circuits, and plant growth as tools.',
     summaryZh: '夜校停电后的科学解谜冒险。穿过六个像素翼区，用手电、铃声、电路和植物生长脱身。',
+    hookEn: 'Escape a blacked-out campus with light, sound, circuits, and vines.',
+    hookZh: '用手电、铃声、电路和藤蔓逃出停电夜校。',
     premiseEn: 'The campus power cut turns ordinary school science into the way out. Every wing asks you to read the room, move objects, and use a physical rule at the right moment.',
     premiseZh: '停电后的校园把日常科学变成脱身工具。每个翼区都要先观察房间，再移动物件，在正确时机用上对应的物理或生物规律。',
     mechanics: [
@@ -97,6 +99,8 @@ const games = [
     genre: ['Puzzle', 'Strategy'],
     summaryEn: 'A flooded-subway HD-2D physics puzzle. Restore Rivergate B1 by bridging live water with steel, blocking surges with dry wood, and timing the 07:15 train.',
     summaryZh: '淹没地铁站里的 HD-2D 物理解谜。用钢铁接通带电积水，用干木头挡住冲击，并借助 07:15 列车恢复 Rivergate B1。',
+    hookEn: 'Bridge live floodwater with steel and weaponize the 07:15 train.',
+    hookZh: '用钢铁接通带电积水，借 07:15 列车撞开锈门。',
     premiseEn: 'Rivergate Interchange is flooded and its electrical grid is down. The puzzle is material causality: what conducts, what blocks, what moves, and what the train can break.',
     premiseZh: 'Rivergate 换乘站被淹，电网中断。谜题核心是材料因果：什么导电、什么阻断、什么能被推动，以及列车能撞开什么。',
     mechanics: [
@@ -167,6 +171,8 @@ const games = [
     genre: ['Educational game', 'Mental math', 'Vocabulary'],
     summaryEn: 'A 60-second mental-math and English vocabulary reaction game. Questions stay at the top, answers fall, and you move to catch the right one.',
     summaryZh: '60 秒口算和英语单词反应游戏。题目在上方，答案落下来，移动角色接住正确答案。',
+    hookEn: 'Catch the right falling answer in a 60-second math or word sprint.',
+    hookZh: '60 秒口算或单词冲刺，移动角色接住正确落下的答案。',
     premiseEn: 'Brain Rush turns short arithmetic and vocabulary drills into a falling-answer arcade round. It keeps the practice loop small: choose a subject, play a round, review mistakes, adjust the next round.',
     premiseZh: 'Brain Rush 把短时间的口算和词汇练习变成下落答案的街机回合。练习闭环很短：选科目，开一局，看错题，再调整下一局。',
     mechanics: [
@@ -234,6 +240,8 @@ const games = [
     genre: ['Arcade', 'Endless runner'],
     summaryEn: 'A first-person 3D Flappy Bird game built with Three.js. Fly straight into the pipe gaps, flap at the right moment, and chase the best score stored on this device.',
     summaryZh: '用 Three.js 做的第一人称 3D Flappy Bird。正对管道缺口飞行，抓住时机拍翅，刷新保存在本机的最好成绩。',
+    hookEn: 'Flap through pipe gaps from inside the bird’s first-person tunnel.',
+    hookZh: '从鸟的第一人称视角拍翅穿过管道缺口。',
     premiseEn: 'The familiar pipe-dodging rule is moved behind the bird. Depth, speed, and the center of the next gap matter more than side-view timing memory.',
     premiseZh: '熟悉的躲管道规则被放到鸟的视角后面。深度、速度和下一个缺口的中心，比侧视视角里的节奏记忆更重要。',
     mechanics: [
@@ -302,6 +310,8 @@ const games = [
     genre: ['AR sandbox', 'Browser toy'],
     summaryEn: 'A browser AR hologram sandbox. Pinch one or both hands in front of the camera and a live mesh locks between your fingers.',
     summaryZh: '浏览器里的 AR 全息沙盒。对着摄像头捏合一只手或双手，实时网格会固定在手指之间。',
+    hookEn: 'Pinch your fingers in front of the camera to shape a live hologram.',
+    hookZh: '对着摄像头捏合手指，实时塑造全息网格。',
     premiseEn: 'HoloPinch uses MediaPipe HandLandmarker, WebGL, and three.js in a plain browser tab. One continuous flatness value drives the object from an opaque foil card toward a translucent crystal bar.',
     premiseZh: 'HoloPinch 在普通浏览器标签页里使用 MediaPipe HandLandmarker、WebGL 和 three.js。一个连续的扁平度参数驱动物体从不透明金属薄片过渡到半透明晶体条。',
     mechanics: [
@@ -375,9 +385,9 @@ const css = `
 :root {
   color-scheme: dark;
   --ink: #0c111d;
-  --ink-2: #151c2a;
+  --panel: #151c2a;
   --paper: #f4eddc;
-  --muted: #b8c0cc;
+  --muted: #aeb8c5;
   --line: #344052;
   --amber: #f2b84b;
   --cyan: #74d6c9;
@@ -388,18 +398,23 @@ html { background: var(--ink); scroll-behavior: smooth; }
 body {
   margin: 0;
   background:
-    linear-gradient(90deg, rgba(244,237,220,0.035) 1px, transparent 1px) 0 0 / 72px 72px,
+    linear-gradient(90deg, rgba(244,237,220,0.028) 1px, transparent 1px) 0 0 / 72px 72px,
     var(--ink);
   color: var(--paper);
   font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans SC", sans-serif;
-  line-height: 1.58;
+  line-height: 1.55;
 }
 a { color: inherit; }
+a, button, input { font: inherit; }
+a:focus-visible, button:focus-visible, input:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 3px;
+}
 .skip {
   position: absolute;
   left: 1rem;
   top: -4rem;
-  z-index: 20;
+  z-index: 50;
   background: var(--amber);
   color: var(--black);
   padding: .65rem .9rem;
@@ -408,195 +423,270 @@ a { color: inherit; }
 }
 .skip:focus { top: 1rem; }
 .site-header {
-  display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 1rem clamp(1rem, 4vw, 3rem);
   border-bottom: 1px solid var(--line);
+  display: flex;
+  gap: 1rem;
+  justify-content: space-between;
+  min-height: 4rem;
+  padding: .75rem clamp(1rem, 4vw, 3rem);
 }
 .brand {
-  display: inline-flex;
   align-items: center;
-  gap: .7rem;
+  display: inline-flex;
+  gap: .65rem;
   text-decoration: none;
   font-weight: 900;
-  letter-spacing: .02em;
+  letter-spacing: .01em;
 }
 .brand img { width: 2.15rem; height: 2.15rem; border-radius: .55rem; }
 .brand small { color: var(--muted); font-weight: 700; }
 .header-nav { display: flex; gap: 1rem; color: var(--muted); font-size: .92rem; font-weight: 700; }
 .header-nav a { text-decoration: none; }
 .header-nav a:hover { color: var(--amber); }
-main { width: min(1180px, calc(100% - 2rem)); margin: 0 auto; }
+main { width: min(1220px, calc(100% - 2rem)); margin: 0 auto; }
 .hero {
-  display: grid;
-  grid-template-columns: minmax(4rem, .28fr) minmax(0, 1.5fr) minmax(16rem, .65fr);
-  gap: clamp(1rem, 4vw, 3rem);
-  padding: clamp(2.5rem, 7vw, 6rem) 0 clamp(2rem, 5vw, 4rem);
+  align-items: end;
   border-bottom: 1px solid var(--line);
-}
-.hero-mark {
-  border-left: .45rem solid var(--amber);
-  color: var(--cyan);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: .82rem;
-  font-weight: 800;
-  line-height: 1.4;
-  padding-left: .75rem;
-  text-transform: uppercase;
-  writing-mode: vertical-rl;
+  display: grid;
+  gap: clamp(1.25rem, 4vw, 3rem);
+  grid-template-columns: minmax(0, 1fr) minmax(17rem, 23rem);
+  padding: clamp(1.25rem, 3vw, 2.15rem) 0 clamp(.9rem, 1.6vw, 1.35rem);
 }
 .kicker {
   color: var(--cyan);
   font-size: .78rem;
   font-weight: 900;
-  letter-spacing: .16em;
-  margin: 0 0 .8rem;
-  text-transform: uppercase;
+  letter-spacing: .12em;
+  margin: 0 0 .55rem;
 }
 h1, h2, h3, p { overflow-wrap: anywhere; }
 h1 {
   font-family: ui-serif, Georgia, "Noto Serif SC", serif;
-  font-size: clamp(2.65rem, 7.4vw, 6.6rem);
-  letter-spacing: -.055em;
-  line-height: .93;
+  font-size: clamp(2.15rem, 4.7vw, 4rem);
+  letter-spacing: -.048em;
+  line-height: .95;
   text-wrap: balance;
   margin: 0;
-  max-width: 10ch;
+  max-width: 15ch;
 }
 h1 .zh-title, .detail-title h1 span {
   color: var(--amber);
   display: block;
   font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans SC", sans-serif;
   font-size: .44em;
-  letter-spacing: .02em;
-  margin-top: .65rem;
+  letter-spacing: .015em;
+  margin-top: .55rem;
 }
 .lede {
   color: var(--paper);
-  font-size: clamp(1.08rem, 2vw, 1.35rem);
-  line-height: 1.5;
-  margin: 1.5rem 0 0;
-  max-width: 43rem;
+  font-size: clamp(1rem, 1.6vw, 1.2rem);
+  line-height: 1.48;
+  margin: .95rem 0 0;
+  max-width: 45rem;
 }
-.lede.zh { color: var(--muted); font-size: clamp(1rem, 1.5vw, 1.12rem); margin-top: .65rem; }
-.hero-note {
-  align-self: end;
-  background: var(--paper);
-  color: var(--black);
-  padding: 1.1rem;
-  box-shadow: .55rem .55rem 0 var(--cyan);
+.lede.zh { color: var(--muted); font-size: .98rem; margin-top: .45rem; }
+.hero-console {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  padding: 1rem;
+  box-shadow: .45rem .45rem 0 rgba(116,214,201,.2);
 }
-.hero-note dt, .fact-list dt {
-  color: #5b4930;
-  font-size: .72rem;
+.console-title {
+  color: var(--paper);
+  font-size: .92rem;
   font-weight: 900;
-  letter-spacing: .12em;
-  text-transform: uppercase;
+  margin: 0 0 .7rem;
 }
-.hero-note dd, .fact-list dd { margin: .1rem 0 .8rem; font-weight: 800; }
-.hero-note dd:last-child, .fact-list dd:last-child { margin-bottom: 0; }
+.console-row {
+  align-items: center;
+  color: var(--muted);
+  display: flex;
+  flex-wrap: wrap;
+  font-size: .84rem;
+  gap: .35rem;
+  margin-top: .5rem;
+}
+kbd {
+  background: var(--paper);
+  border: 1px solid transparent;
+  border-bottom-color: rgba(5,7,12,.45);
+  border-radius: .25rem;
+  color: var(--black);
+  font-family: inherit;
+  font-size: .76rem;
+  font-weight: 900;
+  min-width: 1.45rem;
+  padding: .12rem .32rem;
+  text-align: center;
+}
 .filters {
   align-items: center;
   border-bottom: 1px solid var(--line);
   display: flex;
   flex-wrap: wrap;
-  gap: .55rem;
-  padding: 1rem 0;
+  gap: .5rem;
+  padding: .78rem 0;
 }
-.filters strong { color: var(--muted); font-size: .82rem; margin-right: .35rem; }
-.filter-button {
+.filters strong { color: var(--muted); font-size: .84rem; margin-right: .2rem; }
+.filter-button, .command-open {
   appearance: none;
   background: transparent;
   border: 1px solid var(--line);
   border-radius: 999px;
   color: var(--paper);
   cursor: pointer;
-  font: inherit;
-  font-size: .88rem;
+  font-size: .84rem;
   font-weight: 800;
-  padding: .42rem .78rem;
+  padding: .4rem .7rem;
 }
-.filter-button:hover, .filter-button[aria-pressed="true"] {
+.command-open { margin-left: auto; color: var(--cyan); }
+.filter-button:hover, .filter-button[aria-pressed="true"], .command-open:hover {
   background: var(--amber);
   border-color: var(--amber);
   color: var(--black);
 }
-.game-index { padding: 1.25rem 0 3rem; }
-.game-card {
-  border-bottom: 1px solid var(--line);
+.game-index {
   display: grid;
-  grid-template-columns: 4.4rem minmax(0, 1fr) auto;
-  gap: clamp(1rem, 3vw, 2rem);
-  padding: clamp(1.35rem, 4vw, 2.2rem) 0;
+  gap: .85rem;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  padding: 1rem 0 2.4rem;
 }
-.game-card[hidden] { display: none; }
-.game-number {
-  color: transparent;
-  font-family: ui-serif, Georgia, serif;
-  font-size: clamp(2.4rem, 5vw, 4.4rem);
-  font-weight: 900;
-  line-height: .9;
-  -webkit-text-stroke: 1px var(--cyan);
-}
-.game-card h2 {
-  font-size: clamp(1.55rem, 3.4vw, 2.7rem);
-  letter-spacing: -.035em;
-  line-height: 1.05;
-  margin: .15rem 0 .7rem;
-}
-.game-card h2 span { color: var(--amber); font-size: .58em; letter-spacing: 0; margin-left: .35em; }
-.category-label {
-  color: var(--cyan);
-  font-size: .74rem;
-  font-weight: 900;
-  letter-spacing: .13em;
-  margin: 0;
-  text-transform: uppercase;
-}
-.card-copy p { margin: 0; max-width: 50rem; }
-.card-copy .zh { color: var(--muted); margin-top: .45rem; }
-.mini-mechanics {
-  color: var(--muted);
-  display: flex;
-  flex-wrap: wrap;
-  gap: .4rem;
-  list-style: none;
-  margin: .9rem 0 0;
-  padding: 0;
-}
-.mini-mechanics li {
+.game-card {
+  background: rgba(21,28,42,.72);
   border: 1px solid var(--line);
-  border-radius: 999px;
-  font-size: .78rem;
-  font-weight: 700;
-  padding: .25rem .55rem;
-}
-.card-actions {
-  align-items: flex-end;
   display: flex;
   flex-direction: column;
-  gap: .6rem;
-  justify-content: center;
-  min-width: 9.5rem;
+  min-width: 0;
+  padding: .75rem;
+  position: relative;
+  transition: border-color 160ms ease-out, transform 160ms ease-out, box-shadow 160ms ease-out;
+}
+.game-card[hidden] { display: none; }
+.game-card.is-keyboard-focus, .game-card:focus-within {
+  border-color: var(--cyan);
+  box-shadow: 0 0 0 2px rgba(116,214,201,.18);
+}
+.game-card.is-continue { border-color: var(--amber); }
+.continue-badge {
+  background: var(--amber);
+  color: var(--black);
+  font-size: .68rem;
+  font-weight: 900;
+  left: .6rem;
+  padding: .18rem .42rem;
+  position: absolute;
+  top: .6rem;
+  z-index: 2;
+}
+.emblem-frame {
+  aspect-ratio: 3 / 2;
+  background: var(--panel);
+  border: 1px solid rgba(244,237,220,.08);
+  display: block;
+  margin: 0 0 .75rem;
+  overflow: hidden;
+  width: 100%;
+}
+.emblem-frame img { display: block; height: 100%; object-fit: cover; width: 100%; }
+.category-label {
+  color: var(--cyan);
+  font-size: .72rem;
+  font-weight: 900;
+  margin: 0 0 .28rem;
+}
+.game-card h2 {
+  font-size: clamp(1.18rem, 1.7vw, 1.55rem);
+  letter-spacing: -.025em;
+  line-height: 1.05;
+  margin: 0 0 .55rem;
+}
+.game-card h2 span { color: var(--amber); display: block; font-size: .66em; letter-spacing: 0; margin-top: .18rem; }
+.card-copy p { font-size: .88rem; line-height: 1.42; margin: 0; }
+.card-copy .zh { color: var(--muted); font-size: .82rem; margin-top: .28rem; }
+.card-actions {
+  display: grid;
+  gap: .45rem;
+  margin-top: auto;
+  padding-top: 0;
+  padding-bottom: .65rem;
 }
 .button {
+  align-items: center;
   border: 1px solid var(--paper);
   color: var(--paper);
   display: inline-flex;
+  font-size: .88rem;
   font-weight: 900;
+  gap: .45rem;
   justify-content: center;
-  min-width: 8.8rem;
-  padding: .68rem .9rem;
+  min-height: 2.55rem;
+  padding: .55rem .72rem;
   text-decoration: none;
+  transition: background-color 160ms ease-out, border-color 160ms ease-out, color 160ms ease-out, transform 160ms ease-out;
 }
 .button.primary {
   background: var(--amber);
   border-color: var(--amber);
   color: var(--black);
 }
+.button.guide-link {
+  border-color: var(--line);
+  color: var(--muted);
+  min-height: 2.15rem;
+}
 .button:hover { border-color: var(--cyan); transform: translateY(-1px); }
+.button.primary:hover { background: var(--cyan); color: var(--black); }
+.button.guide-link:hover { color: var(--paper); }
+.play-key { display: inline-flex; }
+.command-palette {
+  align-items: start;
+  background: rgba(5,7,12,.72);
+  display: flex;
+  inset: 0;
+  justify-content: center;
+  padding: min(16vh, 7rem) 1rem 1rem;
+  position: fixed;
+  z-index: 80;
+}
+.command-palette[hidden] { display: none; }
+.command-box {
+  background: var(--panel);
+  border: 1px solid var(--cyan);
+  box-shadow: .6rem .6rem 0 rgba(116,214,201,.22);
+  max-width: 39rem;
+  padding: .8rem;
+  width: 100%;
+}
+.command-box label { color: var(--muted); display: block; font-size: .8rem; font-weight: 800; margin: 0 0 .4rem; }
+.command-box input {
+  background: var(--ink);
+  border: 1px solid var(--line);
+  color: var(--paper);
+  font-size: 1rem;
+  padding: .75rem .8rem;
+  width: 100%;
+}
+.command-results { display: grid; gap: .35rem; margin-top: .65rem; }
+.command-result {
+  align-items: center;
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--paper);
+  cursor: pointer;
+  display: grid;
+  gap: .4rem;
+  grid-template-columns: 3rem 1fr auto;
+  padding: .45rem;
+  text-align: left;
+  width: 100%;
+}
+.command-result[hidden] { display: none; }
+.command-result img { border: 1px solid var(--line); height: 2rem; object-fit: cover; width: 3rem; }
+.command-result strong { display: block; font-size: .92rem; }
+.command-result span { color: var(--muted); display: block; font-size: .78rem; }
+.command-result.is-active, .command-result:hover { border-color: var(--amber); background: rgba(242,184,75,.1); }
+.command-empty { color: var(--muted); margin: .8rem 0 .2rem; }
 .site-footer {
   border-top: 1px solid var(--line);
   color: var(--muted);
@@ -613,7 +703,7 @@ h1 .zh-title, .detail-title h1 span {
   display: flex;
   flex-wrap: wrap;
   gap: .5rem;
-  padding: 1.4rem 0 0;
+  padding: 1.15rem 0 0;
   font-size: .9rem;
 }
 .breadcrumbs a { color: var(--cyan); text-decoration: none; }
@@ -622,17 +712,32 @@ h1 .zh-title, .detail-title h1 span {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem);
   gap: clamp(1.5rem, 4vw, 4rem);
-  padding: clamp(2rem, 6vw, 5rem) 0;
+  padding: clamp(1.6rem, 4.5vw, 3.7rem) 0;
 }
 .detail-title h1 { max-width: 12ch; }
-.detail-actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.6rem; }
+.detail-actions { display: flex; flex-wrap: wrap; gap: .65rem; margin-top: 1.35rem; }
+.detail-actions .button { min-width: 9rem; }
+.detail-side { align-self: start; display: grid; gap: .8rem; }
+.detail-emblem {
+  border: 1px solid var(--line);
+  display: block;
+  width: 100%;
+}
 .fact-list {
   background: var(--paper);
   color: var(--black);
   margin: 0;
-  padding: 1.2rem;
-  box-shadow: .55rem .55rem 0 var(--cyan);
+  padding: 1.1rem;
+  box-shadow: .5rem .5rem 0 rgba(116,214,201,.34);
 }
+.hero-note dt, .fact-list dt {
+  color: #5b4930;
+  font-size: .72rem;
+  font-weight: 900;
+  letter-spacing: .1em;
+}
+.hero-note dd, .fact-list dd { margin: .1rem 0 .75rem; font-weight: 800; }
+.hero-note dd:last-child, .fact-list dd:last-child { margin-bottom: 0; }
 .content-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(15rem, 19rem);
@@ -642,8 +747,8 @@ h1 .zh-title, .detail-title h1 span {
 .content-section { border-bottom: 1px solid var(--line); padding: 0 0 1.8rem; margin-bottom: 1.8rem; }
 .content-section h2, .faq h2, .related h2 {
   font-family: ui-serif, Georgia, "Noto Serif SC", serif;
-  font-size: clamp(1.45rem, 3vw, 2.1rem);
-  letter-spacing: -.025em;
+  font-size: clamp(1.4rem, 2.6vw, 2rem);
+  letter-spacing: -.02em;
   margin: 0 0 .9rem;
 }
 .content-section p { margin: 0 0 .7rem; max-width: 48rem; }
@@ -656,10 +761,7 @@ h1 .zh-title, .detail-title h1 span {
 }
 .mechanic-list strong { display: block; }
 .mechanic-list span { color: var(--muted); display: block; margin-top: .15rem; }
-.controls-table {
-  border-collapse: collapse;
-  width: 100%;
-}
+.controls-table { border-collapse: collapse; width: 100%; }
 .controls-table th, .controls-table td {
   border-bottom: 1px solid var(--line);
   padding: .72rem .5rem;
@@ -668,9 +770,8 @@ h1 .zh-title, .detail-title h1 span {
 }
 .controls-table th {
   color: var(--cyan);
-  font-size: .74rem;
-  letter-spacing: .12em;
-  text-transform: uppercase;
+  font-size: .76rem;
+  font-weight: 900;
 }
 .controls-table td:first-child { color: var(--amber); font-weight: 900; white-space: nowrap; }
 .controls-table .zh { color: var(--muted); display: block; font-size: .92em; margin-top: .1rem; }
@@ -684,12 +785,16 @@ h1 .zh-title, .detail-title h1 span {
 .related ul { list-style: none; margin: 0; padding: 0; }
 .related li + li { border-top: 1px solid var(--line); }
 .related a {
-  display: block;
+  display: grid;
+  grid-template-columns: 3rem 1fr;
+  gap: .65rem;
+  align-items: center;
   font-weight: 900;
-  padding: .75rem 0;
+  padding: .6rem 0;
   text-decoration: none;
 }
-.related a span { color: var(--muted); display: block; font-size: .82rem; font-weight: 700; margin-top: .1rem; }
+.related a img { border: 1px solid var(--line); height: 2.2rem; object-fit: cover; width: 3rem; }
+.related a span { color: var(--muted); display: block; font-size: .8rem; font-weight: 700; margin-top: .1rem; }
 .related a:hover { color: var(--amber); }
 .faq { padding: 0 0 3rem; }
 .faq-item {
@@ -703,30 +808,45 @@ h1 .zh-title, .detail-title h1 span {
 .faq-item p { margin: 0 0 .45rem; }
 .not-found-box {
   border: 1px solid var(--line);
-  margin: clamp(3rem, 10vw, 7rem) auto;
-  max-width: 46rem;
-  padding: clamp(1.5rem, 5vw, 3rem);
+  margin: clamp(2rem, 7vw, 5rem) auto;
+  max-width: 52rem;
+  padding: clamp(1.4rem, 4vw, 2.5rem);
 }
-.not-found-box h1 { font-size: clamp(3rem, 8vw, 6rem); }
+.not-found-box h1 { font-size: clamp(2.8rem, 7vw, 5.2rem); }
+.route-links { display: grid; gap: .5rem; grid-template-columns: repeat(5, minmax(0, 1fr)); margin-top: 1.3rem; }
+.route-links a { border: 1px solid var(--line); color: var(--paper); font-size: .82rem; font-weight: 800; padding: .55rem; text-align: center; text-decoration: none; }
+.route-links a:hover { border-color: var(--amber); color: var(--amber); }
+@media (max-width: 1080px) {
+  .game-index { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
 @media (max-width: 820px) {
   .hero, .detail-hero, .content-grid { grid-template-columns: 1fr; }
-  .hero-mark { writing-mode: horizontal-tb; border-left: 0; border-bottom: .35rem solid var(--amber); padding: 0 0 .45rem; width: max-content; }
-  .game-card { grid-template-columns: 1fr; }
-  .game-number { font-size: 2.2rem; }
-  .card-actions { align-items: stretch; flex-direction: row; flex-wrap: wrap; }
-  .button { flex: 1 1 9rem; }
+  .hero-console { max-width: 100%; }
+  .game-index { grid-template-columns: 1fr; }
+  .game-card { display: grid; gap: 0 .8rem; grid-template-columns: 7rem minmax(0,1fr); }
+  .emblem-frame { grid-row: span 4; margin: 0; width: 7rem; }
+  .card-actions { grid-column: 2; grid-template-columns: 1fr 1fr; }
+  .button.guide-link { min-height: 2.55rem; }
   .related { position: static; }
   .faq-item { grid-template-columns: 1fr; gap: .45rem; }
+  .route-links { grid-template-columns: repeat(2, minmax(0,1fr)); }
 }
 @media (max-width: 560px) {
-  .site-header { align-items: flex-start; flex-direction: column; }
-  main { width: min(100% - 1.1rem, 1180px); }
-  h1 { font-size: clamp(2.35rem, 15vw, 4.2rem); }
+  .site-header { align-items: flex-start; flex-direction: column; min-height: 0; }
+  main { width: min(100% - 1.1rem, 1220px); }
+  h1 { font-size: clamp(2.1rem, 12vw, 3.4rem); }
+  .hero { padding-top: 1.35rem; }
+  .hero-console { display: none; }
+  .filters { gap: .4rem; }
+  .filter-button, .command-open { font-size: .78rem; padding: .36rem .58rem; }
   .controls-table th:nth-child(2), .controls-table td:nth-child(2) { padding-left: .2rem; }
+}
+@media (pointer: coarse) {
+  kbd, .play-key, .keyboard-only { display: none !important; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .button, .button:hover { transition: none; transform: none; box-shadow: none; }
+  .game-card, .button, .button:hover { transition: none; transform: none; box-shadow: none; }
 }
 `;
 
@@ -853,23 +973,29 @@ function homeSchema() {
 function homePage() {
   const title = 'BrainRush Arcade · Five browser games by Liz';
   const description = 'Play five free browser games by Liz: Afterbell, Rewire City, Brain Rush, Flappy FPV, and HoloPinch. Puzzle, arcade, study, and browser AR games with bilingual guides.';
-  const cards = games.map((game, index) => {
-    const mechanics = game.mechanics.slice(0, 2).map((item) => `<li>${escapeHtml(item.en)}</li>`).join('');
-    return `<article class="game-card" data-category="${game.category}">
-  <div class="game-number" aria-hidden="true">${String(index + 1).padStart(2, '0')}</div>
+  const cards = games.map((game, index) => `<article class="game-card" data-category="${game.category}" data-slug="${game.slug}" data-game-index="${index}">
+  ${index === 0 ? '<span class="continue-badge" hidden>Continue 继续</span>' : '<span class="continue-badge" hidden>Continue 继续</span>'}
+  <span class="emblem-frame" aria-hidden="true"><img src="/hub/${game.slug}.svg" alt="" loading="lazy" width="240" height="160" /></span>
+  <div class="card-actions">
+    <a class="button primary play-link" data-play-link href="${game.playPath}"><kbd class="play-key" aria-hidden="true">${index + 1}</kbd> Play 开始</a>
+    <a class="button guide-link" data-guide-link href="${game.detailPath}">Guide 指南</a>
+  </div>
   <div class="card-copy">
     <p class="category-label">${escapeHtml(game.categoryLabel)}</p>
     <h2>${escapeHtml(game.name)}${game.zhName ? ` <span lang="zh-CN">${escapeHtml(game.zhName)}</span>` : ''}</h2>
-    <p>${escapeHtml(game.summaryEn)}</p>
-    <p class="zh" lang="zh-CN">${escapeHtml(game.summaryZh)}</p>
-    <ul class="mini-mechanics" aria-label="Core mechanics">${mechanics}</ul>
+    <p>${escapeHtml(game.hookEn)}</p>
+    <p class="zh" lang="zh-CN">${escapeHtml(game.hookZh)}</p>
   </div>
-  <div class="card-actions">
-    <a class="button primary" href="${game.playPath}">Play Now → ${game.playPath}</a>
-    <a class="button" href="${game.detailPath}">Guide 指南</a>
-  </div>
-</article>`;
-  }).join('\n');
+</article>`).join('\n');
+
+  const commandResults = games.map((game, index) => {
+    const search = `${game.name} ${game.zhName} ${game.categoryLabel} ${game.hookEn} ${game.hookZh} ${game.summaryEn} ${game.summaryZh}`.toLowerCase();
+    return `<button class="command-result" type="button" data-play="${game.playPath}" data-guide="${game.detailPath}" data-search="${escapeHtml(search)}" data-command-index="${index}">
+      <img src="/hub/${game.slug}.svg" alt="" width="48" height="32" />
+      <span><strong>${escapeHtml(displayName(game))}</strong><span>${escapeHtml(game.hookEn)}</span></span>
+      <kbd aria-hidden="true">${index + 1}</kbd>
+    </button>`;
+  }).join('\n      ');
 
   return `<!doctype html>
 <html lang="en">
@@ -878,24 +1004,26 @@ ${head({ title, description, canonical: `${siteUrl}/`, image: `${siteUrl}/brain-
 ${siteHeader()}
 <main id="main">
   <section class="hero" aria-labelledby="hub-title">
-    <div class="hero-mark" aria-hidden="true">05 games · one arcade</div>
     <div>
-      <h1 id="hub-title">Small games, real mechanics. <span class="zh-title" lang="zh-CN">五个浏览器小游戏。</span></h1>
-      <p class="lede">Five free browser games by Liz, collected in one place: night-campus science puzzles, a flooded subway circuit puzzle, a 60-second study reaction game, first-person Flappy, and a hand-tracked AR hologram.</p>
-      <p class="lede zh" lang="zh-CN">这里收录 Liz 做的五个免费浏览器游戏：夜校科学解谜、淹没地铁电路谜题、60 秒学习反应游戏、第一人称 Flappy，以及手部追踪 AR 全息沙盒。</p>
+      <p class="kicker">05 games · one arcade</p>
+      <h1 id="hub-title">Pick a machine. Play now. <span class="zh-title" lang="zh-CN">选一台机器，直接开玩。</span></h1>
+      <p class="lede">Five free browser games by Liz. Each card tells you the mechanic, shows the world, and starts the game in one click.</p>
+      <p class="lede zh" lang="zh-CN">这里收录 Liz 做的五个免费浏览器游戏。每张卡片直接说明玩法、展示游戏世界，一键开始。</p>
     </div>
-    <aside class="hero-note" aria-label="Arcade facts">
-      <dl>
-        <div><dt>Format</dt><dd>Browser games 浏览器游戏</dd></div>
-        <div><dt>Cost</dt><dd>Free 免费</dd></div>
-        <div><dt>Languages</dt><dd>English + 中文</dd></div>
-      </dl>
+    <aside class="hero-console keyboard-only" aria-label="Keyboard controls">
+      <p class="console-title">Arcade controls</p>
+      <div class="console-row"><kbd>1</kbd>–<kbd>5</kbd><span>launch a game</span></div>
+      <div class="console-row"><kbd>←</kbd><kbd>→</kbd><span>move across the shelf</span></div>
+      <div class="console-row"><kbd>Enter</kbd><span>play focused game</span></div>
+      <div class="console-row"><kbd>G</kbd><span>open its guide</span></div>
+      <div class="console-row"><kbd>/</kbd><span>or</span><kbd>K</kbd><span>search the arcade</span></div>
     </aside>
   </section>
 
   <section class="filters" aria-label="Filter games by category">
     <strong>Filter 分类</strong>
     ${categories.map((category, index) => `<button class="filter-button" type="button" data-filter="${category.id}" aria-pressed="${index === 0 ? 'true' : 'false'}">${escapeHtml(category.label)}</button>`).join('\n    ')}
+    <button class="command-open" type="button" data-open-command><kbd aria-hidden="true">/</kbd> Search 搜索</button>
   </section>
 
   <section id="games" class="game-index" aria-label="All games">
@@ -903,10 +1031,83 @@ ${siteHeader()}
   </section>
 </main>
 ${siteFooter()}
+<div class="command-palette" hidden data-command-palette>
+  <div class="command-box" role="dialog" aria-modal="true" aria-labelledby="command-title">
+    <label id="command-title" for="game-command">Search BrainRush Arcade 搜索游戏</label>
+    <input id="game-command" type="search" autocomplete="off" placeholder="Type a game, mechanic, or category…" />
+    <div class="command-results" role="listbox" aria-label="Matching games">
+      ${commandResults}
+    </div>
+    <p class="command-empty" hidden data-command-empty>No matching machine. Try “puzzle”, “AR”, “math”, or “subway”.</p>
+  </div>
+</div>
 <script>
 (() => {
   const buttons = Array.from(document.querySelectorAll('[data-filter]'));
   const cards = Array.from(document.querySelectorAll('.game-card[data-category]'));
+  const indexRoot = document.querySelector('.game-index');
+  const palette = document.querySelector('[data-command-palette]');
+  const commandInput = document.getElementById('game-command');
+  const commandResults = Array.from(document.querySelectorAll('.command-result'));
+  const commandEmpty = document.querySelector('[data-command-empty]');
+  const openCommandButton = document.querySelector('[data-open-command]');
+  let selected = 0;
+  let activeCommand = 0;
+
+  const visibleCards = () => cards.filter((card) => !card.hidden);
+  const visibleResults = () => commandResults.filter((item) => !item.hidden);
+
+  function paintSelection() {
+    for (const card of cards) card.classList.remove('is-keyboard-focus');
+    const current = visibleCards()[selected];
+    if (current) current.classList.add('is-keyboard-focus');
+    return current;
+  }
+
+  function columnCount() {
+    if (!indexRoot) return 1;
+    return Math.max(1, getComputedStyle(indexRoot).gridTemplateColumns.split(' ').filter(Boolean).length);
+  }
+
+  function moveSelection(delta) {
+    const items = visibleCards();
+    if (!items.length) return;
+    selected = (selected + delta + items.length) % items.length;
+    const current = paintSelection();
+    if (current) current.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+
+  function paintCommand() {
+    const items = visibleResults();
+    for (const item of commandResults) item.classList.remove('is-active');
+    if (!items.length) return;
+    activeCommand = Math.max(0, Math.min(activeCommand, items.length - 1));
+    items[activeCommand].classList.add('is-active');
+  }
+
+  function filterCommand() {
+    const query = commandInput.value.trim().toLowerCase();
+    for (const item of commandResults) {
+      item.hidden = Boolean(query) && !item.dataset.search.includes(query);
+    }
+    activeCommand = 0;
+    const items = visibleResults();
+    commandEmpty.hidden = items.length !== 0;
+    paintCommand();
+  }
+
+  function openPalette() {
+    palette.hidden = false;
+    commandInput.value = '';
+    filterCommand();
+    commandInput.focus();
+  }
+
+  function closePalette() {
+    palette.hidden = true;
+    commandInput.blur();
+  }
+
   for (const button of buttons) {
     button.addEventListener('click', () => {
       const filter = button.dataset.filter;
@@ -914,8 +1115,123 @@ ${siteFooter()}
       for (const card of cards) {
         card.hidden = filter !== 'all' && card.dataset.category !== filter;
       }
+      selected = 0;
+      paintSelection();
     });
   }
+
+  openCommandButton.addEventListener('click', openPalette);
+  commandInput.addEventListener('input', filterCommand);
+  palette.addEventListener('click', (event) => {
+    if (event.target === palette) closePalette();
+  });
+  for (const item of commandResults) {
+    item.addEventListener('click', () => {
+      window.location.href = item.dataset.play;
+    });
+  }
+
+  document.addEventListener('click', (event) => {
+    const play = event.target.closest('[data-play-link]');
+    if (!play) return;
+    try { localStorage.setItem('brainrushArcadeLastGame', play.closest('.game-card').dataset.slug); } catch (_) {}
+  });
+
+  try {
+    const last = localStorage.getItem('brainrushArcadeLastGame');
+    const card = last && cards.find((item) => item.dataset.slug === last);
+    if (card) {
+      card.classList.add('is-continue');
+      const badge = card.querySelector('.continue-badge');
+      if (badge) badge.hidden = false;
+    }
+  } catch (_) {}
+
+  paintSelection();
+
+  document.addEventListener('keydown', (event) => {
+    if (!palette.hidden) {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        closePalette();
+        return;
+      }
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        event.preventDefault();
+        const items = visibleResults();
+        if (!items.length) return;
+        activeCommand = (activeCommand + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
+        paintCommand();
+        return;
+      }
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        const current = visibleResults()[activeCommand];
+        if (current) window.location.href = current.dataset.play;
+        return;
+      }
+      if (event.key.toLowerCase() === 'g') {
+        event.preventDefault();
+        const current = visibleResults()[activeCommand];
+        if (current) window.location.href = current.dataset.guide;
+      }
+      return;
+    }
+
+    const target = event.target;
+    if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) return;
+
+    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+      event.preventDefault();
+      openPalette();
+      return;
+    }
+    if (event.metaKey || event.ctrlKey || event.altKey) return;
+
+    if (event.key === '/' || event.key.toLowerCase() === 'k') {
+      event.preventDefault();
+      openPalette();
+      return;
+    }
+
+    if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+      event.preventDefault();
+      moveSelection(event.key === 'ArrowRight' ? 1 : -1);
+      return;
+    }
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      moveSelection((event.key === 'ArrowDown' ? 1 : -1) * columnCount());
+      return;
+    }
+
+    if (/^[1-5]$/.test(event.key)) {
+      const card = cards[Number(event.key) - 1];
+      if (card) {
+        event.preventDefault();
+        window.location.href = card.querySelector('[data-play-link]').href;
+      }
+      return;
+    }
+
+    if (event.key === 'Enter') {
+      if (target instanceof HTMLAnchorElement || target instanceof HTMLButtonElement) return;
+      const card = paintSelection();
+      if (card) {
+        event.preventDefault();
+        window.location.href = card.querySelector('[data-play-link]').href;
+      }
+      return;
+    }
+
+    if (event.key.toLowerCase() === 'g') {
+      const card = paintSelection();
+      if (card) {
+        event.preventDefault();
+        window.location.href = card.querySelector('[data-guide-link]').href;
+      }
+    }
+  });
 })();
 </script>
 </body>
@@ -999,7 +1315,7 @@ function detailPage(game) {
   const name = displayName(game);
   const title = `${name} · Play guide and controls | BrainRush Arcade`;
   const description = `${game.summaryEn} ${game.summaryZh}`;
-  const related = games.filter((candidate) => candidate.slug !== game.slug).map((candidate) => `<li><a href="${candidate.detailPath}">${escapeHtml(displayName(candidate))}<span>${escapeHtml(candidate.categoryLabel)}</span></a></li>`).join('\n        ');
+  const related = games.filter((candidate) => candidate.slug !== game.slug).map((candidate) => `<li><a href="${candidate.detailPath}"><img src="/hub/${candidate.slug}.svg" alt="" width="48" height="36" /><span>${escapeHtml(displayName(candidate))}<span>${escapeHtml(candidate.categoryLabel)}</span></span></a></li>`).join('\n        ');
 
   return `<!doctype html>
 <html lang="en">
@@ -1023,9 +1339,12 @@ ${siteHeader()}
         <a class="button" href="/">All Games 全部游戏</a>
       </div>
     </div>
-    <dl class="fact-list">
+    <div class="detail-side">
+      <img class="detail-emblem" src="/hub/${game.slug}.svg" alt="${escapeHtml(displayName(game))} visual emblem" width="352" height="235" />
+      <dl class="fact-list">
       ${game.facts.map(([term, en, zh]) => `<div><dt>${escapeHtml(term)}</dt><dd>${escapeHtml(en)}<br><span lang="zh-CN">${escapeHtml(zh)}</span></dd></div>`).join('\n      ')}
-    </dl>
+      </dl>
+    </div>
   </section>
 
   <div class="content-grid">
@@ -1102,6 +1421,9 @@ ${siteHeader()}
     <p class="lede">This address is outside the arcade route map. The game index is at the home page.</p>
     <p class="lede zh" lang="zh-CN">这个地址不在游戏亭的路线图里。回首页可以看到全部游戏。</p>
     <div class="detail-actions"><a class="button primary" href="/">Back to BrainRush Arcade 返回首页</a></div>
+    <nav class="route-links" aria-label="Direct game routes">
+      ${games.map((game) => `<a href="${game.detailPath}">${escapeHtml(displayName(game))}</a>`).join('\n      ')}
+    </nav>
   </section>
 </main>
 ${siteFooter()}
@@ -1165,6 +1487,7 @@ BrainRush Arcade is published by Liz. Portfolio and maker site: https://lizliz.x
 
 async function copyPublicAssets() {
   await mkdir(rushDistDir, { recursive: true });
+  await mkdir(path.join(distDir, 'hub'), { recursive: true });
   const rushAssets = [
     'brain-rush-icon.svg',
     'brain-rush-social.png',
@@ -1183,6 +1506,9 @@ async function copyPublicAssets() {
   }
   for (const file of rootAssets) {
     await copyFile(path.join(root, 'public', file), path.join(distDir, file));
+  }
+  for (const file of ['afterbell.svg', 'rewire.svg', 'rush.svg', 'flappy.svg', 'holopinch.svg']) {
+    await copyFile(path.join(root, 'public', 'hub', file), path.join(distDir, 'hub', file));
   }
 }
 

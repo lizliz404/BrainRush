@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" role="img" aria-labelledby="title desc">
+  <title id="title">Brain Rush emblem</title>
+  <desc id="desc">Answer tiles falling toward a small catcher under a math question.</desc>
+  <rect width="240" height="160" rx="18" fill="#151c2a"/>
+  <rect x="72" y="13" width="96" height="35" rx="8" fill="#f4eddc"/>
+  <text x="120" y="38" text-anchor="middle" font-family="Verdana, sans-serif" font-size="21" font-weight="800" fill="#0c111d">7 × 8</text>
+  <rect x="32" y="66" width="48" height="30" rx="7" fill="#74d6c9"/>
+  <text x="56" y="87" text-anchor="middle" font-family="Verdana, sans-serif" font-size="16" font-weight="800" fill="#0c111d">54</text>
+  <rect x="96" y="78" width="48" height="30" rx="7" fill="#f4eddc"/>
+  <text x="120" y="99" text-anchor="middle" font-family="Verdana, sans-serif" font-size="16" font-weight="800" fill="#0c111d">56</text>
+  <rect x="160" y="61" width="48" height="30" rx="7" fill="#f2b84b"/>
+  <text x="184" y="82" text-anchor="middle" font-family="Verdana, sans-serif" font-size="16" font-weight="800" fill="#0c111d">63</text>
+  <path d="M56 96v20M120 108v12M184 91v25" stroke="#f4eddc" stroke-width="2" stroke-dasharray="4 5" opacity=".55"/>
+  <path d="M91 132h58l-8 15H99Z" fill="#f2b84b"/>
+  <circle cx="120" cy="128" r="8" fill="#f4eddc"/>
+  <path d="M105 146c6-8 24-8 30 0" stroke="#74d6c9" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <path d="M25 134h190" stroke="#74d6c9" stroke-width="3" opacity=".45"/>
+</svg>
