@@ -13,8 +13,8 @@
     "build": "npm run check && npm run test && vite build && npm run build:hub && npm run verify:seo",
     "preview": "vite preview",
     "test:worker": "tsx scripts/test-worker-router.ts",
-    "build:hub": "node scripts/build-hub-seo.mjs",
-    "verify:seo": "node scripts/verify-seo-geo.mjs"
+    "build:hub": "tsx scripts/build-hub-seo.ts",
+    "verify:seo": "tsx scripts/verify-seo-geo.ts"
   },
   "dependencies": {
     "@heroicons/react": "^2.2.0",

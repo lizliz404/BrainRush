@@ -1,112 +1,128 @@
 import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
-import { canonicalPath, gameSlugs, playPath, siteUrl } from './seo/catalog.mjs';
+import { canonicalPath, games, gameSlugs, playPath, siteUrl, type GameSlug } from '../src/hub/catalog.ts';
 
 const root = process.cwd();
 const distDir = path.join(root, 'dist');
 
-const failures = [];
-const receipts = [];
-const visibleCounts = {};
+const failures: string[] = [];
+const receipts: string[] = [];
+const visibleCounts: Record<string, number> = {};
 
-function fail(message) {
+function fail(message: string) {
   failures.push(message);
 }
 
-function pass(message) {
+function pass(message: string) {
   receipts.push(message);
 }
 
-function decodeEntities(text) {
+function decodeEntities(text: string): string {
   return text
     .replaceAll('&nbsp;', ' ')
     .replaceAll('&amp;', '&')
     .replaceAll('&lt;', '<')
     .replaceAll('&gt;', '>')
     .replaceAll('&quot;', '"')
-    .replaceAll('&#39;', "'");
+    .replaceAll('&#39;', "'")
+    .replaceAll('&#x27;', "'");
 }
 
-function visibleText(html) {
-  return decodeEntities(html
-    .replace(/<script\b[\s\S]*?<\/script>/gi, ' ')
-    .replace(/<style\b[\s\S]*?<\/style>/gi, ' ')
-    .replace(/<!--[\s\S]*?-->/g, ' ')
-    .replace(/<[^>]+>/g, ' '))
+function visibleText(html: string): string {
+  return decodeEntities(
+    html
+      .replace(/<script\b[\s\S]*?<\/script>/gi, ' ')
+      .replace(/<style\b[\s\S]*?<\/style>/gi, ' ')
+      .replace(/<!--[\s\S]*?-->/g, ' ')
+      .replace(/<[^>]+>/g, ' '),
+  )
     .replace(/\s+/g, ' ')
     .trim();
 }
 
-function getAttr(tag, name) {
+function getAttr(tag: string, name: string): string | null {
   const match = tag.match(new RegExp(`${name}=["']([^"']+)["']`, 'i'));
   return match?.[1] ?? null;
 }
 
-function firstTag(html, pattern) {
+function firstTag(html: string, pattern: RegExp): string | null {
   const match = html.match(pattern);
   return match?.[0] ?? null;
 }
 
-function canonicalOf(html) {
+function canonicalOf(html: string): string | null {
   const tag = firstTag(html, /<link\b[^>]*rel=["']canonical["'][^>]*>/i);
   return tag ? getAttr(tag, 'href') : null;
 }
 
-function ogUrlOf(html) {
+function ogUrlOf(html: string): string | null {
   const tag = firstTag(html, /<meta\b[^>]*property=["']og:url["'][^>]*>/i);
   return tag ? getAttr(tag, 'content') : null;
 }
 
-function h1Texts(html) {
+function h1Texts(html: string): string[] {
   return [...html.matchAll(/<h1\b[^>]*>([\s\S]*?)<\/h1>/gi)].map((match) => visibleText(match[1]));
 }
 
-function jsonLdBlocks(html, file) {
-  const blocks = [...html.matchAll(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)];
+function jsonLdBlocks(html: string, file: string): Array<Record<string, unknown>> {
+  const blocks = [
+    ...html.matchAll(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi),
+  ];
   if (blocks.length === 0) {
     fail(`${file}: missing JSON-LD block`);
     return [];
   }
-  return blocks.map((block, index) => {
-    try {
-      return JSON.parse(block[1]);
-    } catch (error) {
-      fail(`${file}: JSON-LD block ${index + 1} is invalid JSON: ${error.message}`);
-      return null;
-    }
-  }).filter(Boolean);
+  return blocks
+    .map((block, index) => {
+      try {
+        return JSON.parse(block[1]) as Record<string, unknown>;
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        fail(`${file}: JSON-LD block ${index + 1} is invalid JSON: ${message}`);
+        return null;
+      }
+    })
+    .filter((item): item is Record<string, unknown> => item !== null);
 }
 
-function schemaNodes(schema) {
-  return schema?.['@graph'] ?? [schema];
+function schemaNodes(schema: Record<string, unknown>): Array<Record<string, unknown>> {
+  const graph = schema['@graph'];
+  return Array.isArray(graph) ? (graph as Array<Record<string, unknown>>) : [schema];
 }
 
-function schemaTypes(node) {
-  return Array.isArray(node?.['@type']) ? node['@type'] : [node?.['@type']];
+function schemaTypes(node: Record<string, unknown>): unknown[] {
+  const t = node['@type'];
+  return Array.isArray(t) ? t : [t];
 }
 
-function findGameNode(schemas) {
+function findGameNode(schemas: Array<Record<string, unknown>>): Record<string, unknown> | undefined {
   return schemas.flatMap(schemaNodes).find((node) => {
     const types = schemaTypes(node);
     return types.includes('VideoGame') && types.includes('WebApplication');
   });
 }
 
-async function readDist(file) {
+async function readDist(file: string): Promise<string> {
   return readFile(path.join(distDir, file), 'utf8');
 }
 
-async function exists(file) {
+async function exists(absolutePath: string): Promise<boolean> {
   try {
-    await stat(path.join(distDir, file));
+    await stat(absolutePath);
     return true;
   } catch {
     return false;
   }
 }
 
-async function verifyCanonicalPage(file, expectedCanonical, minimumVisibleChars, { gameSlug = null } = {}) {
-  let html;
+async function verifyCanonicalPage(
+  file: string,
+  expectedCanonical: string,
+  minimumVisibleChars: number,
+  options: { gameSlug?: GameSlug } = {},
+): Promise<number> {
+  const { gameSlug } = options;
+  let html: string;
   try {
     html = await readDist(file);
   } catch {
@@ -139,20 +155,53 @@ async function verifyCanonicalPage(file, expectedCanonical, minimumVisibleChars,
     fail(`${file}: contains deprecated or unlocalized hreflang/zh alternate`);
   }
 
+  if (/\/hub\/[^"'\s]+\.svg/i.test(html)) {
+    fail(`${file}: references deleted /hub/*.svg artwork`);
+  }
+
   const schemas = jsonLdBlocks(html, file);
   if (JSON.stringify(schemas).includes('FAQPage')) {
     fail(`${file}: contains deprecated FAQPage schema`);
   }
 
-  if (gameSlug) {
+  if (!gameSlug) {
+    // Hub anti-slop regression gates
+    const headerMatch = html.match(/<header\b[^>]*>([\s\S]*?)<\/header>/i);
+    if (!headerMatch) {
+      fail(`${file}: missing <header> masthead`);
+    } else {
+      const headerHtml = headerMatch[1];
+      if (/href=["']\/?#/i.test(headerHtml)) {
+        fail(`${file}: header contains same-page anchor link`);
+      }
+      if (headerHtml.includes('llms.txt') || headerHtml.includes('robots.txt')) {
+        fail(`${file}: header must not include llms.txt or robots.txt`);
+      }
+    }
+
+    for (const game of games) {
+      if (!html.includes(`src="${game.cardImage}"`)) {
+        fail(`${file}: missing real OG artwork ${game.cardImage}`);
+      }
+    }
+    pass(`${file}: clean header (no same-page anchor or llms/robots links) and all 5 real OG covers`);
+  } else {
     const gameNode = findGameNode(schemas);
     if (!gameNode) {
       fail(`${file}: JSON-LD missing co-typed VideoGame + WebApplication node`);
     } else {
-      if (gameNode.url !== expectedCanonical) fail(`${file}: VideoGame url is ${gameNode.url}, expected ${expectedCanonical}`);
-      if (gameNode.mainEntityOfPage !== expectedCanonical) fail(`${file}: mainEntityOfPage is ${gameNode.mainEntityOfPage}, expected ${expectedCanonical}`);
-      if (gameNode.isAccessibleForFree !== true) fail(`${file}: isAccessibleForFree is not true`);
-      if (gameNode.operatingSystem !== 'Any (Web Browser)') fail(`${file}: operatingSystem is ${gameNode.operatingSystem}, expected Any (Web Browser)`);
+      if (gameNode.url !== expectedCanonical) {
+        fail(`${file}: VideoGame url is ${String(gameNode.url)}, expected ${expectedCanonical}`);
+      }
+      if (gameNode.mainEntityOfPage !== expectedCanonical) {
+        fail(`${file}: mainEntityOfPage is ${String(gameNode.mainEntityOfPage)}, expected ${expectedCanonical}`);
+      }
+      if (gameNode.isAccessibleForFree !== true) {
+        fail(`${file}: isAccessibleForFree is not true`);
+      }
+      if (gameNode.operatingSystem !== 'Any (Web Browser)') {
+        fail(`${file}: operatingSystem is ${String(gameNode.operatingSystem)}, expected Any (Web Browser)`);
+      }
       if (!gameNode.image || !String(gameNode.image).startsWith(`${siteUrl}/${gameSlug}/`)) {
         fail(`${file}: image is not aligned under the canonical game subpath`);
       }
@@ -165,11 +214,32 @@ async function verifyCanonicalPage(file, expectedCanonical, minimumVisibleChars,
     if (!html.includes(iframeSrc)) {
       fail(`${file}: missing same-origin iframe ${iframeSrc}`);
     }
-    if (!html.includes('allow="autoplay; fullscreen; camera; microphone; gamepad"') || !html.includes('allowfullscreen')) {
+    if (
+      !html.includes('allow="autoplay; fullscreen; camera; microphone; gamepad"') ||
+      !/\ballowfullscreen\b/i.test(html)
+    ) {
       fail(`${file}: iframe missing required allow/fullscreen attributes`);
     }
-    if (!html.includes('window.location.search') || !html.includes('data-direct-play')) {
-      fail(`${file}: missing query-forwarding/direct-play boot script`);
+    if (!html.includes('window.location.search') || !html.includes('data-game-frame')) {
+      fail(`${file}: missing query-forwarding boot script`);
+    }
+
+    // Zero-chrome anti-slop regression gates
+    const forbiddenChromeTokens = ['Focus', 'Raw player', 'Guide ↓', 'play-header', 'guide-jump'];
+    for (const token of forbiddenChromeTokens) {
+      if (html.includes(token)) {
+        fail(`${file}: contains forbidden legacy chrome token "${token}"`);
+      }
+    }
+
+    const bodyMatch = html.match(/<body\b[^>]*>([\s\S]*?)<section\b[^>]*class="game-stage"/i);
+    if (!bodyMatch || /<header\b/i.test(bodyMatch[1])) {
+      fail(`${file}: must start with full-bleed .game-stage with zero top chrome bar`);
+    }
+
+    const backAnchor = firstTag(html, /<a\b[^>]*class="br-back"[^>]*>/i);
+    if (!backAnchor || !/\bhidden(?:\s*=\s*(?:""|''|"hidden"|'hidden'))?(?=[\s/>])/i.test(backAnchor)) {
+      fail(`${file}: missing class="br-back" anchor with hidden attribute by default`);
     }
 
     for (const otherSlug of gameSlugs.filter((slug) => slug !== gameSlug)) {
@@ -177,13 +247,14 @@ async function verifyCanonicalPage(file, expectedCanonical, minimumVisibleChars,
         fail(`${file}: missing cross-link to /${otherSlug}/`);
       }
     }
+    pass(`${file}: zero-chrome full-bleed stage with default-hidden .br-back`);
   }
 
   return visibleCount;
 }
 
-async function verifySitemap() {
-  let xml;
+async function verifySitemap(): Promise<number> {
+  let xml: string;
   try {
     xml = await readDist('sitemap.xml');
   } catch {
@@ -191,15 +262,14 @@ async function verifySitemap() {
     return 0;
   }
   const urls = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]);
-  const expected = [
-    `${siteUrl}/`,
-    ...gameSlugs.map((slug) => `${siteUrl}/${slug}/`),
-  ];
+  const expected = [`${siteUrl}/`, ...gameSlugs.map((slug) => `${siteUrl}/${slug}/`)];
   const missing = expected.filter((url) => !urls.includes(url));
   const extra = urls.filter((url) => !expected.includes(url));
   if (missing.length) fail(`sitemap.xml: missing ${missing.join(', ')}`);
   if (extra.length) fail(`sitemap.xml: has non-canonical URLs ${extra.join(', ')}`);
-  if (urls.length !== expected.length) fail(`sitemap.xml: has ${urls.length} URLs, expected ${expected.length}`);
+  if (urls.length !== expected.length) {
+    fail(`sitemap.xml: has ${urls.length} URLs, expected ${expected.length}`);
+  }
   if (xml.includes('/games/') || xml.includes('/play/') || xml.includes('/zh/')) {
     fail('sitemap.xml: contains guide split, internal play, or fake zh URLs');
   }
@@ -211,7 +281,11 @@ async function verifySitemap() {
 async function verifyRobotsAndLlms() {
   try {
     const robots = await readDist('robots.txt');
-    if (!/^User-agent: \*$/m.test(robots) || !/^Allow: \/$/m.test(robots) || !robots.includes(`Sitemap: ${siteUrl}/sitemap.xml`)) {
+    if (
+      !/^User-agent: \*$/m.test(robots) ||
+      !/^Allow: \/$/m.test(robots) ||
+      !robots.includes(`Sitemap: ${siteUrl}/sitemap.xml`)
+    ) {
       fail('robots.txt: missing Allow: / or correct sitemap line');
     } else if (/^Disallow:\s*\/play/im.test(robots)) {
       fail('robots.txt: must not block /play runtime resources needed for rendering');
@@ -232,7 +306,7 @@ async function verifyRobotsAndLlms() {
       fail('llms.txt: contains split guide/play or fake zh URLs');
     }
     if (!llms.includes(`${siteUrl}/`)) {
-      fail('llms.txt: missing arcade hub URL');
+      fail('llms.txt: missing hub URL');
     }
     if (missing.length === 0) pass('llms.txt: hub plus all five canonical game URLs present');
   } catch {
@@ -241,7 +315,7 @@ async function verifyRobotsAndLlms() {
 }
 
 async function verifyRushRuntime() {
-  let html;
+  let html: string;
   try {
     html = await readDist('play/rush/index.html');
   } catch {
@@ -262,10 +336,22 @@ async function verifyRushRuntime() {
 }
 
 async function verifyNoLegacyOutput() {
-  if (await exists('games')) {
+  if (await exists(path.join(distDir, 'games'))) {
     fail('dist/games: deprecated guide output must not exist');
   } else {
     pass('dist/games: absent');
+  }
+
+  if (await exists(path.join(root, 'public', 'hub'))) {
+    fail('public/hub: deleted legacy SVG directory still exists');
+  } else {
+    pass('public/hub: deleted');
+  }
+
+  if (await exists(path.join(distDir, 'hub'))) {
+    fail('dist/hub: deleted legacy SVG output must not exist');
+  } else {
+    pass('dist/hub: absent');
   }
 }
 
@@ -286,7 +372,9 @@ await verifyNoLegacyOutput();
 console.log('\nSEO/GEO verification receipts');
 for (const receipt of receipts) console.log(`✓ ${receipt}`);
 console.log('\nVisible character counts');
-for (const [route, count] of Object.entries(visibleCounts)) console.log(`VISIBLE_COUNT ${route} ${count}`);
+for (const [route, count] of Object.entries(visibleCounts)) {
+  console.log(`VISIBLE_COUNT ${route} ${count}`);
+}
 
 if (failures.length > 0) {
   console.error('\nSEO/GEO verification failed');
@@ -294,4 +382,6 @@ if (failures.length > 0) {
   process.exit(1);
 }
 
-console.log(`\nPASS: all 6 canonical pages verified; sitemap URL count ${sitemapCount}; zero FAQPage; runtime embedded under ${gameSlugs.map((slug) => playPath(slug)).join(', ')}.`);
+console.log(
+  `\nPASS: all 6 canonical pages verified; sitemap URL count ${sitemapCount}; zero FAQPage; zero chrome slop; runtime embedded under ${gameSlugs.map((slug) => playPath(slug)).join(', ')}.`,
+);
