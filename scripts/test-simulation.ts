@@ -17,7 +17,28 @@ import {
   getWorldUnlockStatus,
   parseChallengeParam,
 } from '../src/game/progression';
+import {
+  canonicalItemKey,
+  computeEntryDueScore,
+  createEmptyMasteryState,
+  createMemoryStorage,
+  getTopDueWeaknesses,
+  getWavePhase,
+  loadMasteryState,
+  MAX_STORED_ITEMS,
+  recordMasteryOutcome,
+  saveMasteryState,
+} from '../src/game/mastery';
 import { RushSimulation, SimEvent } from '../src/game/simulation';
+import {
+  generateWordDistractorsForMistake,
+  generateWordQuestionWithTuning,
+} from '../services/wordService';
+
+const WORD_PROVIDER = {
+  generateWordQuestionWithTuning,
+  generateWordDistractorsForMistake,
+};
 
 const baseConfig = {
   difficulty: Difficulty.NORMAL,
@@ -193,6 +214,234 @@ const baseConfig = {
     true,
   );
   console.log('✓ Adaptive desktop vs touch keyboard-hint gate verified');
+}
+
+// 6. SM-2-lite mastery memory, half-life decay, storage round-trip & bounded item cap
+{
+  const storage = createMemoryStorage();
+  let clock = 1_000_000;
+  let state = createEmptyMasteryState();
+
+  state = recordMasteryOutcome(state, {
+    subjectMode: SubjectMode.MATH,
+    questionText: '7 × 8 = ?',
+    correctAnswer: '56',
+    correct: false,
+    nowMs: clock,
+  });
+  state = recordMasteryOutcome(state, {
+    subjectMode: SubjectMode.MATH,
+    questionText: '3 + 4 = ?',
+    correctAnswer: '7',
+    correct: true,
+    nowMs: clock,
+  });
+
+  const dueNow = getTopDueWeaknesses(state, { subjectMode: SubjectMode.MATH, nowMs: clock });
+  assert.equal(dueNow[0]?.tag, 'skill:table_6_9', 'Missed table_6_9 must rank as top due math weakness');
+  assert.ok(dueNow[0].entry.halfLifeMs < 120_000, 'Miss should shorten half-life');
+
+  const dueScoreAtMiss = computeEntryDueScore(dueNow[0].entry, clock);
+  const dueScoreLater = computeEntryDueScore(dueNow[0].entry, clock + 120_000);
+  assert.ok(dueScoreLater > dueScoreAtMiss, 'Half-life decay + overdue timer must raise dueScore over time');
+
+  // Successful streak increases half-life and interval
+  let s = state.skills['op:add_sub'];
+  const initialHalfLife = s.halfLifeMs;
+  state = recordMasteryOutcome(state, {
+    subjectMode: SubjectMode.MATH,
+    questionText: '2 + 3 = ?',
+    correctAnswer: '5',
+    correct: true,
+    nowMs: clock + 5_000,
+  });
+  state = recordMasteryOutcome(state, {
+    subjectMode: SubjectMode.MATH,
+    questionText: '4 + 5 = ?',
+    correctAnswer: '9',
+    correct: true,
+    nowMs: clock + 10_000,
+  });
+  s = state.skills['op:add_sub'];
+  assert.ok(s.streak >= 3 && s.halfLifeMs > initialHalfLife, 'Consecutive hits must grow streak and half-life');
+
+  // Persist & reload via KeyValueStorage
+  saveMasteryState(state, storage);
+  const reloaded = loadMasteryState(storage);
+  assert.equal(reloaded.skills['skill:table_6_9']?.misses, 1);
+  assert.equal(Object.keys(reloaded.items).length, 4);
+
+  // Bounded item cap enforcement
+  let bigState = createEmptyMasteryState();
+  for (let i = 0; i < MAX_STORED_ITEMS + 25; i += 1) {
+    bigState = recordMasteryOutcome(bigState, {
+      subjectMode: SubjectMode.MATH,
+      questionText: `${i + 1} + 1 = ?`,
+      correctAnswer: String(i + 2),
+      correct: i !== 0,
+      nowMs: clock + i * 100,
+    });
+  }
+  assert.equal(Object.keys(bigState.items).length, MAX_STORED_ITEMS, 'Mastery items must stay bounded');
+  assert.ok(
+    bigState.items[canonicalItemKey(SubjectMode.MATH, '1 + 1 = ?')],
+    'Weak item with misses must be retained across eviction',
+  );
+  console.log('✓ SM-2-lite mastery memory, half-life decay & KeyValueStorage verified');
+}
+
+// 7. 60s Pacing Arc progression across waves 0..17 + Daily/Rival fairness isolation + Quick60 injection
+{
+  assert.equal(getWavePhase(0), 'warm-up');
+  assert.equal(getWavePhase(2), 'warm-up');
+  assert.equal(getWavePhase(3), 'ramp');
+  assert.equal(getWavePhase(8), 'ramp');
+  assert.equal(getWavePhase(9), 'pattern-spike');
+  assert.equal(getWavePhase(14), 'pattern-spike');
+  assert.equal(getWavePhase(15), 'review-clutch');
+
+  // Seed skewed mastery storage heavily biased toward skill:borrow and a missed word item
+  const emptyStorage = createMemoryStorage();
+  const skewedStorage = createMemoryStorage();
+  let skewed = createEmptyMasteryState();
+  for (let k = 0; k < 4; k += 1) {
+    skewed = recordMasteryOutcome(skewed, {
+      subjectMode: SubjectMode.MATH,
+      questionText: '83 - 47 = ?',
+      correctAnswer: '36',
+      correct: false,
+      nowMs: 1_000_000 + k * 1000,
+    });
+    skewed = recordMasteryOutcome(skewed, {
+      subjectMode: SubjectMode.WORD,
+      questionText: 'epiphany',
+      correctAnswer: '顿悟',
+      correct: false,
+      nowMs: 1_000_000 + k * 1000,
+    });
+  }
+  saveMasteryState(skewed, skewedStorage);
+
+  const playWaves = (sim: RushSimulation, count: number) => {
+    const trace: Array<{ text: string; phase: string | undefined; tag: string | undefined; blocks: string[] }> = [];
+    for (let w = 0; w < count && !sim.ended; w += 1) {
+      trace.push({
+        text: sim.currentQuestion?.text ?? '',
+        phase: sim.currentQuestion?.wavePhase,
+        tag: sim.currentQuestion?.skillTag,
+        blocks: sim.blocks.map((b) => b.value),
+      });
+      const target = sim.blocks.find((b) => b.isCorrect)!;
+      sim.playerX = target.x;
+      sim.triggerSlam();
+      for (let s = 0; s < 90; s += 1) {
+        if (sim.step(16.67, 1280, 720).some((e) => e.type === 'catch')) break;
+      }
+    }
+    return trace;
+  };
+
+  const nowAfterWait = () => 1_060_000;
+
+  // Daily #N must produce 100% identical trace regardless of skewed local mastery
+  const dailyClean = new RushSimulation({
+    ...baseConfig,
+    playMode: PlayMode.DAILY_60,
+    dailyDate: '2026-12-10',
+    masteryStorage: emptyStorage,
+    masteryNowMs: nowAfterWait,
+  });
+  const dailySkewed = new RushSimulation({
+    ...baseConfig,
+    playMode: PlayMode.DAILY_60,
+    dailyDate: '2026-12-10',
+    masteryStorage: skewedStorage,
+    masteryNowMs: nowAfterWait,
+  });
+  const traceClean = playWaves(dailyClean, 18);
+  const traceSkewed = playWaves(dailySkewed, 18);
+  assert.deepEqual(traceClean, traceSkewed, 'Daily #N wave trace must ignore local mastery history');
+
+  // Verify pacing arc phases appeared in order & Daily still recorded mastery updates!
+  assert.equal(traceClean[0].phase, 'warm-up');
+  assert.equal(traceClean[3].phase, 'ramp');
+  assert.equal(traceClean[9].phase, 'pattern-spike');
+  assert.equal(traceClean[15].phase, 'review-clutch');
+  assert.ok(traceClean.slice(9, 11).every((t) => t.tag === 'skill:complement100'), 'Waves 9-10 should form complement100 family');
+  assert.ok(traceClean.slice(11, 13).every((t) => t.tag === 'skill:table_6_9'), 'Waves 11-12 should form 6-9 table family');
+  assert.ok(Object.keys(dailyClean.getMasteryState().skills).length >= 3, 'Daily #N must still record mastery updates');
+
+  // Rival duel (?ch=) Word mode must also stay 100% identical despite skewed mastery
+  const rivalWordClean = new RushSimulation({
+    ...baseConfig,
+    subjectMode: SubjectMode.WORD,
+    seedOverride: 'duel99',
+    wordProvider: WORD_PROVIDER,
+    masteryStorage: createMemoryStorage(),
+    masteryNowMs: nowAfterWait,
+  });
+  const rivalWordSkewed = new RushSimulation({
+    ...baseConfig,
+    subjectMode: SubjectMode.WORD,
+    seedOverride: 'duel99',
+    wordProvider: WORD_PROVIDER,
+    masteryStorage: skewedStorage,
+    masteryNowMs: nowAfterWait,
+  });
+  assert.deepEqual(
+    playWaves(rivalWordClean, 18),
+    playWaves(rivalWordSkewed, 18),
+    'Rival Word duel must remain 100% deterministic across divergent mastery histories',
+  );
+
+  // Non-seeded QUICK_60 DOES inject due weaknesses in eligible waves (ramp/clutch)
+  const quickMathWeak = new RushSimulation({
+    ...baseConfig,
+    playMode: PlayMode.QUICK_60,
+    masteryStorage: skewedStorage,
+    masteryNowMs: nowAfterWait,
+  });
+  let sawInjectedMath = false;
+  for (let w = 0; w < 18 && !quickMathWeak.ended; w += 1) {
+    if (quickMathWeak.currentPacingPlan?.weaknessInjected) {
+      sawInjectedMath = true;
+      assert.equal(quickMathWeak.currentQuestion?.skillTag, 'skill:borrow');
+    }
+    const target = quickMathWeak.blocks.find((b) => b.isCorrect)!;
+    quickMathWeak.playerX = target.x;
+    quickMathWeak.triggerSlam();
+    for (let s = 0; s < 90; s += 1) {
+      if (quickMathWeak.step(16.67, 1280, 720).some((e) => e.type === 'catch')) break;
+    }
+  }
+  assert.ok(sawInjectedMath, 'Non-seeded QUICK_60 Math must inject due weakness from mastery storage');
+
+  const quickWordWeak = new RushSimulation({
+    ...baseConfig,
+    playMode: PlayMode.QUICK_60,
+    subjectMode: SubjectMode.WORD,
+    wordProvider: WORD_PROVIDER,
+    masteryStorage: skewedStorage,
+    masteryNowMs: nowAfterWait,
+  });
+  let sawInjectedWordItem = false;
+  for (let w = 0; w < 18 && !quickWordWeak.ended; w += 1) {
+    if (
+      quickWordWeak.currentPacingPlan?.weaknessInjected &&
+      quickWordWeak.currentQuestion?.text === 'epiphany'
+    ) {
+      sawInjectedWordItem = true;
+    }
+    const target = quickWordWeak.blocks.find((b) => b.isCorrect)!;
+    quickWordWeak.playerX = target.x;
+    quickWordWeak.triggerSlam();
+    for (let s = 0; s < 90; s += 1) {
+      if (quickWordWeak.step(16.67, 1280, 720).some((e) => e.type === 'catch')) break;
+    }
+  }
+  assert.ok(sawInjectedWordItem, 'Non-seeded QUICK_60 Word must inject due weak word item');
+
+  console.log('✓ 60s Pacing Arc, Daily/Rival fairness isolation & QUICK_60 weakness injection verified');
 }
 
 console.log('Simulation invariants passed.');

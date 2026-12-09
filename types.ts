@@ -49,6 +49,26 @@ export type MoveSpeedSetting = 'slow' | 'normal' | 'fast';
 export type BlockLoadSetting = 'low' | 'normal' | 'high';
 export type WorldId = 'cosmic' | 'espresso' | 'paper' | 'neon';
 
+export type MathSkillTag =
+  | 'op:add_sub'
+  | 'op:mul_div'
+  | 'skill:carry'
+  | 'skill:borrow'
+  | 'skill:complement100'
+  | 'skill:table_6_9'
+  | 'skill:remainder'
+  | 'skill:signed';
+
+export type WordSkillTag =
+  | 'word:en2zh'
+  | 'word:zh2en'
+  | 'word:level_primary'
+  | 'word:level_middle';
+
+export type SkillTag = MathSkillTag | WordSkillTag;
+
+export type WavePhase = 'warm-up' | 'ramp' | 'pattern-spike' | 'review-clutch';
+
 export interface GameTuning {
   operationFocus: OperationFocus;
   numberRange: NumberRangeMode;
@@ -77,6 +97,8 @@ export interface Question {
   text: string;
   answer: string;
   options: string[];
+  skillTag?: SkillTag;
+  wavePhase?: WavePhase;
 }
 
 export interface MistakeRecord {
@@ -86,6 +108,7 @@ export interface MistakeRecord {
   correctAnswer: string;
   selectedAnswer: string | null;
   timestamp: string;
+  skillTag?: SkillTag;
 }
 
 export interface TimedRunRecord {

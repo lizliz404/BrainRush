@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
-import { Difficulty, GameTuning, NumberRangeMode, OperationFocus } from '../types';
-import { generateQuestion, getMathDifficultyShape } from '../services/mathService';
+import { Difficulty, GameTuning, MathSkillTag, NumberRangeMode, OperationFocus, Question, WavePhase } from '../types';
+import { generateQuestion, getMathDifficultyShape, MathQuestionOptions } from '../services/mathService';
+import { MATH_SKILL_TAGS } from '../src/game/mastery';
+import { createSeededRng } from '../utils/random';
 
 const sampleScores = [0, 1, 4, 8, 16, 32, 64];
 const tuningCases: Array<{ name: string; tuning: GameTuning }> = [
@@ -95,14 +97,20 @@ const solveQuestionText = (text: string): string => {
   }
 };
 
-const assertQuestionInvariants = (difficulty: Difficulty, score: number, tuning: GameTuning): void => {
-  const question = generateQuestion(score, difficulty, tuning);
+const assertQuestionInvariants = (
+  difficulty: Difficulty,
+  score: number,
+  tuning: GameTuning,
+  extra?: MathQuestionOptions,
+): Question => {
+  const question = generateQuestion(score, difficulty, tuning, Math.random, extra);
   const uniqueOptions = new Set(question.options);
 
   assert.equal(question.options.length, expectedOptionCount[difficulty], `${difficulty} should expose stable option count`);
   assert.equal(uniqueOptions.size, question.options.length, `Options must be unique for ${question.text}`);
   assert.ok(question.options.includes(question.answer), `Options must include answer for ${question.text}`);
   assert.equal(question.answer, solveQuestionText(question.text), `Answer must solve ${question.text}`);
+  assert.ok(question.skillTag, `Generated math question must carry skillTag for ${question.text}`);
 
   if (!tuning.allowNegative) {
     for (const option of question.options) {
@@ -117,6 +125,8 @@ const assertQuestionInvariants = (difficulty: Difficulty, score: number, tuning:
     const { remainder } = parseRemainder(question.answer);
     assert.ok(remainder > 0 && remainder < divisor, `Remainder must be between 1 and divisor-1 for ${question.text}`);
   }
+
+  return question;
 };
 
 for (const difficulty of Object.values(Difficulty)) {
@@ -137,4 +147,54 @@ for (const difficulty of Object.values(Difficulty)) {
   }
 }
 
-console.log('Math question generation invariants passed.');
+// Verify skillFocus & wavePhase across all 8 MathSkillTags and 5 tuning presets
+const phases: WavePhase[] = ['warm-up', 'ramp', 'pattern-spike', 'review-clutch'];
+for (const skillFocus of MATH_SKILL_TAGS) {
+  for (const { tuning } of tuningCases) {
+    for (const phase of phases) {
+      for (let i = 0; i < 8; i += 1) {
+        const q = assertQuestionInvariants(Difficulty.NORMAL, 10, tuning, {
+          skillFocus,
+          wavePhase: phase,
+        });
+        assert.equal(q.wavePhase, phase, 'wavePhase should round-trip onto generated question');
+        if (!tuning.allowRemainder) {
+          assert.ok(!q.answer.includes('……'), `Remainder leaked under allowRemainder=false for ${skillFocus}`);
+        }
+        if (tuning.operationFocus === OperationFocus.ADD_SUB) {
+          assert.ok(!q.text.includes('×') && !q.text.includes('÷'), `Mul/div leaked into ADD_SUB for ${skillFocus}`);
+        }
+        if (tuning.operationFocus === OperationFocus.MUL_DIV) {
+          assert.ok(!q.text.includes(' + ') && !q.text.includes(' - '), `Add/sub leaked into MUL_DIV for ${skillFocus}`);
+        }
+      }
+    }
+  }
+}
+
+// Verify exact structural properties for focused skill tags under compatible balanced tuning
+{
+  const rng = createSeededRng('math-skill-focus-check');
+  const balanced = tuningCases[0].tuning;
+  const signedTuning = tuningCases[3].tuning;
+
+  for (let i = 0; i < 20; i += 1) {
+    const carryQ = generateQuestion(6, Difficulty.NORMAL, balanced, rng, { skillFocus: 'skill:carry', wavePhase: 'ramp' });
+    assert.ok(carryQ.skillTag === 'skill:carry' || carryQ.skillTag === 'skill:complement100');
+
+    const borrowQ = generateQuestion(8, Difficulty.NORMAL, balanced, rng, { skillFocus: 'skill:borrow', wavePhase: 'ramp' });
+    assert.ok(borrowQ.skillTag === 'skill:borrow' || borrowQ.skillTag === 'skill:complement100');
+
+    const compQ = generateQuestion(10, Difficulty.NORMAL, balanced, rng, { skillFocus: 'skill:complement100', wavePhase: 'pattern-spike' });
+    assert.equal(compQ.skillTag, 'skill:complement100');
+
+    const tableQ = generateQuestion(10, Difficulty.NORMAL, balanced, rng, { skillFocus: 'skill:table_6_9', wavePhase: 'pattern-spike' });
+    assert.equal(tableQ.skillTag, 'skill:table_6_9');
+
+    const signedQ = generateQuestion(10, Difficulty.NORMAL, signedTuning, rng, { skillFocus: 'skill:signed', wavePhase: 'review-clutch' });
+    assert.equal(signedQ.skillTag, 'skill:signed');
+    assert.ok(Number.parseInt(signedQ.answer, 10) < 0, `Signed focus must produce negative answer (got ${signedQ.answer})`);
+  }
+}
+
+console.log('Math question generation invariants (including skillFocus & wavePhase) passed.');

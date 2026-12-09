@@ -6,14 +6,37 @@ import {
   MistakeRecord,
   PlayMode,
   Question,
+  SkillTag,
   SubjectMode,
+  WavePhase,
+  WordDirectionMode,
   WordTuning,
 } from '../../types';
-import { generateMathDistractorsForMistake, generateQuestion } from '../../services/mathService';
+import {
+  generateMathDistractorsForMistake,
+  generateQuestion,
+  getMathDifficultyShape,
+} from '../../services/mathService';
 import { pickAnswerBlockCount } from '../../services/feelTuningService';
 import { createSeededRng, getLocalDateSeed, shuffleArray } from '../../utils/random';
 import { INTERACTION_CONFIG, PARTICLE_CONFIG } from './constants';
 import type { CharacterMood } from './characterSprites';
+import {
+  createEmptyMasteryState,
+  createMemoryStorage,
+  getWavePacingPlan,
+  getWavePhase,
+  inferMathSkillTag,
+  inferMathSkillTags,
+  inferWordSkillTag,
+  inferWordSkillTags,
+  loadMasteryState,
+  MasteryState,
+  recordMasteryOutcome,
+  saveMasteryState,
+  WavePacingPlan,
+} from './mastery';
+import type { KeyValueStorage } from './progression';
 
 export interface WordQuestionProvider {
   generateWordQuestionWithTuning: (
@@ -86,6 +109,8 @@ export interface SimHudSnapshot {
   drillTotal: number;
   answerReveal: { question: string; answer: string } | null;
   runSeed: string;
+  wavePhase?: WavePhase;
+  skillTag?: SkillTag;
 }
 
 export type SimEvent =
@@ -108,6 +133,8 @@ export interface SimConfig {
   seedOverride?: string;
   mistakeQueue?: MistakeRecord[];
   wordProvider?: WordQuestionProvider;
+  masteryStorage?: KeyValueStorage | null;
+  masteryNowMs?: () => number;
 }
 
 export interface ArenaMetrics {
@@ -183,6 +210,7 @@ export class RushSimulation {
   public endReason: 'time' | 'lives' | 'drill' | null = null;
 
   public currentQuestion: Question | null = null;
+  public currentPacingPlan: WavePacingPlan | null = null;
   public blocks: BlockEntity[] = [];
   public laneCount = 3;
   public waveId = 0;
@@ -213,6 +241,11 @@ export class RushSimulation {
 
   private drillRemaining: MistakeRecord[] = [];
   private drillTotal = 0;
+  private masteryStorage: KeyValueStorage = createMemoryStorage();
+  private masteryState: MasteryState = createEmptyMasteryState();
+  private masteryBaseNowMs = 0;
+  private injectedItemKeysThisRun = new Set<string>();
+  private currentWordDifficulty: Difficulty = Difficulty.NORMAL;
 
   constructor(config: SimConfig, viewportW = 1280, viewportH = 720) {
     this.config = config;
@@ -278,6 +311,15 @@ export class RushSimulation {
       this.drillTotal = 0;
     }
 
+    if (config.masteryStorage !== undefined) {
+      this.masteryStorage = config.masteryStorage ?? createMemoryStorage();
+    }
+    this.masteryBaseNowMs = config.masteryNowMs ? config.masteryNowMs() : Date.now();
+    this.masteryState = loadMasteryState(this.masteryStorage);
+    this.injectedItemKeysThisRun.clear();
+    this.currentPacingPlan = null;
+    this.currentWordDifficulty = config.difficulty;
+
     this.spawnNextWave(viewportW, viewportH);
   }
 
@@ -342,7 +384,53 @@ export class RushSimulation {
       drillTotal: this.drillTotal,
       answerReveal: activeReveal,
       runSeed: this.runSeed,
+      wavePhase: this.currentPacingPlan?.phase ?? this.currentQuestion?.wavePhase,
+      skillTag: this.currentQuestion?.skillTag,
     };
+  }
+
+  public getMasteryState(): MasteryState {
+    return this.masteryState;
+  }
+
+  private get isFairnessSeeded(): boolean {
+    return this.config.playMode === PlayMode.DAILY_60 || Boolean(this.config.seedOverride);
+  }
+
+  private getMasteryClockMs(): number {
+    return this.masteryBaseNowMs + Math.round(this.elapsedMs);
+  }
+
+  private resolveWordDifficulty(bias: WavePacingPlan['wordDifficultyBias']): Difficulty {
+    if (bias === 'primary') {
+      return this.config.difficulty === Difficulty.EASY ? Difficulty.EASY : Difficulty.NORMAL;
+    }
+    if (bias === 'middle') {
+      if (this.config.difficulty === Difficulty.DEVIL) return Difficulty.DEVIL;
+      if (this.config.difficulty === Difficulty.EASY) return Difficulty.NORMAL;
+      return Difficulty.HARD;
+    }
+    return this.config.difficulty;
+  }
+
+  private recordWaveMasteryOutcome(correct: boolean): void {
+    if (!this.currentQuestion) return;
+    const { text, answer, skillTag } = this.currentQuestion;
+    const inferred =
+      this.config.subjectMode === SubjectMode.WORD
+        ? inferWordSkillTags(text, answer, this.currentWordDifficulty)
+        : inferMathSkillTags(text, answer);
+
+    this.masteryState = recordMasteryOutcome(this.masteryState, {
+      subjectMode: this.config.subjectMode,
+      questionText: text,
+      correctAnswer: answer,
+      correct,
+      skillTag: skillTag ?? inferred.primary,
+      secondaryTags: inferred.secondary,
+      nowMs: this.getMasteryClockMs(),
+    });
+    saveMasteryState(this.masteryState, this.masteryStorage);
   }
 
   private getBaseDropSpeedPctPerSec(): number {
@@ -362,35 +450,110 @@ export class RushSimulation {
     }
 
     const ramp = Math.min(11.5, this.score * 0.25) + this.feverLevel * 1.1;
-    return (base + ramp) * DROP_MULTIPLIERS[feelTuning.dropSpeed];
+    const arcSpeedMultiplier = this.currentPacingPlan?.speedMultiplier ?? 1;
+    return (base + ramp) * DROP_MULTIPLIERS[feelTuning.dropSpeed] * arcSpeedMultiplier;
   }
 
-  private buildNextQuestion(): Question | null {
+  private buildNextQuestion(waveIndex: number): Question | null {
     const { difficulty, playMode, subjectMode, tuning, wordTuning } = this.config;
 
     if (playMode === PlayMode.MISTAKE_DRILL) {
+      this.currentPacingPlan = null;
       const nextMistake = this.drillRemaining[0];
       if (!nextMistake) return null;
+      const phase = getWavePhase(waveIndex);
       if (nextMistake.subjectMode === SubjectMode.WORD && this.config.wordProvider) {
-        return this.config.wordProvider.generateWordDistractorsForMistake(
+        this.currentWordDifficulty = difficulty;
+        const q = this.config.wordProvider.generateWordDistractorsForMistake(
           nextMistake.questionText,
           nextMistake.correctAnswer,
           4,
           this.rng,
         );
+        return {
+          ...q,
+          skillTag: nextMistake.skillTag ?? q.skillTag ?? inferWordSkillTag(q.text, q.answer, difficulty),
+          wavePhase: phase,
+        };
       }
-      return generateMathDistractorsForMistake(nextMistake.questionText, nextMistake.correctAnswer, 4, this.rng);
+      const q = generateMathDistractorsForMistake(nextMistake.questionText, nextMistake.correctAnswer, 4, this.rng);
+      return {
+        ...q,
+        skillTag: nextMistake.skillTag ?? q.skillTag ?? inferMathSkillTag(q.text, q.answer),
+        wavePhase: phase,
+      };
+    }
+
+    const plan = getWavePacingPlan({
+      waveIndex,
+      subjectMode,
+      difficulty,
+      tuning,
+      wordTuning,
+      fairnessLocked: this.isFairnessSeeded,
+      masteryState: this.isFairnessSeeded ? undefined : this.masteryState,
+      nowMs: this.getMasteryClockMs(),
+      excludeItemKeys: this.injectedItemKeysThisRun,
+    });
+    this.currentPacingPlan = plan;
+
+    if (plan.injectedSource === 'item' && plan.dueItem) {
+      this.injectedItemKeysThisRun.add(plan.dueItem.key);
+      if (subjectMode === SubjectMode.WORD && this.config.wordProvider) {
+        this.currentWordDifficulty = this.resolveWordDifficulty(plan.wordDifficultyBias);
+        const q = this.config.wordProvider.generateWordDistractorsForMistake(
+          plan.dueItem.questionText,
+          plan.dueItem.correctAnswer,
+          4,
+          this.rng,
+        );
+        return { ...q, skillTag: plan.dueItem.skillTag, wavePhase: plan.phase };
+      }
+      if (subjectMode === SubjectMode.MATH) {
+        const { optionCount } = getMathDifficultyShape(this.score, difficulty);
+        const q = generateMathDistractorsForMistake(
+          plan.dueItem.questionText,
+          plan.dueItem.correctAnswer,
+          optionCount,
+          this.rng,
+        );
+        return { ...q, skillTag: plan.dueItem.skillTag, wavePhase: plan.phase };
+      }
     }
 
     if (subjectMode === SubjectMode.WORD && this.config.wordProvider) {
-      return this.config.wordProvider.generateWordQuestionWithTuning(difficulty, wordTuning, this.rng);
+      const effectiveDifficulty = this.resolveWordDifficulty(plan.wordDifficultyBias);
+      this.currentWordDifficulty = effectiveDifficulty;
+      const effectiveWordTuning: WordTuning = {
+        ...wordTuning,
+        directionMode:
+          plan.targetWordDirection === 'en2zh'
+            ? WordDirectionMode.EN_TO_ZH
+            : plan.targetWordDirection === 'zh2en'
+              ? WordDirectionMode.ZH_TO_EN
+              : wordTuning.directionMode,
+      };
+      const q = this.config.wordProvider.generateWordQuestionWithTuning(
+        effectiveDifficulty,
+        effectiveWordTuning,
+        this.rng,
+      );
+      return {
+        ...q,
+        skillTag: q.skillTag ?? inferWordSkillTag(q.text, q.answer, effectiveDifficulty),
+        wavePhase: plan.phase,
+      };
     }
 
-    return generateQuestion(this.score, difficulty, tuning, this.rng);
+    return generateQuestion(this.score, difficulty, tuning, this.rng, {
+      skillFocus: plan.targetMathSkill,
+      wavePhase: plan.phase,
+    });
   }
 
   public spawnNextWave(viewportW = 1280, viewportH = 720): boolean {
-    const q = this.buildNextQuestion();
+    const waveIndex = this.waveId;
+    const q = this.buildNextQuestion(waveIndex);
     if (!q) {
       this.ended = true;
       this.endReason = 'drill';
@@ -755,6 +918,8 @@ export class RushSimulation {
           maxLifeMs: 700,
         });
 
+        this.recordWaveMasteryOutcome(true);
+
         if (this.config.playMode === PlayMode.MISTAKE_DRILL && this.drillRemaining.length > 0) {
           this.drillRemaining.shift();
         }
@@ -788,7 +953,10 @@ export class RushSimulation {
           correctAnswer: hitBlock.correctAnswer,
           selectedAnswer: hitBlock.value,
           timestamp: new Date().toISOString(),
+          skillTag: this.currentQuestion?.skillTag,
         };
+
+        this.recordWaveMasteryOutcome(false);
 
         this.answerReveal = {
           question: hitBlock.questionText.replace(/\s*=\s*\?$/, ''),
@@ -848,7 +1016,10 @@ export class RushSimulation {
         correctAnswer: qAns,
         selectedAnswer: null,
         timestamp: new Date().toISOString(),
+        skillTag: this.currentQuestion?.skillTag,
       };
+
+      this.recordWaveMasteryOutcome(false);
 
       if (qText && qAns) {
         this.answerReveal = {

@@ -1,5 +1,32 @@
-import { Question, Difficulty, GameTuning, NumberRangeMode, OperationFocus } from '../types';
+import {
+  Difficulty,
+  GameTuning,
+  MathSkillTag,
+  NumberRangeMode,
+  OperationFocus,
+  Question,
+  WavePhase,
+} from '../types';
+import { inferMathSkillTag, resolveCompatibleMathSkill } from '../src/game/mastery';
 import { shuffleArray } from '../utils/random';
+
+export interface MathQuestionOptions {
+  skillFocus?: MathSkillTag;
+  wavePhase?: WavePhase;
+}
+
+const ABOVE_50_TABLE_6_9_PAIRS: ReadonlyArray<readonly [number, number]> = [
+  [6, 9],
+  [7, 8],
+  [7, 9],
+  [8, 7],
+  [8, 8],
+  [8, 9],
+  [9, 6],
+  [9, 7],
+  [9, 8],
+  [9, 9],
+];
 
 type DifficultyShape = {
   baseDifficulty: number;
@@ -68,102 +95,301 @@ export const generateQuestion = (
     allowNegative: false,
   },
   random: () => number = Math.random,
+  extra?: MathQuestionOptions,
 ): Question => {
   const { baseDifficulty, optionCount } = getMathDifficultyShape(score, difficultySetting);
   const difficulty = baseDifficulty;
-  const rangePreset = getRangePreset(difficulty, tuning.numberRange);
-  const operations = getOperationPool(difficulty, difficultySetting, tuning);
+  const rawRangePreset = getRangePreset(difficulty, tuning.numberRange);
+  const rangePreset =
+    extra?.wavePhase === 'warm-up' && tuning.numberRange === NumberRangeMode.RANDOM
+      ? { min: rawRangePreset.min, max: Math.min(rawRangePreset.max, difficultySetting === Difficulty.EASY ? 12 : 24) }
+      : rawRangePreset;
 
-  const operator = operations[Math.floor(random() * operations.length)];
+  const targetSkill = extra?.skillFocus
+    ? resolveCompatibleMathSkill(
+        extra.skillFocus,
+        tuning,
+        difficultySetting,
+        extra.wavePhase === 'pattern-spike' || extra.wavePhase === 'review-clutch' || score >= 4,
+      )
+    : undefined;
 
+  let operator = '+';
   let a = 0;
   let b = 0;
   let answerValue = 0;
   let answer = '';
   let text = '';
+  const extraDistractors: number[] = [];
 
-  switch (operator) {
-    case '+':
-      a = getRandomInt(Math.max(1, rangePreset.min || 1), Math.max(2, rangePreset.max), random);
-      b = getRandomInt(Math.max(1, rangePreset.min || 1), Math.max(2, rangePreset.max), random);
-      answerValue = a + b;
-      answer = formatAnswer(answerValue);
-      text = `${a} + ${b} = ?`;
-      break;
-    case '-':
-      if (tuning.allowNegative) {
-        a = getRandomInt(
-          Math.max(0, tuning.numberRange === NumberRangeMode.ABOVE_50 ? 40 : 0),
-          Math.max(10, rangePreset.max),
-          random,
-        );
-        b = getRandomInt(
-          Math.max(1, tuning.numberRange === NumberRangeMode.ABOVE_50 ? 50 : 1),
-          Math.max(a + 15, rangePreset.max + 20),
-          random,
-        );
-      } else {
-        a = getRandomInt(
-          Math.max(5, tuning.numberRange === NumberRangeMode.ABOVE_50 ? 50 : 5),
-          Math.max(10, rangePreset.max + (tuning.numberRange === NumberRangeMode.ABOVE_50 ? 20 : 5)),
-          random,
-        );
-        b = getRandomInt(
-          tuning.numberRange === NumberRangeMode.ABOVE_50 ? 10 : 0,
-          Math.max(tuning.numberRange === NumberRangeMode.ABOVE_50 ? 20 : 1, a - 1),
-          random,
-        );
+  const buildStandardOp = (chosenOp: string) => {
+    operator = chosenOp;
+    switch (chosenOp) {
+      case '+':
+        a = getRandomInt(Math.max(1, rangePreset.min || 1), Math.max(2, rangePreset.max), random);
+        b = getRandomInt(Math.max(1, rangePreset.min || 1), Math.max(2, rangePreset.max), random);
+        answerValue = a + b;
+        answer = formatAnswer(answerValue);
+        text = `${a} + ${b} = ?`;
+        break;
+      case '-':
+        if (tuning.allowNegative) {
+          a = getRandomInt(
+            Math.max(0, tuning.numberRange === NumberRangeMode.ABOVE_50 ? 40 : 0),
+            Math.max(10, rangePreset.max),
+            random,
+          );
+          b = getRandomInt(
+            Math.max(1, tuning.numberRange === NumberRangeMode.ABOVE_50 ? 50 : 1),
+            Math.max(a + 15, rangePreset.max + 20),
+            random,
+          );
+        } else {
+          a = getRandomInt(
+            Math.max(5, tuning.numberRange === NumberRangeMode.ABOVE_50 ? 50 : 5),
+            Math.max(10, rangePreset.max + (tuning.numberRange === NumberRangeMode.ABOVE_50 ? 20 : 5)),
+            random,
+          );
+          b = getRandomInt(
+            tuning.numberRange === NumberRangeMode.ABOVE_50 ? 10 : 0,
+            Math.max(tuning.numberRange === NumberRangeMode.ABOVE_50 ? 20 : 1, a - 1),
+            random,
+          );
+        }
+        answerValue = a - b;
+        answer = formatAnswer(answerValue);
+        text = `${a} - ${b} = ?`;
+        break;
+      case '*': {
+        const factorMax =
+          tuning.numberRange === NumberRangeMode.WITHIN_10
+            ? 10
+            : tuning.numberRange === NumberRangeMode.WITHIN_20
+              ? 12
+              : tuning.numberRange === NumberRangeMode.ABOVE_50
+                ? 22
+                : clamp(8 + difficulty, 10, 22);
+        const factorMin = tuning.numberRange === NumberRangeMode.ABOVE_50 ? 6 : difficultySetting === Difficulty.EASY ? 2 : 4;
+        a = getRandomInt(factorMin, factorMax, random);
+        b = getRandomInt(factorMin, factorMax, random);
+        answerValue = a * b;
+        if (tuning.numberRange === NumberRangeMode.ABOVE_50 && answerValue < 50) {
+          answerValue = answerValue + 50;
+          a = answerValue;
+          b = 1;
+        }
+        answer = formatAnswer(answerValue);
+        text = `${a} × ${b} = ?`;
+        break;
       }
-      answerValue = a - b;
-      answer = formatAnswer(answerValue);
-      text = `${a} - ${b} = ?`;
-      break;
-    case '*': {
-      const factorMax =
-        tuning.numberRange === NumberRangeMode.WITHIN_10
-          ? 10
-          : tuning.numberRange === NumberRangeMode.WITHIN_20
-            ? 12
-            : tuning.numberRange === NumberRangeMode.ABOVE_50
-              ? 22
-              : clamp(8 + difficulty, 10, 22);
-      const factorMin = tuning.numberRange === NumberRangeMode.ABOVE_50 ? 6 : difficultySetting === Difficulty.EASY ? 2 : 4;
-      a = getRandomInt(factorMin, factorMax, random);
-      b = getRandomInt(factorMin, factorMax, random);
-      answerValue = a * b;
-      if (tuning.numberRange === NumberRangeMode.ABOVE_50 && answerValue < 50) {
-        answerValue = answerValue + 50;
-        a = answerValue;
-        b = 1;
+      case '/': {
+        const divisorMax =
+          tuning.numberRange === NumberRangeMode.WITHIN_10
+            ? 10
+            : tuning.numberRange === NumberRangeMode.WITHIN_20
+              ? 12
+              : 16;
+        b = getRandomInt(2, divisorMax, random);
+        const quotient =
+          tuning.numberRange === NumberRangeMode.WITHIN_10
+            ? getRandomInt(1, 10, random)
+            : tuning.numberRange === NumberRangeMode.WITHIN_20
+              ? getRandomInt(2, 20, random)
+              : tuning.numberRange === NumberRangeMode.ABOVE_50
+                ? getRandomInt(50, 120 + difficulty * 5, random)
+                : getRandomInt(difficultySetting === Difficulty.EASY ? 2 : 4, clamp(10 + difficulty, 12, 32), random);
+        const remainder = tuning.allowRemainder ? getRandomInt(1, b - 1, random) : 0;
+        answerValue = quotient;
+        answer = tuning.allowRemainder
+          ? formatRemainderAnswer(quotient, remainder)
+          : formatAnswer(quotient);
+        a = quotient * b + remainder;
+        text = `${a} ÷ ${b} = ?`;
+        break;
       }
-      answer = formatAnswer(answerValue);
-      text = `${a} × ${b} = ?`;
-      break;
     }
-    case '/': {
-      const divisorMax =
-        tuning.numberRange === NumberRangeMode.WITHIN_10
-          ? 10
-          : tuning.numberRange === NumberRangeMode.WITHIN_20
-            ? 12
-            : 16;
-      b = getRandomInt(2, divisorMax, random);
-      const quotient =
-        tuning.numberRange === NumberRangeMode.WITHIN_10
-          ? getRandomInt(1, 10, random)
-          : tuning.numberRange === NumberRangeMode.WITHIN_20
-            ? getRandomInt(2, 20, random)
-            : tuning.numberRange === NumberRangeMode.ABOVE_50
-              ? getRandomInt(50, 120 + difficulty * 5, random)
-              : getRandomInt(difficultySetting === Difficulty.EASY ? 2 : 4, clamp(10 + difficulty, 12, 32), random);
-      const remainder = tuning.allowRemainder ? getRandomInt(1, b - 1, random) : 0;
-      answerValue = quotient;
-      answer = tuning.allowRemainder
-        ? formatRemainderAnswer(quotient, remainder)
-        : formatAnswer(quotient);
-      a = quotient * b + remainder;
-      text = `${a} ÷ ${b} = ?`;
-      break;
+  };
+
+  if (!targetSkill) {
+    const operations = getOperationPool(difficulty, difficultySetting, tuning);
+    buildStandardOp(operations[Math.floor(random() * operations.length)]);
+  } else {
+    switch (targetSkill) {
+      case 'skill:complement100': {
+        if (tuning.numberRange === NumberRangeMode.ABOVE_50 || random() < 0.75) {
+          operator = '-';
+          a = 100;
+          if (extra?.wavePhase === 'warm-up') {
+            b =
+              tuning.numberRange === NumberRangeMode.ABOVE_50
+                ? getRandomInt(1, 4, random) * 10
+                : getRandomInt(2, 8, random) * 10;
+          } else {
+            const bMax = tuning.numberRange === NumberRangeMode.ABOVE_50 ? 49 : 88;
+            b = getRandomInt(12, bMax, random);
+            if (b % 10 === 0) {
+              b = clamp(b + getRandomInt(1, 7, random), 12, bMax);
+            }
+          }
+          answerValue = 100 - b;
+          answer = formatAnswer(answerValue);
+          text = `${a} - ${b} = ?`;
+          extraDistractors.push(answerValue + 10, answerValue - 10, 100 - (b % 10));
+        } else {
+          operator = '+';
+          a = getRandomInt(14, 86, random);
+          b = 100 - a;
+          answerValue = 100;
+          answer = '100';
+          text = `${a} + ${b} = ?`;
+          extraDistractors.push(90, 110, 99, 101, 80);
+        }
+        break;
+      }
+      case 'skill:carry': {
+        operator = '+';
+        if (tuning.numberRange === NumberRangeMode.WITHIN_10) {
+          a = getRandomInt(2, 9, random);
+          b = getRandomInt(Math.max(2, 10 - a), 9, random);
+        } else if (tuning.numberRange === NumberRangeMode.WITHIN_20) {
+          a = getRandomInt(4, 19, random);
+          if (a % 10 < 2) a = Math.min(19, a + (2 - (a % 10)));
+          const bOnes = getRandomInt(10 - (a % 10), 9, random);
+          const bTens = a <= 10 && random() < 0.35 ? 1 : 0;
+          b = bTens * 10 + bOnes;
+        } else if (tuning.numberRange === NumberRangeMode.ABOVE_50) {
+          const maxBound = Math.max(69, rangePreset.max);
+          a = getRandomInt(52, maxBound, random);
+          if (a % 10 < 2) a += 2 - (a % 10);
+          const bOnes = getRandomInt(10 - (a % 10), 9, random);
+          const maxTens = Math.max(5, Math.floor(maxBound / 10));
+          const bTens = getRandomInt(5, maxTens, random);
+          b = bTens * 10 + bOnes;
+        } else {
+          const maxBound = Math.max(19, rangePreset.max);
+          const minA = extra?.wavePhase === 'warm-up' ? 6 : 12;
+          a = getRandomInt(minA, maxBound, random);
+          if (a % 10 < 2) a += 2 - (a % 10);
+          const bOnes = getRandomInt(10 - (a % 10), 9, random);
+          const maxBTens =
+            extra?.wavePhase === 'warm-up'
+              ? Math.min(1, Math.floor(maxBound / 10))
+              : Math.floor(maxBound / 10);
+          const bTens = maxBTens > 0 ? getRandomInt(0, maxBTens, random) : 0;
+          b = Math.max(2, bTens * 10 + bOnes);
+        }
+        answerValue = a + b;
+        answer = formatAnswer(answerValue);
+        text = `${a} + ${b} = ?`;
+        extraDistractors.push(answerValue - 10, answerValue + 10);
+        break;
+      }
+      case 'skill:borrow': {
+        operator = '-';
+        if (tuning.numberRange === NumberRangeMode.WITHIN_10) {
+          a = 10;
+          b = getRandomInt(1, 9, random);
+        } else if (tuning.numberRange === NumberRangeMode.WITHIN_20) {
+          const useTwenty = random() < 0.25;
+          const aOnes = useTwenty ? 0 : getRandomInt(0, 7, random);
+          a = useTwenty ? 20 : 10 + aOnes;
+          b = getRandomInt(aOnes + 1, 9, random);
+        } else if (tuning.numberRange === NumberRangeMode.ABOVE_50) {
+          const maxTens = Math.max(7, Math.floor(Math.max(79, rangePreset.max) / 10));
+          const aTens = getRandomInt(6, maxTens, random);
+          const aOnes = getRandomInt(0, 7, random);
+          a = aTens * 10 + aOnes;
+          const bOnes = getRandomInt(aOnes + 1, 9, random);
+          const bTens = getRandomInt(1, aTens - 1, random);
+          b = bTens * 10 + bOnes;
+        } else {
+          const maxTens = Math.max(2, Math.floor(Math.max(28, rangePreset.max) / 10));
+          const aTens = getRandomInt(1, maxTens, random);
+          const aOnes = getRandomInt(0, 7, random);
+          a = aTens * 10 + aOnes;
+          const bOnes = getRandomInt(aOnes + 1, 9, random);
+          const bTens = aTens > 1 ? getRandomInt(0, aTens - 1, random) : 0;
+          b = bTens * 10 + bOnes;
+        }
+        answerValue = a - b;
+        answer = formatAnswer(answerValue);
+        text = `${a} - ${b} = ?`;
+        extraDistractors.push(answerValue + 10, answerValue - 10);
+        break;
+      }
+      case 'skill:table_6_9': {
+        if (tuning.numberRange === NumberRangeMode.ABOVE_50) {
+          operator = '*';
+          const pair = ABOVE_50_TABLE_6_9_PAIRS[Math.floor(random() * ABOVE_50_TABLE_6_9_PAIRS.length)];
+          a = pair[0];
+          b = pair[1];
+          answerValue = a * b;
+          answer = formatAnswer(answerValue);
+          text = `${a} × ${b} = ?`;
+        } else if (
+          tuning.allowRemainder ||
+          difficultySetting === Difficulty.EASY ||
+          random() < 0.72
+        ) {
+          operator = '*';
+          const left = getRandomInt(6, 9, random);
+          const right = getRandomInt(
+            difficultySetting === Difficulty.EASY || tuning.numberRange === NumberRangeMode.WITHIN_10 ? 2 : 6,
+            9,
+            random,
+          );
+          if (random() < 0.5) {
+            a = left;
+            b = right;
+          } else {
+            a = right;
+            b = left;
+          }
+          answerValue = a * b;
+          answer = formatAnswer(answerValue);
+          text = `${a} × ${b} = ?`;
+        } else {
+          operator = '/';
+          b = getRandomInt(6, 9, random);
+          const quotient = getRandomInt(4, 9, random);
+          answerValue = quotient;
+          answer = formatAnswer(quotient);
+          a = quotient * b;
+          text = `${a} ÷ ${b} = ?`;
+        }
+        break;
+      }
+      case 'skill:remainder': {
+        buildStandardOp('/');
+        break;
+      }
+      case 'skill:signed': {
+        operator = '-';
+        const minA = tuning.numberRange === NumberRangeMode.ABOVE_50 ? 40 : 2;
+        const maxA = Math.max(minA + 8, rangePreset.max);
+        a = getRandomInt(minA, maxA, random);
+        const gap = getRandomInt(2, Math.max(10, Math.min(35, Math.round(maxA * 0.5))), random);
+        b = a + gap;
+        answerValue = a - b;
+        answer = formatAnswer(answerValue);
+        text = `${a} - ${b} = ?`;
+        extraDistractors.push(-answerValue, answerValue + 10, answerValue - 10);
+        break;
+      }
+      case 'op:mul_div': {
+        if (tuning.allowRemainder && tuning.operationFocus === OperationFocus.MUL_DIV) {
+          buildStandardOp('/');
+        } else {
+          const canDiv = difficultySetting !== Difficulty.EASY && (difficulty > 6 || tuning.operationFocus === OperationFocus.MUL_DIV) && !tuning.allowRemainder;
+          buildStandardOp(canDiv && random() < 0.38 ? '/' : '*');
+        }
+        break;
+      }
+      case 'op:add_sub':
+      default: {
+        buildStandardOp(random() < 0.55 ? '+' : '-');
+        break;
+      }
     }
   }
 
@@ -179,7 +405,7 @@ export const generateQuestion = (
   };
 
   if (!(operator === '/' && tuning.allowRemainder)) {
-    const smartCandidates: number[] = [];
+    const smartCandidates: number[] = [...extraDistractors];
     if (operator === '*') {
       smartCandidates.push((a + 1) * b, (a - 1) * b, a * (b + 1), a * (b - 1), answerValue + 10, answerValue - 10, answerValue + 2, answerValue - 2);
     } else if (operator === '+' || operator === '-') {
@@ -229,6 +455,8 @@ export const generateQuestion = (
     text,
     answer,
     options: shuffledOptions,
+    skillTag: inferMathSkillTag(text, answer),
+    wavePhase: extra?.wavePhase,
   };
 };
 
@@ -275,5 +503,6 @@ export const generateMathDistractorsForMistake = (
     text: questionText,
     answer: correctAnswer,
     options: shuffleArray(Array.from(options), random),
+    skillTag: inferMathSkillTag(questionText, correctAnswer),
   };
 };

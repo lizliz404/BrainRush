@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict';
-import { Difficulty, PlayMode, SubjectMode } from '../types';
+import { Difficulty, PlayMode, SubjectMode, WavePhase } from '../types';
 import {
   DEFAULT_FEEL_TUNING,
   DEFAULT_TUNING,
   DEFAULT_WORD_TUNING,
   PARTICLE_CONFIG,
 } from '../src/game/constants';
+import { createMemoryStorage } from '../src/game/mastery';
 import { RushSimulation, SimEvent } from '../src/game/simulation';
+import { createSeededRng } from '../utils/random';
 import {
   generateWordDistractorsForMistake,
   generateWordQuestionWithTuning,
@@ -16,6 +18,98 @@ const WORD_PROVIDER = {
   generateWordQuestionWithTuning,
   generateWordDistractorsForMistake,
 };
+
+interface HumanBotProfile {
+  id: 'slow' | 'normal' | 'fast';
+  label: string;
+  baseReadMs: number;
+  readJitterMs: number;
+  motorLatencyMs: number;
+  slamProbability: number;
+  errorRate: number;
+  phaseReadBiasMs: Record<WavePhase, number>;
+  expectedMathBand: readonly [minScore: number, maxScore: number];
+  expectedWordBand: readonly [minScore: number, maxScore: number];
+  minAccuracy: number;
+}
+
+const HUMAN_BOT_PROFILES: readonly HumanBotProfile[] = [
+  {
+    id: 'slow',
+    label: 'Slow Beginner',
+    baseReadMs: 1580,
+    readJitterMs: 220,
+    motorLatencyMs: 230,
+    slamProbability: 0.3,
+    errorRate: 0.16,
+    phaseReadBiasMs: {
+      'warm-up': -180,
+      ramp: 40,
+      'pattern-spike': 120,
+      'review-clutch': 160,
+    },
+    expectedMathBand: [11, 20],
+    expectedWordBand: [11, 20],
+    minAccuracy: 65,
+  },
+  {
+    id: 'normal',
+    label: 'Normal Student',
+    baseReadMs: 1040,
+    readJitterMs: 160,
+    motorLatencyMs: 145,
+    slamProbability: 0.72,
+    errorRate: 0.07,
+    phaseReadBiasMs: {
+      'warm-up': -120,
+      ramp: 30,
+      'pattern-spike': 100,
+      'review-clutch': 130,
+    },
+    expectedMathBand: [23, 35],
+    expectedWordBand: [22, 35],
+    minAccuracy: 82,
+  },
+  {
+    id: 'fast',
+    label: 'Fast Veteran',
+    baseReadMs: 510,
+    readJitterMs: 85,
+    motorLatencyMs: 80,
+    slamProbability: 0.94,
+    errorRate: 0.025,
+    phaseReadBiasMs: {
+      'warm-up': -60,
+      ramp: 0,
+      'pattern-spike': 40,
+      'review-clutch': 65,
+    },
+    expectedMathBand: [40, 56],
+    expectedWordBand: [40, 56],
+    minAccuracy: 91,
+  },
+];
+
+function assertWaveInvariants(label: string, sim: RushSimulation): void {
+  const correctBlocks = sim.blocks.filter((b) => b.isCorrect);
+  assert.equal(
+    correctBlocks.length,
+    1,
+    `[${label}] Wave ${sim.waveId} (${sim.currentQuestion?.text}) must have exactly 1 correct block`,
+  );
+  const uniqueVals = new Set(sim.blocks.map((b) => b.value));
+  assert.equal(
+    uniqueVals.size,
+    sim.blocks.length,
+    `[${label}] Wave ${sim.waveId} has duplicate tile values: ${sim.blocks.map((b) => b.value).join(', ')}`,
+  );
+  for (const b of sim.blocks) {
+    assert.ok(
+      Number.isFinite(b.x) && b.x > 2 && b.x < 98,
+      `[${label}] Wave ${sim.waveId} block x=${b.x} out of safe bounds`,
+    );
+  }
+}
 
 /**
  * Automated Speed-Runner Bot Verification Gate (inspired by niche-tasks/015 verify.mjs + measuring-difficulty).
@@ -38,26 +132,7 @@ function runBot60sSession(
       lastWaveId = sim.waveId;
       wavesSeen += 1;
       waveReactAccumMs = 0;
-
-      // Hard solvability & integrity invariants on EVERY spawned wave!
-      const correctBlocks = sim.blocks.filter((b) => b.isCorrect);
-      assert.equal(
-        correctBlocks.length,
-        1,
-        `[${label}] Wave ${sim.waveId} (${sim.currentQuestion?.text}) must have exactly 1 correct block`,
-      );
-      const uniqueVals = new Set(sim.blocks.map((b) => b.value));
-      assert.equal(
-        uniqueVals.size,
-        sim.blocks.length,
-        `[${label}] Wave ${sim.waveId} has duplicate tile values: ${sim.blocks.map((b) => b.value).join(', ')}`,
-      );
-      for (const b of sim.blocks) {
-        assert.ok(
-          Number.isFinite(b.x) && b.x > 2 && b.x < 98,
-          `[${label}] Wave ${sim.waveId} block x=${b.x} out of safe bounds`,
-        );
-      }
+      assertWaveInvariants(label, sim);
     }
 
     waveReactAccumMs += 16.67;
@@ -88,6 +163,145 @@ function runBot60sSession(
   };
 }
 
+interface HumanRunResult {
+  score: number;
+  correct: number;
+  attempts: number;
+  accuracy: number;
+  wavesSeen: number;
+  phaseCounts: Record<WavePhase, number>;
+  skillTagsSeen: Set<string>;
+}
+
+function computeCognitiveExtraMs(sim: RushSimulation, subjectMode: SubjectMode): number {
+  const tag = sim.currentQuestion?.skillTag ?? '';
+  const optionPenalty = Math.max(0, sim.blocks.length - 3) * 35;
+  if (subjectMode === SubjectMode.WORD) {
+    const recallPenalty = tag === 'word:zh2en' ? 85 : 0;
+    const levelPenalty = tag === 'word:level_middle' ? 95 : 0;
+    return optionPenalty + recallPenalty + levelPenalty;
+  }
+  const hardMathPenalty =
+    tag === 'skill:table_6_9' || tag === 'skill:borrow' || tag === 'skill:carry' || tag === 'skill:remainder'
+      ? 110
+      : 0;
+  return optionPenalty + hardMathPenalty;
+}
+
+function runHumanBot60sSession(
+  profile: HumanBotProfile,
+  subjectMode: SubjectMode,
+  runIndex: number,
+): HumanRunResult {
+  const label = `Human:${profile.id}:${subjectMode}:${runIndex}`;
+  const rng = createSeededRng(`human-bot-${profile.id}-${subjectMode}-${runIndex}`);
+  const sim = new RushSimulation(
+    {
+      difficulty: Difficulty.NORMAL,
+      playMode: PlayMode.QUICK_60,
+      subjectMode,
+      tuning: DEFAULT_TUNING,
+      wordTuning: DEFAULT_WORD_TUNING,
+      feelTuning: DEFAULT_FEEL_TUNING,
+      initialLives: 3,
+      masteryStorage: createMemoryStorage(),
+      masteryNowMs: () => 1_700_000_000_000 + runIndex * 120_000,
+      wordProvider: subjectMode === SubjectMode.WORD ? WORD_PROVIDER : undefined,
+    },
+    390,
+    844,
+  );
+
+  const phaseCounts: Record<WavePhase, number> = {
+    'warm-up': 0,
+    ramp: 0,
+    'pattern-spike': 0,
+    'review-clutch': 0,
+  };
+  const skillTagsSeen = new Set<string>();
+
+  let lastWaveId = 0;
+  let wavesSeen = 0;
+  let waveAccumMs = 0;
+  let decidedReadMs = 0;
+  let chosenLane = -1;
+  let laneSnapped = false;
+  let willSlam = false;
+  let slammed = false;
+
+  for (let tick = 0; tick < 3700 && !sim.ended; tick += 1) {
+    if (sim.waveId !== lastWaveId) {
+      lastWaveId = sim.waveId;
+      wavesSeen += 1;
+      waveAccumMs = 0;
+      chosenLane = -1;
+      laneSnapped = false;
+      slammed = false;
+
+      assertWaveInvariants(label, sim);
+
+      const phase: WavePhase = sim.currentQuestion?.wavePhase ?? 'warm-up';
+      phaseCounts[phase] += 1;
+      if (sim.currentQuestion?.skillTag) {
+        skillTagsSeen.add(sim.currentQuestion.skillTag);
+      }
+
+      const jitter = (rng() - 0.5) * 2 * profile.readJitterMs;
+      const extraCognitive = computeCognitiveExtraMs(sim, subjectMode);
+      decidedReadMs = Math.max(240, profile.baseReadMs + profile.phaseReadBiasMs[phase] + extraCognitive + jitter);
+      willSlam = rng() < profile.slamProbability;
+    }
+
+    waveAccumMs += 16.67;
+
+    // Step 1: cognitive recognition completes -> pick target lane (with realistic phase-weighted error rate)
+    if (chosenLane < 0 && waveAccumMs >= decidedReadMs) {
+      const phase: WavePhase = sim.currentQuestion?.wavePhase ?? 'warm-up';
+      const phaseErrMult = phase === 'warm-up' ? 0.65 : phase === 'pattern-spike' || phase === 'review-clutch' ? 1.15 : 1.0;
+      const makeError = rng() < profile.errorRate * phaseErrMult;
+      const correctBlk = sim.blocks.find((b) => b.isCorrect);
+      const wrongBlks = sim.blocks.filter((b) => !b.isCorrect);
+      if (makeError && wrongBlks.length > 0) {
+        chosenLane = wrongBlks[Math.floor(rng() * wrongBlks.length)].laneIndex;
+      } else if (correctBlk) {
+        chosenLane = correctBlk.laneIndex;
+      }
+    }
+
+    // Step 2: motor latency before player taps/moves to lane
+    if (chosenLane >= 0 && !laneSnapped && waveAccumMs >= decidedReadMs + profile.motorLatencyMs) {
+      laneSnapped = true;
+      sim.snapToLane(chosenLane, 390, 844);
+    }
+
+    // Step 3: optional fast-drop slam after alignment
+    if (laneSnapped && willSlam && !slammed && waveAccumMs >= decidedReadMs + profile.motorLatencyMs + 95) {
+      const targetBlk = sim.blocks.find((b) => b.laneIndex === chosenLane);
+      if (targetBlk && Math.abs(sim.playerX - targetBlk.x) < 12) {
+        slammed = true;
+        sim.triggerSlam();
+      }
+    }
+
+    sim.step(16.67, 390, 844);
+    assert.ok(
+      sim.particles.length <= PARTICLE_CONFIG.maxParticles,
+      `[${label}] Particle cap breached: ${sim.particles.length} > ${PARTICLE_CONFIG.maxParticles}`,
+    );
+  }
+
+  const accuracy = sim.attempts > 0 ? Math.round((sim.correct / sim.attempts) * 100) : 100;
+  return {
+    score: sim.score,
+    correct: sim.correct,
+    attempts: sim.attempts,
+    accuracy,
+    wavesSeen,
+    phaseCounts,
+    skillTagsSeen,
+  };
+}
+
 // 1. Verify 30 consecutive future Daily #N seeds (Math + Word) for 100% solvability & deterministic replay
 const startDate = new Date('2026-12-09T00:00:00Z');
 let totalDailyWaves = 0;
@@ -110,7 +324,7 @@ for (let offset = 0; offset < 30; offset += 1) {
   assert.ok(resMath.score >= 25, `Daily Math ${d} bot should score >= 25 (got ${resMath.score})`);
   totalDailyWaves += resMath.wavesSeen;
 
-  // Check deterministic first-3-wave equality on same date
+  // Check deterministic first-wave equality on same date
   const a = new RushSimulation({
     difficulty: Difficulty.NORMAL,
     playMode: PlayMode.DAILY_60,
@@ -135,6 +349,7 @@ for (let offset = 0; offset < 30; offset += 1) {
   });
   assert.equal(a.currentQuestion?.text, b.currentQuestion?.text, `Daily Word ${d} must be deterministic`);
 }
+assert.ok(totalDailyWaves >= 2033, `Expected >= 2033 verified Daily waves (got ${totalDailyWaves})`);
 console.log(`✓ 30-day Daily #N bot calibration passed (${totalDailyWaves} waves verified 100% solvable)`);
 
 // 2. Verify all 4 difficulties + Word Sprint 60s QPM & zero missed waves under brisk runner bot
@@ -171,3 +386,96 @@ const wordRes = runBot60sSession(
 );
 assert.ok(wordRes.score >= 25, `[Word:NORMAL] bot QPM too low (${wordRes.score})`);
 console.log(`✓ All 4 difficulties + Word Sprint bot calibration passed (Word 60s QPM=${wordRes.score})`);
+
+// 3. Human-Calibrated Bot Gate across 3 profiles (slow beginner, normal student, fast veteran) x Math & Word
+const RUNS_PER_PROFILE = 6;
+
+for (const subjectMode of [SubjectMode.MATH, SubjectMode.WORD]) {
+  const summaries: Array<{
+    profile: HumanBotProfile;
+    avgScore: number;
+    minScore: number;
+    maxScore: number;
+    avgAccuracy: number;
+    avgWaves: number;
+    avgClutchWaves: number;
+  }> = [];
+
+  for (const profile of HUMAN_BOT_PROFILES) {
+    const runs: HumanRunResult[] = [];
+    for (let i = 0; i < RUNS_PER_PROFILE; i += 1) {
+      runs.push(runHumanBot60sSession(profile, subjectMode, i));
+    }
+
+    const scores = runs.map((r) => r.score);
+    const minScore = Math.min(...scores);
+    const maxScore = Math.max(...scores);
+    const avgScore = scores.reduce((a, b) => a + b, 0) / runs.length;
+    const avgAccuracy = runs.reduce((a, r) => a + r.accuracy, 0) / runs.length;
+    const avgWaves = runs.reduce((a, r) => a + r.wavesSeen, 0) / runs.length;
+    const avgClutchWaves = runs.reduce((a, r) => a + r.phaseCounts['review-clutch'], 0) / runs.length;
+
+    const [bandMin, bandMax] =
+      subjectMode === SubjectMode.MATH ? profile.expectedMathBand : profile.expectedWordBand;
+
+    console.log(
+      `  [${subjectMode}] ${profile.label.padEnd(15)} score=${avgScore.toFixed(1)} (${minScore}-${maxScore}) ` +
+        `acc=${avgAccuracy.toFixed(1)}% waves=${avgWaves.toFixed(1)} clutch=${avgClutchWaves.toFixed(1)}`,
+    );
+
+    assert.ok(
+      avgScore >= bandMin && avgScore <= bandMax,
+      `[${subjectMode}/${profile.id}] avgScore ${avgScore.toFixed(1)} outside target band [${bandMin}, ${bandMax}] (scores: ${scores.join(', ')})`,
+    );
+    assert.ok(
+      avgAccuracy >= profile.minAccuracy,
+      `[${subjectMode}/${profile.id}] avgAccuracy ${avgAccuracy.toFixed(1)}% below floor ${profile.minAccuracy}%`,
+    );
+
+    // Pacing distribution assertions per profile
+    for (const r of runs) {
+      assert.equal(r.phaseCounts['warm-up'], 3, `[${subjectMode}/${profile.id}] must always run 3 warm-up waves`);
+      assert.ok(r.phaseCounts.ramp >= 5, `[${subjectMode}/${profile.id}] must reach ramp phase`);
+      if (profile.id === 'slow') {
+        assert.ok(r.attempts > r.correct, `[${subjectMode}/${profile.id}] slow beginner must exhibit realistic misses/errors`);
+      }
+      if (profile.id === 'normal' || profile.id === 'fast') {
+        assert.equal(r.phaseCounts['pattern-spike'], 6, `[${subjectMode}/${profile.id}] must complete all 6 pattern-spike waves`);
+        assert.ok(r.phaseCounts['review-clutch'] >= 3, `[${subjectMode}/${profile.id}] must enter review-clutch phase`);
+      }
+      if (subjectMode === SubjectMode.MATH && profile.id !== 'slow') {
+        assert.ok(r.skillTagsSeen.has('skill:complement100'), 'Math pacing arc must include complement100');
+        assert.ok(r.skillTagsSeen.has('skill:table_6_9'), 'Math pacing arc must include 6-9 tables');
+        assert.ok(r.skillTagsSeen.has('skill:carry'), 'Math pacing arc must include carry');
+        assert.ok(r.skillTagsSeen.has('skill:borrow'), 'Math pacing arc must include borrow');
+      }
+      if (subjectMode === SubjectMode.WORD && profile.id !== 'slow') {
+        assert.ok(r.skillTagsSeen.has('word:en2zh'), 'Word pacing arc must include word:en2zh');
+        assert.ok(r.skillTagsSeen.has('word:zh2en'), 'Word pacing arc must include word:zh2en');
+      }
+    }
+
+    summaries.push({
+      profile,
+      avgScore,
+      minScore,
+      maxScore,
+      avgAccuracy,
+      avgWaves,
+      avgClutchWaves,
+    });
+  }
+
+  // Strict monotonic human skill progression: slow < normal < fast
+  const [slowSum, normalSum, fastSum] = summaries;
+  assert.ok(
+    slowSum.avgScore < normalSum.avgScore && normalSum.avgScore < fastSum.avgScore,
+    `[${subjectMode}] Score bands must separate monotonically: slow=${slowSum.avgScore}, normal=${normalSum.avgScore}, fast=${fastSum.avgScore}`,
+  );
+  assert.ok(
+    slowSum.avgAccuracy <= normalSum.avgAccuracy && normalSum.avgAccuracy <= fastSum.avgAccuracy,
+    `[${subjectMode}] Accuracy must improve across profiles`,
+  );
+}
+
+console.log('✓ Human-calibrated 3-band bot gate (slow / normal / fast) & pacing distribution passed');
