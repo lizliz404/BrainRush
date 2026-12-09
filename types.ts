@@ -3,46 +3,51 @@ export enum GameState {
   PLAYING = 'PLAYING',
   PAUSED = 'PAUSED',
   GAME_OVER = 'GAME_OVER',
-  CUSTOMIZE = 'CUSTOMIZE'
+  CUSTOMIZE = 'CUSTOMIZE',
 }
 
 export enum PlayMode {
   CLASSIC = 'CLASSIC',
   QUICK_60 = 'QUICK_60',
   DAILY_60 = 'DAILY_60',
-  MISTAKE_DRILL = 'MISTAKE_DRILL'
+  MISTAKE_DRILL = 'MISTAKE_DRILL',
 }
 
 export enum SubjectMode {
   MATH = 'MATH',
-  WORD = 'WORD'
+  WORD = 'WORD',
 }
 
 export enum Difficulty {
   EASY = 'EASY',
   NORMAL = 'NORMAL',
   HARD = 'HARD',
-  DEVIL = 'DEVIL'
+  DEVIL = 'DEVIL',
 }
 
 export enum OperationFocus {
   RANDOM = 'RANDOM',
   ADD_SUB = 'ADD_SUB',
-  MUL_DIV = 'MUL_DIV'
+  MUL_DIV = 'MUL_DIV',
 }
 
 export enum NumberRangeMode {
   RANDOM = 'RANDOM',
   WITHIN_10 = 'WITHIN_10',
   WITHIN_20 = 'WITHIN_20',
-  ABOVE_50 = 'ABOVE_50'
+  ABOVE_50 = 'ABOVE_50',
 }
 
 export enum WordDirectionMode {
   MIXED = 'MIXED',
   EN_TO_ZH = 'EN_TO_ZH',
-  ZH_TO_EN = 'ZH_TO_EN'
+  ZH_TO_EN = 'ZH_TO_EN',
 }
+
+export type DropSpeedSetting = 'slow' | 'normal' | 'fast';
+export type MoveSpeedSetting = 'slow' | 'normal' | 'fast';
+export type BlockLoadSetting = 'low' | 'normal' | 'high';
+export type WorldId = 'cosmic' | 'espresso' | 'paper' | 'neon';
 
 export interface GameTuning {
   operationFocus: OperationFocus;
@@ -56,6 +61,12 @@ export interface WordTuning {
   directionMode: WordDirectionMode;
 }
 
+export interface GameFeelTuning {
+  dropSpeed: DropSpeedSetting;
+  moveSpeed: MoveSpeedSetting;
+  blockLoad: BlockLoadSetting;
+}
+
 export interface AvatarConfig {
   head: string;
   body: string;
@@ -65,7 +76,7 @@ export interface AvatarConfig {
 export interface Question {
   text: string;
   answer: string;
-  options: string[]; // The values displayed on falling blocks
+  options: string[];
 }
 
 export interface MistakeRecord {
@@ -106,25 +117,26 @@ export interface ClozeItem {
 
 export interface BlockEntity {
   id: string;
-  waveId: string;
+  waveId: number;
   questionText: string;
   correctAnswer: string;
   x: number; // Percentage 0-100
   y: number; // Percentage 0-100
   laneIndex: number;
   value: string;
-  width: number; // Percentage
-  height: number; // Percentage (relative to screen aspect)
   isCorrect: boolean;
+  speed: number;
 }
 
 export interface PlayerEntity {
-  x: number; // Percentage 0-100 (center point)
-  width: number; // Percentage
+  x: number;
+  width: number;
 }
 
-export interface GameFeelTuning {
-  dropSpeed: 'slow' | 'normal' | 'fast';
-  moveSpeed: 'slow' | 'normal' | 'fast';
-  blockLoad: 'low' | 'normal' | 'high';
+export interface RivalChallenge {
+  subjectMode: SubjectMode;
+  seed: string;
+  targetScore: number;
+  targetAccuracy: number;
+  rivalCharId: string;
 }

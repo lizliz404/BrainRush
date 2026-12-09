@@ -7,15 +7,18 @@ import {
   SubjectMode,
   WordDirectionMode,
   WordTuning,
+  WorldId,
 } from '../types';
 import { DEFAULT_TUNING } from '../src/game/constants';
 import { COPY } from '../src/game/i18n';
 import { Icon } from '../src/game/icons';
 import { Language } from '../src/game/storage';
+import { getArenaTheme } from '../src/game/themes';
 
 interface TuningSheetProps {
   lang: Language;
   subjectMode: SubjectMode;
+  worldId: WorldId;
   tuning: GameTuning;
   wordTuning: WordTuning;
   feelTuning: GameFeelTuning;
@@ -28,6 +31,7 @@ interface TuningSheetProps {
 export const TuningSheet: React.FC<TuningSheetProps> = ({
   lang,
   subjectMode,
+  worldId,
   tuning,
   wordTuning,
   feelTuning,
@@ -37,6 +41,7 @@ export const TuningSheet: React.FC<TuningSheetProps> = ({
   onClose,
 }) => {
   const t = COPY[lang];
+  const theme = getArenaTheme(worldId);
 
   const mathPresets: Array<{ key: string; label: string; value: GameTuning }> = [
     { key: 'balanced', label: t.presetBalanced, value: DEFAULT_TUNING },
@@ -88,29 +93,37 @@ export const TuningSheet: React.FC<TuningSheetProps> = ({
     p.allowRemainder === tuning.allowRemainder &&
     p.allowNegative === tuning.allowNegative;
 
-  const chipClass = (active: boolean) =>
-    `rounded-lg border-2 px-2.5 py-1.5 text-xs font-bold transition cursor-pointer ${
-      active
-        ? 'border-studio-ink bg-studio-ink text-white'
-        : 'border-studio-border bg-white text-studio-ink hover:border-studio-ink'
-    }`;
+  const chipStyle = (active: boolean): React.CSSProperties => ({
+    backgroundColor: active ? theme.accent : theme.uiSurfaceBg,
+    color: active ? theme.accentText : theme.uiText,
+    border: `1.5px solid ${active ? theme.accent : theme.uiSurfaceBorder}`,
+  });
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-studio-ink/45 p-4 backdrop-blur-[3px] animate-fade-in"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm animate-fade-in"
       onClick={onClose}
     >
       <div
-        className="rush-card w-full max-w-lg rounded-2xl p-5 sm:p-6 max-h-[88dvh] overflow-y-auto no-scrollbar animate-pop-in"
+        className="w-full max-w-lg rounded-2xl p-5 sm:p-6 max-h-[88dvh] overflow-y-auto no-scrollbar animate-pop-in"
+        style={{
+          backgroundColor: theme.uiPanelBg,
+          border: `1.5px solid ${theme.uiPanelBorder}`,
+          color: theme.uiText,
+        }}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between gap-3 pb-3 border-b border-studio-border">
-          <h2 className="text-lg font-bold text-studio-ink">{t.tuningTitle}</h2>
+        <div
+          className="flex items-center justify-between gap-3 pb-3"
+          style={{ borderBottom: `1px solid ${theme.uiPanelBorder}` }}
+        >
+          <h2 className="text-lg font-bold">{t.tuningTitle}</h2>
           <button
             type="button"
             onClick={onClose}
             aria-label={t.close}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-studio-border bg-studio-paper text-studio-ink hover:border-studio-ink cursor-pointer"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg cursor-pointer"
+            style={{ backgroundColor: theme.uiSurfaceBg, color: theme.uiText }}
           >
             <Icon name="close" size={16} />
           </button>
@@ -118,21 +131,22 @@ export const TuningSheet: React.FC<TuningSheetProps> = ({
 
         {/* Section 1: Question Settings */}
         <div className="mt-4 space-y-4">
-          <div className="text-[11px] font-bold uppercase tracking-wider text-studio-muted">
+          <div className="text-[11px] font-bold uppercase tracking-wider" style={{ color: theme.uiMuted }}>
             {t.questionSettings} · {subjectMode === SubjectMode.MATH ? t.mathMode : t.wordMode}
           </div>
 
           {subjectMode === SubjectMode.MATH ? (
             <>
               <div>
-                <div className="mb-1.5 text-xs font-bold text-studio-ink">{t.presets}</div>
+                <div className="mb-1.5 text-xs font-bold">{t.presets}</div>
                 <div className="flex flex-wrap gap-1.5">
                   {mathPresets.map((preset) => (
                     <button
                       key={preset.key}
                       type="button"
                       onClick={() => onChangeTuning(preset.value)}
-                      className={chipClass(isPresetActive(preset.value))}
+                      style={chipStyle(isPresetActive(preset.value))}
+                      className="rounded-lg px-2.5 py-1.5 text-xs font-bold transition cursor-pointer"
                     >
                       {preset.label}
                     </button>
@@ -142,18 +156,21 @@ export const TuningSheet: React.FC<TuningSheetProps> = ({
 
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
-                  <div className="mb-1.5 text-xs font-bold text-studio-ink">{t.operationFocus}</div>
-                  <div className="flex flex-wrap gap-1.5">
-                    {[
-                      { val: OperationFocus.RANDOM, label: t.operationRandom },
-                      { val: OperationFocus.ADD_SUB, label: t.operationAddSub },
-                      { val: OperationFocus.MUL_DIV, label: t.operationMulDiv },
-                    ].map((opt) => (
+                  <div className="mb-1.5 text-xs font-bold">{t.operationFocus}</div>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {(
+                      [
+                        { val: OperationFocus.RANDOM, label: t.operationRandom },
+                        { val: OperationFocus.ADD_SUB, label: t.operationAddSub },
+                        { val: OperationFocus.MUL_DIV, label: t.operationMulDiv },
+                      ] as const
+                    ).map((opt) => (
                       <button
                         key={opt.val}
                         type="button"
                         onClick={() => onChangeTuning({ ...tuning, operationFocus: opt.val })}
-                        className={chipClass(tuning.operationFocus === opt.val)}
+                        style={chipStyle(tuning.operationFocus === opt.val)}
+                        className="rounded-lg px-2 py-1.5 text-xs font-bold transition cursor-pointer"
                       >
                         {opt.label}
                       </button>
@@ -162,19 +179,22 @@ export const TuningSheet: React.FC<TuningSheetProps> = ({
                 </div>
 
                 <div>
-                  <div className="mb-1.5 text-xs font-bold text-studio-ink">{t.numberRange}</div>
-                  <div className="flex flex-wrap gap-1.5">
-                    {[
-                      { val: NumberRangeMode.RANDOM, label: t.rangeRandom },
-                      { val: NumberRangeMode.WITHIN_10, label: t.rangeWithin10 },
-                      { val: NumberRangeMode.WITHIN_20, label: t.rangeWithin20 },
-                      { val: NumberRangeMode.ABOVE_50, label: t.rangeAbove50 },
-                    ].map((opt) => (
+                  <div className="mb-1.5 text-xs font-bold">{t.numberRange}</div>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {(
+                      [
+                        { val: NumberRangeMode.RANDOM, label: t.rangeRandom },
+                        { val: NumberRangeMode.WITHIN_10, label: t.rangeWithin10 },
+                        { val: NumberRangeMode.WITHIN_20, label: t.rangeWithin20 },
+                        { val: NumberRangeMode.ABOVE_50, label: t.rangeAbove50 },
+                      ] as const
+                    ).map((opt) => (
                       <button
                         key={opt.val}
                         type="button"
                         onClick={() => onChangeTuning({ ...tuning, numberRange: opt.val })}
-                        className={chipClass(tuning.numberRange === opt.val)}
+                        style={chipStyle(tuning.numberRange === opt.val)}
+                        className="rounded-lg px-2 py-1.5 text-xs font-bold transition cursor-pointer"
                       >
                         {opt.label}
                       </button>
@@ -187,39 +207,40 @@ export const TuningSheet: React.FC<TuningSheetProps> = ({
                 <button
                   type="button"
                   onClick={() => onChangeTuning({ ...tuning, allowRemainder: !tuning.allowRemainder })}
-                  className="flex items-center justify-between rounded-xl border-2 border-studio-border bg-studio-paper/70 px-3 py-2 text-xs font-bold text-studio-ink hover:border-studio-ink cursor-pointer"
+                  style={chipStyle(tuning.allowRemainder)}
+                  className="flex items-center justify-between rounded-xl px-3 py-2 text-xs font-bold cursor-pointer"
                 >
                   <span>{t.allowRemainder}</span>
-                  <span className={tuning.allowRemainder ? 'text-studio-primary' : 'text-studio-muted'}>
-                    {tuning.allowRemainder ? t.toggleOn : t.toggleOff}
-                  </span>
+                  <span className="font-mono">{tuning.allowRemainder ? t.toggleOn : t.toggleOff}</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => onChangeTuning({ ...tuning, allowNegative: !tuning.allowNegative })}
-                  className="flex items-center justify-between rounded-xl border-2 border-studio-border bg-studio-paper/70 px-3 py-2 text-xs font-bold text-studio-ink hover:border-studio-ink cursor-pointer"
+                  style={chipStyle(tuning.allowNegative)}
+                  className="flex items-center justify-between rounded-xl px-3 py-2 text-xs font-bold cursor-pointer"
                 >
                   <span>{t.allowNegative}</span>
-                  <span className={tuning.allowNegative ? 'text-studio-primary' : 'text-studio-muted'}>
-                    {tuning.allowNegative ? t.toggleOn : t.toggleOff}
-                  </span>
+                  <span className="font-mono">{tuning.allowNegative ? t.toggleOn : t.toggleOff}</span>
                 </button>
               </div>
             </>
           ) : (
             <div>
-              <div className="mb-1.5 text-xs font-bold text-studio-ink">{t.wordDirection}</div>
+              <div className="mb-1.5 text-xs font-bold">{t.wordDirection}</div>
               <div className="grid grid-cols-3 gap-2">
-                {[
-                  { val: WordDirectionMode.MIXED, label: t.directionMixed },
-                  { val: WordDirectionMode.EN_TO_ZH, label: t.directionEnToZh },
-                  { val: WordDirectionMode.ZH_TO_EN, label: t.directionZhToEn },
-                ].map((opt) => (
+                {(
+                  [
+                    { val: WordDirectionMode.MIXED, label: t.directionMixed },
+                    { val: WordDirectionMode.EN_TO_ZH, label: t.directionEnToZh },
+                    { val: WordDirectionMode.ZH_TO_EN, label: t.directionZhToEn },
+                  ] as const
+                ).map((opt) => (
                   <button
                     key={opt.val}
                     type="button"
                     onClick={() => onChangeWordTuning({ ...wordTuning, directionMode: opt.val })}
-                    className={chipClass(wordTuning.directionMode === opt.val)}
+                    style={chipStyle(wordTuning.directionMode === opt.val)}
+                    className="rounded-lg px-2.5 py-2 text-xs font-bold cursor-pointer"
                   >
                     {opt.label}
                   </button>
@@ -229,85 +250,85 @@ export const TuningSheet: React.FC<TuningSheetProps> = ({
           )}
         </div>
 
-        {/* Section 2: Arena Feel (Decoupled cleanly from character picker!) */}
-        <div className="mt-5 pt-4 border-t border-studio-border space-y-3">
-          <div className="text-[11px] font-bold uppercase tracking-wider text-studio-muted">
+        {/* Section 2: Arena Feel */}
+        <div
+          className="mt-5 pt-4 space-y-3"
+          style={{ borderTop: `1px solid ${theme.uiPanelBorder}` }}
+        >
+          <div className="text-[11px] font-bold uppercase tracking-wider" style={{ color: theme.uiMuted }}>
             {t.feelSettings}
           </div>
 
           <div className="grid gap-3 sm:grid-cols-3">
-            <div>
-              <div className="mb-1.5 text-xs font-bold text-studio-ink">{t.dropPace}</div>
-              <div className="grid grid-cols-3 gap-1 rounded-xl bg-studio-track p-1">
-                {(['slow', 'normal', 'fast'] as const).map((level) => (
-                  <button
-                    key={level}
-                    type="button"
-                    onClick={() => onChangeFeelTuning({ ...feelTuning, dropSpeed: level })}
-                    className={`rounded-lg py-1.5 text-[11px] font-bold cursor-pointer ${
-                      feelTuning.dropSpeed === level
-                        ? 'bg-white text-studio-ink shadow-sm'
-                        : 'text-studio-muted hover:text-studio-ink'
-                    }`}
-                  >
-                    {level === 'slow' ? t.paceSlow : level === 'normal' ? t.paceNormal : t.paceFast}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div>
-              <div className="mb-1.5 text-xs font-bold text-studio-ink">{t.moveSpeed}</div>
-              <div className="grid grid-cols-3 gap-1 rounded-xl bg-studio-track p-1">
-                {(['slow', 'normal', 'fast'] as const).map((level) => (
-                  <button
-                    key={level}
-                    type="button"
-                    onClick={() => onChangeFeelTuning({ ...feelTuning, moveSpeed: level })}
-                    className={`rounded-lg py-1.5 text-[11px] font-bold cursor-pointer ${
-                      feelTuning.moveSpeed === level
-                        ? 'bg-white text-studio-ink shadow-sm'
-                        : 'text-studio-muted hover:text-studio-ink'
-                    }`}
-                  >
-                    {level === 'slow' ? t.paceSlow : level === 'normal' ? t.paceNormal : t.paceFast}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div>
-              <div className="mb-1.5 text-xs font-bold text-studio-ink">{t.blockCount}</div>
-              <div className="grid grid-cols-3 gap-1 rounded-xl bg-studio-track p-1 font-mono">
-                {(
-                  [
+            {(
+              [
+                {
+                  title: t.dropPace,
+                  cur: feelTuning.dropSpeed,
+                  opts: [
+                    { val: 'slow', label: t.paceSlow },
+                    { val: 'normal', label: t.paceNormal },
+                    { val: 'fast', label: t.paceFast },
+                  ],
+                  set: (val: string) =>
+                    onChangeFeelTuning({ ...feelTuning, dropSpeed: val as GameFeelTuning['dropSpeed'] }),
+                },
+                {
+                  title: t.moveSpeed,
+                  cur: feelTuning.moveSpeed,
+                  opts: [
+                    { val: 'slow', label: t.paceSlow },
+                    { val: 'normal', label: t.paceNormal },
+                    { val: 'fast', label: t.paceFast },
+                  ],
+                  set: (val: string) =>
+                    onChangeFeelTuning({ ...feelTuning, moveSpeed: val as GameFeelTuning['moveSpeed'] }),
+                },
+                {
+                  title: t.blockCount,
+                  cur: feelTuning.blockLoad,
+                  opts: [
                     { val: 'low', label: '2' },
                     { val: 'normal', label: '2–4' },
                     { val: 'high', label: '3–5' },
-                  ] as const
-                ).map((item) => (
-                  <button
-                    key={item.val}
-                    type="button"
-                    onClick={() => onChangeFeelTuning({ ...feelTuning, blockLoad: item.val })}
-                    className={`rounded-lg py-1.5 text-[11px] font-bold cursor-pointer ${
-                      feelTuning.blockLoad === item.val
-                        ? 'bg-white text-studio-ink shadow-sm'
-                        : 'text-studio-muted hover:text-studio-ink'
-                    }`}
-                  >
-                    {item.label}
-                  </button>
-                ))}
+                  ],
+                  set: (val: string) =>
+                    onChangeFeelTuning({ ...feelTuning, blockLoad: val as GameFeelTuning['blockLoad'] }),
+                },
+              ] as const
+            ).map((grp) => (
+              <div key={grp.title}>
+                <div className="mb-1.5 text-xs font-bold">{grp.title}</div>
+                <div className="grid grid-cols-3 gap-1 rounded-xl p-1" style={{ backgroundColor: theme.uiSurfaceBg }}>
+                  {grp.opts.map((opt) => (
+                    <button
+                      key={opt.val}
+                      type="button"
+                      onClick={() => grp.set(opt.val)}
+                      className="rounded-lg py-1.5 text-[11px] font-bold cursor-pointer"
+                      style={{
+                        backgroundColor: grp.cur === opt.val ? theme.accent : 'transparent',
+                        color: grp.cur === opt.val ? theme.accentText : theme.uiMuted,
+                      }}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
               </div>
-            </div>
+            ))}
           </div>
         </div>
 
         <button
           type="button"
           onClick={onClose}
-          className="rush-key-primary mt-5 w-full rounded-xl py-3 text-sm font-bold cursor-pointer"
+          className="arcade-btn mt-5 w-full rounded-xl py-3 text-sm font-bold cursor-pointer"
+          style={{
+            backgroundColor: theme.accent,
+            color: theme.accentText,
+            boxShadow: `0 3px 0 ${theme.accentDeep}`,
+          }}
         >
           {t.done}
         </button>

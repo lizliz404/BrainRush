@@ -7,9 +7,11 @@ import {
   GameTuning,
   MistakeRecord,
   PlayMode,
+  RivalChallenge,
   SubjectMode,
   TimedRunRecord,
   WordTuning,
+  WorldId,
 } from './types';
 import GameEngine from './components/GameEngine';
 import { GameplayHud } from './components/GameplayHud';
@@ -26,15 +28,24 @@ import {
   stopBgm,
 } from './services/audioService';
 import {
+  CharacterId,
   DEFAULT_AVATAR,
   DEFAULT_FEEL_TUNING,
   DEFAULT_TUNING,
   DEFAULT_WORD_TUNING,
   DIFFICULTY_CONFIG,
+  getCharacterById,
   QUICK_60_MATH_TUNING,
 } from './src/game/constants';
 import { createInitialDeviceState, DeviceState, keyFamilyForCode } from './src/game/device';
 import { COPY } from './src/game/i18n';
+import {
+  applyRunToProgress,
+  DEFAULT_PROGRESS,
+  parseChallengeParam,
+  PlayerProgress,
+  savePlayerProgress,
+} from './src/game/progression';
 import { SimHudSnapshot } from './src/game/simulation';
 import {
   AVATAR_STORAGE_KEY,
@@ -56,6 +67,7 @@ import {
   TUNING_STORAGE_KEY,
   WORD_TUNING_STORAGE_KEY,
 } from './src/game/storage';
+import { getArenaTheme } from './src/game/themes';
 import { getLocalDateSeed } from './utils/random';
 
 const isEditableTarget = (target: EventTarget | null) =>
@@ -74,13 +86,24 @@ const EMPTY_HUD: SimHudSnapshot = {
   feverLevel: 0,
   correct: 0,
   attempts: 0,
-  accuracy: 0,
+  accuracy: 100,
   timeLeftMs: 60000,
   timeLeftSec: 60,
   questionText: '',
   drillRemaining: 0,
   drillTotal: 0,
   answerReveal: null,
+  runSeed: '',
+};
+
+const readInitialRivalChallenge = (): RivalChallenge | null => {
+  if (typeof window === 'undefined') return null;
+  try {
+    const params = new URLSearchParams(window.location.search);
+    return parseChallengeParam(params.get('ch'));
+  } catch {
+    return null;
+  }
 };
 
 export default function App() {
@@ -89,9 +112,13 @@ export default function App() {
     initialData.current = loadLocalData();
   }
 
+  const initialChallenge = useRef<RivalChallenge | null>(readInitialRivalChallenge());
+
   const [lang, setLang] = useState<Language>(loadInitialLanguage);
   const [gameState, setGameState] = useState<GameState>(GameState.MENU);
-  const [subjectMode, setSubjectMode] = useState<SubjectMode>(SubjectMode.MATH);
+  const [subjectMode, setSubjectMode] = useState<SubjectMode>(
+    initialChallenge.current?.subjectMode ?? SubjectMode.MATH,
+  );
   const [playMode, setPlayMode] = useState<PlayMode>(PlayMode.QUICK_60);
   const [difficulty, setDifficulty] = useState<Difficulty>(Difficulty.NORMAL);
   const [runNonce, setRunNonce] = useState(0);
@@ -103,64 +130,71 @@ export default function App() {
   const [feelTuning, setFeelTuning] = useState<GameFeelTuning>(initialData.current.feelTuning);
   const [mistakeBook, setMistakeBook] = useState(initialData.current.mistakeBook);
   const [timedRunHistory, setTimedRunHistory] = useState(initialData.current.timedRunHistory);
+  const [progress, setProgress] = useState<PlayerProgress>(initialData.current.progress);
   const [muted, setMuted] = useState(initialData.current.muted);
+
+  const [rivalChallenge, setRivalChallenge] = useState<RivalChallenge | null>(
+    initialChallenge.current,
+  );
+  const [activeSeedOverride, setActiveSeedOverride] = useState<string | undefined>(undefined);
+  const [activeRivalRun, setActiveRivalRun] = useState<RivalChallenge | null>(null);
 
   const [hud, setHud] = useState<SimHudSnapshot>(EMPTY_HUD);
   const [sessionMistakes, setSessionMistakes] = useState<MistakeRecord[]>([]);
   const [drillQueue, setDrillQueue] = useState<MistakeRecord[]>([]);
   const [endReason, setEndReason] = useState<'time' | 'lives' | 'drill'>('time');
   const [isNewRecord, setIsNewRecord] = useState(false);
+  const [newlyUnlockedWorlds, setNewlyUnlockedWorlds] = useState<WorldId[]>([]);
+  const [newlyUnlockedChars, setNewlyUnlockedChars] = useState<CharacterId[]>([]);
+
+  // Menu cheer animation timer
+  const [menuCheerActive, setMenuCheerActive] = useState(false);
+  const cheerTimerRef = useRef<number | null>(null);
 
   // Overlays & toasts
   const [tuningOpen, setTuningOpen] = useState(false);
   const [mistakesOpen, setMistakesOpen] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
   const [toast, setToast] = useState<{ text: string; canUndo?: boolean } | null>(null);
+  const undoSnapshotRef = useRef<LocalDataSnapshot | null>(null);
+
+  // Adaptive Device / Input Tracking
   const [device, setDevice] = useState<DeviceState>(createInitialDeviceState);
 
-  const sessionMistakesRef = useRef<MistakeRecord[]>([]);
-  const undoSnapshotRef = useRef<LocalDataSnapshot | null>(null);
-  const toastTimerRef = useRef<number | null>(null);
-
   const t = COPY[lang];
+  const worldId: WorldId = progress.selectedWorld;
+  const theme = getArenaTheme(worldId);
 
-  // Sync audio mute & storage
-  useEffect(() => {
-    setAudioMuted(muted);
-    saveLocalDataField(MUTED_STORAGE_KEY, muted ? '1' : '0');
-  }, [muted]);
+  const triggerMenuCheer = useCallback(() => {
+    setMenuCheerActive(true);
+    if (cheerTimerRef.current !== null) window.clearTimeout(cheerTimerRef.current);
+    cheerTimerRef.current = window.setTimeout(() => {
+      setMenuCheerActive(false);
+      cheerTimerRef.current = null;
+    }, 620);
+  }, []);
 
+  // Sync theme background color to document body for seamless mobile overscroll
   useEffect(() => {
-    saveLocalDataField(LANG_STORAGE_KEY, lang);
-    document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
-  }, [lang]);
+    document.body.style.backgroundColor = theme.skyTop;
+    document.body.style.color = theme.uiText;
+  }, [theme.skyTop, theme.uiText]);
 
+  // Listen to pointer/keyboard signals to adapt controls seamlessly
   useEffect(() => {
-    saveLocalDataField(HIGH_SCORE_STORAGE_KEYS[SubjectMode.MATH], String(highScores[SubjectMode.MATH]));
-    saveLocalDataField(HIGH_SCORE_STORAGE_KEYS[SubjectMode.WORD], String(highScores[SubjectMode.WORD]));
-  }, [highScores]);
-
-  useEffect(() => saveLocalDataField(AVATAR_STORAGE_KEY, JSON.stringify(avatar)), [avatar]);
-  useEffect(() => saveLocalDataField(TUNING_STORAGE_KEY, JSON.stringify(tuning)), [tuning]);
-  useEffect(() => saveLocalDataField(WORD_TUNING_STORAGE_KEY, JSON.stringify(wordTuning)), [wordTuning]);
-  useEffect(() => saveLocalDataField(FEEL_TUNING_STORAGE_KEY, JSON.stringify(feelTuning)), [feelTuning]);
-  useEffect(() => {
-    saveLocalDataField(MISTAKE_STORAGE_KEYS[SubjectMode.MATH], JSON.stringify(mistakeBook[SubjectMode.MATH]));
-    saveLocalDataField(MISTAKE_STORAGE_KEYS[SubjectMode.WORD], JSON.stringify(mistakeBook[SubjectMode.WORD]));
-  }, [mistakeBook]);
-  useEffect(() => {
-    saveLocalDataField(TIMED_RUN_STORAGE_KEYS[SubjectMode.MATH], JSON.stringify(timedRunHistory[SubjectMode.MATH]));
-    saveLocalDataField(TIMED_RUN_STORAGE_KEYS[SubjectMode.WORD], JSON.stringify(timedRunHistory[SubjectMode.WORD]));
-  }, [timedRunHistory]);
-
-  // Live device detection (touch vs keyboard family)
-  useEffect(() => {
-    const onPointer = (e: PointerEvent) => {
+    const onPointerDown = (e: PointerEvent) => {
       if (e.pointerType === 'touch') {
-        setDevice((prev) => (prev.mode === 'Touch' && prev.isTouchDevice ? prev : { ...prev, mode: 'Touch', isTouchDevice: true }));
+        setDevice((prev) =>
+          prev.mode === 'Touch' && prev.isTouchDevice
+            ? prev
+            : { ...prev, mode: 'Touch', isTouchDevice: true },
+        );
+      } else if (e.pointerType === 'mouse' && !device.isTouchDevice) {
+        setDevice((prev) => (prev.mode === 'Touch' ? { ...prev, mode: 'PointerFine' } : prev));
       }
     };
-    const onKey = (e: KeyboardEvent) => {
+
+    const onKeyDownDevice = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       const fam = keyFamilyForCode(e.code);
       if (fam) {
@@ -171,221 +205,294 @@ export default function App() {
         });
       }
     };
-    window.addEventListener('pointerdown', onPointer, { passive: true });
-    window.addEventListener('keydown', onKey);
+
+    window.addEventListener('pointerdown', onPointerDown, { passive: true });
+    window.addEventListener('keydown', onKeyDownDevice, { passive: true });
     return () => {
-      window.removeEventListener('pointerdown', onPointer);
-      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('keydown', onKeyDownDevice);
     };
-  }, []);
+  }, [device.isTouchDevice]);
 
-  // Honor URL query parameters (?subject=word&mode=60) for direct links
+  // Sync mute state
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const sub = params.get('subject');
-    if (sub === 'word') setSubjectMode(SubjectMode.WORD);
-    else if (sub === 'math') setSubjectMode(SubjectMode.MATH);
-  }, []);
-
-  // BGM lifecycle
-  useEffect(() => {
-    let timer: number | null = null;
-    if (gameState === GameState.PLAYING) {
-      startGameBgm();
-    } else if (gameState === GameState.MENU || gameState === GameState.GAME_OVER) {
-      timer = window.setTimeout(() => startMenuBgm(), 900);
-    } else {
-      stopBgm();
+    setAudioMuted(muted);
+    saveLocalDataField(MUTED_STORAGE_KEY, muted ? '1' : '0');
+    if (!muted) {
+      if (gameState === GameState.PLAYING) startGameBgm();
+      else if (gameState === GameState.MENU) startMenuBgm();
     }
-    return () => {
-      if (timer !== null) window.clearTimeout(timer);
-    };
-  }, [gameState]);
+  }, [muted, gameState]);
 
-  // Auto-pause on tab hide or window blur during active play
+  // Sync language & document attributes
   useEffect(() => {
-    const pauseIfPlaying = () => {
-      if (gameState === GameState.PLAYING) setGameState(GameState.PAUSED);
-    };
-    const onVis = () => {
-      if (document.hidden) pauseIfPlaying();
-    };
-    document.addEventListener('visibilitychange', onVis);
-    window.addEventListener('blur', pauseIfPlaying);
-    return () => {
-      document.removeEventListener('visibilitychange', onVis);
-      window.removeEventListener('blur', pauseIfPlaying);
-    };
-  }, [gameState]);
+    document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+    saveLocalDataField(LANG_STORAGE_KEY, lang);
+  }, [lang]);
 
-  const showToast = useCallback((text: string, canUndo = false) => {
-    if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
-    setToast({ text, canUndo });
-    toastTimerRef.current = window.setTimeout(() => {
-      setToast(null);
-      if (canUndo) undoSnapshotRef.current = null;
-      toastTimerRef.current = null;
-    }, canUndo ? 5000 : 2400);
-  }, []);
+  // Persist user settings & progress
+  useEffect(() => {
+    saveLocalDataField(AVATAR_STORAGE_KEY, JSON.stringify(avatar));
+  }, [avatar]);
 
-  const launchRun = useCallback(
-    (nextMode: PlayMode, nextSubject: SubjectMode, nextDrillQueue: MistakeRecord[] = []) => {
+  useEffect(() => {
+    saveLocalDataField(TUNING_STORAGE_KEY, JSON.stringify(tuning));
+  }, [tuning]);
+
+  useEffect(() => {
+    saveLocalDataField(WORD_TUNING_STORAGE_KEY, JSON.stringify(wordTuning));
+  }, [wordTuning]);
+
+  useEffect(() => {
+    saveLocalDataField(FEEL_TUNING_STORAGE_KEY, JSON.stringify(feelTuning));
+  }, [feelTuning]);
+
+  useEffect(() => {
+    saveLocalDataField(HIGH_SCORE_STORAGE_KEYS[SubjectMode.MATH], String(highScores[SubjectMode.MATH]));
+    saveLocalDataField(HIGH_SCORE_STORAGE_KEYS[SubjectMode.WORD], String(highScores[SubjectMode.WORD]));
+  }, [highScores]);
+
+  useEffect(() => {
+    saveLocalDataField(MISTAKE_STORAGE_KEYS[SubjectMode.MATH], JSON.stringify(mistakeBook[SubjectMode.MATH]));
+    saveLocalDataField(MISTAKE_STORAGE_KEYS[SubjectMode.WORD], JSON.stringify(mistakeBook[SubjectMode.WORD]));
+  }, [mistakeBook]);
+
+  useEffect(() => {
+    saveLocalDataField(TIMED_RUN_STORAGE_KEYS[SubjectMode.MATH], JSON.stringify(timedRunHistory[SubjectMode.MATH]));
+    saveLocalDataField(TIMED_RUN_STORAGE_KEYS[SubjectMode.WORD], JSON.stringify(timedRunHistory[SubjectMode.WORD]));
+  }, [timedRunHistory]);
+
+  useEffect(() => {
+    savePlayerProgress(progress);
+  }, [progress]);
+
+  // Auto-dismiss transient toasts
+  useEffect(() => {
+    if (!toast) return;
+    const id = window.setTimeout(() => setToast(null), toast.canUndo ? 5500 : 2800);
+    return () => window.clearTimeout(id);
+  }, [toast]);
+
+  const beginRun = useCallback(
+    (
+      nextMode: PlayMode,
+      nextSubject: SubjectMode,
+      opts?: { drill?: MistakeRecord[]; seedOverride?: string; rival?: RivalChallenge | null },
+    ) => {
       initAudio();
-      startGameBgm();
-      sessionMistakesRef.current = [];
-      setSessionMistakes([]);
-      setIsNewRecord(false);
       setTuningOpen(false);
       setMistakesOpen(false);
       setInfoOpen(false);
       setSubjectMode(nextSubject);
       setPlayMode(nextMode);
-      setDrillQueue(nextDrillQueue);
+      setDrillQueue(opts?.drill ?? []);
+      setActiveSeedOverride(opts?.seedOverride);
+      setActiveRivalRun(opts?.rival ?? null);
+      setSessionMistakes([]);
+      setIsNewRecord(false);
+      setNewlyUnlockedWorlds([]);
+      setNewlyUnlockedChars([]);
       setRunNonce((n) => n + 1);
       setGameState(GameState.PLAYING);
+      if (!muted) startGameBgm();
     },
-    [],
+    [muted],
   );
 
-  const startQuick60 = useCallback(() => {
-    launchRun(PlayMode.QUICK_60, subjectMode);
-  }, [launchRun, subjectMode]);
+  const startQuick60 = useCallback(
+    () => beginRun(PlayMode.QUICK_60, subjectMode),
+    [beginRun, subjectMode],
+  );
 
-  const startClassic = useCallback(() => {
-    launchRun(PlayMode.CLASSIC, subjectMode);
-  }, [launchRun, subjectMode]);
+  const startClassic = useCallback(
+    () => beginRun(PlayMode.CLASSIC, subjectMode),
+    [beginRun, subjectMode],
+  );
 
-  const startDaily60 = useCallback(() => {
-    launchRun(PlayMode.DAILY_60, subjectMode);
-  }, [launchRun, subjectMode]);
+  const startDaily60 = useCallback(
+    () => beginRun(PlayMode.DAILY_60, subjectMode),
+    [beginRun, subjectMode],
+  );
+
+  const acceptRivalChallenge = useCallback(() => {
+    if (!rivalChallenge) return;
+    beginRun(PlayMode.QUICK_60, rivalChallenge.subjectMode, {
+      seedOverride: rivalChallenge.seed,
+      rival: rivalChallenge,
+    });
+  }, [beginRun, rivalChallenge]);
 
   const startMistakeDrill = useCallback(
     (subject: SubjectMode, mistakes: MistakeRecord[]) => {
       if (mistakes.length === 0) return;
-      launchRun(PlayMode.MISTAKE_DRILL, subject, mistakes);
+      beginRun(PlayMode.MISTAKE_DRILL, subject, { drill: mistakes });
     },
-    [launchRun],
+    [beginRun],
   );
 
   const restartCurrentRun = useCallback(() => {
-    launchRun(playMode, subjectMode, playMode === PlayMode.MISTAKE_DRILL ? drillQueue : []);
-  }, [launchRun, playMode, subjectMode, drillQueue]);
+    beginRun(playMode, subjectMode, {
+      drill: drillQueue,
+      seedOverride: activeSeedOverride,
+      rival: activeRivalRun,
+    });
+  }, [beginRun, playMode, subjectMode, drillQueue, activeSeedOverride, activeRivalRun]);
 
   const handleQuestionMistake = useCallback((mistake: MistakeRecord) => {
-    const next = [...sessionMistakesRef.current, mistake];
-    sessionMistakesRef.current = next;
-    setSessionMistakes(next);
+    setSessionMistakes((prev) => mergeMistakeRecords([mistake], prev, 40));
+    setMistakeBook((prev) => ({
+      ...prev,
+      [mistake.subjectMode]: mergeMistakeRecords([mistake], prev[mistake.subjectMode], 60),
+    }));
   }, []);
 
   const handleGameOver = useCallback(
-    (finalScore: number, snapshot: SimHudSnapshot, reason: 'time' | 'lives' | 'drill') => {
-      setHud(snapshot);
+    (finalScore: number, snap: SimHudSnapshot, reason: 'time' | 'lives' | 'drill') => {
+      stopBgm();
+      setHud(snap);
       setEndReason(reason);
       setGameState(GameState.GAME_OVER);
 
-      const prevBest = highScores[subjectMode];
-      const beatRecord = finalScore > prevBest && finalScore > 0;
-      setIsNewRecord(beatRecord);
-      if (beatRecord) {
-        playRecordSound();
+      const isTimed = playMode === PlayMode.QUICK_60 || playMode === PlayMode.DAILY_60;
+      const beatRival = activeRivalRun ? finalScore > activeRivalRun.targetScore : false;
+
+      if (finalScore > highScores[subjectMode]) {
+        setIsNewRecord(true);
         setHighScores((prev) => ({ ...prev, [subjectMode]: finalScore }));
+        playRecordSound();
+      } else if (beatRival) {
+        playRecordSound();
       }
 
-      if (sessionMistakesRef.current.length > 0) {
-        setMistakeBook((prev) => ({
-          ...prev,
-          [subjectMode]: mergeMistakeRecords(sessionMistakesRef.current, prev[subjectMode]),
-        }));
-      }
+      // Update player progression & compute newly unlocked Worlds / Pixel Heroes!
+      setProgress((prev) => {
+        const { next, unlockedWorlds, unlockedChars } = applyRunToProgress(prev, {
+          subjectMode,
+          solved: finalScore,
+          bestStreak: snap.bestStreak,
+          isTimed,
+          dailyDate: playMode === PlayMode.DAILY_60 ? getLocalDateSeed() : undefined,
+          beatRival,
+        });
+        if (unlockedWorlds.length > 0 || unlockedChars.length > 0) {
+          setNewlyUnlockedWorlds(unlockedWorlds);
+          setNewlyUnlockedChars(unlockedChars);
+          playRecordSound();
+        }
+        return next;
+      });
 
-      if (playMode === PlayMode.QUICK_60 || playMode === PlayMode.DAILY_60) {
+      if (isTimed && finalScore > 0) {
         const record: TimedRunRecord = {
-          id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+          id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
           subjectMode,
           score: finalScore,
-          accuracy: snapshot.accuracy,
-          correct: snapshot.correct,
-          attempts: snapshot.attempts,
-          bestStreak: snapshot.bestStreak,
+          correct: snap.correct,
+          attempts: snap.attempts,
+          accuracy: snap.accuracy,
+          bestStreak: snap.bestStreak,
           isDaily: playMode === PlayMode.DAILY_60,
           dailyDate: playMode === PlayMode.DAILY_60 ? getLocalDateSeed() : undefined,
           timestamp: new Date().toISOString(),
         };
         setTimedRunHistory((prev) => ({
           ...prev,
-          [subjectMode]: [...prev[subjectMode], record]
+          [subjectMode]: [record, ...prev[subjectMode]]
             .sort((a, b) => b.score - a.score || b.accuracy - a.accuracy)
-            .slice(0, 8),
+            .slice(0, 12),
         }));
       }
     },
-    [highScores, playMode, subjectMode],
+    [highScores, playMode, subjectMode, activeRivalRun],
   );
 
-  // Global keyboard shortcuts (preserving strict modifier-chord & repeat guards)
+  // Global keyboard shortcuts with strict modifier-chord + e.repeat guards
   useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.metaKey || event.ctrlKey || event.altKey) return;
-      if (isEditableTarget(event.target)) return;
-      if (event.repeat) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (isEditableTarget(e.target)) return;
+      if (e.repeat) return;
 
-      if (event.code === 'KeyM') {
-        event.preventDefault();
+      if (e.code === 'Escape') {
+        if (tuningOpen) {
+          setTuningOpen(false);
+          return;
+        }
+        if (mistakesOpen) {
+          setMistakesOpen(false);
+          return;
+        }
+        if (infoOpen) {
+          setInfoOpen(false);
+          return;
+        }
+        if (gameState === GameState.PLAYING) {
+          setGameState(GameState.PAUSED);
+          return;
+        }
+        if (gameState === GameState.PAUSED) {
+          setGameState(GameState.PLAYING);
+          return;
+        }
+        if (gameState === GameState.GAME_OVER) {
+          stopBgm();
+          setGameState(GameState.MENU);
+          return;
+        }
+      }
+
+      if (tuningOpen || mistakesOpen || infoOpen) return;
+
+      if (e.code === 'KeyM') {
         setMuted((m) => !m);
         return;
       }
 
-      if (event.key === 'Escape') {
-        if (tuningOpen) { setTuningOpen(false); return; }
-        if (mistakesOpen) { setMistakesOpen(false); return; }
-        if (infoOpen) { setInfoOpen(false); return; }
-        if (gameState === GameState.PLAYING) { setGameState(GameState.PAUSED); return; }
-        if (gameState === GameState.PAUSED) { setGameState(GameState.PLAYING); return; }
-        return;
-      }
-
-      if (event.code === 'KeyP') {
-        event.preventDefault();
+      if (e.code === 'KeyP') {
         if (gameState === GameState.PLAYING) setGameState(GameState.PAUSED);
         else if (gameState === GameState.PAUSED) setGameState(GameState.PLAYING);
         return;
       }
 
-      const anyModalOpen = tuningOpen || mistakesOpen || infoOpen;
-
-      if (gameState === GameState.MENU && !anyModalOpen) {
-        if (event.code === 'Digit1') {
-          event.preventDefault();
+      if (gameState === GameState.MENU) {
+        if (e.code === 'Digit1') {
           setSubjectMode(SubjectMode.MATH);
           return;
         }
-        if (event.code === 'Digit2') {
-          event.preventDefault();
+        if (e.code === 'Digit2') {
           setSubjectMode(SubjectMode.WORD);
           return;
         }
-        if (event.code === 'Space' || event.code === 'Enter') {
-          event.preventDefault();
-          startQuick60();
-          return;
+        if (e.code === 'Space' || e.code === 'Enter') {
+          e.preventDefault();
+          if (rivalChallenge) acceptRivalChallenge();
+          else startQuick60();
         }
-      }
-
-      if (gameState === GameState.PAUSED && (event.code === 'Space' || event.code === 'Enter')) {
-        event.preventDefault();
-        setGameState(GameState.PLAYING);
-        return;
-      }
-
-      if (gameState === GameState.GAME_OVER && (event.code === 'Space' || event.code === 'Enter')) {
-        event.preventDefault();
-        restartCurrentRun();
+      } else if (gameState === GameState.PAUSED) {
+        if (e.code === 'Space' || e.code === 'Enter') {
+          e.preventDefault();
+          setGameState(GameState.PLAYING);
+        }
+      } else if (gameState === GameState.GAME_OVER) {
+        if (e.code === 'Space' || e.code === 'Enter') {
+          e.preventDefault();
+          restartCurrentRun();
+        }
       }
     };
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [gameState, tuningOpen, mistakesOpen, infoOpen, startQuick60, restartCurrentRun]);
+  }, [
+    gameState,
+    tuningOpen,
+    mistakesOpen,
+    infoOpen,
+    rivalChallenge,
+    acceptRivalChallenge,
+    startQuick60,
+    restartCurrentRun,
+  ]);
 
   const exportLocalJson = () => {
     const payload = {
@@ -397,24 +504,30 @@ export default function App() {
       feelTuning,
       mistakeBook,
       timedRunHistory,
+      progress,
     };
     downloadTextFile(
-      `brain-rush-data-${getLocalDateSeed()}.json`,
+      `brain-rush-backup-${getLocalDateSeed()}.json`,
       JSON.stringify(payload, null, 2),
-      'application/json;charset=utf-8',
+      'application/json',
     );
-    showToast(t.dataExported);
+    setToast({ text: t.dataExported });
   };
 
   const exportMistakesCsv = () => {
-    const rows = (Object.values(mistakeBook).flat() as MistakeRecord[])
-      .sort((a, b) => b.timestamp.localeCompare(a.timestamp))
-      .map((m) => [m.timestamp, m.subjectMode, m.questionText, m.selectedAnswer ?? t.missedLabel, m.correctAnswer]);
-    const csv = [['time', 'subject', 'question', 'your_answer', 'correct_answer'], ...rows]
-      .map((r) => r.map(escapeCsvCell).join(','))
-      .join('\n');
-    downloadTextFile(`brain-rush-mistakes-${getLocalDateSeed()}.csv`, `\ufeff${csv}`, 'text/csv;charset=utf-8');
-    showToast(t.dataExported);
+    const rows = [
+      ['Subject', 'Question', 'Correct Answer', 'Your Answer', 'Timestamp'],
+      ...[...mistakeBook[SubjectMode.MATH], ...mistakeBook[SubjectMode.WORD]].map((m) => [
+        m.subjectMode,
+        m.questionText,
+        m.correctAnswer,
+        m.selectedAnswer ?? 'MISSED',
+        m.timestamp,
+      ]),
+    ];
+    const csv = rows.map((r) => r.map(escapeCsvCell).join(',')).join('\n');
+    downloadTextFile(`brain-rush-mistakes-${getLocalDateSeed()}.csv`, csv, 'text/csv;charset=utf-8');
+    setToast({ text: t.dataExported });
   };
 
   const clearLocalData = () => {
@@ -426,6 +539,7 @@ export default function App() {
       feelTuning,
       mistakeBook,
       timedRunHistory,
+      progress,
       muted,
     };
     clearStoredLocalData();
@@ -436,15 +550,13 @@ export default function App() {
     setFeelTuning(DEFAULT_FEEL_TUNING);
     setMistakeBook({ [SubjectMode.MATH]: [], [SubjectMode.WORD]: [] });
     setTimedRunHistory({ [SubjectMode.MATH]: [], [SubjectMode.WORD]: [] });
-    setMuted(false);
-    showToast(t.dataCleared, true);
+    setProgress(DEFAULT_PROGRESS);
+    setToast({ text: t.dataCleared, canUndo: true });
   };
 
   const undoClear = () => {
     const snap = undoSnapshotRef.current;
     if (!snap) return;
-    undoSnapshotRef.current = null;
-    setToast(null);
     setHighScores(snap.highScores);
     setAvatar(snap.avatar);
     setTuning(snap.tuning);
@@ -452,55 +564,64 @@ export default function App() {
     setFeelTuning(snap.feelTuning);
     setMistakeBook(snap.mistakeBook);
     setTimedRunHistory(snap.timedRunHistory);
-    setMuted(snap.muted);
+    setProgress(snap.progress);
+    undoSnapshotRef.current = null;
+    setToast(null);
   };
 
-  const activeTuning = playMode === PlayMode.QUICK_60 || playMode === PlayMode.DAILY_60 ? QUICK_60_MATH_TUNING : tuning;
-  const activeDifficulty = playMode === PlayMode.QUICK_60 || playMode === PlayMode.DAILY_60 ? Difficulty.NORMAL : difficulty;
   const totalMistakes = mistakeBook[SubjectMode.MATH].length + mistakeBook[SubjectMode.WORD].length;
+  const activeTuning =
+    playMode === PlayMode.QUICK_60 || playMode === PlayMode.DAILY_60 ? QUICK_60_MATH_TUNING : tuning;
+  const showLaneKeys = !device.isTouchDevice && device.mode !== 'Touch';
 
   return (
-    <div className="relative h-dvh w-full overflow-hidden bg-studio-paper text-studio-ink">
-      {/* Live Canvas Engine (mounted during PLAY, PAUSED, GAME_OVER so tiles freeze visibly behind modals) */}
-      {gameState !== GameState.MENU && (
-        <GameEngine
-          gameState={gameState}
-          runNonce={runNonce}
-          difficulty={activeDifficulty}
-          playMode={playMode}
-          subjectMode={subjectMode}
-          avatar={avatar}
-          tuning={activeTuning}
-          wordTuning={wordTuning}
-          feelTuning={feelTuning}
-          initialLives={DIFFICULTY_CONFIG[difficulty].lives}
-          dailyDate={getLocalDateSeed()}
-          mistakeQueue={drillQueue}
-          showLaneKeys={!device.isTouchDevice && device.mode !== 'Touch'}
-          onHudUpdate={setHud}
-          onGameOver={handleGameOver}
-          onQuestionMistake={handleQuestionMistake}
-        />
-      )}
+    <div className="relative h-dvh w-screen overflow-hidden select-none">
+      {/* Persistent 60fps Living World Canvas (renders BOTH live Menu stage & Active Gameplay!) */}
+      <GameEngine
+        gameState={gameState}
+        runNonce={runNonce}
+        difficulty={difficulty}
+        playMode={playMode}
+        subjectMode={subjectMode}
+        avatar={avatar}
+        worldId={worldId}
+        menuMood={menuCheerActive ? 'happy' : 'waiting'}
+        tuning={activeTuning}
+        wordTuning={wordTuning}
+        feelTuning={feelTuning}
+        initialLives={DIFFICULTY_CONFIG[difficulty].lives}
+        dailyDate={playMode === PlayMode.DAILY_60 ? getLocalDateSeed() : undefined}
+        seedOverride={activeSeedOverride}
+        mistakeQueue={drillQueue}
+        showLaneKeys={showLaneKeys}
+        onHudUpdate={setHud}
+        onGameOver={handleGameOver}
+        onQuestionMistake={handleQuestionMistake}
+      />
 
-      {/* Start Menu */}
+      {/* Start Screen Overlay (transparent over living arcade Canvas) */}
       {gameState === GameState.MENU && (
         <StartScreen
           lang={lang}
-          onToggleLang={() => setLang((cur) => (cur === 'en' ? 'zh' : 'en'))}
+          onToggleLang={() => setLang((l) => (l === 'en' ? 'zh' : 'en'))}
           subjectMode={subjectMode}
           onChangeSubject={setSubjectMode}
           difficulty={difficulty}
           onChangeDifficulty={setDifficulty}
           avatar={avatar}
           onChangeAvatar={setAvatar}
+          worldId={worldId}
+          onChangeWorld={(w) => setProgress((prev) => ({ ...prev, selectedWorld: w }))}
+          progress={progress}
           highScores={highScores}
           mistakeCount={totalMistakes}
-          tuning={tuning}
-          wordTuning={wordTuning}
           muted={muted}
           onToggleMute={() => setMuted((m) => !m)}
           device={device}
+          rivalChallenge={rivalChallenge}
+          onAcceptRival={acceptRivalChallenge}
+          onDismissRival={() => setRivalChallenge(null)}
+          onTriggerMenuCheer={triggerMenuCheer}
           onStartQuick60={startQuick60}
           onStartClassic={startClassic}
           onStartDaily60={startDaily60}
@@ -518,7 +639,9 @@ export default function App() {
           lang={lang}
           playMode={playMode}
           subjectMode={subjectMode}
+          worldId={worldId}
           hud={hud}
+          rivalChallenge={activeRivalRun}
           muted={muted}
           device={device}
           onExit={() => {
@@ -534,6 +657,7 @@ export default function App() {
       {gameState === GameState.PAUSED && (
         <PauseModal
           lang={lang}
+          worldId={worldId}
           device={device}
           onResume={() => setGameState(GameState.PLAYING)}
           onRestart={restartCurrentRun}
@@ -551,13 +675,19 @@ export default function App() {
           playMode={playMode}
           subjectMode={subjectMode}
           avatar={avatar}
+          worldId={worldId}
           hud={hud}
           bestScore={highScores[subjectMode]}
           isNewRecord={isNewRecord}
           endReason={endReason}
           sessionMistakes={sessionMistakes}
           timedHistory={timedRunHistory[subjectMode]}
+          rivalChallenge={activeRivalRun}
+          newlyUnlockedWorlds={newlyUnlockedWorlds}
+          newlyUnlockedChars={newlyUnlockedChars}
           device={device}
+          onEquipWorld={(w) => setProgress((prev) => ({ ...prev, selectedWorld: w }))}
+          onEquipChar={(cid) => setAvatar(getCharacterById(cid).avatar)}
           onPlayAgain={restartCurrentRun}
           onPracticeMistakes={() => startMistakeDrill(subjectMode, sessionMistakes)}
           onMainMenu={() => {
@@ -572,6 +702,7 @@ export default function App() {
         <TuningSheet
           lang={lang}
           subjectMode={subjectMode}
+          worldId={worldId}
           tuning={tuning}
           wordTuning={wordTuning}
           feelTuning={feelTuning}
@@ -586,6 +717,7 @@ export default function App() {
       {mistakesOpen && (
         <MistakeBookModal
           lang={lang}
+          worldId={worldId}
           initialSubject={subjectMode}
           mistakeBook={mistakeBook}
           onStartDrill={startMistakeDrill}
@@ -599,6 +731,7 @@ export default function App() {
       {infoOpen && (
         <InfoFeedbackModal
           lang={lang}
+          worldId={worldId}
           gameState={gameState}
           subjectMode={subjectMode}
           playMode={playMode}
@@ -611,14 +744,20 @@ export default function App() {
       {toast && (
         <div
           role="status"
-          className="fixed bottom-4 left-1/2 z-[90] flex w-[min(24rem,calc(100%-2rem))] -translate-x-1/2 items-center justify-between gap-3 rounded-xl border-2 border-studio-ink bg-studio-ink px-4 py-2.5 text-xs font-bold text-white shadow-lg animate-pop-in"
+          className="fixed bottom-4 left-1/2 z-[90] flex w-[min(24rem,calc(100%-2rem))] -translate-x-1/2 items-center justify-between gap-3 rounded-xl px-4 py-2.5 text-xs font-bold shadow-xl backdrop-blur-md animate-pop-in"
+          style={{
+            backgroundColor: theme.promptBg,
+            border: `1.5px solid ${theme.promptBorder}`,
+            color: theme.promptText,
+          }}
         >
           <span>{toast.text}</span>
           {toast.canUndo && (
             <button
               type="button"
               onClick={undoClear}
-              className="rounded-lg bg-studio-amber px-3 py-1 text-xs font-bold text-studio-ink cursor-pointer"
+              className="rounded-lg px-3 py-1 text-xs font-bold cursor-pointer"
+              style={{ backgroundColor: theme.gold, color: '#1A1204' }}
             >
               {t.undo}
             </button>

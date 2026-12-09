@@ -13,7 +13,7 @@ import { generateMathDistractorsForMistake, generateQuestion } from '../../servi
 import { generateWordDistractorsForMistake, generateWordQuestionWithTuning } from '../../services/wordService';
 import { pickAnswerBlockCount } from '../../services/feelTuningService';
 import { createSeededRng, getLocalDateSeed, shuffleArray } from '../../utils/random';
-import { INTERACTION_CONFIG, PARTICLE_CONFIG, STUDIO_PALETTE } from './constants';
+import { INTERACTION_CONFIG, PARTICLE_CONFIG } from './constants';
 import type { CharacterMood } from './characterSprites';
 
 export interface SimParticle {
@@ -28,6 +28,14 @@ export interface SimParticle {
   kind: 'shard' | 'dust' | 'spark';
   rot: number;
   vrot: number;
+}
+
+export interface SimBurst {
+  x: number; // viewport % (0-100)
+  y: number; // viewport % (0-100)
+  lifeMs: number;
+  maxLifeMs: number;
+  sizePx: number;
 }
 
 export interface SimPopup {
@@ -64,6 +72,7 @@ export interface SimHudSnapshot {
   drillRemaining: number;
   drillTotal: number;
   answerReveal: { question: string; answer: string } | null;
+  runSeed: string;
 }
 
 export type SimEvent =
@@ -83,6 +92,7 @@ export interface SimConfig {
   feelTuning: GameFeelTuning;
   initialLives: number;
   dailyDate?: string;
+  seedOverride?: string;
   mistakeQueue?: MistakeRecord[];
 }
 
@@ -106,7 +116,6 @@ export const computeArenaMetrics = (w: number, h: number, laneCount: number): Ar
   const isPortrait = safeH > safeW;
   const lanes = Math.max(2, laneCount);
 
-  // Centered architectural runway on wide desktop screens (never stretched edge-to-edge across 1280px!)
   const maxRunwayPx = isPortrait ? safeW * 0.94 : Math.min(safeW * 0.78, 860);
   const horizontalPaddingPct = Math.max(3, ((safeW - maxRunwayPx) / 2 / safeW) * 100);
   const availablePct = 100 - horizontalPaddingPct * 2;
@@ -117,10 +126,10 @@ export const computeArenaMetrics = (w: number, h: number, laneCount: number): Ar
   const blockHeightPx = Math.max(54, Math.min(isPortrait ? 78 : 82, blockWidthPx * (isPortrait ? 0.64 : 0.5)));
   const blockHeightPct = (blockHeightPx / safeH) * 100;
 
-  const playerSizePx = Math.max(66, Math.min(116, shortSide * (isPortrait ? 0.19 : 0.145)));
-  const playerHalfPct = Math.max(4.2, ((playerSizePx * 0.42) / safeW) * 100);
+  const playerSizePx = Math.max(56, Math.min(92, shortSide * (isPortrait ? 0.165 : 0.125)));
+  const playerHalfPct = Math.max(4.2, ((playerSizePx * 0.45) / safeW) * 100);
   const playerFeetYPct = isPortrait ? 89.5 : 90.5;
-  const playerHeadYPct = playerFeetYPct - (playerSizePx / safeH) * 100 * 0.86;
+  const playerHeadYPct = playerFeetYPct - (playerSizePx / safeH) * 100 * 0.9;
 
   return {
     isPortrait,
@@ -136,31 +145,17 @@ export const computeArenaMetrics = (w: number, h: number, laneCount: number): Ar
   };
 };
 
+const DROP_MULTIPLIERS = { slow: 0.78, normal: 1.0, fast: 1.28 } as const;
+const MOVE_MULTIPLIERS = { slow: 0.82, normal: 1.0, fast: 1.28 } as const;
+
+const createRandomRunSeed = (): string =>
+  `${Date.now().toString(36).slice(-4)}${Math.random().toString(36).slice(2, 6)}`;
+
 export class RushSimulation {
   public config: SimConfig;
-  public rng: () => number;
+  public rng: () => number = Math.random;
+  public runSeed = '';
 
-  // Player kinematics
-  public playerX = 50;
-  public playerVx = 0; // % per second
-  public facing: 1 | -1 = 1;
-  public targetX: number | null = null;
-  public pointerDragUntilMs = 0;
-  public squashX = 1;
-  public squashY = 1;
-  public mood: CharacterMood = 'waiting';
-  public moodUntilMs = 0;
-
-  // World entities
-  public blocks: BlockEntity[] = [];
-  public laneCount = 4;
-  public activeLaneIndex = -1;
-  public currentQuestion: Question | null = null;
-  public particles: SimParticle[] = [];
-  public popups: SimPopup[] = [];
-  public afterimages: SimAfterimage[] = [];
-
-  // Score, streak & pacing
   public score = 0;
   public lives = 3;
   public maxLives = 3;
@@ -170,81 +165,104 @@ export class RushSimulation {
   public attempts = 0;
   public timeLeftMs = 60000;
   public elapsedMs = 0;
-  public slamActive = false;
-  public hitstopMs = 0;
-  public trauma = 0;
   public ended = false;
   public endReason: 'time' | 'lives' | 'drill' | null = null;
 
-  // Feedback toast & dust timer
-  public answerReveal: { question: string; answer: string; untilMs: number } | null = null;
-  public lastDustMs = 0;
-  public lastAfterimageMs = 0;
+  public currentQuestion: Question | null = null;
+  public blocks: BlockEntity[] = [];
+  public laneCount = 3;
+  public waveId = 0;
+  public slamActive = false;
 
-  // Mistake drill state
-  private drillRemaining: MistakeRecord[] = [];
-  private drillTotal = 0;
-  private waveCounter = 0;
-
-  // Keyboard directional state
+  public playerX = 50; // 0-100 %
+  public playerVx = 0;
+  public facing: 1 | -1 = 1;
+  public targetPointerX: number | null = null;
   public moveLeft = false;
   public moveRight = false;
 
-  constructor(config: SimConfig) {
-    this.config = config;
-    this.rng = this.makeRng(config);
-    this.reset(config);
-  }
+  // Game Feel state
+  public hitstopMs = 0;
+  public trauma = 0;
+  public squashX = 1;
+  public squashY = 1;
+  public mood: CharacterMood = 'waiting';
+  public moodUntilMs = 0;
+  public lastDustMs = 0;
+  public lastAfterimageMs = 0;
+  public answerReveal: { question: string; answer: string; untilMs: number } | null = null;
 
-  private makeRng(config: SimConfig): () => number {
-    if (config.playMode === PlayMode.DAILY_60) {
-      const dateStr = config.dailyDate || getLocalDateSeed();
-      return createSeededRng(`brainrush-daily-${config.subjectMode}-${dateStr}`);
-    }
-    return Math.random;
+  public particles: SimParticle[] = [];
+  public bursts: SimBurst[] = [];
+  public popups: SimPopup[] = [];
+  public afterimages: SimAfterimage[] = [];
+
+  private drillRemaining: MistakeRecord[] = [];
+  private drillTotal = 0;
+
+  constructor(config: SimConfig, viewportW = 1280, viewportH = 720) {
+    this.config = config;
+    this.reset(config, viewportW, viewportH);
   }
 
   public reset(config: SimConfig, viewportW = 1280, viewportH = 720): void {
     this.config = config;
-    this.rng = this.makeRng(config);
-    this.playerX = 50;
-    this.playerVx = 0;
-    this.facing = 1;
-    this.targetX = null;
-    this.pointerDragUntilMs = 0;
-    this.squashX = 1;
-    this.squashY = 1;
-    this.mood = 'waiting';
-    this.moodUntilMs = 0;
-
-    this.blocks = [];
-    this.particles = [];
-    this.popups = [];
-    this.afterimages = [];
-
     this.score = 0;
-    const isTimed = config.playMode === PlayMode.QUICK_60 || config.playMode === PlayMode.DAILY_60;
-    const isDrill = config.playMode === PlayMode.MISTAKE_DRILL;
-    this.maxLives = isTimed || isDrill ? Number.MAX_SAFE_INTEGER : config.initialLives;
-    this.lives = this.maxLives;
+    this.lives = config.initialLives;
+    this.maxLives = config.initialLives;
     this.streak = 0;
     this.bestStreak = 0;
     this.correct = 0;
     this.attempts = 0;
     this.timeLeftMs = 60000;
     this.elapsedMs = 0;
-    this.slamActive = false;
-    this.hitstopMs = 0;
-    this.trauma = 0;
     this.ended = false;
     this.endReason = null;
-    this.answerReveal = null;
-    this.waveCounter = 0;
+
+    this.blocks = [];
+    this.waveId = 0;
+    this.slamActive = false;
+    this.playerX = 50;
+    this.playerVx = 0;
+    this.facing = 1;
+    this.targetPointerX = null;
     this.moveLeft = false;
     this.moveRight = false;
 
-    this.drillRemaining = isDrill ? [...(config.mistakeQueue ?? [])] : [];
-    this.drillTotal = this.drillRemaining.length;
+    this.hitstopMs = 0;
+    this.trauma = 0;
+    this.squashX = 1;
+    this.squashY = 1;
+    this.mood = 'waiting';
+    this.moodUntilMs = 0;
+    this.lastDustMs = 0;
+    this.lastAfterimageMs = 0;
+    this.answerReveal = null;
+
+    this.particles = [];
+    this.bursts = [];
+    this.popups = [];
+    this.afterimages = [];
+
+    if (config.seedOverride) {
+      this.runSeed = config.seedOverride;
+      this.rng = createSeededRng(`brainrush-ch-${config.seedOverride}-${config.subjectMode}`);
+    } else if (config.playMode === PlayMode.DAILY_60) {
+      const dateStr = config.dailyDate || getLocalDateSeed();
+      this.runSeed = dateStr.replace(/-/g, '');
+      this.rng = createSeededRng(`brainrush-daily-${dateStr}-${config.subjectMode}`);
+    } else {
+      this.runSeed = createRandomRunSeed();
+      this.rng = createSeededRng(`brainrush-run-${this.runSeed}-${config.subjectMode}`);
+    }
+
+    if (config.playMode === PlayMode.MISTAKE_DRILL) {
+      this.drillRemaining = [...(config.mistakeQueue ?? [])];
+      this.drillTotal = this.drillRemaining.length;
+    } else {
+      this.drillRemaining = [];
+      this.drillTotal = 0;
+    }
 
     this.spawnNextWave(viewportW, viewportH);
   }
@@ -255,12 +273,27 @@ export class RushSimulation {
     return 0;
   }
 
-  public getAccuracy(): number {
-    return this.attempts > 0 ? Math.round((this.correct / this.attempts) * 100) : 0;
+  public get activeLaneIndex(): number {
+    if (this.blocks.length === 0) return -1;
+    let bestIdx = 0;
+    let bestDist = Infinity;
+    for (const blk of this.blocks) {
+      const dist = Math.abs(blk.x - this.playerX);
+      if (dist < bestDist) {
+        bestDist = dist;
+        bestIdx = blk.laneIndex;
+      }
+    }
+    return bestIdx;
   }
 
   public getHudSnapshot(): SimHudSnapshot {
-    const isRevealAlive = this.answerReveal && this.elapsedMs < this.answerReveal.untilMs;
+    const accuracy = this.attempts > 0 ? Math.round((this.correct / this.attempts) * 100) : 100;
+    const activeReveal =
+      this.answerReveal && this.elapsedMs < this.answerReveal.untilMs
+        ? { question: this.answerReveal.question, answer: this.answerReveal.answer }
+        : null;
+
     return {
       score: this.score,
       lives: this.lives,
@@ -270,47 +303,100 @@ export class RushSimulation {
       feverLevel: this.feverLevel,
       correct: this.correct,
       attempts: this.attempts,
-      accuracy: this.getAccuracy(),
-      timeLeftMs: Math.max(0, this.timeLeftMs),
+      accuracy,
+      timeLeftMs: this.timeLeftMs,
       timeLeftSec: Math.max(0, Math.ceil(this.timeLeftMs / 1000)),
       questionText: this.currentQuestion?.text ?? '',
       drillRemaining: this.drillRemaining.length,
       drillTotal: this.drillTotal,
-      answerReveal: isRevealAlive ? { question: this.answerReveal!.question, answer: this.answerReveal!.answer } : null,
+      answerReveal: activeReveal,
+      runSeed: this.runSeed,
     };
   }
 
-  public setPointerTarget(xPct: number, isDirectDrag: boolean, viewportW: number, viewportH: number): void {
-    const metrics = computeArenaMetrics(viewportW, viewportH, this.laneCount);
-    const minX = metrics.horizontalPaddingPct + metrics.playerHalfPct * 0.6;
-    const maxX = 100 - metrics.horizontalPaddingPct - metrics.playerHalfPct * 0.6;
-    const clamped = Math.max(minX, Math.min(maxX, xPct));
+  private getBaseDropSpeedPctPerSec(): number {
+    const { difficulty, playMode, subjectMode, feelTuning } = this.config;
+    const isTimed = playMode === PlayMode.QUICK_60 || playMode === PlayMode.DAILY_60;
 
-    if (isDirectDrag) {
-      const dx = clamped - this.playerX;
-      if (Math.abs(dx) > 0.25) {
-        this.facing = dx >= 0 ? 1 : -1;
-        this.playerVx = Math.max(-130, Math.min(130, dx * 22));
-      }
-      this.playerX = clamped;
-      this.targetX = null;
-      this.pointerDragUntilMs = this.elapsedMs + INTERACTION_CONFIG.pointerDirectSnapMs;
-    } else {
-      this.targetX = clamped;
+    let base = 17.8;
+    if (difficulty === Difficulty.EASY) base = 14.2;
+    else if (difficulty === Difficulty.HARD) base = 22.8;
+    else if (difficulty === Difficulty.DEVIL) base = 27.5;
+
+    if (isTimed) {
+      base = Math.max(base, 19.8);
     }
+    if (subjectMode === SubjectMode.WORD) {
+      base *= 0.88;
+    }
+
+    const ramp = Math.min(11.5, this.score * 0.25) + this.feverLevel * 1.1;
+    return (base + ramp) * DROP_MULTIPLIERS[feelTuning.dropSpeed];
   }
 
-  public snapToLane(laneIndex: number, viewportW: number, viewportH: number, events?: SimEvent[]): boolean {
-    if (laneIndex < 0 || laneIndex >= this.blocks.length) return false;
-    const targetBlock = this.blocks.find((b) => b.laneIndex === laneIndex) ?? this.blocks[laneIndex];
-    if (!targetBlock) return false;
-    const metrics = computeArenaMetrics(viewportW, viewportH, this.laneCount);
-    const minX = metrics.horizontalPaddingPct + metrics.playerHalfPct * 0.6;
-    const maxX = 100 - metrics.horizontalPaddingPct - metrics.playerHalfPct * 0.6;
-    this.targetX = Math.max(minX, Math.min(maxX, targetBlock.x));
-    this.squashX = 1.12;
-    this.squashY = 0.9;
-    events?.push({ type: 'laneSnap' });
+  private buildNextQuestion(): Question | null {
+    const { difficulty, playMode, subjectMode, tuning, wordTuning } = this.config;
+
+    if (playMode === PlayMode.MISTAKE_DRILL) {
+      const nextMistake = this.drillRemaining[0];
+      if (!nextMistake) return null;
+      return nextMistake.subjectMode === SubjectMode.WORD
+        ? generateWordDistractorsForMistake(nextMistake.questionText, nextMistake.correctAnswer, 4, this.rng)
+        : generateMathDistractorsForMistake(nextMistake.questionText, nextMistake.correctAnswer, 4, this.rng);
+    }
+
+    if (subjectMode === SubjectMode.WORD) {
+      return generateWordQuestionWithTuning(difficulty, wordTuning, this.rng);
+    }
+
+    return generateQuestion(this.score, difficulty, tuning, this.rng);
+  }
+
+  public spawnNextWave(viewportW = 1280, viewportH = 720): boolean {
+    const q = this.buildNextQuestion();
+    if (!q) {
+      this.ended = true;
+      this.endReason = 'drill';
+      this.blocks = [];
+      return false;
+    }
+
+    this.currentQuestion = q;
+    this.waveId += 1;
+    this.slamActive = false;
+
+    const isPortrait = viewportH > viewportW;
+    const rawCount = pickAnswerBlockCount(this.config.feelTuning.blockLoad, this.rng);
+    const maxAllowed = Math.min(isPortrait ? 4 : 5, q.options.length);
+    const blockCount = Math.max(2, Math.min(rawCount, maxAllowed));
+    this.laneCount = blockCount;
+
+    const wrongOptions = q.options.filter((opt) => opt !== q.answer);
+    const chosenOptions = shuffleArray([q.answer, ...wrongOptions.slice(0, blockCount - 1)], this.rng);
+
+    const metrics = computeArenaMetrics(viewportW, viewportH, blockCount);
+    const dropSpeed = this.getBaseDropSpeedPctPerSec();
+
+    const waveId = this.waveId;
+    this.blocks = chosenOptions.map((val, idx) => {
+      const laneCenter =
+        metrics.horizontalPaddingPct + metrics.laneWidthPct * (idx + 0.5);
+      const spawnBaseY = metrics.isPortrait ? 19.5 : 16.2;
+      const yStagger = (idx % 2 === 0 ? 0 : 0.9) + this.rng() * 0.9;
+      return {
+        id: `${waveId}-${idx}`,
+        waveId,
+        questionText: q.text,
+        correctAnswer: q.answer,
+        x: laneCenter,
+        y: spawnBaseY + yStagger,
+        value: val,
+        isCorrect: val === q.answer,
+        speed: dropSpeed,
+        laneIndex: idx,
+      };
+    });
+
     return true;
   }
 
@@ -321,138 +407,95 @@ export class RushSimulation {
     return true;
   }
 
-  public handleArenaTap(xPct: number, yPct: number, viewportW: number, viewportH: number, events: SimEvent[]): void {
+  public snapToLane(laneIndex: number, viewportW: number, viewportH: number, events?: SimEvent[]): void {
+    if (this.ended || laneIndex < 0 || laneIndex >= this.laneCount) return;
     const metrics = computeArenaMetrics(viewportW, viewportH, this.laneCount);
-    // Check if user tapped directly on a falling tile -> zip straight under it AND fast-drop if already aligned!
-    const tappedBlock = this.blocks.find((b) => {
-      const halfW = b.width * 0.62;
-      const top = b.y - 3;
-      const bottom = b.y + metrics.blockHeightPct + 4;
-      return xPct >= b.x - halfW && xPct <= b.x + halfW && yPct >= top && yPct <= bottom;
-    });
+    const targetX = metrics.horizontalPaddingPct + metrics.laneWidthPct * (laneIndex + 0.5);
+    this.targetPointerX = targetX;
+    events?.push({ type: 'laneSnap' });
+  }
+
+  public setPointerTarget(xPct: number, immediate: boolean, viewportW: number, viewportH: number): void {
+    if (this.ended) return;
+    const metrics = computeArenaMetrics(viewportW, viewportH, this.laneCount);
+    const minX = metrics.horizontalPaddingPct + metrics.playerHalfPct;
+    const maxX = 100 - metrics.horizontalPaddingPct - metrics.playerHalfPct;
+    const clamped = Math.max(minX, Math.min(maxX, xPct));
+
+    if (immediate) {
+      const delta = clamped - this.playerX;
+      if (Math.abs(delta) > 0.35) {
+        this.facing = delta > 0 ? 1 : -1;
+        this.playerVx = Math.max(-130, Math.min(130, delta * 14));
+      }
+      this.playerX = clamped;
+      this.targetPointerX = null;
+    } else {
+      this.targetPointerX = clamped;
+    }
+  }
+
+  public handleArenaTap(
+    xPct: number,
+    yPct: number,
+    viewportW: number,
+    viewportH: number,
+    events: SimEvent[],
+  ): void {
+    if (this.ended) return;
+    const metrics = computeArenaMetrics(viewportW, viewportH, this.laneCount);
+
+    const tappedBlock = this.blocks.find(
+      (b) =>
+        Math.abs(xPct - b.x) <= metrics.blockWidthPct * 0.62 &&
+        yPct >= b.y - 3 &&
+        yPct <= b.y + metrics.blockHeightPct + 5,
+    );
 
     if (tappedBlock) {
-      const alreadyAligned = Math.abs(this.playerX - tappedBlock.x) <= metrics.laneWidthPct * 0.36;
-      this.targetX = tappedBlock.x;
+      const alreadyAligned = Math.abs(this.playerX - tappedBlock.x) <= metrics.laneWidthPct * 0.45;
+      this.targetPointerX = tappedBlock.x;
       if (alreadyAligned) {
         this.triggerSlam(events);
       } else {
+        this.triggerSlam(events);
         events.push({ type: 'laneSnap' });
       }
       return;
     }
 
-    // Otherwise snap cleanly to the tapped lane center
-    const rel = xPct - metrics.horizontalPaddingPct;
-    const laneIdx = Math.max(0, Math.min(this.laneCount - 1, Math.floor(rel / metrics.laneWidthPct)));
-    const targetBlock = this.blocks.find((b) => b.laneIndex === laneIdx);
-    if (targetBlock) {
-      this.targetX = targetBlock.x;
-      events.push({ type: 'laneSnap' });
-    } else {
-      this.setPointerTarget(xPct, false, viewportW, viewportH);
-    }
+    this.setPointerTarget(xPct, true, viewportW, viewportH);
   }
 
-  private getFeelMultipliers() {
-    const dropMap = { slow: 0.72, normal: 1.0, fast: 1.38 };
-    const moveMap = { slow: 0.8, normal: 1.0, fast: 1.35 };
-    return {
-      dropMul: dropMap[this.config.feelTuning.dropSpeed] ?? 1.0,
-      moveMul: moveMap[this.config.feelTuning.moveSpeed] ?? 1.0,
-    };
-  }
-
-  private nextQuestion(): Question | null {
-    if (this.config.playMode === PlayMode.MISTAKE_DRILL) {
-      const nextMistake = this.drillRemaining[0];
-      if (!nextMistake) return null;
-      return nextMistake.subjectMode === SubjectMode.WORD
-        ? generateWordDistractorsForMistake(nextMistake.questionText, nextMistake.correctAnswer, 4, this.rng)
-        : generateMathDistractorsForMistake(nextMistake.questionText, nextMistake.correctAnswer, 4, this.rng);
-    }
-
-    if (this.config.subjectMode === SubjectMode.WORD) {
-      return generateWordQuestionWithTuning(this.config.difficulty, this.config.wordTuning, this.rng);
-    }
-    return generateQuestion(this.score, this.config.difficulty, this.config.tuning, this.rng);
-  }
-
-  public spawnNextWave(viewportW: number, viewportH: number): boolean {
-    const q = this.nextQuestion();
-    if (!q) {
-      this.ended = true;
-      this.endReason = 'drill';
-      return false;
-    }
-
-    this.currentQuestion = q;
-    this.slamActive = false;
-    this.waveCounter += 1;
-
-    const prioritized = q.options.includes(q.answer)
-      ? [q.answer, ...q.options.filter((opt) => opt !== q.answer)]
-      : [q.answer, ...q.options];
-
-    const desiredCount =
-      this.config.playMode === PlayMode.DAILY_60
-        ? Math.min(4, prioritized.length)
-        : pickAnswerBlockCount(this.config.feelTuning.blockLoad, this.rng);
-
-    const blockCount = Math.max(2, Math.min(desiredCount, prioritized.length));
-    const visibleOptions = shuffleArray(prioritized.slice(0, blockCount), this.rng);
-
-    this.laneCount = visibleOptions.length;
-    const metrics = computeArenaMetrics(viewportW, viewportH, this.laneCount);
-    const waveId = `w${this.waveCounter}`;
-
-    this.blocks = visibleOptions.map((opt, idx) => {
-      const laneCenter = metrics.horizontalPaddingPct + idx * metrics.laneWidthPct + metrics.laneWidthPct / 2;
-      const spawnBaseY = metrics.isPortrait ? 19.5 : 16.5;
-      const yStagger = (idx % 2 === 0 ? 0 : 1.0) + this.rng() * 1.0;
-      return {
-        id: `${waveId}-${idx}`,
-        waveId,
-        questionText: q.text,
-        correctAnswer: q.answer,
-        x: laneCenter,
-        y: spawnBaseY + yStagger,
-        laneIndex: idx,
-        value: opt,
-        width: metrics.blockWidthPct,
-        height: metrics.blockHeightPct,
-        isCorrect: opt === q.answer,
-      };
-    });
-
-    return true;
-  }
-
-  private pushParticle(p: SimParticle) {
-    if (this.particles.length >= PARTICLE_CONFIG.maxParticles) {
-      this.particles.shift();
-    }
-    this.particles.push(p);
-  }
-
-  private emitBurst(xPct: number, yPct: number, colors: string[], count: number, kind: SimParticle['kind']) {
+  private emitBurst(
+    x: number,
+    y: number,
+    colors: string[],
+    count: number,
+    kind: 'shard' | 'dust' | 'spark',
+  ): void {
     for (let i = 0; i < count; i += 1) {
-      const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.45;
-      const speed = (kind === 'shard' ? 18 : 14) + Math.random() * 26;
-      const maxLife =
-        PARTICLE_CONFIG.minLifeMs +
-        Math.random() * (PARTICLE_CONFIG.maxLifeMs - PARTICLE_CONFIG.minLifeMs);
-      this.pushParticle({
-        x: xPct,
-        y: yPct,
+      if (this.particles.length >= PARTICLE_CONFIG.maxParticles) {
+        this.particles.shift();
+      }
+      const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.55;
+      const speed = kind === 'dust' ? 8 + Math.random() * 14 : 18 + Math.random() * 38;
+      const maxLifeMs =
+        kind === 'dust'
+          ? 200 + Math.random() * 140
+          : PARTICLE_CONFIG.minLifeMs +
+            Math.random() * (PARTICLE_CONFIG.maxLifeMs - PARTICLE_CONFIG.minLifeMs);
+      this.particles.push({
+        x,
+        y,
         vx: Math.cos(angle) * speed,
-        vy: Math.sin(angle) * speed - 14,
-        sizePx: kind === 'shard' ? 5 + Math.random() * 5 : 4 + Math.random() * 4,
+        vy: Math.sin(angle) * speed - (kind === 'dust' ? 4 : 12),
+        sizePx: kind === 'dust' ? 3 + Math.random() * 2.5 : 4 + Math.random() * 5,
         color: colors[i % colors.length],
-        lifeMs: maxLife,
-        maxLifeMs: maxLife,
+        lifeMs: maxLifeMs,
+        maxLifeMs,
         kind,
-        rot: Math.random() * Math.PI,
+        rot: Math.random() * Math.PI * 2,
         vrot: (Math.random() - 0.5) * 11,
       });
     }
@@ -462,232 +505,229 @@ export class RushSimulation {
     const events: SimEvent[] = [];
     if (this.ended) return events;
 
-    const dtMs = Math.min(50, Math.max(0, rawDtMs));
+    const dtMs = Math.min(Math.max(rawDtMs, 0), 50);
     const dtSec = dtMs / 1000;
     this.elapsedMs += dtMs;
 
-    // 1. Always decay squash, trauma, popups, particles & afterimages smoothly
-    const decay = Math.exp(-12 * dtSec);
-    this.squashX = 1 + (this.squashX - 1) * decay;
-    this.squashY = 1 + (this.squashY - 1) * decay;
-    this.trauma = Math.max(0, this.trauma - dtSec * 2.8);
+    const isTimed =
+      this.config.playMode === PlayMode.QUICK_60 || this.config.playMode === PlayMode.DAILY_60;
 
-    this.particles = this.particles.filter((p) => {
-      p.lifeMs -= dtMs;
-      p.x += p.vx * dtSec;
-      p.y += p.vy * dtSec;
-      p.vy += (p.kind === 'dust' ? -8 : 52) * dtSec;
-      p.rot += p.vrot * dtSec;
-      return p.lifeMs > 0;
-    });
-
-    this.popups = this.popups.filter((pop) => {
-      pop.lifeMs -= dtMs;
-      pop.y += pop.vy * dtSec;
-      return pop.lifeMs > 0;
-    });
-
-    this.afterimages = this.afterimages.filter((ghost) => {
-      ghost.alpha -= dtSec * 4.5;
-      return ghost.alpha > 0.02;
-    });
-
-    if (this.moodUntilMs > 0 && this.elapsedMs >= this.moodUntilMs) {
-      this.mood = 'waiting';
-      this.moodUntilMs = 0;
-    }
-
-    // 2. Hitstop micro-freeze (preserves tactile punch on catch/impact)
-    if (this.hitstopMs > 0) {
-      this.hitstopMs = Math.max(0, this.hitstopMs - dtMs);
-      return events;
-    }
-
-    // 3. Timed 60s countdown
-    const isTimed = this.config.playMode === PlayMode.QUICK_60 || this.config.playMode === PlayMode.DAILY_60;
     if (isTimed) {
       this.timeLeftMs = Math.max(0, this.timeLeftMs - dtMs);
       if (this.timeLeftMs <= 0) {
         this.ended = true;
         this.endReason = 'time';
+        this.blocks = [];
         events.push({ type: 'gameover', finalScore: this.score, reason: 'time' });
         return events;
       }
     }
 
     const metrics = computeArenaMetrics(viewportW, viewportH, this.laneCount);
-    const { dropMul, moveMul } = this.getFeelMultipliers();
-    const minX = metrics.horizontalPaddingPct + metrics.playerHalfPct * 0.6;
-    const maxX = 100 - metrics.horizontalPaddingPct - metrics.playerHalfPct * 0.6;
 
-    // 4. Responsive player movement (keyboard velocity + tap-target glide)
-    const dir = (this.moveRight ? 1 : 0) - (this.moveLeft ? 1 : 0);
-    const maxMoveSpeedPctPerSec = (metrics.isPortrait ? 82 : 68) * moveMul;
+    // Decay secondary juice springs
+    const springDecay = Math.min(1, dtSec * 16);
+    this.squashX += (1 - this.squashX) * springDecay;
+    this.squashY += (1 - this.squashY) * springDecay;
+    this.trauma = Math.max(0, this.trauma - dtSec * 2.4);
 
-    if (dir !== 0) {
-      this.targetX = null;
-      const prevSign = Math.sign(this.playerVx);
-      if (prevSign !== 0 && prevSign !== dir) {
-        // Snappy counter-steer turnaround squash
-        this.squashX = 0.88;
-        this.squashY = 1.12;
+    if (this.elapsedMs >= this.moodUntilMs) {
+      this.mood = Math.abs(this.playerVx) > 8 ? 'run' : this.feverLevel >= 2 ? 'fever' : 'waiting';
+    }
+
+    // Update particles, bursts, popups, afterimages
+    for (let i = this.particles.length - 1; i >= 0; i -= 1) {
+      const p = this.particles[i];
+      p.lifeMs -= dtMs;
+      if (p.lifeMs <= 0) {
+        this.particles.splice(i, 1);
+        continue;
       }
-      const targetV = dir * maxMoveSpeedPctPerSec;
-      this.playerVx += (targetV - this.playerVx) * Math.min(1, dtSec * 22);
-      this.facing = dir > 0 ? 1 : -1;
+      p.x += p.vx * dtSec;
+      p.y += p.vy * dtSec;
+      p.vy += (p.kind === 'dust' ? 12 : 68) * dtSec;
+      p.rot += p.vrot * dtSec;
+    }
+
+    for (let i = this.bursts.length - 1; i >= 0; i -= 1) {
+      const b = this.bursts[i];
+      b.lifeMs -= dtMs;
+      if (b.lifeMs <= 0) this.bursts.splice(i, 1);
+    }
+
+    for (let i = this.popups.length - 1; i >= 0; i -= 1) {
+      const pop = this.popups[i];
+      pop.lifeMs -= dtMs;
+      if (pop.lifeMs <= 0) {
+        this.popups.splice(i, 1);
+        continue;
+      }
+      pop.y += pop.vy * dtSec;
+      pop.vy *= 0.94;
+    }
+
+    for (let i = this.afterimages.length - 1; i >= 0; i -= 1) {
+      this.afterimages[i].alpha -= dtSec * 4.5;
+      if (this.afterimages[i].alpha <= 0) this.afterimages.splice(i, 1);
+    }
+
+    if (this.hitstopMs > 0) {
+      this.hitstopMs = Math.max(0, this.hitstopMs - dtMs);
+      return events;
+    }
+
+    // Player horizontal physics
+    const minX = metrics.horizontalPaddingPct + metrics.playerHalfPct;
+    const maxX = 100 - metrics.horizontalPaddingPct - metrics.playerHalfPct;
+    const maxMoveSpeedPctPerSec = 86 * MOVE_MULTIPLIERS[this.config.feelTuning.moveSpeed];
+
+    const keyDir = (this.moveRight ? 1 : 0) - (this.moveLeft ? 1 : 0);
+    if (keyDir !== 0) {
+      this.targetPointerX = null;
+      const targetVx = keyDir * maxMoveSpeedPctPerSec;
+      this.playerVx += (targetVx - this.playerVx) * Math.min(1, dtSec * 22);
+      this.facing = keyDir > 0 ? 1 : -1;
       this.playerX = Math.max(minX, Math.min(maxX, this.playerX + this.playerVx * dtSec));
-    } else if (this.targetX !== null) {
-      const diff = this.targetX - this.playerX;
-      if (Math.abs(diff) <= 0.45) {
-        this.playerX = this.targetX;
+    } else if (this.targetPointerX !== null) {
+      const diff = this.targetPointerX - this.playerX;
+      if (Math.abs(diff) < 0.7) {
+        this.playerX = Math.max(minX, Math.min(maxX, this.targetPointerX));
         this.playerVx = 0;
-        this.targetX = null;
+        this.targetPointerX = null;
       } else {
-        const slamBoost = this.slamActive ? 2.6 : 1.0;
+        const slamBoost = this.slamActive ? 2.8 : 1.0;
         const glideSpeed = Math.min(Math.abs(diff) * 20 * slamBoost, maxMoveSpeedPctPerSec * 1.55 * slamBoost);
         this.playerVx = Math.sign(diff) * glideSpeed;
         this.facing = diff > 0 ? 1 : -1;
         this.playerX = Math.max(minX, Math.min(maxX, this.playerX + this.playerVx * dtSec));
       }
-    } else if (this.elapsedMs > this.pointerDragUntilMs) {
-      this.playerVx *= Math.exp(-18 * dtSec);
-      if (Math.abs(this.playerVx) < 0.4) this.playerVx = 0;
+    } else {
+      this.playerVx *= Math.pow(0.001, dtSec);
+      if (Math.abs(this.playerVx) < 0.8) this.playerVx = 0;
       this.playerX = Math.max(minX, Math.min(maxX, this.playerX + this.playerVx * dtSec));
     }
 
-    // Emit sprint dust puffs & Fever afterimages
+    // Foot dust & Fever motion afterimages
     if (Math.abs(this.playerVx) > 22 && this.elapsedMs - this.lastDustMs >= PARTICLE_CONFIG.dustIntervalMs) {
       this.lastDustMs = this.elapsedMs;
-      this.pushParticle({
-        x: this.playerX - this.facing * 1.8,
-        y: metrics.playerFeetYPct - 0.5,
-        vx: -this.facing * (6 + Math.random() * 6),
-        vy: -(3 + Math.random() * 5),
-        sizePx: 4 + Math.random() * 3,
-        color: this.feverLevel >= 1 ? 'rgba(240, 154, 26, 0.55)' : 'rgba(21, 24, 33, 0.16)',
-        lifeMs: 260,
-        maxLifeMs: 260,
-        kind: 'dust',
-        rot: 0,
-        vrot: 0,
-      });
+      this.emitBurst(this.playerX, metrics.playerFeetYPct, ['rgba(203, 213, 225, 0.75)'], 2, 'dust');
     }
 
     if (
-      this.feverLevel >= 2 &&
-      Math.abs(this.playerVx) > 30 &&
+      this.feverLevel >= 1 &&
+      Math.abs(this.playerVx) > 26 &&
       this.elapsedMs - this.lastAfterimageMs >= 55
     ) {
       this.lastAfterimageMs = this.elapsedMs;
+      if (this.afterimages.length >= 4) this.afterimages.shift();
       this.afterimages.push({
         x: this.playerX,
         y: metrics.playerFeetYPct,
         facing: this.facing,
-        alpha: 0.34,
+        alpha: 0.32,
       });
-      if (this.afterimages.length > 5) this.afterimages.shift();
     }
 
-    // Compute active aligned lane
-    const relX = this.playerX - metrics.horizontalPaddingPct;
-    this.activeLaneIndex = Math.max(0, Math.min(this.laneCount - 1, Math.floor(relX / metrics.laneWidthPct)));
-
-    // 5. Advance falling tiles & check collision
-    let diffSpeedMul = 1.0;
-    if (this.config.difficulty === Difficulty.EASY) diffSpeedMul = 0.68;
-    else if (this.config.difficulty === Difficulty.HARD) diffSpeedMul = 1.32;
-    else if (this.config.difficulty === Difficulty.DEVIL) diffSpeedMul = 1.65;
-    if (isTimed) diffSpeedMul = Math.max(diffSpeedMul, 1.35);
-
-    const basePctPerSec = (metrics.isPortrait ? 13.8 : 12.6) + Math.min(this.score * 0.9, 26);
-    const normalSpeedPctPerSec = Math.min(metrics.isPortrait ? 52 : 48, basePctPerSec * diffSpeedMul * dropMul);
-    const activeDropPctPerSec = this.slamActive ? Math.max(125, normalSpeedPctPerSec * 3.8) : normalSpeedPctPerSec;
-
-    const playerLeft = this.playerX - metrics.playerHalfPct * 0.84;
-    const playerRight = this.playerX + metrics.playerHalfPct * 0.84;
-    const playerTop = metrics.playerHeadYPct + 1.2;
-    const playerBottom = metrics.playerFeetYPct - 1.5;
+    // Advance blocks
+    const slamSpeedBoost = this.slamActive ? 4.4 : 1.0;
+    const hitTopY = metrics.playerHeadYPct + 0.5;
+    const hitBottomY = metrics.playerFeetYPct + 1.5;
 
     let hitBlock: BlockEntity | null = null;
-    const keptBlocks: BlockEntity[] = [];
+    let bestCenterDist = Infinity;
 
-    for (const block of this.blocks) {
-      block.y += activeDropPctPerSec * dtSec;
-      block.height = metrics.blockHeightPct;
+    for (let i = this.blocks.length - 1; i >= 0; i -= 1) {
+      const b = this.blocks[i];
+      b.y += b.speed * slamSpeedBoost * dtSec;
 
-      const bLeft = block.x - block.width * 0.48;
-      const bRight = block.x + block.width * 0.48;
-      const bTop = block.y;
-      const bBottom = block.y + metrics.blockHeightPct;
+      const blockBottom = b.y + metrics.blockHeightPct;
+      const verticalOverlap = blockBottom >= hitTopY && b.y <= hitBottomY;
+      const horizontalOverlap =
+        Math.abs(b.x - this.playerX) <= metrics.blockWidthPct * 0.48 + metrics.playerHalfPct * 0.82;
 
-      if (!hitBlock && bBottom >= playerTop && bTop <= playerBottom && bRight >= playerLeft && bLeft <= playerRight) {
-        hitBlock = block;
+      if (verticalOverlap && horizontalOverlap) {
+        const dist = Math.abs(b.x - this.playerX);
+        if (dist < bestCenterDist) {
+          bestCenterDist = dist;
+          hitBlock = b;
+        }
       }
 
-      if (block.y < 103) {
-        keptBlocks.push(block);
+      if (b.y > 102) {
+        this.blocks.splice(i, 1);
       }
     }
 
-    this.blocks = keptBlocks;
-
-    // 6. Resolve collision
+    // Resolve Catch Collision
     if (hitBlock) {
       const bx = hitBlock.x;
       const by = hitBlock.y + metrics.blockHeightPct * 0.5;
 
       if (hitBlock.isCorrect) {
-        this.attempts += 1;
-        this.correct += 1;
         this.score += 1;
+        this.correct += 1;
+        this.attempts += 1;
         this.streak += 1;
         if (this.streak > this.bestStreak) this.bestStreak = this.streak;
+
+        this.hitstopMs = INTERACTION_CONFIG.catchHitstopMs;
+        this.trauma = Math.min(1, this.trauma + (this.feverLevel >= 2 ? 0.24 : 0.14));
+        this.squashX = 1.16;
+        this.squashY = 0.86;
+        this.mood = 'happy';
+        this.moodUntilMs = this.elapsedMs + INTERACTION_CONFIG.happyMoodMs;
+
+        const burstPalette =
+          this.feverLevel >= 2
+            ? ['#FACC15', '#38BDF8', '#34D399', '#FFFFFF']
+            : ['#34D399', '#38BDF8', '#FACC15'];
+        this.emitBurst(
+          bx,
+          by,
+          burstPalette,
+          this.feverLevel >= 2 ? PARTICLE_CONFIG.feverBurstCount : PARTICLE_CONFIG.catchBurstCount,
+          'shard',
+        );
+        this.bursts.push({
+          x: bx,
+          y: by,
+          lifeMs: 280,
+          maxLifeMs: 280,
+          sizePx: this.feverLevel >= 2 ? 72 : 58,
+        });
+
+        const subtext =
+          this.streak >= 15
+            ? `UNSTOPPABLE ×${this.streak}`
+            : this.streak >= 10
+              ? `FEVER ×${this.streak}`
+              : this.streak >= 5
+                ? `FLOW ×${this.streak}`
+                : this.streak >= 3
+                  ? `NICE ×${this.streak}`
+                  : undefined;
+
+        this.popups.push({
+          x: bx,
+          y: Math.max(24, by - 3),
+          vy: -15,
+          text: '+1',
+          subtext,
+          color: this.feverLevel >= 2 ? '#FACC15' : '#34D399',
+          lifeMs: 700,
+          maxLifeMs: 700,
+        });
 
         if (this.config.playMode === PlayMode.MISTAKE_DRILL && this.drillRemaining.length > 0) {
           this.drillRemaining.shift();
         }
 
-        this.hitstopMs = INTERACTION_CONFIG.catchHitstopMs;
-        this.squashX = 1.22;
-        this.squashY = 0.8;
-        this.mood = 'happy';
-        this.moodUntilMs = this.elapsedMs + INTERACTION_CONFIG.happyMoodMs;
-
-        const fever = this.feverLevel;
-        const burstColors =
-          fever >= 2
-            ? [STUDIO_PALETTE.amber, STUDIO_PALETTE.primary, STUDIO_PALETTE.emerald]
-            : [STUDIO_PALETTE.emerald, STUDIO_PALETTE.primary, STUDIO_PALETTE.amber];
-
-        this.emitBurst(
-          bx,
-          by,
-          burstColors,
-          fever >= 1 ? PARTICLE_CONFIG.feverBurstCount : PARTICLE_CONFIG.catchBurstCount,
-          'shard',
-        );
-
-        const streakTag =
-          this.streak >= 10
-            ? `FEVER ×${this.streak}`
-            : this.streak >= 5
-              ? `FLOW ×${this.streak}`
-              : this.streak >= 3
-                ? `×${this.streak}`
-                : undefined;
-
-        this.popups.push({
-          x: bx,
-          y: Math.max(22, by - 3),
-          vy: -14,
-          text: '+1',
-          subtext: streakTag,
-          color: fever >= 1 ? STUDIO_PALETTE.amber : STUDIO_PALETTE.emerald,
-          lifeMs: 680,
-          maxLifeMs: 680,
+        events.push({
+          type: 'catch',
+          streak: this.streak,
+          score: this.score,
+          feverLevel: this.feverLevel,
         });
-
-        events.push({ type: 'catch', streak: this.streak, score: this.score, feverLevel: fever });
 
         this.blocks = [];
         const spawned = this.spawnNextWave(viewportW, viewportH);
@@ -695,13 +735,12 @@ export class RushSimulation {
           events.push({ type: 'gameover', finalScore: this.score, reason: 'drill' });
         }
       } else {
-        // Caught wrong block
         this.attempts += 1;
         this.streak = 0;
         this.hitstopMs = INTERACTION_CONFIG.hurtHitstopMs;
-        this.trauma = Math.min(1, this.trauma + 0.65);
-        this.squashX = 1.24;
-        this.squashY = 0.78;
+        this.trauma = Math.min(1, this.trauma + 0.6);
+        this.squashX = 1.22;
+        this.squashY = 0.8;
         this.mood = 'hurt';
         this.moodUntilMs = this.elapsedMs + INTERACTION_CONFIG.hurtMoodMs;
 
@@ -720,18 +759,17 @@ export class RushSimulation {
           untilMs: this.elapsedMs + INTERACTION_CONFIG.answerToastMs,
         };
 
-        this.emitBurst(bx, by, [STUDIO_PALETTE.coral, STUDIO_PALETTE.ink], PARTICLE_CONFIG.wrongBurstCount, 'shard');
+        this.emitBurst(bx, by, ['#FB7185', '#FACC15', '#FFFFFF'], PARTICLE_CONFIG.wrongBurstCount, 'shard');
         this.popups.push({
           x: bx,
           y: Math.max(24, by - 3),
           vy: -11,
           text: isTimed || this.config.playMode === PlayMode.MISTAKE_DRILL ? 'MISS' : '−1 ♥',
-          color: STUDIO_PALETTE.coral,
-          lifeMs: 760,
-          maxLifeMs: 760,
+          color: '#FB7185',
+          lifeMs: 740,
+          maxLifeMs: 740,
         });
 
-        // In mistake drill, rotate missed question to end of queue so player truly masters it
         if (this.config.playMode === PlayMode.MISTAKE_DRILL && this.drillRemaining.length > 1) {
           const failed = this.drillRemaining.shift()!;
           this.drillRemaining.push(failed);
@@ -756,11 +794,11 @@ export class RushSimulation {
       return events;
     }
 
-    // 7. Wave missed completely (all blocks fell off floor)
+    // Wave missed completely
     if (this.blocks.length === 0 && !this.ended) {
       this.attempts += 1;
       this.streak = 0;
-      this.trauma = Math.min(1, this.trauma + 0.45);
+      this.trauma = Math.min(1, this.trauma + 0.42);
       this.mood = 'miss';
       this.moodUntilMs = this.elapsedMs + INTERACTION_CONFIG.missMoodMs;
 

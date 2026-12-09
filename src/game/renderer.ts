@@ -1,10 +1,11 @@
-import { AvatarConfig, SubjectMode } from '../../types';
-import { STUDIO_PALETTE } from './constants';
-import { drawStudioCharacter } from './characterSprites';
+import { AvatarConfig, SubjectMode, WorldId } from '../../types';
+import { CharacterMood, drawPixelBurst, drawStudioCharacter } from './characterSprites';
 import { computeArenaMetrics, RushSimulation } from './simulation';
+import { ArenaTheme, getArenaTheme } from './themes';
 
 const MONO_STACK = '"JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace';
 const SANS_STACK = '"Space Grotesk Variable", "Space Grotesk", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", sans-serif';
+const DISPLAY_STACK = '"Silkscreen", "JetBrains Mono Variable", monospace';
 
 export interface RenderArenaOptions {
   ctx: CanvasRenderingContext2D;
@@ -13,9 +14,44 @@ export interface RenderArenaOptions {
   height: number;
   avatar: AvatarConfig;
   subjectMode: SubjectMode;
+  worldId: WorldId;
   showLaneKeys: boolean;
   timeMs: number;
 }
+
+export interface RenderMenuBackdropOptions {
+  ctx: CanvasRenderingContext2D;
+  width: number;
+  height: number;
+  avatar: AvatarConfig;
+  subjectMode: SubjectMode;
+  worldId: WorldId;
+  mood: CharacterMood;
+  timeMs: number;
+}
+
+interface StarSeed {
+  x: number;
+  y: number;
+  layer: 0 | 1 | 2;
+  phase: number;
+  size: number;
+}
+
+// Deterministic parallax ambient field (zero allocations per frame!)
+const AMBIENT_SEEDS: readonly StarSeed[] = Array.from({ length: 64 }, (_, i) => {
+  const s1 = Math.sin(i * 127.1 + 311.7) * 43758.5453;
+  const s2 = Math.sin(i * 269.5 + 183.3) * 43758.5453;
+  const s3 = Math.sin(i * 419.2 + 74.1) * 43758.5453;
+  const layer = (i % 3) as 0 | 1 | 2;
+  return {
+    x: s1 - Math.floor(s1),
+    y: s2 - Math.floor(s2),
+    layer,
+    phase: (s3 - Math.floor(s3)) * Math.PI * 2,
+    size: layer === 2 ? 3 : layer === 1 ? 2 : 1.5,
+  };
+});
 
 const drawRoundedRect = (
   ctx: CanvasRenderingContext2D,
@@ -56,6 +92,353 @@ const fitFontPx = (
   return minPx;
 };
 
+/**
+ * Shared living World Atmosphere renderer (used by BOTH active gameplay & live Menu stage!).
+ */
+const drawWorldBackdrop = (
+  ctx: CanvasRenderingContext2D,
+  theme: ArenaTheme,
+  width: number,
+  height: number,
+  floorY: number,
+  timeMs: number,
+  fever: 0 | 1 | 2,
+) => {
+  const t = timeMs / 1000;
+
+  // 1. Multi-stop Sky Gradient
+  const sky = ctx.createLinearGradient(0, 0, 0, height);
+  sky.addColorStop(0, theme.skyTop);
+  sky.addColorStop(0.55, theme.skyMid);
+  sky.addColorStop(1, theme.skyBottom);
+  ctx.fillStyle = sky;
+  ctx.fillRect(-16, -16, width + 32, height + 32);
+
+  // 2. Soft horizon glow band behind floor line
+  const glow = ctx.createRadialGradient(
+    width * 0.5,
+    floorY,
+    20,
+    width * 0.5,
+    floorY,
+    Math.max(width, height) * 0.55,
+  );
+  glow.addColorStop(0, theme.horizonGlow);
+  glow.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, width, height);
+
+  // 3. Theme-specific architectural texture & parallax atmosphere
+  if (theme.id === 'cosmic') {
+    // 3-layer parallax twinkling pixel starfield
+    const driftSpeeds = [4, 11, 22];
+    const feverMul = fever >= 2 ? 2.6 : fever >= 1 ? 1.5 : 1;
+    for (const s of AMBIENT_SEEDS) {
+      const sy = ((s.y * height + t * driftSpeeds[s.layer] * feverMul) % (height - 10));
+      const sx = s.x * width;
+      const twinkle = 0.35 + 0.65 * Math.abs(Math.sin(t * (1.2 + s.layer * 0.8) + s.phase));
+      ctx.fillStyle = s.layer === 2 ? '#93C5FD' : theme.ambientDotColor;
+      ctx.globalAlpha = twinkle * (0.28 + s.layer * 0.24);
+      const sz = Math.round(s.size);
+      ctx.fillRect(Math.round(sx), Math.round(sy), sz, fever >= 2 && s.layer === 2 ? sz * 4 : sz);
+    }
+    ctx.globalAlpha = 1;
+  } else if (theme.id === 'espresso') {
+    // Cozy warm pixel wood-grain strips + drifting golden dust motes
+    ctx.fillStyle = 'rgba(245, 197, 66, 0.025)';
+    for (let y = 0; y < height; y += 24) {
+      ctx.fillRect(0, y, width, 1);
+    }
+    for (const s of AMBIENT_SEEDS) {
+      if (s.layer === 0) continue;
+      const sx = (s.x * width + Math.sin(t * 0.5 + s.phase) * 18 + width) % width;
+      const sy = ((s.y * height - t * (5 + s.layer * 4)) % height + height) % height;
+      ctx.fillStyle = theme.ambientDotColor;
+      ctx.globalAlpha = 0.14 + 0.16 * Math.abs(Math.sin(t + s.phase));
+      ctx.fillRect(Math.round(sx), Math.round(sy), 2, 2);
+    }
+    ctx.globalAlpha = 1;
+  } else if (theme.id === 'paper') {
+    // Quiet sunlit classroom graph-paper texture (subtle sky-blue drafting grid)
+    ctx.strokeStyle = 'rgba(37, 99, 235, 0.055)';
+    ctx.lineWidth = 1;
+    const step = 32;
+    ctx.beginPath();
+    for (let x = (width % step) / 2; x < width; x += step) {
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, height);
+    }
+    for (let y = 0; y < height; y += step) {
+      ctx.moveTo(0, y);
+      ctx.lineTo(width, y);
+    }
+    ctx.stroke();
+
+    // Soft floating sunlight pollen motes
+    for (const s of AMBIENT_SEEDS) {
+      if (s.layer !== 2) continue;
+      const sx = (s.x * width + t * 8) % width;
+      const sy = (s.y * floorY + Math.sin(t * 0.8 + s.phase) * 10);
+      ctx.fillStyle = 'rgba(37, 99, 235, 0.13)';
+      ctx.beginPath();
+      ctx.arc(sx, sy, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (theme.id === 'neon') {
+    // Perspective synth grid beneath floor + vertical laser motes
+    ctx.save();
+    ctx.strokeStyle = 'rgba(244, 63, 94, 0.14)';
+    ctx.lineWidth = 1;
+    const horizonY = floorY - 6;
+    const vanishX = width * 0.5;
+    for (let i = -8; i <= 8; i++) {
+      ctx.beginPath();
+      ctx.moveTo(vanishX + i * 38, horizonY);
+      ctx.lineTo(vanishX + i * 165, height + 20);
+      ctx.stroke();
+    }
+    for (let j = 1; j <= 4; j++) {
+      const gy = horizonY + ((j / 4) ** 1.6) * (height - horizonY + 12);
+      ctx.beginPath();
+      ctx.moveTo(0, gy);
+      ctx.lineTo(width, gy);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    for (const s of AMBIENT_SEEDS) {
+      const sy = ((s.y * floorY + t * (16 + s.layer * 18) * (fever >= 2 ? 2 : 1)) % floorY);
+      ctx.fillStyle = s.layer === 2 ? '#22D3EE' : '#F472B6';
+      ctx.globalAlpha = 0.22 + s.layer * 0.14;
+      ctx.fillRect(Math.round(s.x * width), Math.round(sy), 2, fever >= 2 ? 12 : 4);
+    }
+    ctx.globalAlpha = 1;
+  }
+};
+
+/**
+ * Draw a sculpted tactile arcade tile (used in both gameplay and subtle live menu preview).
+ */
+const drawArcadeTile = (
+  ctx: CanvasRenderingContext2D,
+  theme: ArenaTheme,
+  {
+    x,
+    y,
+    w,
+    h,
+    label,
+    isMath,
+    isTargeted,
+    inDanger,
+    laneNum,
+    showLaneKey,
+    dangerPulse,
+  }: {
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+    label: string;
+    isMath: boolean;
+    isTargeted: boolean;
+    inDanger: boolean;
+    laneNum: number;
+    showLaneKey: boolean;
+    dangerPulse: number;
+  },
+) => {
+  const left = x - w / 2;
+  const radius = 11;
+  const plinth = isTargeted ? 7 : 6;
+  const fontFamily = isMath ? MONO_STACK : SANS_STACK;
+
+  // Soft diffused drop shadow
+  ctx.save();
+  ctx.fillStyle = theme.isLight ? 'rgba(15, 23, 42, 0.08)' : 'rgba(0, 0, 0, 0.34)';
+  drawRoundedRect(ctx, left + 1, y + plinth + 4, w - 2, h, radius);
+  ctx.fill();
+  ctx.restore();
+
+  // Tactile bottom 3D bevel plinth
+  drawRoundedRect(ctx, left, y + plinth, w, h, radius);
+  ctx.fillStyle = inDanger
+    ? theme.coral
+    : isTargeted
+      ? theme.tilePlinthActive
+      : theme.tilePlinth;
+  ctx.fill();
+
+  // Main Tile Face
+  drawRoundedRect(ctx, left, y, w, h, radius);
+  ctx.fillStyle = isTargeted ? theme.tileFaceActive : theme.tileFace;
+  ctx.fill();
+
+  // Subtle top bevel sheen inside tile
+  ctx.save();
+  drawRoundedRect(ctx, left + 2, y + 2, w - 4, h - 4, Math.max(4, radius - 2));
+  ctx.strokeStyle = isTargeted ? `${theme.accent}44` : theme.tileSheen;
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.restore();
+
+  // Outer rim highlight (glows with theme accent when targeted, pulses coral in danger zone)
+  drawRoundedRect(ctx, left, y, w, h, radius);
+  ctx.strokeStyle = inDanger
+    ? theme.coral
+    : isTargeted
+      ? theme.tileBorderActive
+      : theme.tileBorder;
+  ctx.lineWidth = isTargeted ? 2.5 : inDanger ? 2 + dangerPulse : 1.5;
+  ctx.stroke();
+
+  // Desktop lane shortcut pip (1..5) — cleanly suppressed on touch/mobile
+  if (showLaneKey) {
+    ctx.save();
+    ctx.font = `700 10px ${MONO_STACK}`;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.fillStyle = isTargeted ? theme.tileKeyPipActive : theme.tileKeyPip;
+    ctx.fillText(String(laneNum), left + 9, y + 7);
+    ctx.restore();
+  }
+
+  // Crisp optically centered answer text
+  const maxTextW = w * 0.84;
+  const maxFont = isMath ? h * 0.56 : h * 0.44;
+  const minFont = isMath ? 15 : 12;
+  const fontPx = fitFontPx(ctx, label, fontFamily, maxTextW, maxFont, minFont);
+
+  ctx.font = `700 ${fontPx}px ${fontFamily}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = isTargeted ? theme.tileTextActive : theme.tileText;
+  ctx.fillText(label, x, y + h / 2 + (isMath ? 1 : 0.5));
+};
+
+/**
+ * Living full-bleed arcade backdrop for the Start Screen — zero sterile AI-HTML vibe!
+ */
+export const renderMenuBackdrop = ({
+  ctx,
+  width,
+  height,
+  avatar,
+  subjectMode,
+  worldId,
+  mood,
+  timeMs,
+}: RenderMenuBackdropOptions): void => {
+  const theme = getArenaTheme(worldId);
+  const t = timeMs / 1000;
+  const isPortrait = height > width;
+  const floorY = isPortrait ? height * 0.635 : height * 0.775;
+
+  drawWorldBackdrop(ctx, theme, width, height, floorY, timeMs, 0);
+
+  // Subtle decorative arcade runway floor rail across the bottom band
+  ctx.save();
+  ctx.strokeStyle = theme.floorGlow;
+  ctx.lineWidth = 8;
+  ctx.beginPath();
+  ctx.moveTo(0, floorY);
+  ctx.lineTo(width, floorY);
+  ctx.stroke();
+
+  ctx.strokeStyle = theme.floorLine;
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(0, floorY);
+  ctx.lineTo(width, floorY);
+  ctx.stroke();
+  ctx.restore();
+
+  // Ambient gently floating sample tiles in the far corners on wide desktop only (never cluttering center!)
+  if (!isPortrait && width >= 980) {
+    const samples =
+      subjectMode === SubjectMode.MATH
+        ? [
+            { label: '84', x: width * 0.13, baseY: height * 0.28, target: true },
+            { label: '72', x: width * 0.87, baseY: height * 0.34, target: false },
+            { label: '56', x: width * 0.16, baseY: height * 0.6, target: false },
+            { label: '96', x: width * 0.84, baseY: height * 0.62, target: true },
+          ]
+        : [
+            { label: '敏捷', x: width * 0.13, baseY: height * 0.28, target: true },
+            { label: 'swift', x: width * 0.87, baseY: height * 0.34, target: false },
+            { label: 'spark', x: width * 0.16, baseY: height * 0.6, target: false },
+            { label: '清晰', x: width * 0.84, baseY: height * 0.62, target: true },
+          ];
+
+    ctx.save();
+    ctx.globalAlpha = theme.isLight ? 0.52 : 0.34;
+    samples.forEach((s, i) => {
+      const bob = Math.sin(t * 1.15 + i * 1.7) * 9;
+      drawArcadeTile(ctx, theme, {
+        x: s.x,
+        y: s.baseY + bob,
+        w: 96,
+        h: 50,
+        label: s.label,
+        isMath: subjectMode === SubjectMode.MATH,
+        isTargeted: s.target,
+        inDanger: false,
+        laneNum: i + 1,
+        showLaneKey: false,
+        dangerPulse: 0,
+      });
+    });
+    ctx.restore();
+  }
+
+  // Live animated Pixel Character patrolling or standing proudly on the world floor!
+  const charSize = isPortrait ? 52 : 66;
+  const patrolSpan = isPortrait ? width * 0.22 : Math.min(260, width * 0.2);
+  // Smooth cycle: patrol smoothly for 2.2s, pause & idle-breathe for 2.2s!
+  const cycle = t % 6.4;
+  let charX = width * 0.5;
+  let vx = 0;
+  let facing: 1 | -1 = 1;
+  if (mood === 'happy') {
+    charX = width * 0.5;
+    vx = 0;
+  } else if (cycle < 1.8) {
+    const p = cycle / 1.8;
+    const ease = 0.5 - 0.5 * Math.cos(p * Math.PI);
+    charX = width * 0.5 - patrolSpan * 0.5 + ease * patrolSpan;
+    vx = 0.55;
+    facing = 1;
+  } else if (cycle < 3.2) {
+    charX = width * 0.5 + patrolSpan * 0.5;
+    vx = 0;
+    facing = -1;
+  } else if (cycle < 5.0) {
+    const p = (cycle - 3.2) / 1.8;
+    const ease = 0.5 - 0.5 * Math.cos(p * Math.PI);
+    charX = width * 0.5 + patrolSpan * 0.5 - ease * patrolSpan;
+    vx = -0.55;
+    facing = -1;
+  } else {
+    charX = width * 0.5 - patrolSpan * 0.5;
+    vx = 0;
+    facing = 1;
+  }
+
+  drawStudioCharacter(ctx, {
+    x: charX,
+    y: floorY,
+    size: charSize,
+    avatar,
+    mood: mood === 'happy' ? 'happy' : Math.abs(vx) > 0.1 ? 'run' : 'waiting',
+    timeMs,
+    vx,
+    facing,
+    showShadow: true,
+    shadowColor: theme.isLight ? 'rgba(15, 23, 42, 0.16)' : 'rgba(0, 0, 0, 0.45)',
+    feverColor: theme.gold,
+  });
+};
+
 export const renderArena = ({
   ctx,
   sim,
@@ -63,18 +446,19 @@ export const renderArena = ({
   height,
   avatar,
   subjectMode,
+  worldId,
   showLaneKeys,
   timeMs,
 }: RenderArenaOptions): void => {
+  const theme = getArenaTheme(worldId);
   const metrics = computeArenaMetrics(width, height, sim.laneCount);
   const fever = sim.feverLevel;
   const t = timeMs / 1000;
 
-  // Quadratic camera trauma shake
   let shakeX = 0;
   let shakeY = 0;
   if (sim.trauma > 0.01) {
-    const mag = sim.trauma * sim.trauma * 9;
+    const mag = sim.trauma * sim.trauma * 8;
     shakeX = (Math.sin(t * 77) * 0.7 + Math.cos(t * 113) * 0.3) * mag;
     shakeY = (Math.cos(t * 89) * 0.7 + Math.sin(t * 61) * 0.3) * mag;
   }
@@ -82,209 +466,135 @@ export const renderArena = ({
   ctx.save();
   ctx.translate(shakeX, shakeY);
 
-  // 1. Studio Paper Background
-  ctx.fillStyle = STUDIO_PALETTE.paper;
-  ctx.fillRect(-16, -16, width + 32, height + 32);
-
-  // Subtle architectural dot grid outside/across studio paper
-  ctx.fillStyle = 'rgba(21, 24, 33, 0.045)';
-  const gridStep = 28;
-  for (let gx = (width % gridStep) / 2; gx < width; gx += gridStep) {
-    for (let gy = 84; gy < height - 20; gy += gridStep) {
-      ctx.fillRect(gx, gy, 1.5, 1.5);
-    }
-  }
-
-  // 2. Centered Architectural Runway & Recessed Lane Tracks
   const runwayX = (metrics.horizontalPaddingPct / 100) * width;
   const runwayW = ((100 - metrics.horizontalPaddingPct * 2) / 100) * width;
   const laneW = runwayW / metrics.laneCount;
-  const trackTop = metrics.isPortrait ? 132 : Math.max(100, height * 0.145);
+  const trackTop = metrics.isPortrait ? 128 : Math.max(98, height * 0.14);
   const floorY = (metrics.playerFeetYPct / 100) * height;
 
-  // Soft Fever edge energy glow (periphery only — never obscures falling tiles!)
+  // 1. Living World Backdrop
+  drawWorldBackdrop(ctx, theme, width, height, floorY, timeMs, fever);
+
+  // 2. Fever periphery energy glow (never obscures tiles!)
   if (fever >= 1) {
-    const glowAlpha = fever >= 2 ? 0.14 + Math.sin(t * 7) * 0.04 : 0.08;
-    const leftGrad = ctx.createLinearGradient(runwayX - 36, 0, runwayX + 24, 0);
-    leftGrad.addColorStop(0, `rgba(240, 154, 26, 0)`);
-    leftGrad.addColorStop(0.6, `rgba(240, 154, 26, ${glowAlpha})`);
-    leftGrad.addColorStop(1, `rgba(240, 154, 26, 0)`);
+    const glowAlpha = fever >= 2 ? 0.16 + Math.sin(t * 8) * 0.04 : 0.09;
+    const leftGrad = ctx.createLinearGradient(runwayX - 40, 0, runwayX + 24, 0);
+    leftGrad.addColorStop(0, 'rgba(250, 204, 21, 0)');
+    leftGrad.addColorStop(0.6, `rgba(250, 204, 21, ${glowAlpha})`);
+    leftGrad.addColorStop(1, 'rgba(250, 204, 21, 0)');
     ctx.fillStyle = leftGrad;
-    ctx.fillRect(runwayX - 36, trackTop, 60, floorY - trackTop);
+    ctx.fillRect(runwayX - 40, trackTop, 64, floorY - trackTop);
 
-    const rightGrad = ctx.createLinearGradient(runwayX + runwayW - 24, 0, runwayX + runwayW + 36, 0);
-    rightGrad.addColorStop(0, `rgba(240, 154, 26, 0)`);
-    rightGrad.addColorStop(0.4, `rgba(240, 154, 26, ${glowAlpha})`);
-    rightGrad.addColorStop(1, `rgba(240, 154, 26, 0)`);
+    const rightGrad = ctx.createLinearGradient(runwayX + runwayW - 24, 0, runwayX + runwayW + 40, 0);
+    rightGrad.addColorStop(0, 'rgba(250, 204, 21, 0)');
+    rightGrad.addColorStop(0.4, `rgba(250, 204, 21, ${glowAlpha})`);
+    rightGrad.addColorStop(1, 'rgba(250, 204, 21, 0)');
     ctx.fillStyle = rightGrad;
-    ctx.fillRect(runwayX + runwayW - 24, trackTop, 60, floorY - trackTop);
+    ctx.fillRect(runwayX + runwayW - 24, trackTop, 64, floorY - trackTop);
   }
 
-  // Runway frame backdrop
-  drawRoundedRect(ctx, runwayX - 6, trackTop, runwayW + 12, floorY - trackTop + 8, 16);
-  ctx.fillStyle = STUDIO_PALETTE.track;
+  // 3. Recessed Architectural Runway
+  drawRoundedRect(ctx, runwayX, trackTop, runwayW, floorY - trackTop + 8, 16);
+  ctx.fillStyle = theme.runwayBg;
   ctx.fill();
-  ctx.strokeStyle = fever >= 1 ? 'rgba(240, 154, 26, 0.55)' : STUDIO_PALETTE.trackDivider;
-  ctx.lineWidth = fever >= 2 ? 2 : 1.5;
+  ctx.strokeStyle = fever >= 2 ? theme.gold : theme.runwayBorder;
+  ctx.lineWidth = fever >= 2 ? 1.8 : 1;
   ctx.stroke();
 
-  // Individual lane columns + active-lane alignment highlight
-  for (let i = 0; i < metrics.laneCount; i += 1) {
-    const lx = runwayX + i * laneW;
-    const isActive = i === sim.activeLaneIndex;
-
-    if (isActive) {
-      const laneGrad = ctx.createLinearGradient(0, trackTop, 0, floorY);
-      laneGrad.addColorStop(0, 'rgba(36, 87, 245, 0.02)');
-      laneGrad.addColorStop(0.75, 'rgba(36, 87, 245, 0.08)');
-      laneGrad.addColorStop(1, 'rgba(36, 87, 245, 0.14)');
-      ctx.fillStyle = laneGrad;
-      ctx.fillRect(lx + 2, trackTop + 2, laneW - 4, floorY - trackTop - 2);
-    }
-
-    if (i > 0) {
-      ctx.strokeStyle = 'rgba(21, 24, 33, 0.07)';
-      ctx.lineWidth = 1;
-      ctx.setLineDash([4, 6]);
-      ctx.beginPath();
-      ctx.moveTo(lx, trackTop + 10);
-      ctx.lineTo(lx, floorY - 8);
-      ctx.stroke();
-      ctx.setLineDash([]);
-    }
-  }
-
-  // Danger Zone telegraphing when closest tile drops past 62% height
-  const maxBlockY = sim.blocks.reduce((acc, b) => Math.max(acc, b.y + b.height), 0);
-  const dangerRatio = Math.max(0, Math.min(1, (maxBlockY - 62) / 22));
-  if (dangerRatio > 0.02) {
-    const dangerH = height * 0.14;
-    const dangerGrad = ctx.createLinearGradient(0, floorY - dangerH, 0, floorY);
-    dangerGrad.addColorStop(0, 'rgba(224, 62, 54, 0)');
-    dangerGrad.addColorStop(1, `rgba(224, 62, 54, ${0.18 * dangerRatio})`);
-    ctx.fillStyle = dangerGrad;
-    ctx.fillRect(runwayX, floorY - dangerH, runwayW, dangerH);
-  }
-
-  // Grounded Architectural Floor Line + Active Reticle Chevron
-  ctx.strokeStyle = dangerRatio > 0.45 ? STUDIO_PALETTE.coral : STUDIO_PALETTE.ink;
-  ctx.lineWidth = 2.5;
-  ctx.beginPath();
-  ctx.moveTo(runwayX - 6, floorY + 2);
-  ctx.lineTo(runwayX + runwayW + 6, floorY + 2);
-  ctx.stroke();
-
-  if (sim.activeLaneIndex >= 0 && sim.activeLaneIndex < metrics.laneCount) {
-    const cx = runwayX + sim.activeLaneIndex * laneW + laneW / 2;
-    ctx.fillStyle = fever >= 2 ? STUDIO_PALETTE.amber : STUDIO_PALETTE.primary;
-    ctx.fillRect(cx - laneW * 0.28, floorY + 1, laneW * 0.56, 3.5);
-  }
-
-  // 3. Fever Rising Speed Streaks (quiet background depth)
-  if (fever >= 2) {
+  // Active Lane Highlight + Subtle Dividers
+  const activeLane = sim.activeLaneIndex;
+  if (activeLane >= 0 && activeLane < metrics.laneCount) {
+    const lx = runwayX + activeLane * laneW;
     ctx.save();
-    ctx.strokeStyle = 'rgba(240, 154, 26, 0.26)';
-    ctx.lineWidth = 1.5;
-    for (let i = 0; i < 6; i += 1) {
-      const sx = runwayX + ((i * 197 + 43) % Math.max(100, Math.floor(runwayW)));
-      const sy = floorY - (((t * 260 + i * 110) % (floorY - trackTop)));
-      ctx.beginPath();
-      ctx.moveTo(sx, sy);
-      ctx.lineTo(sx, sy + 22);
-      ctx.stroke();
-    }
+    drawRoundedRect(ctx, runwayX, trackTop, runwayW, floorY - trackTop + 8, 16);
+    ctx.clip();
+    const laneGrad = ctx.createLinearGradient(0, trackTop, 0, floorY);
+    laneGrad.addColorStop(0, 'rgba(0,0,0,0)');
+    laneGrad.addColorStop(1, theme.laneActiveBg);
+    ctx.fillStyle = laneGrad;
+    ctx.fillRect(lx, trackTop, laneW, floorY - trackTop + 8);
     ctx.restore();
   }
 
-  // 4. Tactile Mechanical Keycap Falling Tiles
-  const isMath = subjectMode === SubjectMode.MATH;
-  const fontFamily = isMath ? MONO_STACK : SANS_STACK;
+  ctx.save();
+  ctx.strokeStyle = theme.laneDivider;
+  ctx.lineWidth = 1;
+  ctx.setLineDash([4, 7]);
+  for (let i = 1; i < metrics.laneCount; i += 1) {
+    const x = runwayX + i * laneW;
+    ctx.beginPath();
+    ctx.moveTo(x, trackTop + 12);
+    ctx.lineTo(x, floorY - 8);
+    ctx.stroke();
+  }
+  ctx.restore();
 
+  // 4. Glowing Horizon Floor Rail + Active Catch Reticle
+  ctx.save();
+  ctx.strokeStyle = theme.floorGlow;
+  ctx.lineWidth = 7;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(runwayX, floorY);
+  ctx.lineTo(runwayX + runwayW, floorY);
+  ctx.stroke();
+
+  ctx.strokeStyle = theme.floorLine;
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(runwayX, floorY);
+  ctx.lineTo(runwayX + runwayW, floorY);
+  ctx.stroke();
+
+  const reticleX = (sim.playerX / 100) * width;
+  const reticleHalf = Math.max(26, metrics.playerSizePx * 0.55);
+  ctx.strokeStyle = fever >= 2 ? theme.gold : theme.reticleColor;
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(Math.max(runwayX, reticleX - reticleHalf), floorY);
+  ctx.lineTo(Math.min(runwayX + runwayW, reticleX + reticleHalf), floorY);
+  ctx.stroke();
+  ctx.restore();
+
+  // 5. Falling Tactile Arcade Tiles
+  const isMath = subjectMode === SubjectMode.MATH;
   for (const block of sim.blocks) {
     const bx = (block.x / 100) * width;
     const by = (block.y / 100) * height;
-    const bW = (block.width / 100) * width;
-    const bH = (block.height / 100) * height;
-    const left = bx - bW / 2;
-    const plinthH = Math.max(5, Math.min(7, bH * 0.1));
-    const radius = 11;
-    const isTargeted = block.laneIndex === sim.activeLaneIndex;
+    const bW = (metrics.blockWidthPct / 100) * width;
+    const bH = (metrics.blockHeightPct / 100) * height;
+    const isTargeted = block.laneIndex === activeLane;
+    const inDanger = block.y > 66;
+    const dangerPulse = inDanger ? 0.6 + 0.4 * Math.sin(t * 20) : 0;
 
-    // Fast-Drop slam speed lines behind tile
+    // Slam velocity trail
     if (sim.slamActive) {
-      ctx.save();
-      ctx.strokeStyle = isTargeted ? 'rgba(36, 87, 245, 0.35)' : 'rgba(21, 24, 33, 0.16)';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(left + 10, by - 4);
-      ctx.lineTo(left + 10, by - 34);
-      ctx.moveTo(left + bW - 10, by - 4);
-      ctx.lineTo(left + bW - 10, by - 28);
-      ctx.stroke();
-      ctx.restore();
+      const trailGrad = ctx.createLinearGradient(0, by - 44, 0, by);
+      trailGrad.addColorStop(0, 'rgba(56, 189, 248, 0)');
+      trailGrad.addColorStop(1, isTargeted ? `${theme.accent}44` : 'rgba(148, 163, 184, 0.14)');
+      ctx.fillStyle = trailGrad;
+      ctx.fillRect(bx - bW / 2 + 6, by - 44, bW - 12, 44);
     }
 
-    // Soft grounded drop shadow beneath tile
-    drawRoundedRect(ctx, left + 1, by + plinthH + 3, bW - 2, bH, radius);
-    ctx.fillStyle = isTargeted ? 'rgba(36, 87, 245, 0.14)' : 'rgba(21, 24, 33, 0.09)';
-    ctx.fill();
-
-    // 3D Mechanical Keycap Plinth (bottom solid lip)
-    drawRoundedRect(ctx, left, by + plinthH, bW, bH, radius);
-    ctx.fillStyle = isTargeted ? STUDIO_PALETTE.tilePlinthActive : STUDIO_PALETTE.tilePlinth;
-    ctx.fill();
-    ctx.strokeStyle = STUDIO_PALETTE.ink;
-    ctx.lineWidth = 2;
-    ctx.stroke();
-
-    // Keycap Top Face
-    drawRoundedRect(ctx, left, by, bW, bH, radius);
-    ctx.fillStyle = isTargeted ? '#F4F7FF' : STUDIO_PALETTE.tileFace;
-    ctx.fill();
-
-    // Subtle sculpted inner keycap rim highlight (clean inside rounded path)
-    ctx.save();
-    drawRoundedRect(ctx, left + 2, by + 2, bW - 4, bH - 4, Math.max(4, radius - 2));
-    ctx.strokeStyle = isTargeted ? 'rgba(36, 87, 245, 0.18)' : 'rgba(255, 255, 255, 0.9)';
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-    ctx.restore();
-
-    // Crisp outer ink / target-lock border
-    drawRoundedRect(ctx, left, by, bW, bH, radius);
-    ctx.strokeStyle = isTargeted ? STUDIO_PALETTE.primary : STUDIO_PALETTE.ink;
-    ctx.lineWidth = isTargeted ? 2.5 : 2;
-    ctx.stroke();
-
-    // Subtle desktop lane shortcut pip (1..5) — hidden on touch/mobile!
-    if (showLaneKeys) {
-      ctx.save();
-      ctx.font = `700 10px ${MONO_STACK}`;
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'top';
-      ctx.fillStyle = isTargeted ? STUDIO_PALETTE.primary : 'rgba(21, 24, 33, 0.34)';
-      ctx.fillText(String(block.laneIndex + 1), left + 8, by + 7);
-      ctx.restore();
-    }
-
-    // High-contrast optically centered Answer Text
-    const label = block.value.toString();
-    const maxTextW = bW * 0.84;
-    const maxFont = isMath ? bH * 0.56 : bH * 0.44;
-    const minFont = isMath ? 15 : 12;
-    const fontPx = fitFontPx(ctx, label, fontFamily, maxTextW, maxFont, minFont);
-
-    ctx.font = `700 ${fontPx}px ${fontFamily}`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillStyle = isTargeted ? '#0E2469' : STUDIO_PALETTE.ink;
-    ctx.fillText(label, bx, by + bH / 2 + (isMath ? 1 : 0.5));
+    drawArcadeTile(ctx, theme, {
+      x: bx,
+      y: by,
+      w: bW,
+      h: bH,
+      label: block.value.toString(),
+      isMath,
+      isTargeted,
+      inDanger,
+      laneNum: block.laneIndex + 1,
+      showLaneKey: showLaneKeys,
+      dangerPulse,
+    });
   }
 
-  // 5. Fever Motion Afterimages
+  // 6. Fever Afterimages
   for (const ghost of sim.afterimages) {
     ctx.save();
-    ctx.globalAlpha = ghost.alpha * 0.55;
+    ctx.globalAlpha = ghost.alpha * 0.48;
     drawStudioCharacter(ctx, {
       x: (ghost.x / 100) * width,
       y: (ghost.y / 100) * height,
@@ -292,15 +602,16 @@ export const renderArena = ({
       avatar,
       mood: 'run',
       timeMs,
+      vx: ghost.facing * 0.8,
       facing: ghost.facing,
       showShadow: false,
     });
     ctx.restore();
   }
 
-  // 6. Grounded Studio Character
+  // 7. Authentic Multi-Frame 2D Pixel Character
   const playerPxX = (sim.playerX / 100) * width;
-  const normVx = Math.max(-1, Math.min(1, sim.playerVx / 75));
+  const normVx = Math.max(-1, Math.min(1, sim.playerVx / 72));
   drawStudioCharacter(ctx, {
     x: playerPxX,
     y: floorY,
@@ -314,30 +625,31 @@ export const renderArena = ({
     squashY: sim.squashY,
     feverLevel: fever,
     showShadow: true,
+    shadowColor: theme.isLight ? 'rgba(15, 23, 42, 0.16)' : 'rgba(0, 0, 0, 0.45)',
+    feverColor: theme.gold,
   });
 
-  // 7. Bounded Tactile Particles (shards + sprint dust)
+  // 8. 6-frame Pixel Frog `Collected` Catch Bursts!
+  for (const burst of sim.bursts) {
+    const progress = 1 - burst.lifeMs / burst.maxLifeMs;
+    drawPixelBurst(ctx, (burst.x / 100) * width, (burst.y / 100) * height, burst.sizePx, progress);
+  }
+
+  // 9. Bounded Crisp Pixel Particles
   for (const p of sim.particles) {
     const alpha = Math.max(0, p.lifeMs / p.maxLifeMs);
     const px = (p.x / 100) * width;
     const py = (p.y / 100) * height;
     ctx.save();
     ctx.globalAlpha = alpha;
-    ctx.translate(px, py);
-    ctx.rotate(p.rot);
+    ctx.translate(Math.round(px), Math.round(py));
     ctx.fillStyle = p.color;
-    if (p.kind === 'dust') {
-      ctx.beginPath();
-      ctx.arc(0, 0, p.sizePx * (0.5 + (1 - alpha) * 0.7), 0, Math.PI * 2);
-      ctx.fill();
-    } else {
-      const s = p.sizePx * (0.55 + alpha * 0.45);
-      ctx.fillRect(-s / 2, -s / 2, s, s);
-    }
+    const s = Math.max(2, Math.round(p.sizePx * (0.55 + alpha * 0.45)));
+    ctx.fillRect(-Math.round(s / 2), -Math.round(s / 2), s, s);
     ctx.restore();
   }
 
-  // 8. Floating Score & Streak Callouts
+  // 10. Arcade Floating Popups
   for (const pop of sim.popups) {
     const progress = 1 - pop.lifeMs / pop.maxLifeMs;
     const alpha = progress < 0.7 ? 1 : (1 - progress) / 0.3;
@@ -352,18 +664,18 @@ export const renderArena = ({
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
 
-    ctx.font = `800 22px ${MONO_STACK}`;
+    ctx.font = `700 22px ${DISPLAY_STACK}`;
     ctx.lineWidth = 4;
-    ctx.strokeStyle = STUDIO_PALETTE.paper;
+    ctx.strokeStyle = theme.isLight ? '#FFFFFF' : '#090E1C';
     ctx.strokeText(pop.text, 0, 0);
     ctx.fillStyle = pop.color;
     ctx.fillText(pop.text, 0, 0);
 
     if (pop.subtext) {
-      ctx.font = `700 12px ${SANS_STACK}`;
-      ctx.strokeText(pop.subtext, 0, -20);
-      ctx.fillStyle = STUDIO_PALETTE.ink;
-      ctx.fillText(pop.subtext, 0, -20);
+      ctx.font = `700 11px ${DISPLAY_STACK}`;
+      ctx.strokeText(pop.subtext, 0, -22);
+      ctx.fillStyle = theme.gold;
+      ctx.fillText(pop.subtext, 0, -22);
     }
     ctx.restore();
   }

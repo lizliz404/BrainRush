@@ -9,6 +9,7 @@ import {
   PlayMode,
   SubjectMode,
   WordTuning,
+  WorldId,
 } from '../types';
 import {
   playErrorSound,
@@ -16,8 +17,8 @@ import {
   playSlamSound,
   playSuccessSound,
 } from '../services/audioService';
-import { ensureCharactersAtlasLoaded } from '../src/game/characterSprites';
-import { renderArena } from '../src/game/renderer';
+import { CharacterMood, ensureCharactersAtlasLoaded } from '../src/game/characterSprites';
+import { renderArena, renderMenuBackdrop } from '../src/game/renderer';
 import { RushSimulation, SimEvent, SimHudSnapshot } from '../src/game/simulation';
 
 interface GameEngineProps {
@@ -27,11 +28,14 @@ interface GameEngineProps {
   playMode: PlayMode;
   subjectMode: SubjectMode;
   avatar: AvatarConfig;
+  worldId: WorldId;
+  menuMood: CharacterMood;
   tuning: GameTuning;
   wordTuning: WordTuning;
   feelTuning: GameFeelTuning;
   initialLives: number;
   dailyDate?: string;
+  seedOverride?: string;
   mistakeQueue?: MistakeRecord[];
   showLaneKeys: boolean;
   onHudUpdate: (snapshot: SimHudSnapshot) => void;
@@ -48,6 +52,7 @@ declare global {
       playerX: number;
       activeLaneIndex: number;
       questionText: string;
+      runSeed: string;
       blocks: Array<{ value: string; x: number; y: number; isCorrect: boolean; laneIndex: number }>;
     } | null;
   }
@@ -60,11 +65,14 @@ const GameEngine: React.FC<GameEngineProps> = ({
   playMode,
   subjectMode,
   avatar,
+  worldId,
+  menuMood,
   tuning,
   wordTuning,
   feelTuning,
   initialLives,
   dailyDate,
+  seedOverride,
   mistakeQueue,
   showLaneKeys,
   onHudUpdate,
@@ -80,6 +88,8 @@ const GameEngine: React.FC<GameEngineProps> = ({
 
   const stateRef = useRef(gameState);
   const avatarRef = useRef(avatar);
+  const worldRef = useRef(worldId);
+  const menuMoodRef = useRef(menuMood);
   const subjectRef = useRef(subjectMode);
   const showLaneKeysRef = useRef(showLaneKeys);
   const onHudRef = useRef(onHudUpdate);
@@ -88,6 +98,8 @@ const GameEngine: React.FC<GameEngineProps> = ({
 
   stateRef.current = gameState;
   avatarRef.current = avatar;
+  worldRef.current = worldId;
+  menuMoodRef.current = menuMood;
   subjectRef.current = subjectMode;
   showLaneKeysRef.current = showLaneKeys;
   onHudRef.current = onHudUpdate;
@@ -129,7 +141,6 @@ const GameEngine: React.FC<GameEngineProps> = ({
     }
   };
 
-  // Start / Reset run whenever runNonce increments
   useEffect(() => {
     ensureCharactersAtlasLoaded();
     const w = window.innerWidth || 1280;
@@ -143,11 +154,12 @@ const GameEngine: React.FC<GameEngineProps> = ({
       feelTuning,
       initialLives,
       dailyDate,
+      seedOverride,
       mistakeQueue,
     };
 
     if (!simRef.current) {
-      simRef.current = new RushSimulation(config);
+      simRef.current = new RushSimulation(config, w, h);
     } else {
       simRef.current.reset(config, w, h);
     }
@@ -155,7 +167,6 @@ const GameEngine: React.FC<GameEngineProps> = ({
     emitHudIfChanged(simRef.current, true);
   }, [runNonce]);
 
-  // Clear stuck movement keys when paused or leaving play
   useEffect(() => {
     if (gameState !== GameState.PLAYING && simRef.current) {
       simRef.current.moveLeft = false;
@@ -167,7 +178,6 @@ const GameEngine: React.FC<GameEngineProps> = ({
     }
   }, [gameState]);
 
-  // Keyboard controls (strict modifier-chord guard + e.repeat guard for discrete actions)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (stateRef.current !== GameState.PLAYING || !simRef.current) return;
@@ -233,7 +243,6 @@ const GameEngine: React.FC<GameEngineProps> = ({
     };
   }, []);
 
-  // Expose read-only runtime state hook for headless verification (zero gameplay mutation)
   useEffect(() => {
     window.__BRAIN_RUSH_SIM__ = () => {
       const sim = simRef.current;
@@ -245,6 +254,7 @@ const GameEngine: React.FC<GameEngineProps> = ({
         playerX: sim.playerX,
         activeLaneIndex: sim.activeLaneIndex,
         questionText: sim.currentQuestion?.text ?? '',
+        runSeed: sim.runSeed,
         blocks: sim.blocks.map((b) => ({
           value: b.value,
           x: b.x,
@@ -259,7 +269,6 @@ const GameEngine: React.FC<GameEngineProps> = ({
     };
   }, []);
 
-  // Main 60/120fps Canvas Loop + DPR resize management
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -284,29 +293,45 @@ const GameEngine: React.FC<GameEngineProps> = ({
     window.addEventListener('resize', resize);
 
     const frame = (ts: number) => {
-      const sim = simRef.current;
-      if (sim) {
-        if (stateRef.current === GameState.PLAYING) {
-          const dtMs = lastTsRef.current > 0 ? ts - lastTsRef.current : 16.67;
-          lastTsRef.current = ts;
-          const events = sim.step(dtMs, cssW, cssH);
-          if (events.length > 0) handleEvents(events, sim);
-          emitHudIfChanged(sim);
-        } else {
-          lastTsRef.current = ts;
-        }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        renderArena({
+      if (stateRef.current === GameState.MENU) {
+        lastTsRef.current = ts;
+        renderMenuBackdrop({
           ctx,
-          sim,
           width: cssW,
           height: cssH,
           avatar: avatarRef.current,
           subjectMode: subjectRef.current,
-          showLaneKeys: showLaneKeysRef.current,
+          worldId: worldRef.current,
+          mood: menuMoodRef.current,
           timeMs: ts,
         });
+      } else {
+        const sim = simRef.current;
+        if (sim) {
+          if (stateRef.current === GameState.PLAYING) {
+            const dtMs = lastTsRef.current > 0 ? ts - lastTsRef.current : 16.67;
+            lastTsRef.current = ts;
+            const events = sim.step(dtMs, cssW, cssH);
+            if (events.length > 0) handleEvents(events, sim);
+            emitHudIfChanged(sim);
+          } else {
+            lastTsRef.current = ts;
+          }
+
+          renderArena({
+            ctx,
+            sim,
+            width: cssW,
+            height: cssH,
+            avatar: avatarRef.current,
+            subjectMode: subjectRef.current,
+            worldId: worldRef.current,
+            showLaneKeys: showLaneKeysRef.current,
+            timeMs: ts,
+          });
+        }
       }
 
       rafRef.current = requestAnimationFrame(frame);
@@ -362,7 +387,7 @@ const GameEngine: React.FC<GameEngineProps> = ({
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
-      className="absolute inset-0 block w-full h-full touch-none cursor-pointer"
+      className="fixed inset-0 block w-full h-full touch-none cursor-pointer"
     />
   );
 };

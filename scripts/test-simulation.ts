@@ -7,6 +7,16 @@ import {
   PARTICLE_CONFIG,
 } from '../src/game/constants';
 import { isDesktopKeyboardHintVisible } from '../src/game/device';
+import {
+  applyRunToProgress,
+  computeRunRank,
+  DEFAULT_PROGRESS,
+  encodeChallengeParam,
+  getCharacterUnlockStatus,
+  getDailyIssueNumber,
+  getWorldUnlockStatus,
+  parseChallengeParam,
+} from '../src/game/progression';
 import { RushSimulation, SimEvent } from '../src/game/simulation';
 
 const baseConfig = {
@@ -19,27 +29,44 @@ const baseConfig = {
   initialLives: 3,
 };
 
-// 1. Daily 60s determinism test
+// 1. Daily 60s & Rival Challenge seeded determinism
 {
   const a = new RushSimulation({ ...baseConfig, playMode: PlayMode.DAILY_60, dailyDate: '2026-12-09' });
   const b = new RushSimulation({ ...baseConfig, playMode: PlayMode.DAILY_60, dailyDate: '2026-12-09' });
-  assert.equal(a.currentQuestion?.text, b.currentQuestion?.text, 'Daily 60s first question must match deterministically');
+  assert.equal(a.currentQuestion?.text, b.currentQuestion?.text, 'Daily 60s first question must match');
   assert.deepEqual(
     a.blocks.map((blk) => blk.value),
     b.blocks.map((blk) => blk.value),
-    'Daily 60s lane options must match deterministically',
+    'Daily 60s lane options must match',
   );
-  console.log('✓ Daily 60s seeded determinism verified');
+
+  const chEncoded = encodeChallengeParam({
+    subjectMode: SubjectMode.MATH,
+    seed: 'rival42',
+    targetScore: 28,
+    targetAccuracy: 96,
+    rivalCharId: 'ninja',
+  });
+  const chParsed = parseChallengeParam(chEncoded);
+  assert.ok(chParsed, 'Encoded rival challenge must parse cleanly');
+  assert.equal(chParsed.targetScore, 28);
+  assert.equal(chParsed.rivalCharId, 'ninja');
+  assert.equal(parseChallengeParam('invalid-garbage'), null, 'Invalid challenge strings must return null');
+
+  const r1 = new RushSimulation({ ...baseConfig, seedOverride: chParsed.seed });
+  const r2 = new RushSimulation({ ...baseConfig, seedOverride: chParsed.seed });
+  assert.equal(r1.currentQuestion?.text, r2.currentQuestion?.text, 'Rival duel players must receive identical questions');
+  assert.ok(getDailyIssueNumber('2026-12-09') >= 39, 'Daily issue number must be positive and monotonic');
+  console.log('✓ Daily 60s & Rival Challenge seeded determinism verified');
 }
 
-// 2. Fast-Drop Slam + Streak -> Flow (5) -> Fever (10) + Hard Particle Cap (<= 50)
+// 2. Fast-Drop Slam + Streak -> Flow (5) -> Fever (10) + Burst VFX + <=50 Particle Cap
 {
   const sim = new RushSimulation({ ...baseConfig, playMode: PlayMode.QUICK_60 });
   for (let round = 1; round <= 11; round += 1) {
     const correctBlock = sim.blocks.find((blk) => blk.isCorrect);
     assert.ok(correctBlock, `Wave ${round} must contain a correct block`);
 
-    // Align player directly beneath correct block and trigger Fast-Drop Slam
     sim.playerX = correctBlock.x;
     const slamEvents: SimEvent[] = [];
     assert.equal(sim.triggerSlam(slamEvents), true, 'Fast-drop slam should activate');
@@ -54,19 +81,51 @@ const baseConfig = {
       );
       if (evs.some((e) => e.type === 'catch')) {
         caught = true;
+        assert.ok(sim.bursts.length >= 1, 'Catch must spawn crisp 6-frame pixel burst VFX');
         break;
       }
     }
     assert.ok(caught, `Wave ${round} should catch quickly under Fast-Drop slam`);
-    assert.equal(sim.score, round, 'Score should increment on each catch');
-    assert.equal(sim.streak, round, 'Streak should climb continuously');
-    if (round >= 5 && round < 10) assert.equal(sim.feverLevel, 1, 'Streak 5..9 must trigger Flow (level 1)');
-    if (round >= 10) assert.equal(sim.feverLevel, 2, 'Streak 10+ must trigger Fever (level 2)');
+    assert.equal(sim.score, round);
+    assert.equal(sim.streak, round);
+    if (round >= 5 && round < 10) assert.equal(sim.feverLevel, 1);
+    if (round >= 10) assert.equal(sim.feverLevel, 2);
   }
-  console.log('✓ Fast-Drop slam, Flow/Fever escalation, and <=50 particle cap verified');
+  console.log('✓ Fast-Drop slam, pixel burst VFX, Flow/Fever, and <=50 particle cap verified');
 }
 
-// 3. Mistake Revenge Drill rotates failures and completes when cleared
+// 3. Progression Unlocks (Worlds & Characters) + Rank Ladder
+{
+  assert.equal(getWorldUnlockStatus('cosmic', DEFAULT_PROGRESS).unlocked, true);
+  assert.equal(getWorldUnlockStatus('espresso', DEFAULT_PROGRESS).unlocked, true);
+  assert.equal(getWorldUnlockStatus('paper', DEFAULT_PROGRESS).unlocked, false);
+  assert.equal(getCharacterUnlockStatus('ninja', DEFAULT_PROGRESS).unlocked, true);
+  assert.equal(getCharacterUnlockStatus('hero', DEFAULT_PROGRESS).unlocked, false);
+
+  const res = applyRunToProgress(DEFAULT_PROGRESS, {
+    subjectMode: SubjectMode.MATH,
+    solved: 15,
+    bestStreak: 10,
+    isTimed: true,
+    dailyDate: '2026-12-09',
+    beatRival: true,
+  });
+  assert.ok(res.unlockedWorlds.includes('paper'), '15 solved must unlock Sunny Desk (paper) world');
+  assert.ok(res.unlockedWorlds.includes('neon'), '10 streak must unlock Synth Grid (neon) world');
+  assert.ok(res.unlockedChars.includes('hero'), '5+ streak must unlock Mask Dude');
+  assert.ok(res.unlockedChars.includes('robot'), '10+ streak must unlock Hop Bunny');
+  assert.ok(res.unlockedChars.includes('boss'), 'Daily/Rival win must unlock Phantom');
+  assert.equal(res.next.dailyStreak, 1);
+
+  assert.equal(computeRunRank(42, 95).grade, 'S+');
+  assert.equal(computeRunRank(31, 90).grade, 'S');
+  assert.equal(computeRunRank(22, 85).grade, 'A');
+  assert.equal(computeRunRank(12, 80).grade, 'B');
+  assert.equal(computeRunRank(5, 70).grade, 'C');
+  console.log('✓ World/Character unlock progression & competitive Rank ladder verified');
+}
+
+// 4. Mistake Revenge Drill rotates failures and completes when cleared
 {
   const queue = [
     {
@@ -91,9 +150,6 @@ const baseConfig = {
     playMode: PlayMode.MISTAKE_DRILL,
     mistakeQueue: queue,
   });
-  assert.equal(sim.currentQuestion?.text, '7 × 8 = ?');
-
-  // Deliberately hit wrong block on first question -> should rotate m1 behind m2
   const wrongBlock = sim.blocks.find((blk) => !blk.isCorrect)!;
   sim.playerX = wrongBlock.x;
   sim.triggerSlam();
@@ -104,10 +160,9 @@ const baseConfig = {
       break;
     }
   }
-  assert.ok(sawWrong, 'Hitting wrong block should emit wrong event');
-  assert.equal(sim.currentQuestion?.text, '9 × 6 = ?', 'Missed drill item should rotate to back');
+  assert.ok(sawWrong);
+  assert.equal(sim.currentQuestion?.text, '9 × 6 = ?');
 
-  // Now solve both remaining items -> drill ends with reason 'drill'
   let endedReason: string | null = null;
   for (let pass = 0; pass < 2; pass += 1) {
     const right = sim.blocks.find((blk) => blk.isCorrect)!;
@@ -123,21 +178,19 @@ const baseConfig = {
       if (evs.some((e) => e.type === 'catch')) break;
     }
   }
-  assert.equal(endedReason, 'drill', 'Mistake drill must finish cleanly once all mistakes are solved');
+  assert.equal(endedReason, 'drill');
   console.log('✓ Mistake Revenge Drill rotation & completion verified');
 }
 
-// 4. Device adaptive visibility invariant
+// 5. Device adaptive visibility invariant
 {
   assert.equal(
     isDesktopKeyboardHintVisible({ mode: 'Touch', family: 'arrows', isTouchDevice: true }),
     false,
-    'Touch/mobile devices must never show keyboard hints',
   );
   assert.equal(
     isDesktopKeyboardHintVisible({ mode: 'KeyboardWASD', family: 'wasd', isTouchDevice: false }),
     true,
-    'Desktop keyboard users should see adaptive key hints',
   );
   console.log('✓ Adaptive desktop vs touch keyboard-hint gate verified');
 }

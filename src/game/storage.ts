@@ -1,5 +1,6 @@
 import { AvatarConfig, GameFeelTuning, GameTuning, MistakeRecord, SubjectMode, TimedRunRecord, WordTuning } from '../../types';
 import { DEFAULT_AVATAR, DEFAULT_FEEL_TUNING, DEFAULT_TUNING, DEFAULT_WORD_TUNING } from './constants';
+import { loadPlayerProgress, PlayerProgress, PROGRESS_STORAGE_KEY } from './progression';
 
 export type Language = 'en' | 'zh';
 
@@ -11,6 +12,7 @@ export interface LocalDataSnapshot {
   feelTuning: GameFeelTuning;
   mistakeBook: Record<SubjectMode, MistakeRecord[]>;
   timedRunHistory: Record<SubjectMode, TimedRunRecord[]>;
+  progress: PlayerProgress;
   muted: boolean;
 }
 
@@ -47,6 +49,7 @@ export const LOCAL_DATA_KEYS = [
   WORD_TUNING_STORAGE_KEY,
   FEEL_TUNING_STORAGE_KEY,
   MUTED_STORAGE_KEY,
+  PROGRESS_STORAGE_KEY,
 ];
 
 const readStoredInt = (key: string): number | null => {
@@ -117,10 +120,13 @@ export const loadInitialLanguage = (): Language => {
 export const loadLocalData = (): LocalDataSnapshot => {
   try {
     const legacy = readStoredInt(LEGACY_HIGH_SCORE_KEY) ?? 0;
+    const mathBest = readStoredInt(HIGH_SCORE_STORAGE_KEYS[SubjectMode.MATH]) ?? legacy;
+    const wordBest = readStoredInt(HIGH_SCORE_STORAGE_KEYS[SubjectMode.WORD]) ?? 0;
+    const maxLegacyBest = Math.max(mathBest, wordBest);
     return {
       highScores: {
-        [SubjectMode.MATH]: readStoredInt(HIGH_SCORE_STORAGE_KEYS[SubjectMode.MATH]) ?? legacy,
-        [SubjectMode.WORD]: readStoredInt(HIGH_SCORE_STORAGE_KEYS[SubjectMode.WORD]) ?? 0,
+        [SubjectMode.MATH]: mathBest,
+        [SubjectMode.WORD]: wordBest,
       },
       avatar: parseJsonObject(localStorage.getItem(AVATAR_STORAGE_KEY), DEFAULT_AVATAR),
       tuning: parseJsonObject(localStorage.getItem(TUNING_STORAGE_KEY), DEFAULT_TUNING),
@@ -134,6 +140,7 @@ export const loadLocalData = (): LocalDataSnapshot => {
         [SubjectMode.MATH]: parseJsonArray<TimedRunRecord>(localStorage.getItem(TIMED_RUN_STORAGE_KEYS[SubjectMode.MATH])),
         [SubjectMode.WORD]: parseJsonArray<TimedRunRecord>(localStorage.getItem(TIMED_RUN_STORAGE_KEYS[SubjectMode.WORD])),
       },
+      progress: loadPlayerProgress(maxLegacyBest),
       muted: localStorage.getItem(MUTED_STORAGE_KEY) === '1',
     };
   } catch {
@@ -145,6 +152,7 @@ export const loadLocalData = (): LocalDataSnapshot => {
       feelTuning: DEFAULT_FEEL_TUNING,
       mistakeBook: { [SubjectMode.MATH]: [], [SubjectMode.WORD]: [] },
       timedRunHistory: { [SubjectMode.MATH]: [], [SubjectMode.WORD]: [] },
+      progress: loadPlayerProgress(0),
       muted: false,
     };
   }
