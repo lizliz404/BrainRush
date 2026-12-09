@@ -519,7 +519,7 @@ export const renderArena = ({
   ctx.save();
   ctx.strokeStyle = theme.laneDivider;
   ctx.lineWidth = 1;
-  ctx.setLineDash([4, 7]);
+  ctx.setLineDash?.([4, 7]);
   for (let i = 1; i < metrics.laneCount; i += 1) {
     const x = runwayX + i * laneW;
     ctx.beginPath();

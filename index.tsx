@@ -1,11 +1,11 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
-import '@fontsource/silkscreen/400.css';
-import '@fontsource/silkscreen/700.css';
-import '@fontsource-variable/space-grotesk';
-import '@fontsource-variable/jetbrains-mono';
-import App from './App';
+import './src/fonts.css';
 import './src/index.css';
+import { initWebSpriteAtlas } from './src/game/webSpriteInit';
+import App from './App';
+
+initWebSpriteAtlas();
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
@@ -16,5 +16,5 @@ const root = ReactDOM.createRoot(rootElement);
 root.render(
   <React.StrictMode>
     <App />
-  </React.StrictMode>
+  </React.StrictMode>,
 );

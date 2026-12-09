@@ -19,7 +19,7 @@ import {
 } from '../services/audioService';
 import { CharacterMood, ensureCharactersAtlasLoaded } from '../src/game/characterSprites';
 import { renderArena, renderMenuBackdrop } from '../src/game/renderer';
-import { RushSimulation, SimEvent, SimHudSnapshot } from '../src/game/simulation';
+import { RushSimulation, SimEvent, SimHudSnapshot, WordQuestionProvider } from '../src/game/simulation';
 
 interface GameEngineProps {
   gameState: GameState;
@@ -37,6 +37,7 @@ interface GameEngineProps {
   dailyDate?: string;
   seedOverride?: string;
   mistakeQueue?: MistakeRecord[];
+  wordProvider?: WordQuestionProvider | null;
   showLaneKeys: boolean;
   onHudUpdate: (snapshot: SimHudSnapshot) => void;
   onGameOver: (finalScore: number, snapshot: SimHudSnapshot, reason: 'time' | 'lives' | 'drill') => void;
@@ -74,6 +75,7 @@ const GameEngine: React.FC<GameEngineProps> = ({
   dailyDate,
   seedOverride,
   mistakeQueue,
+  wordProvider,
   showLaneKeys,
   onHudUpdate,
   onGameOver,
@@ -156,6 +158,7 @@ const GameEngine: React.FC<GameEngineProps> = ({
       dailyDate,
       seedOverride,
       mistakeQueue,
+      wordProvider: wordProvider ?? undefined,
     };
 
     if (!simRef.current) {

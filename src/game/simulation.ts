@@ -10,11 +10,24 @@ import {
   WordTuning,
 } from '../../types';
 import { generateMathDistractorsForMistake, generateQuestion } from '../../services/mathService';
-import { generateWordDistractorsForMistake, generateWordQuestionWithTuning } from '../../services/wordService';
 import { pickAnswerBlockCount } from '../../services/feelTuningService';
 import { createSeededRng, getLocalDateSeed, shuffleArray } from '../../utils/random';
 import { INTERACTION_CONFIG, PARTICLE_CONFIG } from './constants';
 import type { CharacterMood } from './characterSprites';
+
+export interface WordQuestionProvider {
+  generateWordQuestionWithTuning: (
+    difficulty: Difficulty,
+    tuning: WordTuning,
+    random?: () => number,
+  ) => Question;
+  generateWordDistractorsForMistake: (
+    questionText: string,
+    correctAnswer: string,
+    optionCount?: number,
+    random?: () => number,
+  ) => Question;
+}
 
 export interface SimParticle {
   x: number; // viewport % (0-100)
@@ -94,6 +107,7 @@ export interface SimConfig {
   dailyDate?: string;
   seedOverride?: string;
   mistakeQueue?: MistakeRecord[];
+  wordProvider?: WordQuestionProvider;
 }
 
 export interface ArenaMetrics {
@@ -267,6 +281,23 @@ export class RushSimulation {
     this.spawnNextWave(viewportW, viewportH);
   }
 
+  public rescueGrant(extraLives = 1, extraTimeMs = 15000, viewportW = 1280, viewportH = 720): boolean {
+    if (!this.ended) return false;
+    const isTimed =
+      this.config.playMode === PlayMode.QUICK_60 || this.config.playMode === PlayMode.DAILY_60;
+    this.ended = false;
+    this.endReason = null;
+    if (isTimed) {
+      this.timeLeftMs = extraTimeMs;
+    } else {
+      this.lives = Math.max(1, extraLives);
+    }
+    this.mood = 'happy';
+    this.moodUntilMs = this.elapsedMs + 500;
+    this.spawnNextWave(viewportW, viewportH);
+    return true;
+  }
+
   public get feverLevel(): 0 | 1 | 2 {
     if (this.streak >= 10) return 2;
     if (this.streak >= 5) return 1;
@@ -340,13 +371,19 @@ export class RushSimulation {
     if (playMode === PlayMode.MISTAKE_DRILL) {
       const nextMistake = this.drillRemaining[0];
       if (!nextMistake) return null;
-      return nextMistake.subjectMode === SubjectMode.WORD
-        ? generateWordDistractorsForMistake(nextMistake.questionText, nextMistake.correctAnswer, 4, this.rng)
-        : generateMathDistractorsForMistake(nextMistake.questionText, nextMistake.correctAnswer, 4, this.rng);
+      if (nextMistake.subjectMode === SubjectMode.WORD && this.config.wordProvider) {
+        return this.config.wordProvider.generateWordDistractorsForMistake(
+          nextMistake.questionText,
+          nextMistake.correctAnswer,
+          4,
+          this.rng,
+        );
+      }
+      return generateMathDistractorsForMistake(nextMistake.questionText, nextMistake.correctAnswer, 4, this.rng);
     }
 
-    if (subjectMode === SubjectMode.WORD) {
-      return generateWordQuestionWithTuning(difficulty, wordTuning, this.rng);
+    if (subjectMode === SubjectMode.WORD && this.config.wordProvider) {
+      return this.config.wordProvider.generateWordQuestionWithTuning(difficulty, wordTuning, this.rng);
     }
 
     return generateQuestion(this.score, difficulty, tuning, this.rng);

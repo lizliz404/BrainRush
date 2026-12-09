@@ -1,0 +1,9 @@
+{
+  "deviceOrientation": "portrait",
+  "showStatusBar": false,
+  "openDataContext": "openDataContext",
+  "resizable": true,
+  "networkTimeout": {
+    "request": 10000
+  }
+}
