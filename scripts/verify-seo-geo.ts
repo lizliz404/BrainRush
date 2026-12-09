@@ -255,7 +255,7 @@ async function verifyCanonicalPage(
         }
       }
     }
-    pass(`${file}: clean header, <=2 image preloads (${imagePreloads.length}), and all 5 card thumbnails <=120 KB`);
+    pass(`${file}: clean header, <=2 image preloads (${imagePreloads.length}), and all ${games.length} card thumbnails <=120 KB`);
   } else {
     const gameNode = findGameNode(schemas);
     if (!gameNode) {
@@ -346,8 +346,8 @@ async function verifySitemap(): Promise<number> {
   const extra = urls.filter((url) => !expected.includes(url));
   if (missing.length) fail(`sitemap.xml: missing ${missing.join(', ')}`);
   if (extra.length) fail(`sitemap.xml: has non-canonical URLs ${extra.join(', ')}`);
-  if (urls.length !== expected.length) {
-    fail(`sitemap.xml: has ${urls.length} URLs, expected ${expected.length}`);
+  if (urls.length !== expected.length || urls.length !== 7) {
+    fail(`sitemap.xml: has ${urls.length} URLs, expected ${expected.length} (7 canonical URLs)`);
   }
   if (xml.includes('/games/') || xml.includes('/play/') || xml.includes('/zh/')) {
     fail('sitemap.xml: contains guide split, internal play, or fake zh URLs');
@@ -387,7 +387,7 @@ async function verifyRobotsAndLlms() {
     if (!llms.includes(`${siteUrl}/`)) {
       fail('llms.txt: missing hub URL');
     }
-    if (missing.length === 0) pass('llms.txt: hub plus all five canonical game URLs present');
+    if (missing.length === 0) pass(`llms.txt: hub plus all ${games.length} canonical game URLs present`);
   } catch {
     fail('llms.txt: missing');
   }
@@ -610,5 +610,5 @@ if (failures.length > 0) {
 }
 
 console.log(
-  `\nPASS: all 6 canonical pages verified; sitemap URL count ${sitemapCount}; zero FAQPage; zero chrome slop; runtime embedded under ${gameSlugs.map((slug) => playPath(slug)).join(', ')}.`,
+  `\nPASS: all ${games.length + 1} canonical pages verified; sitemap URL count ${sitemapCount}; zero FAQPage; zero chrome slop; runtime embedded under ${gameSlugs.map((slug) => playPath(slug)).join(', ')}.`,
 );

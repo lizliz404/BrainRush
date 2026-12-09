@@ -1,7 +1,7 @@
 export const siteUrl = 'https://brainrush.run';
 export const contentUpdatedAt = '2026-12-09';
 
-export type GameSlug = 'flappy' | 'afterbell' | 'rewire' | 'rush' | 'holopinch';
+export type GameSlug = 'flappy' | 'afterbell' | 'rewire' | 'rush' | 'holopinch' | 'trauma';
 
 export interface BilingualLine {
   en: string;
@@ -514,6 +514,103 @@ export const games: GameEntry[] = [
       },
     ],
   },
+  {
+    slug: 'trauma',
+    name: 'Trauma',
+    zhName: '创伤',
+    cardTitle: 'Trauma · 创伤',
+    cardDescription:
+      'Paper-ink narrative set at a family dinner table. Hold to swallow your words, release to speak, and later hold to listen.',
+    cardImage: '/cards/trauma.webp',
+    image: `${siteUrl}/trauma/og.png`,
+    genre: ['Interactive fiction', 'Narrative game'],
+    seoTitle: 'Trauma · 创伤 — Interactive Paper-Ink Narrative (Free Browser)',
+    seoDescription:
+      'Play Trauma (创伤), a free paper-ink dinner-table narrative in your browser. Hold to swallow words, release to speak, and return to listen.',
+    h1En: 'Trauma: back at that dinner table',
+    h1Zh: '创伤：回到那张饭桌',
+    summaryEn:
+      'An interactive paper-ink narrative slice set around a winter family dinner table. Hold to swallow what is burning in your throat, release to speak an impulse, and return across loops as the same gesture learns to listen.',
+    summaryZh:
+      '围绕毕业那年冬夜饭桌展开的纸墨互动叙事（第一季第一幕试玩）。长按把话咽回去，松手说出口；回到同一张饭桌后，同一个长按动作会慢慢变成听完对方没说出口的那半句。',
+    premiseEn:
+      'Season 1 Act I preview opens on a familiar table: braised fish, scrambled eggs with tomato, a television nobody is watching, and a phone pushed beside your bowl with an exam-prep page open. Rather than lecturing with therapy jargon or stat bars, Trauma lets the scene shift through your own hands and voices—drawn in warm paper, monochrome ink, and one restrained vermilion accent.',
+    premiseZh:
+      '第一季第一幕试玩落在一张熟悉的饭桌上：红烧鱼、番茄炒蛋、开着却没人在看的电视，以及推到碗边的省考报名页。它不用心理学术语说教，也不堆数值面板，而是用纸墨画面、不同声音的字体和手上的长按/松手动作，让你重新看清同一场对话里藏在底下的人与怕。',
+    mechanics: [
+      {
+        en: 'Hold Space, J, Z, mouse, or touch to swallow a sharp line—and in later loops, hold the same gesture to stay quiet long enough to hear what sits behind the script.',
+        zh: '长按空格、J、Z、鼠标或触屏把冲口而出的话咽回去；回到后续轮次时，同一个长按会变成停下来听完对方的话。',
+      },
+      {
+        en: 'Switch between plain-language inner impulses with A/D, arrow keys, 1–3, or pointer selection, then release to speak.',
+        zh: '用 A/D、方向键、数字键 1–3 或指针切换心里浮起的念头，松手说出口。',
+      },
+      {
+        en: 'Each typeface carries a distinct voice—rigid scripts, handwritten inner thoughts, grounded narration, and quiet records—without floating stat dashboards.',
+        zh: '不同字体分别代表固定说辞、内心念头、旁白与留存物件，没有悬浮属性条或说教弹窗。',
+      },
+      {
+        en: 'Complete a loop to uncover hidden family artifacts and carry earned thoughts back into the next return to the table.',
+        zh: '走完一轮后翻出藏在饭桌背后的物件，把长出来的念头带回下一次重返饭桌。',
+      },
+    ],
+    tips: [
+      {
+        en: 'Try both swallowing and speaking in your first loop—the table reacts differently to compliance, pushback, and silence.',
+        zh: '第一轮里不妨分别试试顺着说、顶回去和把话咽回去，顺从、反驳和沉默会让饭桌走向不同气氛。',
+      },
+      {
+        en: 'Watch how the typography changes when tension rises; font shifts mark when a line is a rehearsed script versus a real fear underneath.',
+        zh: '留意情绪紧绷时的字体变化：字形切换往往在提示这句话是背熟的说辞，还是藏在底下的担心。',
+      },
+      {
+        en: 'After finishing Loop 1, inspect the unlocked artifact and carry an earned thought before re-entering—the same hold gesture opens a new way to listen.',
+        zh: '走完第一轮后记得翻看解锁的物件，并在重新入座前带上新念头，同一个长按动作会打开新的倾听可能。',
+      },
+    ],
+    devNoteEn:
+      'Trauma is built around one conviction: emotional perspective should never be lectured by a narrator—it should change in your own hands when a familiar gesture starts to mean something new. This Season 1 Act I preview runs directly in your browser with local save progress.',
+    devNoteZh:
+      '《创伤》想守住一件事：视角的变化不靠旁白说教，而是发生在玩家自己手上——当同一个长按从“忍住不说”变成“听见对方”。当前上架的是第一季第一幕试玩，打开浏览器就能玩，进度保存在本机。',
+    controls: [
+      ['Hold Space / J / Z', 'Swallow words (later loops: hold to listen)', '把话咽回去（后续轮次：长按倾听）'],
+      ['Release Space / J / Z', 'Speak the selected inner impulse', '松手说出当前选中的念头'],
+      ['A / D or ← / → or 1–3', 'Switch between inner impulses', '切换不同的内心念头'],
+      ['Mouse / touch', 'Click or tap an impulse; press and hold to swallow or listen', '点击或点选念头；按住吞咽或倾听，松手说出口'],
+      ['Tab / Esc', 'Open records or pause', '查看记录或暂停'],
+      ['M', 'Toggle audio mute', '开关静音'],
+    ],
+    facts: [
+      ['Format', 'Paper-ink interactive narrative', '纸墨互动叙事'],
+      ['Chapter', 'Season 1 · Act I preview', '第一季 · 第一幕试玩'],
+      ['Players', 'Single player', '单人'],
+      ['Languages', 'Chinese narrative with bilingual guide', '中文叙事 · 双语说明'],
+    ],
+    faq: [
+      {
+        question: 'What is Trauma (创伤) about?',
+        answerEn:
+          'Season 1 follows a winter dinner-table conversation between parents and a newly graduated child over stability and career paths. Across short replayable loops, you discover hidden artifacts and hear what neither side knew how to say.',
+        answerZh:
+          '第一季围绕毕业那年冬夜父母与孩子在饭桌上关于“稳定”与出路的争执展开。通过可重玩的短轮次与隐藏物件，你会慢慢听见双方原本说不出口的恐惧与牵挂。',
+      },
+      {
+        question: 'How do the Hold and Release controls work?',
+        answerEn:
+          'Select an inner impulse with A/D, arrow keys, 1–3, or your pointer. Hold Space, J, Z, mouse button, or touch to swallow the line—or release to speak it aloud. In later loops, holding transforms from holding back into listening.',
+        answerZh:
+          '用 A/D、方向键、1–3 或鼠标/触屏选中念头；长按空格、J、Z、鼠标或屏幕把话咽回去，松手则说出口。到后续轮次，长按会从忍住不说变成静下来倾听。',
+      },
+      {
+        question: 'Is this the full game or a preview?',
+        answerEn:
+          'This playable build is the Season 1 Act I preview, complete with multiple loops, unlockable artifacts, earned thoughts, and local browser progress—no login or download required.',
+        answerZh:
+          '当前版本是第一季第一幕试玩，包含多轮重返饭桌、隐藏物件、可携带念头与本机进度保存，免登录、免下载即可体验。',
+      },
+    ],
+  },
 ];
 
 export const gameSlugs: GameSlug[] = games.map((game) => game.slug);
@@ -550,9 +647,9 @@ export function homeSchema() {
       {
         '@type': 'CollectionPage',
         '@id': `${siteUrl}/#collection`,
-        name: 'BrainRush — 5 Free Ad-Free Browser Games (Instant Play)',
+        name: 'BrainRush — 6 Free Ad-Free Browser Games (Instant Play)',
         description:
-          'Five free, ad-free browser games by Liz: Flappy FPV, Afterbell, Rewire City, Brain Rush, and HoloPinch.',
+          'Six free, ad-free browser games by Liz: Flappy FPV, Afterbell, Rewire City, Brain Rush, HoloPinch, and Trauma.',
         url: `${siteUrl}/`,
         isPartOf: { '@id': `${siteUrl}/#website` },
         about: { '@id': `${siteUrl}/#organization` },
@@ -681,7 +778,7 @@ export function llmsTxt(): string {
 
   return `# BrainRush
 
-> BrainRush (${siteUrl}/) is a collection of five free, ad-free, instant-play browser games built by Liz (indie maker, https://lizliz.xyz/). No account, download, or cloud save is required; game progress and scores stay locally on your device (anonymous page analytics only). Each game URL renders a full-bleed 100dvh playable game stage above the fold, with its visible bilingual guide, controls, mechanics, tips, FAQ, and links to the other four games in normal document flow directly below.
+> BrainRush (${siteUrl}/) is a collection of six free, ad-free, instant-play browser games built by Liz (indie maker, https://lizliz.xyz/). No account, download, or cloud save is required; game progress and scores stay locally on your device (anonymous page analytics only). Each game URL renders a full-bleed 100dvh playable game stage above the fold, with its visible bilingual guide, controls, mechanics, tips, FAQ, and links to the other five games in normal document flow directly below.
 
 ## Key Highlights
 
@@ -690,6 +787,7 @@ export function llmsTxt(): string {
 - **Afterbell (${siteUrl}/afterbell/)**: Six-wing night-campus 2D pixel science puzzle adventure using light, sound, circuits, and vines.
 - **Rewire City (${siteUrl}/rewire/)**: Flooded-subway HD-2D physics & sokoban logic puzzle driven by steel conduction, wood insulation, and the 07:15 train.
 - **HoloPinch (${siteUrl}/holopinch/)**: MediaPipe HandLandmarker & Three.js WebGL browser AR hologram demo with optional webcam or mouse/keyboard controls.
+- **Trauma · 创伤 (${siteUrl}/trauma/)**: Paper-ink interactive dinner-table narrative (Season 1 Act I preview) where one hold/release gesture shifts from swallowing words to listening.
 
 ## Directory
 

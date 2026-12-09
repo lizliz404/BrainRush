@@ -23,6 +23,10 @@
     {
       "binding": "HOLOPINCH",
       "service": "holopinch"
+    },
+    {
+      "binding": "TRAUMA",
+      "service": "trauma"
     }
   ],
   "routes": [
