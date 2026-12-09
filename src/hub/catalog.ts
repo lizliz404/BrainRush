@@ -1,7 +1,7 @@
 export const siteUrl = 'https://brainrush.run';
-export const contentUpdatedAt = '2026-12-09';
+export const contentUpdatedAt = '2026-12-10';
 
-export type GameSlug = 'flappy' | 'afterbell' | 'rewire' | 'rush' | 'holopinch' | 'trauma';
+export type GameSlug = 'flappy' | 'afterbell' | 'rewire' | 'rush' | 'holopinch' | 'trauma' | 'pocket';
 
 export interface BilingualLine {
   en: string;
@@ -611,6 +611,108 @@ export const games: GameEntry[] = [
       },
     ],
   },
+  {
+    slug: 'pocket',
+    name: 'GRID-7 · Pocket Shell',
+    zhName: '',
+    cardTitle: 'GRID-7 · Pocket Shell',
+    cardDescription:
+      'Deterministic number-chain puzzle inside a tactile 3D pocket console. Move, hold, and drop through four silicone keys.',
+    cardImage: '/cards/pocket.webp',
+    image: `${siteUrl}/pocket/og.png`,
+    genre: ['Puzzle', 'Logic'],
+    seoTitle: 'GRID-7 · Pocket Shell — Tactile Number-Chain Puzzle (Free Browser)',
+    seoDescription:
+      'Play GRID-7 · Pocket Shell free online: deterministic number-chain puzzle inside a tactile 3D pocket console with four silicone keys.',
+    h1En: 'GRID-7 · Pocket Shell: a number-chain puzzle you can feel',
+    h1Zh: '',
+    summaryEn:
+      'A deterministic 7×7 number-chain puzzle played inside a hyperreal 3D pocket console. Drop numbered discs so each tile matches the length of its row or column segment, crack sealed shells into chain reactions, and survive the rising bottom row.',
+    summaryZh:
+      '装在拟真 3D 掌机里的确定性 7×7 数字连锁解谜。投放数字圆片，让数字等于所在横向或纵向连续段长度；震开密封壳、打出连锁，并顶住不断上推的底行。',
+    premiseEn:
+      'GRID-7 turns one exact arithmetic rule into a spatial planning game: a numbered tile pops when its value equals the length of the contiguous horizontal or vertical segment it belongs to. Because the same seed always produces the same tile sequence, every run is a deterministic puzzle of column order, hold timing, gravity, and chain setup—not reflex noise or hidden randomness.',
+    premiseZh:
+      'GRID-7 把一条精确的算术规则变成空间规划游戏：当数字等于它所在横向或纵向连续段的长度时，这枚数字片就会爆开。相同种子会给出相同棋子序列，所以每一局本质上都是关于落柱顺序、保留时机、重力和连锁铺垫的确定性谜题，不靠反应噪音或隐藏随机性。',
+    mechanics: [
+      {
+        en: 'Drop numbered discs into the 7×7 well. A disc pops when its value equals either its contiguous row length or its contiguous column length.',
+        zh: '把数字圆片投入 7×7 棋盘。只要数字等于它所在的横向连续段长度或纵向连续段长度，就会爆开。',
+      },
+      {
+        en: 'Cleared discs vanish, gravity pulls the column down, and newly aligned numbers can detonate again for chain-score multipliers.',
+        zh: '爆开的圆片消失后，同列棋子受重力下落；新对齐的数字可能继续引爆，连锁越深得分越高。',
+      },
+      {
+        en: 'Sealed shells hide numbers. Adjacent explosions crack them open, and the revealed number can join the same chain reaction.',
+        zh: '密封壳里藏着数字。旁边发生爆炸会把壳震开，露出的数字还能接进同一条连锁反应。',
+      },
+      {
+        en: 'Every fifth drop pushes a fresh sealed row up from the bottom. Plan space early; when the stack reaches the top, the run ends.',
+        zh: '每投下五枚棋子，底部就会顶上来一排新的密封壳。要提前留空间；堆到顶部时本局结束。',
+      },
+    ],
+    tips: [
+      {
+        en: 'Read the live ROW/COL preview before dropping: a tile only detonates when its printed number matches one of those segment lengths.',
+        zh: '投放前先看实时 ROW/COL 预览：只有棋子上的数字等于其中一种连续段长度时才会引爆。',
+      },
+      {
+        en: 'Use the hold slot once per turn to save a perfect 1, 2, or 7 for the segment length you are building next.',
+        zh: '每回合可以用一次保留槽，把接下来要凑长度的关键 1、2 或 7 先存起来。',
+      },
+      {
+        en: 'Do not chase single pops only. Cracking shells beside an explosion can reveal the number that starts a deeper second wave.',
+        zh: '不要只追单次爆开。贴着爆炸震开密封壳，露出的数字常常是第二波深连锁的起点。',
+      },
+      {
+        en: 'Before a run or after game over, drag the toy for free 360° inspection. During play, Focus Lock snaps the console front-and-center and ignores drags completely.',
+        zh: '开局前或结算后可以拖动掌机做 360° 检查；进入游玩后 Focus Lock 会把机身锁定在正面，并完全忽略拖拽。',
+      },
+    ],
+    devNoteEn:
+      'Pocket Shell is built as an orthogonal object: the tactile 3D console owns focus, silicone keys, sound, and the backlit LCD, while GRID-7 stays a pure deterministic puzzle simulation underneath. The point is not novelty plastic—it is making a precise ruleset feel physical enough to learn in your hands.',
+    devNoteZh:
+      'Pocket Shell 的结构是正交的：3D 掌机只负责焦点、硅胶键、声音和背光 LCD，GRID-7 在底层保持纯确定性谜题模拟。重点不是新奇外壳，而是让一套精确规则真正变得能被手指感知和记住。',
+    controls: [
+      ['← / → silicone keys', 'Move the drop column left or right', '左右移动投放列'],
+      ['⇄ silicone key', 'Hold or swap the active tile once per turn', '每回合保留或交换一次当前棋子'],
+      ['▼ silicone key', 'Drop the tile; also start or replay a run', '投放棋子；也用于开始或重开'],
+      ['A / D or ← / →', 'Keyboard column movement', '键盘左右移动投放列'],
+      ['W / Shift / K / X / C', 'Keyboard hold or swap', '键盘保留或交换'],
+      ['S / Space / Enter / J / Z', 'Keyboard drop, start, or replay', '键盘投放、开始或重开'],
+      ['R / Esc', 'Quick restart / return to menu', '快速重开 / 返回菜单'],
+    ],
+    facts: [
+      ['Format', '3D tactile browser puzzle console', '3D 触感浏览器解谜掌机'],
+      ['Board', '7×7 deterministic number-chain well', '7×7 确定性数字连锁棋盘'],
+      ['Modes', 'Daily seed and endless fresh seeds', '每日种子与无尽新种子'],
+      ['Input', 'Four physical silicone keys plus keyboard parity', '四个实体硅胶键，并提供键盘等价操作'],
+    ],
+    faq: [
+      {
+        question: 'How does the GRID-7 number-chain math work?',
+        answerEn:
+          'Every occupied cell belongs to a contiguous horizontal segment and a contiguous vertical segment. If a numbered tile equals either segment length, it detonates; gravity then rearranges the board, which can make newly aligned numbers detonate as a chain.',
+        answerZh:
+          '每个已占用格子都同时属于一段横向连续段和一段纵向连续段。数字片只要等于其中一段的长度就会引爆；随后重力重排棋盘，可能让新对齐的数字继续连锁引爆。',
+      },
+      {
+        question: 'What do the four silicone keys do?',
+        answerEn:
+          'Left and right choose the drop column, the amber swap key holds or exchanges the active tile once per turn, and the coral down key drops it. The same logical keys are available on touch, mouse, and keyboard.',
+        answerZh:
+          '左右两键选择投放列，黄色交换键每回合保留或交换一次当前棋子，红色向下键投放棋子。触屏、鼠标和键盘都映射到同一组逻辑按键。',
+      },
+      {
+        question: 'What is Focus Lock versus 360° inspect mode?',
+        answerEn:
+          'On the title and result screens the shell is unlocked, so you can drag and inspect the object freely. Once a run starts, Focus Lock springs the camera to the front view and disables drag rotation so only the puzzle keys receive input.',
+        answerZh:
+          '标题页和结算页里掌机处于解锁状态，可以自由拖动检查；开始游玩后 Focus Lock 会把镜头弹回正面并禁用拖拽旋转，让输入只落在谜题按键上。',
+      },
+    ],
+  },
 ];
 
 export const gameSlugs: GameSlug[] = games.map((game) => game.slug);
@@ -647,9 +749,9 @@ export function homeSchema() {
       {
         '@type': 'CollectionPage',
         '@id': `${siteUrl}/#collection`,
-        name: 'BrainRush — 6 Free Ad-Free Browser Games (Instant Play)',
+        name: 'BrainRush — 7 Free Ad-Free Browser Games (Instant Play)',
         description:
-          'Six free, ad-free browser games by Liz: Flappy FPV, Afterbell, Rewire City, Brain Rush, HoloPinch, and Trauma.',
+          'Seven free, ad-free browser games by Liz: Flappy FPV, Afterbell, Rewire City, Brain Rush, HoloPinch, Trauma, and GRID-7 · Pocket Shell.',
         url: `${siteUrl}/`,
         isPartOf: { '@id': `${siteUrl}/#website` },
         about: { '@id': `${siteUrl}/#organization` },
@@ -778,7 +880,7 @@ export function llmsTxt(): string {
 
   return `# BrainRush
 
-> BrainRush (${siteUrl}/) is a collection of six free, ad-free, instant-play browser games built by Liz (indie maker, https://lizliz.xyz/). No account, download, or cloud save is required; game progress and scores stay locally on your device (anonymous page analytics only). Each game URL renders a full-bleed 100dvh playable game stage above the fold, with its visible bilingual guide, controls, mechanics, tips, FAQ, and links to the other five games in normal document flow directly below.
+> BrainRush (${siteUrl}/) is a collection of seven free, ad-free, instant-play browser games built by Liz (indie maker, https://lizliz.xyz/). No account, download, or cloud save is required; game progress and scores stay locally on your device (anonymous page analytics only). Each game URL renders a full-bleed 100dvh playable game stage above the fold, with its visible bilingual guide, controls, mechanics, tips, FAQ, and links to the other six games in normal document flow directly below.
 
 ## Key Highlights
 
@@ -788,6 +890,7 @@ export function llmsTxt(): string {
 - **Rewire City (${siteUrl}/rewire/)**: Flooded-subway HD-2D physics & sokoban logic puzzle driven by steel conduction, wood insulation, and the 07:15 train.
 - **HoloPinch (${siteUrl}/holopinch/)**: MediaPipe HandLandmarker & Three.js WebGL browser AR hologram demo with optional webcam or mouse/keyboard controls.
 - **Trauma · 创伤 (${siteUrl}/trauma/)**: Paper-ink interactive dinner-table narrative (Season 1 Act I preview) where one hold/release gesture shifts from swallowing words to listening.
+- **GRID-7 · Pocket Shell (${siteUrl}/pocket/)**: Deterministic 7×7 number-chain puzzle inside a hyperreal 3D pocket console, played through four physical silicone keys with Focus Lock during runs.
 
 ## Directory
 

@@ -297,7 +297,8 @@ async function verifyCanonicalPage(
 
     // Zero-chrome anti-slop regression gates: zero floating back arrows or info pills on human stages
     const forbiddenChromeTokens = [
-      'Focus',
+      'data-focus-game',
+      '>Focus</button>',
       'Raw player',
       'Guide ↓',
       'play-header',
@@ -346,8 +347,8 @@ async function verifySitemap(): Promise<number> {
   const extra = urls.filter((url) => !expected.includes(url));
   if (missing.length) fail(`sitemap.xml: missing ${missing.join(', ')}`);
   if (extra.length) fail(`sitemap.xml: has non-canonical URLs ${extra.join(', ')}`);
-  if (urls.length !== expected.length || urls.length !== 7) {
-    fail(`sitemap.xml: has ${urls.length} URLs, expected ${expected.length} (7 canonical URLs)`);
+  if (urls.length !== expected.length || urls.length !== 8) {
+    fail(`sitemap.xml: has ${urls.length} URLs, expected ${expected.length} (8 canonical URLs)`);
   }
   if (xml.includes('/games/') || xml.includes('/play/') || xml.includes('/zh/')) {
     fail('sitemap.xml: contains guide split, internal play, or fake zh URLs');

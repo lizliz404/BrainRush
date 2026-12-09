@@ -27,6 +27,10 @@
     {
       "binding": "TRAUMA",
       "service": "trauma"
+    },
+    {
+      "binding": "POCKET_SHELL",
+      "service": "pocket-shell"
     }
   ],
   "routes": [
