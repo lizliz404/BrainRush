@@ -1,0 +1,12 @@
+{
+  "slug": "brainrush",
+  "title": "速算狂飙",
+  "cnRequiredTitle": "速算狂飙",
+  "cnForbiddenStrings": ["Brain Rush", "头脑冲刺", "脑速狂飙"],
+  "compileType": "game",
+  "orientation": "portrait",
+  "shareCard": "assets/share-5x4.png",
+  "studioBudgetKb": 350,
+  "usesFriendData": true,
+  "offlineOnly": false
+}

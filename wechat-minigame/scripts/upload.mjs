@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 const scriptDir = dirname(fileURLToPath(import.meta.url));
 const appRoot = resolve(scriptDir, '..');
 const distDir = join(appRoot, 'dist');
+const wechatConfig = JSON.parse(readFileSync(join(appRoot, 'wechat.config.json'), 'utf8'));
 
 function parseFlagValue(args, flag) {
   const eq = args.find((a) => a.startsWith(`${flag}=`));
@@ -63,9 +64,9 @@ const scopedEnvVal = (k) =>
 const args = process.argv.slice(2);
 const dryRun = args.includes('--dry-run');
 const preview = args.includes('--preview');
-const appTitle = (envVal('WX_APP_TITLE') || '头脑冲刺').trim() || '头脑冲刺';
+const appTitle = String(wechatConfig.cnRequiredTitle || wechatConfig.title || '').trim();
 const appId = (envVal('WX_APPID') || '').trim();
-const version = (parseFlagValue(args, '--version') || envVal('WX_VERSION') || '1.0.0').trim();
+const version = (parseFlagValue(args, '--version') || envVal('WX_VERSION') || '1.0.1').trim();
 const desc = (parseFlagValue(args, '--desc') || envVal('WX_DESC') || `${appTitle} v${version} CN release`).trim();
 const qrcodeOut = parseFlagValue(args, '--qrcode-out') || envVal('WX_QRCODE_OUT');
 
@@ -89,7 +90,6 @@ if (!dryRun) {
 const childEnv = {
   ...process.env,
   WX_RELEASE_CN: '1',
-  WX_APP_TITLE: appTitle,
   ...(appId ? { WX_APPID: appId } : {}),
   ...(rewardedAdId ? { WX_REWARDED_AD_ID: rewardedAdId } : {}),
 };

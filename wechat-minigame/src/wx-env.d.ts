@@ -172,13 +172,20 @@ export interface WxApi {
   createCanvas(): WxCanvas;
   createImage(): WxImage;
   getWindowInfo?(): WxWindowInfo;
-  getSystemInfoSync?(): WxWindowInfo & { language?: string; platform?: string };
-  getAppBaseInfo?(): { language?: string };
+  getDeviceInfo?(): { platform?: string; model?: string; system?: string; benchmark?: number };
+  getAppBaseInfo?(): { language?: string; version?: string; SDKVersion?: string; theme?: string };
   getMenuButtonBoundingClientRect?(): { left: number; top: number; right: number; bottom: number; width: number; height: number };
   getLaunchOptionsSync?(): WxLaunchOptions;
   onShow?(cb: (res: WxLaunchOptions) => void): void;
+  offShow?(cb: (res: WxLaunchOptions) => void): void;
   onHide?(cb: () => void): void;
+  offHide?(cb: () => void): void;
+  onAudioInterruptionBegin?(cb: () => void): void;
+  offAudioInterruptionBegin?(cb: () => void): void;
+  onAudioInterruptionEnd?(cb: () => void): void;
+  offAudioInterruptionEnd?(cb: () => void): void;
   onWindowResize?(cb: (res: { windowWidth: number; windowHeight: number }) => void): void;
+  offWindowResize?(cb: (res: { windowWidth: number; windowHeight: number }) => void): void;
   onTouchStart(cb: (e: WxTouchEvent) => void): void;
   onTouchMove(cb: (e: WxTouchEvent) => void): void;
   onTouchEnd(cb: (e: WxTouchEvent) => void): void;
@@ -187,6 +194,7 @@ export interface WxApi {
   onKeyUp?(cb: (e: { key?: string; code?: string }) => void): void;
   getStorageSync?(key: string): string;
   setStorageSync?(key: string, value: string): void;
+  removeStorageSync?(key: string): void;
   vibrateShort?(options: { type?: 'heavy' | 'medium' | 'light' }): void;
   createWebAudioContext?(): WxWebAudioContext;
   showShareMenu?(options: { withShareTicket?: boolean; menus?: string[] }): void;
@@ -202,6 +210,11 @@ export interface WxApi {
   setUserCloudStorage?(options: { KVDataList: Array<{ key: string; value: string }>; success?: () => void; fail?: (err: unknown) => void }): void;
   getOpenDataContext?(): WxOpenDataContext;
   reportEvent?(eventId: string, data?: Record<string, string | number>): void;
+  reportAnalytics?(eventId: string, data?: Record<string, string | number>): void;
+  onError?(cb: (message: string) => void): void;
+  offError?(cb: (message: string) => void): void;
+  onUnhandledRejection?(cb: (res: { reason?: unknown }) => void): void;
+  offUnhandledRejection?(cb: (res: { reason?: unknown }) => void): void;
   showToast?(options: { title: string; icon?: 'none' | 'success'; duration?: number }): void;
 }
 
@@ -210,6 +223,8 @@ declare global {
   const __WX_CN_RELEASE__: boolean;
   const __WX_APP_TITLE__: string;
   const __WX_REWARDED_AD_ID__: string;
+  const __WX_APP_VERSION__: string;
+  const __WX_TELEMETRY_SAMPLE_RATE__: number;
   function requestAnimationFrame(cb: (ts: number) => void): number;
   function cancelAnimationFrame(id: number): void;
 }

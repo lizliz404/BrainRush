@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "source": "_system/wechat-kit/runtime",
+  "files": {
+    "runtime/adGate.ts": "91d9617ff81588cc635d15f21ccbf035c47e5d86e18ef892057bee15ecbcaecd",
+    "runtime/audioLifecycle.ts": "22de276660e61dccfcc957d7b979939ca9b73d1ab4c9ff9fcfc8d87e0879ae4d",
+    "runtime/gameClub.ts": "4f6e35347f0dba73bff941389be390f15a21ddc91c33a1a6776d506eb4d005c2",
+    "runtime/index.ts": "3fd6a863e154737b015b27d88f6154161513a4e37e939316ea21bad84c2191dc",
+    "runtime/openDataBridge.ts": "9da418fc1bcea03654f84c60558fcfe93f97bd386d9122596830064d5acb9178",
+    "runtime/runtimeErrors.ts": "1283ea5f66a216738b21447322c08b0161bafbb92abe4a1d666952873224ef39",
+    "runtime/safeArea.ts": "3ac8da2761a501229d29b902f1abbb10d0934a3b3f703e0329bc3f929ae3091c",
+    "runtime/shareAndInvite.ts": "d06a466842346f898f1a98ed18944b5d99053010789056edcfe3cd03a4662ce3",
+    "runtime/telemetry.ts": "3b50cf30e83ffcae13268dc810d6b65dbe4aa1e47a93f8a98d2f14be1fe19fdd",
+    "runtime/versionedStorage.ts": "9846ee535b52dd61221bf82c4730dece3fec271b2b119a1886b01e62485cf12e",
+    "runtime/wxTypes.ts": "bcb58c6c8c8daba3238d6b3cf16b4844d734b0c4d4ce4817503207dbf3df9487"
+  }
+}

@@ -1,4 +1,10 @@
 import type { KeyValueStorage } from '../../src/game/progression';
+import {
+  readSafeArea,
+  VersionedStorage,
+  wxKeyValueStorage,
+  type WxApi as KitWxApi,
+} from './wechat-kit/runtime/index.js';
 import type { WxApi } from './wx-env';
 
 export interface WxViewport {
@@ -20,19 +26,34 @@ export function nowMs(): number {
   return Date.now();
 }
 
+function versionedStorageKey(key: string): string {
+  return `br_wxv1_${key}`;
+}
+
 export function createWxStorage(wxApi: WxApi): KeyValueStorage {
+  const rawStorage = wxKeyValueStorage(wxApi as unknown as KitWxApi);
+  const stores = new Map<string, VersionedStorage<string>>();
+  const storeFor = (key: string): VersionedStorage<string> => {
+    const existing = stores.get(key);
+    if (existing) return existing;
+    const store = new VersionedStorage<string>(rawStorage, versionedStorageKey(key), {
+      version: 1,
+      defaultValue: '',
+      legacyKeys: [key],
+      legacyReader: (_legacyKey, raw) => raw,
+    });
+    stores.set(key, store);
+    return store;
+  };
+
   return {
     getItem: (key: string) => {
-      try {
-        const val = wxApi.getStorageSync?.(key);
-        return typeof val === 'string' && val.length > 0 ? val : null;
-      } catch {
-        return null;
-      }
+      const value = storeFor(key).read();
+      return value.length > 0 ? value : null;
     },
     setItem: (key: string, value: string) => {
       try {
-        wxApi.setStorageSync?.(key, value);
+        storeFor(key).write(value);
       } catch {
         // ignore quota errors
       }
@@ -41,45 +62,16 @@ export function createWxStorage(wxApi: WxApi): KeyValueStorage {
 }
 
 export function getWxViewport(wxApi: WxApi): WxViewport {
-  let info: ReturnType<NonNullable<WxApi['getWindowInfo']>> | undefined;
-  let platform = '';
-  try {
-    info = wxApi.getWindowInfo?.() ?? wxApi.getSystemInfoSync?.();
-    platform = (wxApi.getSystemInfoSync?.()?.platform ?? '').toLowerCase();
-  } catch {
-    info = undefined;
-  }
-
-  const width = Math.max(320, info?.windowWidth || info?.screenWidth || 390);
-  const height = Math.max(480, info?.windowHeight || info?.screenHeight || 844);
-  const dpr = Math.max(1, Math.min(info?.pixelRatio || 2, 2));
-  const safeTop = Math.max(12, info?.safeArea?.top ?? info?.statusBarHeight ?? 24);
-  const safeBottom = info?.safeArea ? Math.max(12, height - info.safeArea.bottom) : 20;
-
-  let capsuleBottom = safeTop + 32;
-  let capsuleLeft = width - 96;
-  try {
-    const rect = wxApi.getMenuButtonBoundingClientRect?.();
-    if (rect && rect.height > 0 && rect.left > 0) {
-      capsuleBottom = Math.max(safeTop, rect.bottom);
-      capsuleLeft = rect.left;
-    }
-  } catch {
-    // fallback capsule bounds
-  }
-
-  const isDesktop =
-    platform === 'windows' || platform === 'mac' || width > height;
-
+  const snap = readSafeArea(wxApi as unknown as KitWxApi);
   return {
-    width,
-    height,
-    dpr,
-    safeTop,
-    safeBottom,
-    capsuleBottom,
-    capsuleLeft,
-    isDesktop,
+    width: snap.width,
+    height: snap.height,
+    dpr: snap.dpr,
+    safeTop: snap.safeTop,
+    safeBottom: snap.safeBottom,
+    capsuleBottom: snap.capsuleBottom,
+    capsuleLeft: snap.capsuleLeft,
+    isDesktop: snap.isDesktop,
   };
 }
 

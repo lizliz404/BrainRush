@@ -26,9 +26,13 @@ import {
 import { createWxAudio } from './wx-audio';
 import { WxChannelManager } from './wx-channel';
 import type { WxLaunchOptions } from './wx-env';
+import { RuntimeErrorReporter, type WxApi as KitWxApi } from './wechat-kit/runtime/index.js';
 
-const APP_TITLE = typeof __WX_APP_TITLE__ === 'string' && __WX_APP_TITLE__ ? __WX_APP_TITLE__ : '头脑冲刺';
+const APP_TITLE = typeof __WX_APP_TITLE__ === 'string' && __WX_APP_TITLE__ ? __WX_APP_TITLE__ : '速算狂飙';
 const REWARDED_AD_ID = typeof __WX_REWARDED_AD_ID__ === 'string' ? __WX_REWARDED_AD_ID__ : '';
+const APP_VERSION = typeof __WX_APP_VERSION__ === 'string' && __WX_APP_VERSION__ ? __WX_APP_VERSION__ : '1.0.1';
+const TELEMETRY_SAMPLE_RATE =
+  typeof __WX_TELEMETRY_SAMPLE_RATE__ === 'number' ? __WX_TELEMETRY_SAMPLE_RATE__ : 0.15;
 
 function toShellViewport(wxApi: ReturnType<typeof getWx>): ShellViewport {
   const vp = getWxViewport(wxApi);
@@ -39,7 +43,8 @@ export function bootWechatMiniGame(): { destroy: () => void } {
   const wxApi = getWx();
   const storage = createWxStorage(wxApi);
   const audio = createWxAudio(wxApi);
-  const channel = new WxChannelManager(wxApi, storage, APP_TITLE, REWARDED_AD_ID, 1.0);
+  const errorReporter = new RuntimeErrorReporter(wxApi as unknown as KitWxApi, { version: APP_VERSION });
+  const channel = new WxChannelManager(wxApi, storage, APP_TITLE, REWARDED_AD_ID, TELEMETRY_SAMPLE_RATE);
 
   const canvas = wxApi.createCanvas();
   const ctx = canvas.getContext('2d');
@@ -65,7 +70,6 @@ export function bootWechatMiniGame(): { destroy: () => void } {
     vp = toShellViewport(wxApi);
     canvas.width = Math.round(vp.width * vp.dpr);
     canvas.height = Math.round(vp.height * vp.dpr);
-    channel.mountGameClub(14, vp.safeTop + 4);
   };
   syncCanvasSize();
 
@@ -104,6 +108,7 @@ export function bootWechatMiniGame(): { destroy: () => void } {
     renderTuningOverlay: renderTuningModal,
     canShowLeaderboard: true,
     openLeaderboard: (w, h, dpr, selfScore, shareTicket) => {
+      channel.trackLeaderboardOpen();
       const shared = channel.getSharedCanvas();
       if (shared) {
         shared.width = Math.round(w * dpr);
@@ -138,12 +143,14 @@ export function bootWechatMiniGame(): { destroy: () => void } {
 
   const shell = new RushShellController(platform, vp);
 
-  const applyLaunch = (opts?: WxLaunchOptions) => {
+  const applyLaunch = (opts: WxLaunchOptions | undefined, openType: 'cold' | 'warm') => {
+    channel.trackWxOpen(opts, openType);
     if (!opts) return;
+    channel.trackChallengeLaunch(opts.query?.ch);
     shell.applyIncomingChallenge(opts.query?.ch, opts.shareTicket);
   };
-  applyLaunch(wxApi.getLaunchOptionsSync?.());
-  wxApi.onShow?.((res) => applyLaunch(res));
+  applyLaunch(wxApi.getLaunchOptionsSync?.(), 'cold');
+  wxApi.onShow?.((res) => applyLaunch(res, 'warm'));
   wxApi.onHide?.(() => shell.pause());
   wxApi.onWindowResize?.(() => {
     syncCanvasSize();
@@ -174,7 +181,9 @@ export function bootWechatMiniGame(): { destroy: () => void } {
   return {
     destroy: () => {
       cancelAnimationFrame(rafId);
-      channel.setGameClubVisible(false);
+      errorReporter.destroy();
+      audio.dispose();
+      channel.destroy();
     },
   };
 }
