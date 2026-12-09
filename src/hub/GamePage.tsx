@@ -22,6 +22,14 @@ function gameBootScript(): string {
       try { frame.focus({ preventScroll: true }); } catch (_) { frame.focus(); }
     }
   });
+  const scrollKeys = new Set([' ', 'Spacebar', 'ArrowDown', 'ArrowUp', 'PageDown', 'PageUp']);
+  window.addEventListener('keydown', (event) => {
+    if (window.scrollY !== 0) return;
+    if (!scrollKeys.has(event.key) && event.code !== 'Space') return;
+    const guide = document.getElementById('guide');
+    if (guide && document.activeElement && guide.contains(document.activeElement)) return;
+    event.preventDefault();
+  }, { passive: false });
 })();`;
 }
 
@@ -56,8 +64,7 @@ export function GamePage({ game }: GamePageProps) {
 
       <script dangerouslySetInnerHTML={{ __html: gameBootScript() }} />
 
-      <noscript>
-        <main className="guide-shell" id="guide">
+      <main className="guide-shell" id="guide">
           <nav className="guide-crumb" aria-label="Breadcrumb">
             <a href="/">BrainRush</a>
             <span aria-hidden="true">/</span>
@@ -190,7 +197,6 @@ export function GamePage({ game }: GamePageProps) {
 
           <HubFooter />
         </main>
-      </noscript>
     </Document>
   );
 }

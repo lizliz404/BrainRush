@@ -12,7 +12,7 @@
     <link rel="preload" href="./brain-rush-icon.svg" as="image" type="image/svg+xml" />
     <link rel="preconnect" href="https://www.googletagmanager.com" />
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="BrainRush Arcade" />
+    <meta property="og:site_name" content="BrainRush" />
     <meta property="og:title" content="Brain Rush — 60 Second Math Game & Mental Math Speed Test" />
     <meta property="og:description" content="A free browser arithmetic sprint and mental math speed test with vocabulary practice, local mistakes, and no login." />
     <meta property="og:url" content="https://brainrush.run/rush/" />
@@ -34,9 +34,9 @@
           {
             "@type": "Organization",
             "@id": "https://brainrush.run/#organization",
-            "name": "BrainRush Arcade",
+            "name": "BrainRush",
             "url": "https://brainrush.run/",
-            "logo": "https://brainrush.run/brain-rush-icon.svg",
+            "logo": "https://brainrush.run/apple-touch-icon.png",
             "sameAs": [
               "https://pep-words.lizliz.xyz/",
               "https://lizliz.xyz/"
@@ -80,7 +80,7 @@
       }
     </script>
     <script>
-      if (location.hostname === 'brainrush.run' || location.hostname === 'www.brainrush.run') {
+      if (window.self === window.top && (location.hostname === 'brainrush.run' || location.hostname === 'www.brainrush.run')) {
         const analyticsScript = document.createElement('script');
         analyticsScript.async = true;
         analyticsScript.src = 'https://www.googletagmanager.com/gtag/js?id=G-TXVLTJJ878';
@@ -91,8 +91,9 @@
         gtag('config', 'G-TXVLTJJ878');
       }
     </script>
+    <link rel="icon" href="./favicon.ico" sizes="32x32">
     <link rel="icon" href="./brain-rush-icon.svg" type="image/svg+xml">
-    <link rel="apple-touch-icon" href="./brain-rush-icon.svg">
+    <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
   </head>
   <body>
     <!--

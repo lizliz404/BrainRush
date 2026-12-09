@@ -227,13 +227,21 @@ a {
   color: var(--color-ink);
 }
 
-/* Full-bleed zero-chrome game stage (locked 100dvh — zero accidental scroll into editorial text!) */
+/* Full-bleed zero-chrome game stage above the fold; quiet dark-slate guide in normal flow below */
 
 html:has(body.is-game-page),
 body.is-game-page {
-  height: 100dvh;
-  overflow: hidden;
+  color-scheme: dark;
   background: var(--color-stage);
+  --color-paper: #0e0f11;
+  --color-surface: #151822;
+  --color-ink: #eceef4;
+  --color-ink-muted: #a1a8b8;
+  --color-ink-subtle: #788096;
+  --color-border: rgba(255, 255, 255, 0.09);
+  --color-border-hover: rgba(255, 255, 255, 0.24);
+  --color-shadow-hover: rgba(0, 0, 0, 0.35);
+  color: var(--color-ink);
 }
 
 .game-stage {
@@ -257,6 +265,7 @@ body.is-game-page {
   max-width: var(--guide-max);
   margin: 0 auto;
   padding: 52px 28px 24px;
+  border-top: 1px solid var(--color-border);
 }
 
 .guide-crumb {

@@ -48,12 +48,12 @@ export const games: GameEntry[] = [
     cardTitle: 'Flappy FPV',
     cardDescription:
       'First-person 3D Flappy Bird through sculpted green pipes. Tap to flap, beat your local best.',
-    cardImage: '/flappy/og.png',
+    cardImage: '/cards/flappy.webp',
     image: `${siteUrl}/flappy/og.png`,
     genre: ['Arcade', 'Endless runner'],
-    seoTitle: 'Flappy FPV — First-Person 3D Flappy Bird Browser Game',
+    seoTitle: 'Flappy FPV — Play First-Person 3D Flappy Bird Online Free',
     seoDescription:
-      'Play Flappy FPV, a free first-person 3D Flappy Bird browser game. Tap, click, or press Space to fly through sculpted green pipes; no download or login.',
+      'Play Flappy FPV free online: first-person 3D Flappy Bird built in Three.js. Tap, click, or press Space to fly through pipes with zero install.',
     h1En: 'Flappy FPV — First-Person 3D Flappy Bird Browser Game',
     h1Zh: '',
     summaryEn:
@@ -61,7 +61,7 @@ export const games: GameEntry[] = [
     summaryZh:
       '用 Three.js 做的第一人称 3D Flappy Bird。正对管道缺口飞行，抓住时机拍翅，刷新保存在本机的最好成绩。',
     premiseEn:
-      'The familiar pipe-dodging rule is moved behind the bird. Depth, speed, and the center of the next gap matter more than side-view timing memory. Because it runs as a free browser game with no download or login, it works anywhere normal browser games are allowed.',
+      'The familiar pipe-dodging rule is moved behind the bird. Depth, speed, and the center of the next gap matter more than side-view timing memory. Because it runs as a free, ad-free browser game, it works on Chromebooks, school laptops, desktops, and phones with zero install or login.',
     premiseZh:
       '熟悉的躲管道规则被放到鸟的视角后面。深度、速度和下一个缺口的中心，比侧视视角里的节奏记忆更重要。游戏免费、免下载、免登录，打开浏览器就能玩。',
     mechanics: [
@@ -142,12 +142,12 @@ export const games: GameEntry[] = [
     cardTitle: 'Afterbell · 下课铃后',
     cardDescription:
       'Blackout after class: bend flashlight beams, ring brass bells, bridge circuits & grow vines across 6 night-campus wings.',
-    cardImage: '/afterbell/og-image.png',
+    cardImage: '/cards/afterbell.webp',
     image: `${siteUrl}/afterbell/og-image.png`,
     genre: ['Puzzle', 'Adventure'],
-    seoTitle: 'Afterbell · 下课铃后 — Browser Science Puzzle Adventure',
+    seoTitle: 'Afterbell — Night-Campus Science Puzzle Game (Free Browser)',
     seoDescription:
-      'Play Afterbell, a free night-campus science puzzle adventure in the browser. Bend flashlight beams, ring brass bells, bridge circuits, and grow vines across six wings.',
+      'Play Afterbell (下课铃后), a free night-campus science puzzle game. Bend light, ring brass bells, bridge circuits, and grow vines across six wings.',
     h1En: 'Afterbell: escape the night campus with school science',
     h1Zh: '下课铃后：用日常科学逃出夜校',
     summaryEn:
@@ -237,12 +237,12 @@ export const games: GameEntry[] = [
     cardTitle: 'Rewire City',
     cardDescription:
       'Restore a flooded subway grid with real physics. Bridge live water with steel, block surges with wood, and break rusted doors with the 07:15 train.',
-    cardImage: '/rewire/og-image.png',
+    cardImage: '/cards/rewire.webp',
     image: `${siteUrl}/rewire/og-image.png`,
     genre: ['Physics puzzle', 'Sokoban', 'Logic puzzle'],
-    seoTitle: 'Rewire City · 重连之城 — Flooded-Subway Physics Puzzle',
+    seoTitle: 'Rewire City — Physics & Sokoban Subway Puzzle (Free Online)',
     seoDescription:
-      'Play Rewire City, a free flooded-subway physics and sokoban logic puzzle. Push conductive steel, block surges with wood, rewind mistakes, and use the 07:15 train.',
+      'Play Rewire City, a free flooded-subway physics & sokoban puzzle. Push steel to bridge live water, block surges with wood, and time the 07:15 train.',
     h1En: 'Rewire City: a flooded-subway physics sokoban puzzle',
     h1Zh: '重连之城：淹没地铁站里的物理推箱解谜',
     summaryEn:
@@ -332,20 +332,20 @@ export const games: GameEntry[] = [
     cardTitle: 'Brain Rush',
     cardDescription:
       '60-second mental math speed test & English-Chinese vocabulary sprint. Adjustable drills, local mistakes, no login.',
-    cardImage: '/rush/brain-rush-social.png',
+    cardImage: '/cards/rush.webp',
     image: `${siteUrl}/rush/brain-rush-social.png`,
     genre: ['Educational game', 'Mental math', 'Vocabulary'],
     seoTitle: 'Brain Rush — 60 Second Math Game & Mental Math Speed Test',
     seoDescription:
-      'Play Brain Rush, a free 60 second math game and mental math speed test. A fast Zetamac alternative with arithmetic drills, vocabulary mode, local scores, and no login.',
+      'Play Brain Rush, a free 60-second mental math speed test & Zetamac alternative. Daily challenges, custom drills, mistake book, zero login.',
     h1En: 'Brain Rush — 60 Second Math Game & Mental Math Speed Test',
     h1Zh: '',
     summaryEn:
-      'A 60 second math game and mental math speed test. Questions stay at the top, answers fall, and you move to catch the right one. An adjustable vocabulary mode drills English-Chinese word recognition in the same arcade loop.',
+      'A 60 second math game and mental math speed test. Questions stay at the top, answers fall, and you move to catch the right one. Play the shared Daily Challenge or run an adjustable vocabulary sprint in the same arcade loop.',
     summaryZh:
-      '60 秒数学速算和心算速度测试。题目在上方，答案落下来，移动角色接住正确答案；也可以用同一套街机玩法练英语单词中英互译。',
+      '60 秒数学速算和心算速度测试。题目在上方，答案落下来，移动角色接住正确答案；支持每日挑战，也可以用同一套街机玩法练英语单词中英互译。',
     premiseEn:
-      'Brain Rush turns short arithmetic and vocabulary drills into a falling-answer arcade round. It works as a quick mental math speed test, a daily arithmetic trainer, and a Zetamac alternative for instant browser play without an account.',
+      'Brain Rush turns short arithmetic and vocabulary drills into a falling-answer arcade round. It works as a quick mental math speed test, a Daily Challenge sprint (benchmarking 30+ steady, 50+ fast, 70+ elite in 60 seconds), and a Zetamac alternative for instant browser play without an account.',
     premiseZh:
       'Brain Rush 把短时间的口算和词汇练习变成下落答案的街机回合。它可以是快速心算速度测试，也可以是每天几分钟的算术训练；不需要账号，成绩与错题只存在本机。',
     mechanics: [
@@ -429,10 +429,10 @@ export const games: GameEntry[] = [
     cardTitle: 'HoloPinch',
     cardDescription:
       'Hold a 3D hologram between your hands with live hand tracking or mouse/keyboard. Five interactive forms, zero install.',
-    cardImage: '/holopinch/og.png',
+    cardImage: '/cards/holopinch.webp',
     image: `${siteUrl}/holopinch/og.png`,
     genre: ['AR sandbox', 'Browser toy'],
-    seoTitle: 'HoloPinch — WebGL and MediaPipe Browser AR Hologram',
+    seoTitle: 'HoloPinch — MediaPipe Hand Tracking & WebGL Hologram Demo',
     seoDescription:
       'Play HoloPinch, a browser AR hologram using live MediaPipe hand tracking or mouse/keyboard controls. Five interactive 3D forms, zero install.',
     h1En: 'HoloPinch: a browser AR hologram you control with a pinch',
@@ -527,8 +527,8 @@ function organizationSchema() {
     '@id': `${siteUrl}/#organization`,
     name: 'BrainRush',
     url: `${siteUrl}/`,
-    logo: `${siteUrl}/brain-rush-icon.svg`,
-    sameAs: ['https://lizliz.xyz/'],
+    logo: `${siteUrl}/apple-touch-icon.png`,
+    sameAs: ['https://lizliz.xyz/', 'https://github.com/lizliz404/BrainRush'],
   };
 }
 
@@ -542,7 +542,7 @@ export function homeSchema() {
         '@type': 'WebSite',
         '@id': `${siteUrl}/#website`,
         name: 'BrainRush',
-        alternateName: ['BrainRush Arcade', 'Brain Rush'],
+        alternateName: ['Brain Rush'],
         url: `${siteUrl}/`,
         inLanguage: ['en', 'zh-CN'],
         publisher: { '@id': `${siteUrl}/#organization` },
@@ -550,7 +550,7 @@ export function homeSchema() {
       {
         '@type': 'CollectionPage',
         '@id': `${siteUrl}/#collection`,
-        name: 'BrainRush — Five instant browser games by Liz',
+        name: 'BrainRush — 5 Free Ad-Free Browser Games (Instant Play)',
         description:
           'Five free, ad-free browser games by Liz: Flappy FPV, Afterbell, Rewire City, Brain Rush, and HoloPinch.',
         url: `${siteUrl}/`,
@@ -616,7 +616,7 @@ export function gameSchema(game: GameEntry) {
         publisher: { '@id': `${siteUrl}/#organization` },
         offers: {
           '@type': 'Offer',
-          price: '0',
+          price: 0,
           priceCurrency: 'USD',
         },
       },
@@ -647,7 +647,6 @@ export function notFoundSchema() {
     '@context': 'https://schema.org',
     '@type': 'WebPage',
     name: 'Page not found · BrainRush',
-    url: `${siteUrl}/404.html`,
     isPartOf: { '@id': `${siteUrl}/#website` },
   };
 }
@@ -673,7 +672,7 @@ export function llmsTxt(): string {
       (game) => `### ${game.cardTitle}
 
 - Playable page & guide: ${absolute(canonicalPath(game.slug))}
-- Summary: ${game.cardDescription}
+- Summary: ${game.summaryEn}
 - 中文简介: ${game.summaryZh}
 - Controls: ${game.controls.map(([input, action]) => `${input} = ${action}`).join('; ')}
 `,
@@ -682,13 +681,22 @@ export function llmsTxt(): string {
 
   return `# BrainRush
 
-> BrainRush is Liz's collection of five free instant browser games at ${siteUrl}/. Each game URL runs full-bleed above the fold with its bilingual guide, controls, mechanics, tips, and Q&A below.
+> BrainRush (${siteUrl}/) is a collection of five free, ad-free, instant-play browser games built by Liz (indie maker, https://lizliz.xyz/). No account, download, or cloud save is required; game progress and scores stay locally on your device (anonymous page analytics only). Each game URL renders a full-bleed 100dvh playable game stage above the fold, with its visible bilingual guide, controls, mechanics, tips, FAQ, and links to the other four games in normal document flow directly below.
+
+## Key Highlights
+
+- **Brain Rush (${siteUrl}/rush/)**: 60-second mental math speed test & Zetamac alternative with Daily Challenge sprints, custom arithmetic drills, English-Chinese vocabulary mode, and a local mistake book.
+- **Flappy FPV (${siteUrl}/flappy/)**: First-person 3D Flappy Bird built with Three.js WebGL — one-button play on desktop, Chromebook, or mobile.
+- **Afterbell (${siteUrl}/afterbell/)**: Six-wing night-campus 2D pixel science puzzle adventure using light, sound, circuits, and vines.
+- **Rewire City (${siteUrl}/rewire/)**: Flooded-subway HD-2D physics & sokoban logic puzzle driven by steel conduction, wood insulation, and the 07:15 train.
+- **HoloPinch (${siteUrl}/holopinch/)**: MediaPipe HandLandmarker & Three.js WebGL browser AR hologram demo with optional webcam or mouse/keyboard controls.
 
 ## Directory
 
 - Hub: ${siteUrl}/
 - Sitemap: ${siteUrl}/sitemap.xml
 - Robots: ${siteUrl}/robots.txt
+- Source (Brain Rush & Hub): https://github.com/lizliz404/BrainRush
 
 ## Games
 

@@ -29,15 +29,26 @@ function childResponse(body = 'child ok', headers: HeadersInit = {}) {
   });
 }
 
+const REALISTIC_404_HTML = `<!doctype html>
+<html lang="en">
+<head><meta charset="UTF-8"><title>Page not found · BrainRush</title><meta name="robots" content="noindex, follow"></head>
+<body><main class="not-found-main"><h1>Page not found</h1><p>${'This route is not part of BrainRush. Pick one of the five games below or return to the index. '.repeat(6)}</p></main></body>
+</html>`;
+
 function makeEnv(overrides: Partial<Env> = {}): Env {
   const assets: Fetcher = {
     fetch: async (input) => {
       const url = urlOf(input);
-      if (url.pathname === '/') return htmlResponse('<h1>hub</h1>');
-      if (url.pathname === '/404.html') return htmlResponse('<h1>404 page</h1>');
+      if (url.pathname === '/') return new Response('<h1>hub</h1>', { status: 200, headers: { 'Content-Type': 'text/html' } });
+      if (url.pathname === '/404.html') {
+        return new Response(null, { status: 307, headers: { Location: '/404' } });
+      }
+      if (url.pathname === '/404') return htmlResponse(REALISTIC_404_HTML);
       if (url.pathname === '/flappy/') return htmlResponse('<h1>flappy canonical</h1>');
+      if (url.pathname === '/holopinch/') return htmlResponse('<h1>holopinch canonical</h1>');
       if (url.pathname === '/rush/') return htmlResponse('<h1>rush canonical</h1>');
       if (url.pathname === '/play/rush/') return htmlResponse('<h1>rush raw</h1>');
+      if (url.pathname === '/play/rush/assets/missing.js') return new Response('asset missing', { status: 404 });
       if (url.pathname.startsWith('/play/rush/assets/')) return new Response('asset', {
         status: 200,
         headers: { 'Content-Type': 'application/javascript', 'Cache-Control': 'public, max-age=0, must-revalidate' },
@@ -188,6 +199,36 @@ async function testPlayHeadersAndFramePolicy() {
   console.log('✓ /play responses are noindex, frameable same-origin, immutable for hashed assets, and camera-safe for HoloPinch');
 }
 
+async function testPlay404AssetsNeverReceiveImmutableCache() {
+  const missingChild: Fetcher = {
+    fetch: async () =>
+      new Response('Not Found', {
+        status: 404,
+        headers: {
+          'Content-Type': 'text/plain',
+          'Cache-Control': 'public, max-age=31536000, immutable',
+        },
+      }),
+  };
+
+  const afterbell404 = await handleRequest(
+    new Request('https://brainrush.run/play/afterbell/assets/missing.js'),
+    makeEnv({ AFTERBELL: missingChild }),
+  );
+  assert.equal(afterbell404.status, 404);
+  assert.equal(afterbell404.headers.get('Cache-Control'), 'no-store');
+  assert.doesNotMatch(afterbell404.headers.get('Cache-Control') ?? '', /immutable/i);
+
+  const rush404 = await handleRequest(
+    new Request('https://brainrush.run/play/rush/assets/missing.js'),
+    makeEnv(),
+  );
+  assert.equal(rush404.status, 404);
+  assert.equal(rush404.headers.get('Cache-Control'), 'no-store');
+  assert.doesNotMatch(rush404.headers.get('Cache-Control') ?? '', /immutable/i);
+
+  console.log('✓ HTTP 404 asset responses return Cache-Control: no-store and never immutable');
+}
 async function testRushPlayServedFromAssets() {
   const seen: string[] = [];
   const assets: Fetcher = {
@@ -211,13 +252,26 @@ async function testStorefrontAssetProxy() {
   const flappy: Fetcher = {
     fetch: async (input) => {
       seen.push(urlOf(input).pathname);
-      return new Response('png bytes', { status: 200, headers: { 'Content-Type': 'image/png' } });
+      return new Response('png bytes', {
+        status: 200,
+        headers: {
+          'Content-Type': 'image/png',
+          'Cache-Control': 'public, max-age=0, must-revalidate',
+          'Content-Security-Policy': "default-src 'self'",
+          'X-Frame-Options': 'DENY',
+        },
+      });
     },
   };
   const response = await handleRequest(new Request('https://brainrush.run/flappy/og.png?v=1'), makeEnv({ FLAPPY_FPV: flappy }));
   assert.equal(response.status, 200);
   assert.deepEqual(seen, ['/og.png']);
   assert.equal(response.headers.get('X-Robots-Tag'), null);
+  assert.equal(response.headers.get('Cache-Control'), 'public, max-age=86400');
+  assert.equal(response.headers.get('X-Content-Type-Options'), 'nosniff');
+  assert.equal(response.headers.get('Content-Security-Policy'), null);
+  assert.equal(response.headers.get('X-Frame-Options'), null);
+  assert.match(response.headers.get('Strict-Transport-Security') ?? '', /max-age=31536000/);
 
   const afterbellSeen: string[] = [];
   const afterbell: Fetcher = {
@@ -261,7 +315,16 @@ async function testCanonicalPageUsesAssetsNotChild() {
   assert.deepEqual(childCalls, []);
   assert.equal(response.headers.get('X-Frame-Options'), 'SAMEORIGIN');
   assert.equal(response.headers.get('Referrer-Policy'), 'strict-origin-when-cross-origin');
-  console.log('✓ canonical /<slug>/ HTML is served from static ASSETS, not the child runtime');
+  assert.equal(response.headers.get('Strict-Transport-Security'), 'max-age=31536000; includeSubDomains');
+  assert.equal(response.headers.get('Permissions-Policy'), 'camera=(), microphone=()');
+
+  const home = await handleRequest(new Request('https://brainrush.run/'), makeEnv());
+  assert.equal(home.headers.get('Content-Type'), 'text/html; charset=utf-8');
+  assert.equal(home.headers.get('Strict-Transport-Security'), 'max-age=31536000; includeSubDomains');
+
+  const holo = await handleRequest(new Request('https://brainrush.run/holopinch/'), makeEnv());
+  assert.equal(holo.headers.get('Permissions-Policy'), 'camera=(self), microphone=()');
+  console.log('✓ canonical /<slug>/ HTML is served from static ASSETS with HSTS, UTF-8 charset, and Permissions-Policy');
 }
 
 async function testChildRedirectRewriteUnderPlay() {
@@ -299,15 +362,33 @@ async function testReal404() {
     fetch: async (input) => {
       const url = urlOf(input);
       requested.push(url.pathname);
-      if (url.pathname === '/404.html') return htmlResponse('<h1>real 404</h1>');
+      if (url.pathname === '/404.html') {
+        return new Response(null, { status: 307, headers: { Location: '/404' } });
+      }
+      if (url.pathname === '/404') return htmlResponse(REALISTIC_404_HTML);
       return new Response('asset missing', { status: 404 });
     },
   };
   const missing = await handleRequest(new Request('https://brainrush.run/not-a-page?x=1'), makeEnv({ ASSETS: assets }));
   assert.equal(missing.status, 404);
-  assert.equal(await missing.text(), '<h1>real 404</h1>');
-  assert.deepEqual(requested, ['/not-a-page', '/404.html']);
-  console.log('✓ unknown paths return a real 404 page');
+  const missingBody = await missing.text();
+  assert.ok(missingBody.length > 500, `expected 404 HTML body > 500 bytes, got ${missingBody.length}`);
+  assert.match(missingBody, /<h1>Page not found<\/h1>/);
+  assert.equal(missing.headers.get('Cache-Control'), 'no-store');
+  assert.equal(missing.headers.get('X-Robots-Tag'), 'noindex, follow');
+  assert.equal(missing.headers.get('Strict-Transport-Security'), 'max-age=31536000; includeSubDomains');
+  assert.deepEqual(requested, ['/not-a-page', '/404']);
+
+  // Direct /404 and /404.html requests must also return HTTP 404 with full HTML body (never 200 or 307)
+  for (const directPath of ['/404', '/404.html']) {
+    const direct = await handleRequest(new Request(`https://brainrush.run${directPath}`), makeEnv({ ASSETS: assets }));
+    assert.equal(direct.status, 404, directPath);
+    const directBody = await direct.text();
+    assert.ok(directBody.length > 500, `${directPath} body should be > 500 bytes`);
+    assert.equal(direct.headers.get('Cache-Control'), 'no-store', directPath);
+  }
+
+  console.log('✓ unknown paths and direct /404(/404.html) return real HTTP 404 with >500 B HTML body and no-store');
 }
 
 await testHttpsAndWwwCanonicalization();
@@ -315,6 +396,7 @@ await testLegacyHostRedirects();
 await testGamesAndLocaleRedirects();
 await testPlayServicePrefixStripping();
 await testPlayHeadersAndFramePolicy();
+await testPlay404AssetsNeverReceiveImmutableCache();
 await testRushPlayServedFromAssets();
 await testStorefrontAssetProxy();
 await testCanonicalPageUsesAssetsNotChild();
