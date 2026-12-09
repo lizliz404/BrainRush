@@ -117,7 +117,6 @@ export class WxChannelManager {
         settled = true;
         ad.offClose?.(onClose);
         ad.offError?.(onError);
-        this.trackEvent('br_rescue_ad', { rewarded: rewarded ? 1 : 0 });
         resolve(rewarded);
       };
       const onClose = (res?: { isEnded?: boolean }) => {
@@ -161,7 +160,6 @@ export class WxChannelManager {
    */
   public shareRivalDuel(input: SharePayloadInput): void {
     this.updateDefaultShare(input);
-    this.trackEvent('br_share_duel', { score: input.score, acc: input.accuracy });
     try {
       this.wxApi.shareAppMessage?.(this.latestSharePayload);
     } catch {
@@ -262,10 +260,15 @@ export class WxChannelManager {
   /**
    * Deterministic sampled WeAnalysis event reporting (avoids blowing 5,000/day free cap).
    */
-  public trackEvent(eventId: string, data?: Record<string, string | number>): void {
+  public trackEvent(eventId: string, data?: Record<string, string | number | boolean>): void {
     if (!this.sampledIn) return;
     try {
-      this.wxApi.reportEvent?.(eventId, data);
+      const normalized: Record<string, string | number> | undefined = data
+        ? Object.fromEntries(
+            Object.entries(data).map(([k, v]) => [k, typeof v === 'boolean' ? (v ? 1 : 0) : v]),
+          )
+        : undefined;
+      this.wxApi.reportEvent?.(eventId, normalized);
     } catch {
       // ignore
     }

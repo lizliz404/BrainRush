@@ -1,0 +1,532 @@
+import {
+  Difficulty,
+  GameState,
+  MistakeRecord,
+  PlayMode,
+  RivalChallenge,
+  SubjectMode,
+  WorldId,
+} from '../../types';
+import {
+  applyDprTransform,
+  Canvas2DLike,
+  drawToastBanner,
+  HitRegistry,
+} from '../canvas-kit/primitives';
+import {
+  CharacterId,
+  DIFFICULTY_CONFIG,
+  getCharacterById,
+  QUICK_60_MATH_TUNING,
+} from '../game/constants';
+import {
+  computeRunRank,
+  getCharacterUnlockStatus,
+  getWorldUnlockStatus,
+  parseChallengeParam,
+  savePlayerProgress,
+} from '../game/progression';
+import { RushSimulation, SimEvent } from '../game/simulation';
+import { getArenaTheme } from '../game/themes';
+import { getLocalDateSeed } from '../../utils/random';
+import { getShellCopy } from './copy';
+import { dispatchShellKeyDown, dispatchShellKeyUp, touchPlayMove, touchPlayTap } from './input';
+import {
+  buildDataExport,
+  loadShellData,
+  mergeMistakes,
+  persistAllShellData,
+  resetStateToDefaults,
+  restoreStateFromExport,
+} from './persistence';
+import { renderGameOverModal } from './renderGameOver';
+import { renderGameplayView } from './renderGameplay';
+import { renderMenuView } from './renderMenu';
+import { renderTuningModal } from './renderTuning';
+import { buildShellSharePayload, executeShareDuel, finalizeRunOutcome } from './runLifecycle';
+import type {
+  ShellDataExport,
+  ShellLang,
+  ShellPlatformAdapter,
+  ShellViewport,
+  ShellViewState,
+} from './types';
+
+export class RushShellController {
+  public readonly state: ShellViewState;
+  public readonly sim: RushSimulation;
+  private readonly registry = new HitRegistry();
+  private lastTs = 0;
+  private pointerDownInPlay = false;
+  private drillQueue: MistakeRecord[] = [];
+  private activeShareTicket: string | undefined;
+  private lastMenuVisible: boolean | null = null;
+  private undoSnapshot: ShellDataExport | null = null;
+  private wordLoadSeq = 0;
+
+  constructor(
+    private readonly platform: ShellPlatformAdapter,
+    initialViewport: ShellViewport,
+  ) {
+    const loaded = loadShellData(platform);
+    platform.audio.setMuted(loaded.muted);
+    this.state = {
+      viewport: initialViewport, lang: platform.initialLang, gameState: GameState.MENU,
+      subjectMode: SubjectMode.MATH, playMode: PlayMode.QUICK_60, difficulty: Difficulty.NORMAL,
+      avatar: loaded.avatar, progress: loaded.progress, bestScores: loaded.bestScores,
+      tuning: loaded.tuning, wordTuning: loaded.wordTuning, feelTuning: loaded.feelTuning,
+      mistakeBook: loaded.mistakeBook, timedRunHistory: loaded.timedRunHistory,
+      sessionMistakes: [], rivalChallenge: null, activeRivalRun: null,
+      newlyUnlockedWorlds: [], newlyUnlockedChars: [], equippedUnlockKeys: {},
+      dockTab: 'heroes', tuningOpen: false, rankModalOpen: false, surpassBannerActive: false,
+      rescueUsedThisRun: false, isNewRecord: false, endReason: 'time', menuCheerUntil: 0,
+      inputDevice: initialViewport.isTouch ? 'touch' : 'pointer',
+      hoverHitId: null, pressedHitId: null, toast: null, loadingWordPack: false,
+    };
+    this.sim = new RushSimulation({
+      difficulty: this.state.difficulty, playMode: this.state.playMode, subjectMode: this.state.subjectMode,
+      tuning: this.state.tuning, wordTuning: this.state.wordTuning, feelTuning: this.state.feelTuning,
+      initialLives: DIFFICULTY_CONFIG[this.state.difficulty].lives,
+      wordProvider: platform.getWordProviderSync() ?? undefined,
+      masteryStorage: platform.storage,
+      masteryNowMs: platform.nowMs,
+    }, initialViewport.width, initialViewport.height);
+    platform.onWorldChange?.(this.state.progress.selectedWorld);
+    platform.onLangChange?.(this.state.lang);
+  }
+
+  public setViewport(vp: ShellViewport): void {
+    this.state.viewport = vp;
+  }
+
+  public showToast(text: string, ms = 2200, canUndo = false): void {
+    this.state.toast = { text, untilMs: this.platform.nowMs() + ms, canUndo };
+    this.platform.setScreenReaderStatus?.(text);
+  }
+
+  public applyIncomingChallenge(rawParam: string | null | undefined, shareTicket?: string): void {
+    if (shareTicket) this.activeShareTicket = shareTicket;
+    const ch = parseChallengeParam(rawParam);
+    if (!ch) return;
+    this.state.rivalChallenge = ch;
+    this.selectSubject(ch.subjectMode);
+    this.showToast(getShellCopy(this.state.lang).rivalReceivedToast(ch.targetScore), 2800);
+    this.platform.telemetry('br_invite_open', {
+      subject: ch.subjectMode,
+      target_score: ch.targetScore,
+      seed: ch.seed,
+    });
+  }
+
+  public selectSubject(subject: SubjectMode): void {
+    this.state.subjectMode = subject;
+    if (subject === SubjectMode.WORD && !this.platform.getWordProviderSync()) {
+      this.state.loadingWordPack = true;
+      const seq = ++this.wordLoadSeq;
+      void Promise.resolve(this.platform.ensureWordProvider()).finally(() => {
+        if (seq === this.wordLoadSeq) this.state.loadingWordPack = false;
+      });
+    }
+  }
+
+  public async startRun(
+    mode: PlayMode,
+    opts?: { rival?: RivalChallenge | null; drill?: MistakeRecord[]; subject?: SubjectMode; isRematch?: boolean },
+  ): Promise<void> {
+    this.platform.audio.unlock();
+    const targetSubject = opts?.rival?.subjectMode ?? opts?.subject ?? this.state.subjectMode;
+    this.state.subjectMode = targetSubject;
+    const needsWord =
+      targetSubject === SubjectMode.WORD ||
+      (opts?.drill?.some((m) => m.subjectMode === SubjectMode.WORD) ?? false);
+
+    let wordProvider = this.platform.getWordProviderSync() ?? undefined;
+    if (needsWord && !wordProvider) {
+      this.state.loadingWordPack = true;
+      wordProvider = await this.platform.ensureWordProvider();
+      this.state.loadingWordPack = false;
+    }
+
+    this.state.playMode = mode;
+    this.state.activeRivalRun = opts?.rival ?? null;
+    this.drillQueue = opts?.drill ?? [];
+    this.state.sessionMistakes = [];
+    this.state.newlyUnlockedWorlds = [];
+    this.state.newlyUnlockedChars = [];
+    this.state.equippedUnlockKeys = {};
+    this.state.isNewRecord = false;
+    this.state.rescueUsedThisRun = false;
+    this.state.tuningOpen = false;
+    this.state.rankModalOpen = false;
+    this.state.surpassBannerActive = false;
+
+    const activeTuning =
+      mode === PlayMode.QUICK_60 || mode === PlayMode.DAILY_60
+        ? QUICK_60_MATH_TUNING
+        : this.state.tuning;
+
+    this.sim.reset(
+      {
+        difficulty: this.state.difficulty,
+        playMode: mode,
+        subjectMode: targetSubject,
+        tuning: activeTuning,
+        wordTuning: this.state.wordTuning,
+        feelTuning: this.state.feelTuning,
+        initialLives: DIFFICULTY_CONFIG[this.state.difficulty].lives,
+        dailyDate: mode === PlayMode.DAILY_60 ? getLocalDateSeed() : undefined,
+        seedOverride: this.state.activeRivalRun?.seed,
+        mistakeQueue: this.drillQueue,
+        wordProvider,
+        masteryStorage: this.platform.storage,
+        masteryNowMs: this.platform.nowMs,
+      },
+      this.state.viewport.width,
+      this.state.viewport.height,
+    );
+
+    this.state.gameState = GameState.PLAYING;
+    this.syncMenuVisibility();
+    this.platform.audio.startBgm('game');
+    this.platform.setScreenReaderStatus?.(`${mode} ${targetSubject} started`);
+    if (opts?.isRematch) {
+      this.platform.telemetry('br_rematch', {
+        mode,
+        subject: targetSubject,
+        is_rival: Boolean(this.state.activeRivalRun),
+      });
+    }
+    this.platform.telemetry('br_run_start', {
+      mode,
+      subject: targetSubject,
+      is_rival: Boolean(this.state.activeRivalRun),
+    });
+  }
+
+  public startMistakeDrill(subject: SubjectMode, mistakes: MistakeRecord[]): void {
+    if (mistakes.length > 0) void this.startRun(PlayMode.MISTAKE_DRILL, { subject, drill: mistakes });
+  }
+
+  public restartCurrentRun(isRematch = true): void {
+    void this.startRun(this.state.playMode, {
+      rival: this.state.activeRivalRun,
+      drill: this.drillQueue,
+      subject: this.state.subjectMode,
+      isRematch,
+    });
+  }
+
+  public pause(): void {
+    if (this.state.gameState === GameState.PLAYING) {
+      this.state.gameState = GameState.PAUSED;
+      this.platform.setScreenReaderStatus?.(getShellCopy(this.state.lang).pausedTitle);
+    }
+  }
+
+  public resume(): void {
+    if (this.state.gameState === GameState.PAUSED) this.state.gameState = GameState.PLAYING;
+  }
+
+  public goMenu(): void {
+    this.platform.audio.stopBgm();
+    this.state.gameState = GameState.MENU;
+    this.state.surpassBannerActive = false;
+    this.platform.closeLeaderboard?.();
+    this.syncMenuVisibility();
+  }
+
+  private syncMenuVisibility(): void {
+    const visible =
+      this.state.gameState === GameState.MENU &&
+      !this.state.rankModalOpen &&
+      !this.state.tuningOpen;
+    if (this.lastMenuVisible !== visible) {
+      this.lastMenuVisible = visible;
+      this.platform.onMenuVisibilityChange?.(visible);
+    }
+  }
+
+  private handleSimEvents(events: SimEvent[]): void {
+    for (const ev of events) {
+      if (ev.type === 'catch') {
+        this.platform.audio.playCatch(ev.streak);
+        this.platform.vibrate?.('light');
+      } else if (ev.type === 'wrong' || ev.type === 'miss') {
+        this.platform.audio.playMiss();
+        this.platform.vibrate?.('medium');
+        this.state.sessionMistakes = mergeMistakes([ev.mistake], this.state.sessionMistakes, 40);
+        const nextList = mergeMistakes([ev.mistake], this.state.mistakeBook[ev.mistake.subjectMode], 60);
+        this.state.mistakeBook[ev.mistake.subjectMode] = nextList;
+        this.platform.storage.setItem(
+          ev.mistake.subjectMode === SubjectMode.MATH
+            ? this.platform.storageKeys.mistakesMath
+            : this.platform.storageKeys.mistakesWord,
+          JSON.stringify(nextList),
+        );
+      } else if (ev.type === 'slam') {
+        this.platform.audio.playSlam();
+      } else if (ev.type === 'laneSnap') {
+        this.platform.audio.playLaneTick();
+      } else if (ev.type === 'gameover') {
+        this.platform.audio.stopBgm();
+        this.state.gameState = GameState.GAME_OVER;
+        this.state.endReason = ev.reason;
+        this.syncMenuVisibility();
+        finalizeRunOutcome(this.state, this.sim.getHudSnapshot(), this.platform, (t, ms) => this.showToast(t, ms));
+      }
+    }
+  }
+
+  public handlePointerDown(x: number, y: number, pointerType: 'touch' | 'mouse' = 'mouse'): void {
+    this.platform.audio.unlock();
+    if (pointerType === 'touch') {
+      this.state.inputDevice = 'touch';
+      this.state.viewport = { ...this.state.viewport, isTouch: true };
+    } else if (this.state.inputDevice === 'touch' && !this.state.viewport.isTouch) {
+      this.state.inputDevice = 'pointer';
+    }
+
+    const hit = this.registry.findAt(x, y);
+    if (hit) {
+      this.state.pressedHitId = hit.id;
+      hit.onTap();
+      return;
+    }
+
+    if (this.state.gameState === GameState.MENU && !this.state.tuningOpen && !this.state.rankModalOpen) {
+      this.state.menuCheerUntil = this.platform.nowMs() + 620;
+      this.platform.vibrate?.('light');
+      return;
+    }
+
+    if (this.state.gameState === GameState.PLAYING) {
+      this.pointerDownInPlay = true;
+      touchPlayTap(x, y, this.state, this.sim, (evs) => this.handleSimEvents(evs));
+    }
+  }
+
+  public handlePointerMove(x: number, y: number, pointerType: 'touch' | 'mouse' = 'mouse'): void {
+    if (pointerType === 'mouse') {
+      const hit = this.registry.findAt(x, y);
+      const nextId = hit && hit.id !== 'tuning-card' ? hit.id : null;
+      if (this.state.hoverHitId !== nextId) {
+        this.state.hoverHitId = nextId;
+        this.platform.onCursorChange?.(Boolean(nextId));
+      }
+    }
+    if (this.state.gameState === GameState.PLAYING && this.pointerDownInPlay) {
+      touchPlayMove(x, this.state, this.sim);
+    }
+  }
+
+  public handlePointerUp(): void {
+    this.pointerDownInPlay = false;
+    this.state.pressedHitId = null;
+  }
+
+  public handleKeyDown(code: string, isRepeat = false): void {
+    dispatchShellKeyDown(code, isRepeat, this.state, this.sim, {
+      onSelectSubject: (s) => this.selectSubject(s),
+      onStartQuick60: () => void this.startRun(PlayMode.QUICK_60),
+      onAcceptRival: () =>
+        this.state.rivalChallenge && void this.startRun(PlayMode.QUICK_60, { rival: this.state.rivalChallenge }),
+      onRestartRematch: () => this.restartCurrentRun(true),
+      onPause: () => this.pause(),
+      onResume: () => this.resume(),
+      onGoMenu: () => this.goMenu(),
+      onToggleMute: () => this.toggleMute(),
+      onCloseModals: () => {
+        this.state.tuningOpen = false;
+        this.state.rankModalOpen = false;
+        this.platform.closeLeaderboard?.();
+        this.syncMenuVisibility();
+      },
+      onSimEvents: (evs) => this.handleSimEvents(evs),
+    });
+  }
+
+  public handleKeyUp(code: string): void {
+    dispatchShellKeyUp(code, this.sim);
+  }
+
+  private toggleMute(): void {
+    const next = !this.platform.audio.isMuted();
+    this.platform.audio.setMuted(next);
+    this.platform.storage.setItem(this.platform.storageKeys.muted, next ? '1' : '0');
+  }
+
+  private toggleLang(): void {
+    if (!this.platform.allowLangToggle) return;
+    const next: ShellLang = this.state.lang === 'en' ? 'zh' : 'en';
+    this.state.lang = next;
+    this.platform.storage.setItem(this.platform.storageKeys.lang, next);
+    this.platform.onLangChange?.(next);
+  }
+
+  private selectHero(charId: CharacterId): void {
+    const st = getCharacterUnlockStatus(charId, this.state.progress);
+    if (st.unlocked) {
+      this.state.avatar = getCharacterById(charId).avatar;
+      this.platform.storage.setItem(this.platform.storageKeys.avatar, JSON.stringify(this.state.avatar));
+      this.state.menuCheerUntil = this.platform.nowMs() + 620;
+      this.platform.vibrate?.('light');
+    } else {
+      this.showToast(getShellCopy(this.state.lang).unlockToast(st.requirement[this.state.lang], st.progress, st.target));
+    }
+  }
+
+  private selectWorld(worldId: WorldId): void {
+    const st = getWorldUnlockStatus(worldId, this.state.progress);
+    if (st.unlocked) {
+      this.state.progress = { ...this.state.progress, selectedWorld: worldId };
+      savePlayerProgress(this.state.progress, this.platform.storage);
+      this.platform.onWorldChange?.(worldId);
+      this.state.menuCheerUntil = this.platform.nowMs() + 620;
+      this.platform.vibrate?.('light');
+    } else {
+      this.showToast(getShellCopy(this.state.lang).unlockToast(st.requirement[this.state.lang], st.progress, st.target));
+    }
+  }
+
+  public getDataExport(): ShellDataExport {
+    return buildDataExport(this.state);
+  }
+
+  public clearSubjectMistakes(subject: SubjectMode): void {
+    this.state.mistakeBook[subject] = [];
+    this.platform.storage.setItem(
+      subject === SubjectMode.MATH ? this.platform.storageKeys.mistakesMath : this.platform.storageKeys.mistakesWord,
+      '[]',
+    );
+  }
+
+  public clearAllData(): void {
+    this.undoSnapshot = buildDataExport(this.state);
+    resetStateToDefaults(this.state);
+    persistAllShellData(this.platform, this.state);
+    this.platform.onWorldChange?.(this.state.progress.selectedWorld);
+    this.showToast(getShellCopy(this.state.lang).dataCleared, 5000, true);
+  }
+
+  public undoClearData(): void {
+    if (!this.undoSnapshot) return;
+    restoreStateFromExport(this.state, this.undoSnapshot);
+    this.undoSnapshot = null;
+    this.state.toast = null;
+    persistAllShellData(this.platform, this.state);
+    this.platform.onWorldChange?.(this.state.progress.selectedWorld);
+  }
+
+  public stepAndRender(ctx: Canvas2DLike, tsRaw: number): void {
+    const now = this.platform.nowMs();
+    const ts = tsRaw || now;
+    const dtMs = this.lastTs ? Math.min(50, Math.max(0, ts - this.lastTs)) : 16;
+    this.lastTs = ts;
+
+    this.registry.clear();
+    applyDprTransform(ctx, this.state.viewport.dpr);
+
+    if (this.state.gameState === GameState.MENU) {
+      this.syncMenuVisibility();
+      renderMenuView(ctx, this.registry, this.state, this.platform, {
+        onSelectSubject: (s) => this.selectSubject(s),
+        onStartMode: (m) => void this.startRun(m),
+        onAcceptRival: () =>
+          this.state.rivalChallenge && void this.startRun(PlayMode.QUICK_60, { rival: this.state.rivalChallenge }),
+        onDismissRival: () => { this.state.rivalChallenge = null; },
+        onSelectDifficulty: (d) => { this.state.difficulty = d; },
+        onSetDockTab: (tab) => { this.state.dockTab = tab; },
+        onSelectHero: (cid) => this.selectHero(cid),
+        onSelectWorld: (wid) => this.selectWorld(wid),
+        onToggleMute: () => this.toggleMute(),
+        onToggleLang: () => this.toggleLang(),
+        onOpenTuning: () => { this.state.tuningOpen = true; this.syncMenuVisibility(); },
+        onOpenNativeModal: (kind) => this.platform.openNativeModal?.(kind),
+        onOpenRankModal: () => {
+          this.state.rankModalOpen = true;
+          this.state.surpassBannerActive = false;
+          this.syncMenuVisibility();
+          const overall = Math.max(this.state.bestScores[SubjectMode.MATH], this.state.bestScores[SubjectMode.WORD]);
+          this.platform.openLeaderboard?.(Math.round(Math.min(330, this.state.viewport.width - 40)), 330, this.state.viewport.dpr, overall, this.activeShareTicket);
+        },
+        onCloseRankModal: () => {
+          this.state.rankModalOpen = false;
+          this.platform.closeLeaderboard?.();
+          this.syncMenuVisibility();
+        },
+        onShareGroupRank: () => {
+          const overall = Math.max(this.state.bestScores[SubjectMode.MATH], this.state.bestScores[SubjectMode.WORD]);
+          const payload = buildShellSharePayload(this.state, this.platform, getLocalDateSeed().replace(/-/g, ''), overall, 100, this.state.progress.bestStreak, computeRunRank(overall, 100).grade);
+          void executeShareDuel(this.state, this.platform, payload, (t, ms) => this.showToast(t, ms));
+        },
+      }, ts);
+
+      if (this.state.tuningOpen) {
+        renderTuningModal(ctx, this.registry, this.state, {
+          onChangeTuning: (next) => { this.state.tuning = next; this.platform.storage.setItem(this.platform.storageKeys.tuning, JSON.stringify(next)); },
+          onChangeWordTuning: (next) => { this.state.wordTuning = next; this.platform.storage.setItem(this.platform.storageKeys.wordTuning, JSON.stringify(next)); },
+          onChangeFeelTuning: (next) => { this.state.feelTuning = next; this.platform.storage.setItem(this.platform.storageKeys.feelTuning, JSON.stringify(next)); },
+          onClose: () => { this.state.tuningOpen = false; this.syncMenuVisibility(); },
+        });
+      }
+    } else {
+      if (this.state.gameState === GameState.PLAYING) {
+        const evs = this.sim.step(dtMs, this.state.viewport.width, this.state.viewport.height);
+        if (evs.length > 0) this.handleSimEvents(evs);
+      }
+      renderGameplayView(ctx, this.registry, this.state, this.sim, this.platform, {
+        onExit: () => this.goMenu(),
+        onTogglePause: () => (this.state.gameState === GameState.PAUSED ? this.resume() : this.pause()),
+        onResume: () => this.resume(),
+        onRestart: () => this.restartCurrentRun(false),
+        onToggleMute: () => this.toggleMute(),
+      }, ts);
+
+      if (this.state.gameState === GameState.GAME_OVER) {
+        const snap = this.sim.getHudSnapshot();
+        const rank = computeRunRank(snap.score, snap.accuracy);
+        const beatRival = this.state.activeRivalRun ? snap.score > this.state.activeRivalRun.targetScore : false;
+        renderGameOverModal(ctx, this.registry, this.state, snap, this.platform, {
+          onPlayAgain: () => this.restartCurrentRun(true),
+          onShareDuel: () => {
+            const payload = buildShellSharePayload(this.state, this.platform, snap.runSeed, snap.score, snap.accuracy, snap.bestStreak, rank.grade);
+            void executeShareDuel(this.state, this.platform, payload, (t, ms) => this.showToast(t, ms));
+          },
+          onSaveCard: () => {
+            this.platform.saveScoreCard?.({
+              score: snap.score, accuracy: snap.accuracy, bestStreak: snap.bestStreak,
+              playMode: this.state.playMode, subjectMode: this.state.subjectMode,
+              avatar: this.state.avatar, worldId: this.state.progress.selectedWorld,
+              beatRival, rivalScore: this.state.activeRivalRun?.targetScore,
+            });
+            this.showToast(getShellCopy(this.state.lang).cardSavedToast);
+          },
+          onPracticeMistakes: () => this.startMistakeDrill(this.state.subjectMode, this.state.sessionMistakes),
+          onEquipWorld: (wid) => { this.selectWorld(wid); this.state.equippedUnlockKeys[`world:${wid}`] = true; },
+          onEquipChar: (cid) => { this.selectHero(cid); this.state.equippedUnlockKeys[`char:${cid}`] = true; },
+          onRescueAd: () => {
+            if (!this.platform.showRescueRewardedAd) return;
+            void this.platform.showRescueRewardedAd().then((rewarded) => {
+              this.platform.telemetry('br_rescue_ad', { rewarded: rewarded ? 1 : 0 });
+              if (rewarded) {
+                this.state.rescueUsedThisRun = true;
+                this.sim.rescueGrant(1, 15000, this.state.viewport.width, this.state.viewport.height);
+                this.state.gameState = GameState.PLAYING;
+              }
+            });
+          },
+          onMainMenu: () => this.goMenu(),
+        }, ts);
+      }
+    }
+
+    if (this.state.toast && now < this.state.toast.untilMs) {
+      const theme = getArenaTheme(this.state.progress.selectedWorld);
+      drawToastBanner(
+        ctx, this.state.viewport.width, this.state.viewport.height, this.state.viewport.safeBottom,
+        this.state.toast.text, theme.gold,
+        this.state.toast.canUndo ? { label: getShellCopy(this.state.lang).undo, onTap: () => this.undoClearData(), registry: this.registry } : undefined,
+      );
+    }
+  }
+}

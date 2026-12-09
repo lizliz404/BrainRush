@@ -1,0 +1,178 @@
+import type {
+  AvatarConfig,
+  Difficulty,
+  GameFeelTuning,
+  GameState,
+  GameTuning,
+  MistakeRecord,
+  PlayMode,
+  RivalChallenge,
+  SubjectMode,
+  TimedRunRecord,
+  WordTuning,
+  WorldId,
+} from '../../types';
+import type { ProceduralAudioCore } from '../canvas-kit/audioCore';
+import type { CharacterId } from '../game/constants';
+import type { KeyValueStorage, PlayerProgress } from '../game/progression';
+import type { WordQuestionProvider } from '../game/simulation';
+
+export type ShellLang = 'en' | 'zh';
+export type ShellInputDevice = 'touch' | 'pointer' | 'wasd' | 'arrows';
+
+export interface ShellViewport {
+  width: number;
+  height: number;
+  dpr: number;
+  safeTop: number;
+  safeBottom: number;
+  capsuleBottom: number;
+  capsuleLeft: number;
+  isDesktop: boolean;
+  isTouch: boolean;
+}
+
+export type ShellTelemetryEvent =
+  | 'br_run_start'
+  | 'br_run_end'
+  | 'br_share'
+  | 'br_copy_link'
+  | 'br_invite_open'
+  | 'br_rematch'
+  | 'br_rescue_ad'
+  | 'br_unlock';
+
+export type ShellTelemetry = (
+  event: ShellTelemetryEvent,
+  params?: Record<string, string | number | boolean>,
+) => void;
+
+export interface ShellSharePayload {
+  subjectMode: SubjectMode;
+  playMode: PlayMode;
+  seed: string;
+  score: number;
+  accuracy: number;
+  bestStreak: number;
+  grade: string;
+  charId: string;
+  appTitle: string;
+  lang: ShellLang;
+}
+
+export interface ShellScoreCardPayload {
+  score: number;
+  accuracy: number;
+  bestStreak: number;
+  playMode: PlayMode;
+  subjectMode: SubjectMode;
+  avatar: AvatarConfig;
+  worldId: WorldId;
+  beatRival?: boolean;
+  rivalScore?: number;
+}
+
+export interface ShellStorageKeys {
+  bestMath: string;
+  bestWord: string;
+  legacyBest?: string;
+  avatar: string;
+  tuning: string;
+  wordTuning: string;
+  feelTuning: string;
+  mistakesMath: string;
+  mistakesWord: string;
+  timedRunsMath: string;
+  timedRunsWord: string;
+  muted: string;
+  lang: string;
+}
+
+export interface ShellDataExport {
+  exportedAt: string;
+  bestScores: Record<SubjectMode, number>;
+  avatar: AvatarConfig;
+  tuning: GameTuning;
+  wordTuning: WordTuning;
+  feelTuning: GameFeelTuning;
+  mistakeBook: Record<SubjectMode, MistakeRecord[]>;
+  timedRunHistory: Record<SubjectMode, TimedRunRecord[]>;
+  progress: PlayerProgress;
+}
+
+export interface ShellPlatformAdapter {
+  platform: 'web' | 'wechat';
+  appTitle: (lang: ShellLang) => string;
+  allowLangToggle: boolean;
+  initialLang: ShellLang;
+  storage: KeyValueStorage;
+  storageKeys: ShellStorageKeys;
+  audio: ProceduralAudioCore;
+  nowMs: () => number;
+  telemetry: ShellTelemetry;
+  ensureWordProvider: () => Promise<WordQuestionProvider> | WordQuestionProvider;
+  getWordProviderSync: () => WordQuestionProvider | null;
+  shareRivalDuel: (payload: ShellSharePayload) => Promise<'shared' | 'copied' | 'cancelled'>;
+  updateDefaultShare?: (payload: ShellSharePayload) => void;
+  vibrate?: (level: 'light' | 'medium') => void;
+  saveScoreCard?: (payload: ShellScoreCardPayload) => void;
+  openNativeModal?: (kind: 'mistakes' | 'data' | 'feedback') => void;
+  setScreenReaderStatus?: (text: string) => void;
+  onLangChange?: (lang: ShellLang) => void;
+  onWorldChange?: (worldId: WorldId) => void;
+  onMenuVisibilityChange?: (visible: boolean) => void;
+  onCursorChange?: (pointer: boolean) => void;
+  // Optional WeChat social / monetization hooks (zero wx imports in rush-shell)
+  canShowLeaderboard?: boolean;
+  openLeaderboard?: (w: number, h: number, dpr: number, selfScore: number, shareTicket?: string) => void;
+  closeLeaderboard?: () => void;
+  requestSurpassBanner?: (w: number, h: number, dpr: number, selfScore: number) => boolean;
+  getSharedOverlayCanvas?: () => { width: number; height: number } | null;
+  publishCloudScore?: (bestScore: number, dailyScore: number, dailyIssue: number, bestStreak: number) => void;
+  canOfferRescueAd?: () => boolean;
+  showRescueRewardedAd?: () => Promise<boolean>;
+  shouldShowFavoritesHint?: (completedRuns: number) => boolean;
+  markFavoritesHintShown?: () => void;
+}
+
+export interface ShellToast {
+  text: string;
+  untilMs: number;
+  canUndo?: boolean;
+}
+
+export interface ShellViewState {
+  viewport: ShellViewport;
+  lang: ShellLang;
+  gameState: GameState;
+  subjectMode: SubjectMode;
+  playMode: PlayMode;
+  difficulty: Difficulty;
+  avatar: AvatarConfig;
+  progress: PlayerProgress;
+  bestScores: Record<SubjectMode, number>;
+  tuning: GameTuning;
+  wordTuning: WordTuning;
+  feelTuning: GameFeelTuning;
+  mistakeBook: Record<SubjectMode, MistakeRecord[]>;
+  timedRunHistory: Record<SubjectMode, TimedRunRecord[]>;
+  sessionMistakes: MistakeRecord[];
+  rivalChallenge: RivalChallenge | null;
+  activeRivalRun: RivalChallenge | null;
+  newlyUnlockedWorlds: WorldId[];
+  newlyUnlockedChars: CharacterId[];
+  equippedUnlockKeys: Record<string, boolean>;
+  dockTab: 'heroes' | 'worlds';
+  tuningOpen: boolean;
+  rankModalOpen: boolean;
+  surpassBannerActive: boolean;
+  rescueUsedThisRun: boolean;
+  isNewRecord: boolean;
+  endReason: 'time' | 'lives' | 'drill';
+  menuCheerUntil: number;
+  inputDevice: ShellInputDevice;
+  hoverHitId: string | null;
+  pressedHitId: string | null;
+  toast: ShellToast | null;
+  loadingWordPack: boolean;
+}
