@@ -1,51 +1,54 @@
-# Brain Rush 100X — Architecture & Design Decision Memo
+# Brain Rush — 100X First-Principles Architecture & Design Blueprint (v2)
 
-## 1. OSINT Benchmarks & First-Principles Audit
+## 1. Root-Cause Audit & Zero-Sunk-Cost Pivots
 
-### Competitive Reference Set
-| Benchmark | Core Retention / Craft Signal | Applied to Brain Rush 100X |
-|---|---|---|
-| **Zetamac** (~960K/mo) | Zero-friction 60s arithmetic sprint; no waiting between solved answers; score = clear Q/min skill metric. | Instant 1-tap/Space start; **Fast-Drop Slam (`↓`/`S`/`Space` or tap-tile)** removes dead wait time once the player knows the answer, raising the skill ceiling to 60+ Q/min. |
-| **Monkeytype** | Surgical figure-ground clarity; minimal HUD chrome during active play; tabular typography makes target effortless to scan. | Matte warm arena with zero decorative noise during play; high-contrast obsidian prompt board; `JetBrains Mono` tabular figures for digits/timers. |
-| **Threes & Two Dots** | Daylight studio palette (`paper` + `ink` + disciplined accents); tactile physical tiles that appeal equally to kids and adults. | Replaced dark navy + beige pills with warm ceramic studio surface (`#F6F2E9`) and sculpted 3D mechanical keycap tiles with real bevels, plinth depth, and alignment reticles. |
-| **Tetris Effect / Lumines** | Calm playfield that transforms dynamically with flow/streak; pitch-climbing musical feedback synced to action. | **Combo Streak & Fever Flow** (5+ / 10+ streak): pentatonic marimba pitch climb, golden flow rails, character aura/afterimage, hitstop + spring recoil. |
-| **Duolingo** | Expressive mascot provides instant emotional feedback faster than text. | Upgraded all 8 unlockable characters from 18px box-art rectangles to cohesive studio-illustrated chibi sprites with squash-stretch, velocity lean, sprint bounce, and mood FX. |
+After reviewing baseline Brain Rush (`frozen-pre-100x-2026-12-09`), competitive benchmarks (Zetamac, Monkeytype, Lumines, NYT Games), our own `niche-tasks` research (`014-wechat-minigame-x-creators`, `015-antpixelpuzzle-reverse-engineering`, `003-visual-systems-lab`), and honest visual critique of our v1 prototype:
 
-### What Was Challenged & Discarded
-1. **111KB `App.tsx` Monolith (2,297 lines)** → Dismantled into pure deterministic simulation (`src/game/simulation.ts`), Canvas renderer (`src/game/renderer.ts`), sprite atlas module (`src/game/characterSprites.ts`), typed storage (`src/game/storage.ts`), i18n (`src/game/i18n.ts`), and thin focused UI components (all ≤450 lines).
-2. **`Fredoka` + Flat Rounded Rectangles** → Replaced with self-hosted `@fontsource-variable/space-grotesk` (display/UI) + `@fontsource-variable/jetbrains-mono` (equations/numbers/timers) + clean CJK fallback stack; zero CDN dependency, zero FOUT. Falling blocks redesigned as sculpted mechanical keycaps with 3D bottom plinth, lane index pips (`1–5`), and active-lane target-lock borders.
-3. **Dark Navy AI-Slop Palette (`#0c111d` + `#1e1b4b`)** → Replaced with disciplined 4-token **Warm Studio Paper** palette (`#F6F2E9` surface, `#151821` obsidian ink, `#2457F5` cobalt primary, semantic Emerald/Amber/Coral feedback only) matching the `brainrush.run` Hub aesthetic.
-4. **18×18 Rectangle Box Characters (`pixelPlayer.ts`)** → Replaced with a cohesive studio-illustrated 8-character chibi sprite atlas (with instant vector fallback) plus physics-driven squash-and-stretch, velocity lean, grounded contact shadow, dust puffs, and rounded-square portrait cards unlocked Day-1 right on the Start Screen.
-5. **Passive Slow-Fall Ceiling** → Added **Fast-Drop Slam**, **Combo/Fever Flow**, **Daily 60s Seed Sprint** (Mulberry32 deterministic daily run + shareable Wordle-style score card), and **Mistake Revenge Drill** (instant replay of missed questions).
+1. **Killed Static 3D-ish AI Stickers → Adopted Real Multi-Frame 2D Pixel Art (CC0 1.0)**
+   - **Why v1 failed**: Tilting/bouncing a single static AI-rendered chibi sticker looks rigid and artificial ("太呆了").
+   - **v2 10X Wheel**: Packed **8 hand-crafted multi-frame characters** (Ninja Frog, Virtual Guy, Mask Dude, Pink Man, Turbo Chick, Shroomy, Hop Bunny, Phantom) + 6-frame `Collected` impact burst from Pixel Frog's **CC0 1.0 Universal** *Pixel Adventure 1 & 2* packs (zero generative AI, 4.9★ across 1,000+ ratings) into a **16.3 KB lossless WebP atlas** (`src/assets/pixel-roster.webp`, ~260+ real animation frames!). Every hero runs true 14–24fps Idle, Run, Somersault Cheer, and Hit animations with nearest-neighbor crispness (`imageSmoothingEnabled = false`).
 
-### Build-vs-Buy ROI Verdict on Question Engines (`mathService.ts` & `wordService.ts`)
-- **Math Engine**: Keeping and upgrading our 190-line deterministic `services/mathService.ts` beats external npm quiz libraries on ROI by 100×: zero external deps, exact Chinese remainder (`……`) & negative/range curriculum controls, seeded Mulberry32 PRNG for Daily 60s sprints, and upgraded near-miss distractors (adjacent multiplication table traps, ±10 traps) with 140 invariant tests.
-- **Word Engine**: Keeping local `data/vocab.ts` + `data/vocabMeta.ts` (>1,500 curated PEP Words entries with POS-matched distractors) guarantees 0ms offline latency and zero third-party API flakiness, enhanced with seeded daily sprints and mistake-drill replay.
+2. **Killed "AI-Generated HTML Dashboard" Look → Full-Bleed Living Arcade Stage + 4 Unlockable World Skins**
+   - **Why v1 failed**: White thick-black-bordered neo-brutalist cards on cream dot-grid felt like an AI HTML demo rather than a game, and needlessly discarded the original twilight arcade atmosphere.
+   - **v2 10X Direction**: The 60fps Canvas runs full-screen **even on the Start Screen**, with your animated pixel hero patrolling the horizon rail. Players unlock & switch between **4 complete Arena World Skins** (`src/game/themes.ts`):
+     - **Starfield (`cosmic`, Starter)** — honors & 10X-elevates the original midnight cosmos with 3-layer parallax stars, Fever speed-lines, glowing cyan rail, and sculpted pearl/cobalt keycap tiles.
+     - **Pixel Café (`espresso`, Starter)** — inspired by *Ant Pixel Puzzle* (`015`), warm low-fatigue dark cocoa/wood palette with honey-gold & terracotta highlights.
+     - **Sunny Desk (`paper`, Unlocks at 10 solved)** — quiet sunlit classroom stationery graph paper with soft ceramic shadows (zero thick black cartoon outlines).
+     - **Synth Grid (`neon`, Unlocks at 8× streak or 25 score)** — retro perspective arcade grid with cyan/magenta velocity sparks.
 
-### UX & IA Refinements
-- **Adaptive Device Detection (`src/game/device.ts`)**: Touch / mobile / WeChat Mini-Program clients see zero keyboard hints; desktop clients see inline `[Space]` inside the primary CTA and adaptive `A/D` vs `←/→` whispers that fade after 2 answers.
-- **Zero Icon Library Bloat**: Deleted both `@heroicons/react` and `lucide-react`; replaced with a single cohesive inline SVG icon kit (`src/game/icons.tsx`) and a clean `中文 / EN` typographic toggle.
-- **Bold First-Class Math ↔ Word Switch**: Elevated from a cramped corner pill to a front-and-center dual mode switcher with live previews (`12 × 7 = ?` vs `swift · 敏捷`).
-- **Zero Locker Room Grind**: Unlocked all 8 illustrated characters immediately right on the Start Screen via a crisp 4×2 rounded-square avatar selector; moved Arena Feel (`Drop Speed`, `Runner Speed`, `Lanes`) cleanly into the `Practice & Pace` sheet where it belongs.
+3. **Viral, Competitive & Retention Loops Learned from `niche-tasks` (`014` & `015`)**
+   - **Numbered Daily Challenge (`Daily #N` / `每日第 N 期`) + Daily Streak (`🔥 Nd`)**: Deterministic daily issue counter + Mulberry32 seeded question sequences (separate Math & Word pools) that give students a shared daily benchmark.
+   - **Zero-Backend Head-to-Head Rival Duel Links (`?ch=...`) + Live Ghost Pace HUD**: Any run copies a compact challenge URL encoding the exact question seed, target score, accuracy, and rival hero. Friends opening the link get a glowing Rival Duel Banner and race a live **Rival Ghost Pace** indicator during the 60s sprint.
+   - **Competitive Rank Ladder (`C → B → A → S → S+`) + Near-Miss Nudges + Unlock Celebrations**: Post-run screen stamps your pixel rank, calls out exact gaps (*"Only 2 more for S-Rank!"*), celebrates newly unlocked Worlds & Heroes with 1-click **Equip**, offers **Save Card PNG** (`800×440` offscreen Canvas poster), **Duel Friend**, and **1-click Mistake Revenge Drill**.
+   - **Fast, Non-Grindy Unlocks**: 2 Heroes + 2 Worlds unlocked Day-1; remaining 6 Heroes & 2 Worlds unlock via crisp, achievable micro-goals (5× streak, 10 solved, 1st 60s Sprint, 5 Word solves, 10× FEVER, Daily/Rival win).
+
+4. **Typography, Block Craft, Device Adaptation & Build-vs-Buy ROI**
+   - Self-hosted `@fontsource/silkscreen` (pixel arcade logo/badges/ranks), `@fontsource-variable/jetbrains-mono` (tabular numerals, equations, timers), and `@fontsource-variable/space-grotesk` (UI + EN/ZH words) — zero Google Fonts CDN latency, zero FOUT.
+   - Removed both `@heroicons/react` and `lucide-react` completely (2,090 → 63 Vite modules); replaced with one inline SVG icon kit (`src/game/icons.tsx`) and a crisp `中文 / EN` toggle.
+   - Adaptive device detection (`src/game/device.ts`): touch/mobile/WeChat Mini-Program clients see zero keyboard hints; desktop clients see inline `[Space]` + adaptive `A/D` vs `←/→` whispers that fade after 2 answers.
+   - Kept and upgraded local `services/mathService.ts` (seeded Mulberry32 RNG + near-miss distractors + exact Chinese remainder `……` format) and curated `services/wordService.ts` (>1,500 PEP Words entries with POS-matched distractors) for 0ms offline play and full invariant test coverage.
 
 ## 2. Architecture Overview
 
-```
-index.tsx
- └── App.tsx (thin state shell + modifier-safe hotkeys)
-      ├── StartScreen.tsx        (Studio menu, Math/Word switch, 60s / Classic / Daily, live runner preview)
-      ├── GameEngine.tsx         (Canvas host, 0 React re-renders per frame, pointer/touch/keyboard bridge)
-      │    ├── src/game/simulation.ts   (Pure deterministic physics, collision, streak/fever, fast-drop)
-      │    ├── src/game/renderer.ts     (High-DPI studio arena, sculpted keycap tiles, particles ≤50)
-      │    └── src/game/characterSprites.ts (Studio atlas + squash/stretch/lean/mood animation)
-      ├── GameplayHud.tsx        (Obsidian prompt board, SVG hearts, live timer/streak pill, Hub .br-back safe offset)
-      ├── GameOverModal.tsx      (Stats, Copy Result card, Mistake Revenge Drill, instant replay)
-      ├── TuningSheet.tsx        (Math/Word presets, granular controls & decoupled Arena Feel)
-      └── Modals.tsx             (Mistake Book + CSV export, Story/How-to-Play, Feedback)
+```mermaid
+flowchart LR
+  App["App.tsx (State + Progress + URL Rival Parser)"] --> Engine["GameEngine.tsx (60fps rAF Host)"]
+  Engine --> MenuCanvas["renderer.ts::renderMenuBackdrop"]
+  Engine --> Sim["simulation.ts (Pure Deterministic Loop)"]
+  Sim --> PlayCanvas["renderer.ts::renderArena"]
+  PlayCanvas --> Sprites["characterSprites.ts (16KB CC0 Multi-Frame Atlas)"]
+  PlayCanvas --> Themes["themes.ts (4 Unlockable World Skins)"]
+  Sim --> Audio["audioService.ts (Pentatonic Streak Web Audio)"]
+  App --> Progress["progression.ts (Unlocks, Daily #N, Ranks, ?ch= Codec)"]
+  App --> Poster["scoreCard.ts (800x440 Canvas Share Poster)"]
 ```
 
-## 3. 9/10 Objective Industry Bar
-- **Readability (<120ms scan)**: High-contrast obsidian prompt board separated cleanly from porcelain keycap choices; zero collision ambiguity via lane alignment reticle.
-- **Tactile Game Feel**: Smooth spring-damped movement, 1-tap lane zip + drag on mobile, Fast-Drop slam, 35ms catch hitstop, pentatonic pitch-climbing Web Audio, capped ≤50 particles.
-- **Character Charm**: All 8 unlocked characters read as distinct, joyful studio mascots in both gameplay and rounded-square Start Screen avatars while preserving legacy `AvatarConfig` localStorage compatibility.
-- **Mechanical Integrity**: `npm run check && npm test && npm run build` 100% pass (including new simulation unit tests and Hub/Worker/SEO gates); 0 console errors, 0 404s, 0 overflow on `1280×720` and `390×844`.
+## 3. Automated Quality Gates (`015` Principle)
+
+- `npm run check` (`tsc --noEmit`)
+- `npm run test:math` (140 matrix invariants across Easy/Normal/Hard/Devil + remainders + negatives)
+- `npm run test:word` (12 bilingual direction/difficulty matrices)
+- `npm run test:feel` (block-load invariants)
+- `npm run test:sim` (Daily 60s + Rival `?ch=` identical-question determinism, Fast-Drop slam + Flow/Fever + pixel burst VFX + ≤50 particle cap, World/Hero unlock progression, Rank grading, Mistake Drill rotation, desktop/touch keyboard hint gate)
+- `npm run test:worker` + `npm run verify:seo` (all 6 canonical pages, sitemap, robots, llms, `/play/rush/` noindex)
+- Real `:9223` Chromium visual + FPS verification on Desktop `1280×720` and Touch Mobile `390×844`.

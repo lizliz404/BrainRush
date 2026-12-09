@@ -13,8 +13,8 @@ export type IconName =
   | 'soundOff'
   | 'heart'
   | 'heartEmpty'
-  | 'home'
   | 'exit'
+  | 'home'
   | 'close'
   | 'copy'
   | 'check'
@@ -22,8 +22,11 @@ export type IconName =
   | 'chat'
   | 'retry'
   | 'download'
-  | 'arrowDown'
-  | 'bolt';
+  | 'bolt'
+  | 'lock'
+  | 'sparkle'
+  | 'swords'
+  | 'palette';
 
 interface IconProps {
   name: IconName;
@@ -134,17 +137,17 @@ export const Icon: React.FC<IconProps> = ({ name, size = 18, className = '' }) =
           <path d="M12 19.8 5.2 13.3a4.4 4.4 0 0 1 6.3-6.2l.5.5.5-.5a4.4 4.4 0 0 1 6.3 6.2L12 19.8Z" />
         </svg>
       );
-    case 'home':
-      return (
-        <svg {...common}>
-          <path d="M4 10.5 12 4l8 6.5" />
-          <path d="M6.5 9.5V19a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1V9.5" />
-        </svg>
-      );
     case 'exit':
       return (
         <svg {...common}>
           <path d="M15 18l-6-6 6-6" />
+        </svg>
+      );
+    case 'home':
+      return (
+        <svg {...common}>
+          <path d="M4.5 10.5 12 4.5l7.5 6" />
+          <path d="M6.5 9.5V19h11V9.5" />
         </svg>
       );
     case 'close':
@@ -193,16 +196,42 @@ export const Icon: React.FC<IconProps> = ({ name, size = 18, className = '' }) =
           <path d="M12 4v11M8 11.5l4 4 4-4M4.5 19.5h15" />
         </svg>
       );
-    case 'arrowDown':
-      return (
-        <svg {...common}>
-          <path d="M12 5v14M7 14l5 5 5-5" />
-        </svg>
-      );
     case 'bolt':
       return (
         <svg {...common} fill="currentColor" stroke="none">
           <path d="M13.3 2.5 4.8 13.4h6.1l-1 8.1 9.3-11.2h-6.2l.3-7.8Z" />
+        </svg>
+      );
+    case 'lock':
+      return (
+        <svg {...common}>
+          <rect x="5" y="11" width="14" height="9" rx="2.2" />
+          <path d="M8.5 11V7.8a3.5 3.5 0 0 1 7 0V11" />
+        </svg>
+      );
+    case 'sparkle':
+      return (
+        <svg {...common} fill="currentColor" stroke="none">
+          <path d="M12 2.5 14.3 9.7 21.5 12l-7.2 2.3L12 21.5l-2.3-7.2L2.5 12l7.2-2.3L12 2.5Z" />
+        </svg>
+      );
+    case 'swords':
+      return (
+        <svg {...common}>
+          <path d="M14.5 17.5 3 6V3h3l11.5 11.5" />
+          <path d="M13 19l6-6M16 16l4 4M19 21l2-2" />
+          <path d="M9.5 17.5 21 6V3h-3L6.5 14.5" />
+          <path d="M11 19l-6-6M8 16l-4 4M5 21l-2-2" />
+        </svg>
+      );
+    case 'palette':
+      return (
+        <svg {...common}>
+          <circle cx="12" cy="12" r="9" />
+          <circle cx="9" cy="10" r="1.2" fill="currentColor" stroke="none" />
+          <circle cx="12.5" cy="8.2" r="1.2" fill="currentColor" stroke="none" />
+          <circle cx="15.5" cy="10.5" r="1.2" fill="currentColor" stroke="none" />
+          <path d="M14 15.5a2 2 0 0 1 2 2" />
         </svg>
       );
   }
