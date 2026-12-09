@@ -1,0 +1,139 @@
+.br-dialog {
+  width: min(460px, calc(100vw - 24px));
+  max-height: 86dvh;
+  padding: 0;
+  border: 1.5px solid var(--br-border);
+  border-radius: 16px;
+  background: var(--br-panel);
+  color: var(--br-text);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+  font-family: var(--br-sans);
+}
+
+.br-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(4px);
+}
+
+.br-dlg-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--br-border);
+}
+
+.br-dlg-head h2 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.br-dlg-body {
+  padding: 14px 16px 16px;
+  overflow-y: auto;
+  max-height: calc(86dvh - 64px);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.br-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.br-tabs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
+  gap: 6px;
+  padding: 4px;
+  border-radius: 10px;
+  background: var(--br-surface);
+}
+
+.br-btn {
+  appearance: none;
+  border: 1px solid var(--br-border);
+  border-radius: 9px;
+  background: var(--br-surface);
+  color: var(--br-text);
+  padding: 7px 12px;
+  font: 700 12px var(--br-sans);
+  cursor: pointer;
+}
+
+.br-btn.primary {
+  background: var(--br-accent);
+  color: var(--br-accent-text);
+  border-color: var(--br-accent);
+}
+
+.br-btn.gold {
+  background: var(--br-gold);
+  color: #1a1204;
+  border-color: var(--br-gold);
+}
+
+.br-btn.danger {
+  color: var(--br-coral);
+  border-color: var(--br-coral);
+}
+
+.br-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 280px;
+  overflow-y: auto;
+}
+
+.br-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--br-surface);
+  border: 1px solid var(--br-border);
+  font-size: 12px;
+}
+
+.br-mono {
+  font-family: var(--br-mono);
+  font-weight: 700;
+}
+
+.br-muted {
+  color: var(--br-muted);
+  font-size: 12px;
+  margin: 0;
+  line-height: 1.5;
+}
+
+.br-textarea {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 92px;
+  padding: 10px;
+  border-radius: 10px;
+  border: 1.5px solid var(--br-border);
+  background: var(--br-surface);
+  color: var(--br-text);
+  font: 500 13px var(--br-sans);
+  resize: vertical;
+}
+
+.br-qr {
+  width: 176px;
+  height: 176px;
+  object-fit: contain;
+  border-radius: 12px;
+  background: #fff;
+  padding: 8px;
+  margin: 0 auto;
+}
