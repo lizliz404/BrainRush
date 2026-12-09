@@ -19,6 +19,7 @@ export interface DocumentProps {
   image: string;
   schema: unknown;
   robots?: string;
+  bodyClass?: string;
   children: React.ReactNode;
 }
 
@@ -29,6 +30,7 @@ export function Document({
   image,
   schema,
   robots = 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
+  bodyClass,
   children,
 }: DocumentProps) {
   return (
@@ -64,7 +66,7 @@ export function Document({
         <script dangerouslySetInnerHTML={{ __html: gtagInit }} />
         <style dangerouslySetInnerHTML={{ __html: hubCss }} />
       </head>
-      <body>{children}</body>
+      <body className={bodyClass}>{children}</body>
     </html>
   );
 }

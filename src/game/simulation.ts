@@ -107,7 +107,6 @@ export interface SimHudSnapshot {
   questionText: string;
   drillRemaining: number;
   drillTotal: number;
-  answerReveal: { question: string; answer: string } | null;
   runSeed: string;
   wavePhase?: WavePhase;
   skillTag?: SkillTag;
@@ -232,7 +231,6 @@ export class RushSimulation {
   public moodUntilMs = 0;
   public lastDustMs = 0;
   public lastAfterimageMs = 0;
-  public answerReveal: { question: string; answer: string; untilMs: number } | null = null;
 
   public particles: SimParticle[] = [];
   public bursts: SimBurst[] = [];
@@ -284,7 +282,6 @@ export class RushSimulation {
     this.moodUntilMs = 0;
     this.lastDustMs = 0;
     this.lastAfterimageMs = 0;
-    this.answerReveal = null;
 
     this.particles = [];
     this.bursts = [];
@@ -362,10 +359,6 @@ export class RushSimulation {
 
   public getHudSnapshot(): SimHudSnapshot {
     const accuracy = this.attempts > 0 ? Math.round((this.correct / this.attempts) * 100) : 100;
-    const activeReveal =
-      this.answerReveal && this.elapsedMs < this.answerReveal.untilMs
-        ? { question: this.answerReveal.question, answer: this.answerReveal.answer }
-        : null;
 
     return {
       score: this.score,
@@ -382,7 +375,6 @@ export class RushSimulation {
       questionText: this.currentQuestion?.text ?? '',
       drillRemaining: this.drillRemaining.length,
       drillTotal: this.drillTotal,
-      answerReveal: activeReveal,
       runSeed: this.runSeed,
       wavePhase: this.currentPacingPlan?.phase ?? this.currentQuestion?.wavePhase,
       skillTag: this.currentQuestion?.skillTag,
@@ -958,12 +950,6 @@ export class RushSimulation {
 
         this.recordWaveMasteryOutcome(false);
 
-        this.answerReveal = {
-          question: hitBlock.questionText.replace(/\s*=\s*\?$/, ''),
-          answer: hitBlock.correctAnswer,
-          untilMs: this.elapsedMs + INTERACTION_CONFIG.answerToastMs,
-        };
-
         this.emitBurst(bx, by, ['#FB7185', '#FACC15', '#FFFFFF'], PARTICLE_CONFIG.wrongBurstCount, 'shard');
         this.popups.push({
           x: bx,
@@ -1020,14 +1006,6 @@ export class RushSimulation {
       };
 
       this.recordWaveMasteryOutcome(false);
-
-      if (qText && qAns) {
-        this.answerReveal = {
-          question: qText.replace(/\s*=\s*\?$/, ''),
-          answer: qAns,
-          untilMs: this.elapsedMs + INTERACTION_CONFIG.answerToastMs,
-        };
-      }
 
       if (this.config.playMode === PlayMode.MISTAKE_DRILL && this.drillRemaining.length > 1) {
         const failed = this.drillRemaining.shift()!;

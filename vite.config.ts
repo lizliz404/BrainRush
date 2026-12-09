@@ -12,6 +12,9 @@ export default defineConfig({
       '@': path.resolve(__dirname, '.'),
     },
   },
+  esbuild: {
+    legalComments: 'none',
+  },
   build: {
     outDir: 'dist/play/rush',
     copyPublicDir: false,

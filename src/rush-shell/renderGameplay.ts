@@ -39,7 +39,14 @@ export function renderGameplayView(
   const showLaneKeys = !vp.isTouch && state.inputDevice !== 'touch';
   const isWide = vp.width >= 760 && vp.width > vp.height;
 
-  // 1. Live 60fps Arena Canvas
+  // 1. Live 60fps Arena Canvas (smooth 3s settle fade after GameOver so hit FX never freeze)
+  let impactFade = 1;
+  if (state.gameState === GameState.GAME_OVER && state.gameOverAtMs > 0) {
+    const elapsed = Math.max(0, platform.nowMs() - state.gameOverAtMs);
+    const linear = Math.max(0, 1 - elapsed / 3000);
+    impactFade = linear * linear;
+  }
+
   renderArena({
     ctx: ctx as unknown as CanvasRenderingContext2D,
     sim,
@@ -50,6 +57,7 @@ export function renderGameplayView(
     worldId: state.progress.selectedWorld,
     showLaneKeys,
     timeMs,
+    impactFade,
   });
 
   const snap = sim.getHudSnapshot();
@@ -194,9 +202,9 @@ export function renderGameplayView(
   ctx.textBaseline = 'middle';
   ctx.fillText(qText, vp.width / 2, pY + pH / 2 - (isTimed ? 1 : 0), pW - 20);
 
-  // 5. Live Rival Ghost Pace Strip OR Wrong-Answer Reveal Pill
-  let subStripY = pY + pH + 12;
+  // 5. Live Rival Ghost Pace Strip (mistakes go cleanly to GameOver & Mistake Book, no mid-run reveal pill)
   if (state.activeRivalRun && isTimed) {
+    const subStripY = pY + pH + 12;
     const elapsed = Math.max(0, Math.min(1, (60000 - snap.timeLeftMs) / 60000));
     const ghost = Math.floor(state.activeRivalRun.targetScore * elapsed);
     const delta = snap.score - ghost;
@@ -207,23 +215,6 @@ export function renderGameplayView(
     const paceLabel =
       delta > 0 ? copy.rivalAhead(delta) : delta < 0 ? copy.rivalBehind(delta) : copy.rivalTied;
     ctx.fillText(paceLabel, vp.width / 2, subStripY);
-    subStripY += 18;
-  }
-
-  if (snap.answerReveal) {
-    const revText = `${snap.answerReveal.question} → ${snap.answerReveal.answer}`;
-    const revW = Math.min(260, vp.width - 48);
-    drawPanel(ctx, (vp.width - revW) / 2, subStripY - 10, revW, 24, {
-      fill: 'rgba(15, 23, 42, 0.88)',
-      border: theme.coral,
-      lineWidth: 1,
-      radius: 8,
-    });
-    ctx.fillStyle = '#F8FAFC';
-    ctx.font = `700 12px ${MONO_FONT}`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(revText, vp.width / 2, subStripY + 2, revW - 14);
   }
 
   // 6. Adaptive Bottom Controls Hint (subtle whisper on Web & desktop WeChat)

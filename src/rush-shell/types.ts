@@ -169,6 +169,7 @@ export interface ShellViewState {
   rescueUsedThisRun: boolean;
   isNewRecord: boolean;
   endReason: 'time' | 'lives' | 'drill';
+  gameOverAtMs: number;
   menuCheerUntil: number;
   inputDevice: ShellInputDevice;
   hoverHitId: string | null;

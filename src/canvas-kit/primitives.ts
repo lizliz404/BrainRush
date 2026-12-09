@@ -38,10 +38,12 @@ export interface Canvas2DLike {
   drawImage(...args: unknown[]): void;
 }
 
-export const DISPLAY_FONT = '"Silkscreen", "JetBrains Mono Variable", ui-monospace, monospace';
-export const MONO_FONT = '"JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace';
+export const DISPLAY_FONT =
+  '"Silkscreen", "ZCOOL QingKe HuangYou", "JetBrains Mono Variable", ui-monospace, monospace';
+export const MONO_FONT =
+  '"JetBrains Mono Variable", "ZCOOL QingKe HuangYou", "ZCOOL QingKe HuangYou Words", ui-monospace, monospace';
 export const SANS_FONT =
-  '"Space Grotesk Variable", "Space Grotesk", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", sans-serif';
+  '"JetBrains Mono Variable", "ZCOOL QingKe HuangYou", "ZCOOL QingKe HuangYou Words", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", sans-serif';
 
 export interface HitRect {
   id: string;

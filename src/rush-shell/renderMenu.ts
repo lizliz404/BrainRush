@@ -123,8 +123,9 @@ export function renderMenuView(
     const pad = isWide ? 20 : 12;
     const totalMistakes =
       state.mistakeBook[SubjectMode.MATH].length + state.mistakeBook[SubjectMode.WORD].length;
-    let lx = pad;
-    const tuneW = isWide ? 68 : 52;
+    // Leave clean clearance on top-left for Hub conditional 28x28 `.br-back` arrow
+    let lx = isWide ? 52 : 46;
+    const tuneW = isWide ? 68 : 50;
     drawArcadeButton(ctx, registry, {
       id: 'top-tune',
       x: lx,
