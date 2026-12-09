@@ -16,6 +16,8 @@
     "verify:wechat": "node wechat-minigame/scripts/verify-wechat-purity.mjs",
     "test:wechat": "tsx wechat-minigame/scripts/test-wechat-minigame.ts",
     "verify:arch": "tsx scripts/verify-arch-gates.ts",
+    "upload:wechat": "node wechat-minigame/scripts/upload.mjs",
+    "preview:wechat": "node wechat-minigame/scripts/upload.mjs --preview",
     "upload:wechat:dry-run": "node wechat-minigame/scripts/upload.mjs --dry-run",
     "test": "npm run test:math && npm run test:word && npm run test:feel && npm run test:sim && npm run test:bot && npm run test:worker && npm run build:wechat && npm run verify:wechat && npm run test:wechat && vite build && npm run verify:arch",
     "build": "npm run check && npm run test && npm run build:hub && npm run verify:seo",

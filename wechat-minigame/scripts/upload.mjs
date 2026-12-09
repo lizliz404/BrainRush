@@ -43,9 +43,22 @@ function parseEnvFile(contents) {
 }
 
 const explicitEnvFile = (process.env.WX_ENV_FILE || '').trim();
-const envPath = expandHome(explicitEnvFile || join(homedir(), '.agents/env/wechat-minigame-test.env'));
+const envCandidates = explicitEnvFile
+  ? [expandHome(explicitEnvFile)]
+  : [
+      join(homedir(), '.agents/secrets/wechat-minigame-brainrush.env'),
+      join(homedir(), '.agents/env/wechat-minigame-brainrush.env'),
+      join(homedir(), '.agents/env/wechat-minigame-test.env'),
+      join(homedir(), '.agents/secrets/wechat-minigame-test.env'),
+    ];
+const envPath = envCandidates.find((p) => existsSync(p)) || envCandidates[0];
 const envDefaults = existsSync(envPath) ? parseEnvFile(readFileSync(envPath, 'utf8')) : {};
+const explicitAppId = (process.env.WX_APPID || '').trim();
+const fileAppId = (envDefaults.WX_APPID || '').trim();
+const appIdOverridden = Boolean(explicitAppId && fileAppId && explicitAppId !== fileAppId);
 const envVal = (k) => (process.env[k] !== undefined ? process.env[k] : envDefaults[k]);
+const scopedEnvVal = (k) =>
+  process.env[k] !== undefined ? process.env[k] : appIdOverridden ? undefined : envDefaults[k];
 
 const args = process.argv.slice(2);
 const dryRun = args.includes('--dry-run');
@@ -58,8 +71,9 @@ const qrcodeOut = parseFlagValue(args, '--qrcode-out') || envVal('WX_QRCODE_OUT'
 
 const resolvedAppId = appId || (dryRun ? '<WX_APPID>' : '');
 const defaultKeyPath = join(homedir(), '.agents/secrets', `wechat-private.${resolvedAppId}.key`);
-const privateKeyPath = expandHome((envVal('WX_PRIVATE_KEY_PATH') || defaultKeyPath).trim());
-const inlinePrivateKey = envVal('WX_PRIVATE_KEY') || '';
+const privateKeyPath = expandHome((scopedEnvVal('WX_PRIVATE_KEY_PATH') || defaultKeyPath).trim());
+const inlinePrivateKey = scopedEnvVal('WX_PRIVATE_KEY') || '';
+const rewardedAdId = (scopedEnvVal('WX_REWARDED_AD_ID') || '').trim();
 
 if (!dryRun) {
   if (!appId || appId === 'touristappid') {
@@ -77,7 +91,7 @@ const childEnv = {
   WX_RELEASE_CN: '1',
   WX_APP_TITLE: appTitle,
   ...(appId ? { WX_APPID: appId } : {}),
-  ...(envVal('WX_REWARDED_AD_ID') ? { WX_REWARDED_AD_ID: envVal('WX_REWARDED_AD_ID') } : {}),
+  ...(rewardedAdId ? { WX_REWARDED_AD_ID: rewardedAdId } : {}),
 };
 
 execFileSync(process.execPath, [join(scriptDir, 'build.mjs')], { cwd: appRoot, env: childEnv, stdio: 'inherit' });
