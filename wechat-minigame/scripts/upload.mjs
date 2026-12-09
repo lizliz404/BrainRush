@@ -127,8 +127,27 @@ if (dryRun) {
   process.exit(0);
 }
 
-const require = createRequire(import.meta.url);
-const ci = require('miniprogram-ci');
+function loadMiniprogramCi() {
+  const req = createRequire(import.meta.url);
+  try {
+    return req('miniprogram-ci');
+  } catch {
+    // Fall back to global miniprogram-ci or the copy bundled with @weadmin/minigame-helper
+  }
+  let globalRoot = '';
+  try {
+    globalRoot = execFileSync('npm', ['root', '-g'], { encoding: 'utf8' }).trim();
+  } catch {
+    // ignore if npm is unavailable
+  }
+  const searchPaths = globalRoot
+    ? [globalRoot, join(globalRoot, '@weadmin/minigame-helper/node_modules')]
+    : [];
+  const resolved = req.resolve('miniprogram-ci', { paths: searchPaths });
+  return req(resolved);
+}
+
+const ci = loadMiniprogramCi();
 const project = new ci.Project({
   ...projectConfig,
   ...(inlinePrivateKey ? { privateKey: inlinePrivateKey } : { privateKeyPath }),
