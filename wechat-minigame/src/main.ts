@@ -56,7 +56,7 @@ import {
 } from './wx-api';
 import { WxProceduralAudio } from './wx-audio';
 import { WxChannelManager } from './wx-channel';
-import { WX_WORD_PROVIDER } from './wx-word-pack';
+import { WORD_PROVIDER as WX_WORD_PROVIDER } from '../../services/wordService';
 import type { WxCanvasContext2D, WxLaunchOptions } from './wx-env';
 
 interface HitRect {

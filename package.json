@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "check": "tsc --noEmit",
+    "build:words": "tsx scripts/build-word-pack.ts",
     "test:math": "tsx scripts/test-math-service.ts",
     "test:word": "tsx scripts/test-word-service.ts",
     "test:feel": "tsx scripts/test-feel-tuning.ts",

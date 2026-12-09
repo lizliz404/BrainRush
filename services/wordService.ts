@@ -1,6 +1,6 @@
-import { VOCAB } from '../data/vocab';
-import { VOCAB_META } from '../data/vocabMeta';
-import { Difficulty, Question, VocabItem, WordDirectionMode, WordTuning } from '../types';
+import { getWordPack, WordPackEntry } from '../src/data/word-pack.generated';
+import type { WordQuestionProvider } from '../src/game/simulation';
+import { Difficulty, Question, WordDirectionMode, WordTuning } from '../types';
 import { getRandomItem, shuffleArray } from '../utils/random';
 
 const DIFFICULTY_ORDER = [
@@ -10,11 +10,50 @@ const DIFFICULTY_ORDER = [
   Difficulty.DEVIL,
 ];
 
-const MAX_EN_LENGTH = 22;
-const MAX_ZH_LENGTH = 18;
 const MIN_VOCAB_POOL_SIZE = 60;
-const NOISY_EN_PATTERN = /[`[\]\\()\u0000-\u0008\u000b\f\u000e-\u001f]|\.{2,}|…|—|=/;
-const NOISY_ZH_PATTERN = /[`/[\]\\]|\bp\.\s*\d+\b|\[[^\]]+\]|[a-zA-Z]{3,}|…/i;
+
+interface WordIndex {
+  entries: WordPackEntry[];
+  allZhOptions: string[];
+  allEnOptions: string[];
+  enKeysByZh: Map<string, Set<string>>;
+  zhByEnKey: Map<string, string>;
+}
+
+let cachedIndex: WordIndex | null = null;
+
+const getWordIndex = (): WordIndex => {
+  if (cachedIndex) return cachedIndex;
+
+  const entries = [...getWordPack()];
+  const zhSet = new Set<string>();
+  const enSet = new Set<string>();
+  const enKeysByZh = new Map<string, Set<string>>();
+  const zhByEnKey = new Map<string, string>();
+
+  for (const item of entries) {
+    const enKey = item.en.toLowerCase();
+    zhSet.add(item.zh);
+    enSet.add(item.en);
+    zhByEnKey.set(enKey, item.zh);
+
+    let keys = enKeysByZh.get(item.zh);
+    if (!keys) {
+      keys = new Set<string>();
+      enKeysByZh.set(item.zh, keys);
+    }
+    keys.add(enKey);
+  }
+
+  cachedIndex = {
+    entries,
+    allZhOptions: Array.from(zhSet),
+    allEnOptions: Array.from(enSet),
+    enKeysByZh,
+    zhByEnKey,
+  };
+  return cachedIndex;
+};
 
 const getOptionCount = (difficulty: Difficulty): number => {
   switch (difficulty) {
@@ -30,75 +69,32 @@ const getOptionCount = (difficulty: Difficulty): number => {
   }
 };
 
-const getAllowedDifficulties = (difficulty: Difficulty): Difficulty[] => {
+const pickDifficultyPool = (
+  entries: WordPackEntry[],
+  difficulty: Difficulty,
+  minimumCount = 1,
+): WordPackEntry[] => {
   const maxIndex = DIFFICULTY_ORDER.indexOf(difficulty);
-  return DIFFICULTY_ORDER.slice(0, maxIndex + 1);
+  const allowed = new Set(DIFFICULTY_ORDER.slice(0, maxIndex + 1));
+  const filtered = entries.filter((item) => allowed.has(item.level));
+  return filtered.length >= minimumCount ? filtered : entries;
 };
 
-const pickDifficultyPool = <T extends VocabItem>(items: T[], difficulty: Difficulty, minimumCount = 1): T[] => {
-  const allowed = new Set(getAllowedDifficulties(difficulty));
-  const filtered = items.filter(item => allowed.has(item.difficulty));
-  return filtered.length >= minimumCount ? filtered : items;
-};
-
-const normalizeWord = (value: string): string => value.trim().toLowerCase();
-
-const normalizeSpaces = (value: string): string => value.replace(/\s+/g, ' ').trim();
-
-const stripMeaningNoise = (value: string): string => {
-  const withoutPageRefs = value
-    .replace(/\bp\.\s*\d+\b/gi, '')
-    .replace(/\[[^\]]+\]/g, '')
-    .replace(/\([^\u4e00-\u9fff)]*\)/g, '')
-    .replace(/（[^\u4e00-\u9fff）]*）/g, '')
-    .replace(/（[^）]*）/g, '')
-    .replace(/[.。…]+$/g, '')
-    .replace(/\.\.\./g, '')
-    .replace(/……/g, '')
-    .replace(/^\s*(n|v|a|adj|adv|prep|pron|phr|conj)\.?\s*/i, '');
-
-  return normalizeSpaces(withoutPageRefs)
-    .replace(/^[,，;；、.。\s]+|[,，;；、.。\s]+$/g, '')
-    .trim();
-};
-
-const getMeaningHead = (value: string): string => {
-  const cleaned = stripMeaningNoise(value);
-  return cleaned.split(/[，,；;、（(]/)[0]?.trim() || cleaned;
-};
-
-const isPlayableVocab = (item: VocabItem): boolean => {
-  const en = normalizeSpaces(item.en);
-  const zh = getMeaningHead(item.zh);
-
-  return Boolean(
-    en &&
-    zh &&
-    en.length <= MAX_EN_LENGTH &&
-    zh.length <= MAX_ZH_LENGTH &&
-    !NOISY_EN_PATTERN.test(en) &&
-    !NOISY_ZH_PATTERN.test(stripMeaningNoise(item.zh)) &&
-    /[\u4e00-\u9fff]/.test(zh)
+const getDistractorPool = (
+  answer: WordPackEntry,
+  pool: WordPackEntry[],
+  direction: 'en' | 'zh',
+): string[] => {
+  const answerKey = answer.en.toLowerCase();
+  const candidates = pool.filter(
+    (item) => item.en.toLowerCase() !== answerKey && item.zh !== answer.zh,
   );
-};
-
-const PLAYABLE_VOCAB = VOCAB.filter(isPlayableVocab);
-const ALL_ZH_OPTIONS = PLAYABLE_VOCAB.map(item => getMeaningHead(item.zh));
-const ALL_EN_OPTIONS = PLAYABLE_VOCAB.map(item => normalizeSpaces(item.en));
-
-const getPrimaryPos = (item: VocabItem): string => {
-  const meta = VOCAB_META[normalizeWord(item.en)];
-  return meta?.pos?.split(/[;,/ ]/)[0]?.replace('.', '').trim().toLowerCase() || '';
-};
-
-const getDistractorPool = (answer: VocabItem, pool: VocabItem[], direction: 'en' | 'zh'): string[] => {
-  const answerPos = getPrimaryPos(answer);
-  const samePosItems = answerPos
-    ? pool.filter(item => item.en !== answer.en && getPrimaryPos(item) === answerPos)
+  const samePos = answer.pos
+    ? candidates.filter((item) => item.pos === answer.pos)
     : [];
-  const source = samePosItems.length >= 8 ? samePosItems : pool.filter(item => item.en !== answer.en);
+  const source = samePos.length >= 8 ? samePos : candidates;
 
-  return source.map(item => (direction === 'en' ? normalizeSpaces(item.en) : getMeaningHead(item.zh)));
+  return source.map((item) => (direction === 'en' ? item.en : item.zh));
 };
 
 const pickOptions = (
@@ -107,14 +103,20 @@ const pickOptions = (
   fallbackPool: string[],
   totalOptionsCount: number,
   random: () => number,
+  excludedValues?: ReadonlySet<string>,
 ): string[] => {
   const options = new Set<string>([answer]);
+  const answerLower = answer.toLowerCase();
 
   const addCandidate = (candidate: string): void => {
-    const normalized = normalizeSpaces(candidate);
-    if (normalized && normalized !== answer) {
-      options.add(normalized);
+    const normalized = candidate.trim();
+    if (!normalized || normalized === answer || normalized.toLowerCase() === answerLower) {
+      return;
     }
+    if (excludedValues?.has(normalized.toLowerCase())) {
+      return;
+    }
+    options.add(normalized);
   };
 
   for (const candidate of shuffleArray(primaryPool, random)) {
@@ -134,7 +136,10 @@ const pickOptions = (
   return shuffleArray(Array.from(options), random);
 };
 
-export const generateWordQuestion = (difficulty: Difficulty, random: () => number = Math.random): Question => {
+export const generateWordQuestion = (
+  difficulty: Difficulty,
+  random: () => number = Math.random,
+): Question => {
   return generateWordQuestionWithTuning(
     difficulty,
     {
@@ -150,8 +155,9 @@ export const generateWordQuestionWithTuning = (
   tuning: WordTuning,
   random: () => number = Math.random,
 ): Question => {
+  const { entries, allZhOptions, allEnOptions, enKeysByZh } = getWordIndex();
   const optionCount = getOptionCount(difficulty);
-  const vocabPool = pickDifficultyPool(PLAYABLE_VOCAB, difficulty, Math.max(optionCount, MIN_VOCAB_POOL_SIZE));
+  const vocabPool = pickDifficultyPool(entries, difficulty, Math.max(optionCount, MIN_VOCAB_POOL_SIZE));
   const vocab = getRandomItem(vocabPool, random);
   const isEnToZh =
     tuning.directionMode === WordDirectionMode.EN_TO_ZH
@@ -161,19 +167,31 @@ export const generateWordQuestionWithTuning = (
         : random() < 0.5;
 
   if (isEnToZh) {
-    const answer = getMeaningHead(vocab.zh);
     return {
-      text: normalizeSpaces(vocab.en),
-      answer,
-      options: pickOptions(answer, getDistractorPool(vocab, vocabPool, 'zh'), ALL_ZH_OPTIONS, optionCount, random),
+      text: vocab.en,
+      answer: vocab.zh,
+      options: pickOptions(
+        vocab.zh,
+        getDistractorPool(vocab, vocabPool, 'zh'),
+        allZhOptions,
+        optionCount,
+        random,
+      ),
     };
   }
 
-  const answer = normalizeSpaces(vocab.en);
+  const excludedSynonyms = enKeysByZh.get(vocab.zh);
   return {
-    text: getMeaningHead(vocab.zh),
-    answer,
-    options: pickOptions(answer, getDistractorPool(vocab, vocabPool, 'en'), ALL_EN_OPTIONS, optionCount, random),
+    text: vocab.zh,
+    answer: vocab.en,
+    options: pickOptions(
+      vocab.en,
+      getDistractorPool(vocab, vocabPool, 'en'),
+      allEnOptions,
+      optionCount,
+      random,
+      excludedSynonyms,
+    ),
   };
 };
 
@@ -183,11 +201,34 @@ export const generateWordDistractorsForMistake = (
   optionCount = 4,
   random: () => number = Math.random,
 ): Question => {
+  const { allZhOptions, allEnOptions, enKeysByZh, zhByEnKey } = getWordIndex();
   const answerIsChinese = /[\u4e00-\u9fff]/.test(correctAnswer);
-  const pool = answerIsChinese ? ALL_ZH_OPTIONS : ALL_EN_OPTIONS;
+  if (answerIsChinese) {
+    const knownZh = zhByEnKey.get(questionText.trim().toLowerCase());
+    const excluded = knownZh ? new Set([knownZh.toLowerCase()]) : undefined;
+    return {
+      text: questionText,
+      answer: correctAnswer,
+      options: pickOptions(correctAnswer, allZhOptions, allZhOptions, optionCount, random, excluded),
+    };
+  }
+
+  const excludedSynonyms = enKeysByZh.get(questionText.trim());
   return {
     text: questionText,
     answer: correctAnswer,
-    options: pickOptions(correctAnswer, pool, pool, optionCount, random),
+    options: pickOptions(
+      correctAnswer,
+      allEnOptions,
+      allEnOptions,
+      optionCount,
+      random,
+      excludedSynonyms,
+    ),
   };
+};
+
+export const WORD_PROVIDER: WordQuestionProvider = {
+  generateWordQuestionWithTuning,
+  generateWordDistractorsForMistake,
 };
