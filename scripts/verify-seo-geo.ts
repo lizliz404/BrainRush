@@ -28,9 +28,13 @@ function decodeEntities(text: string): string {
     .replaceAll('&#x27;', "'");
 }
 
+function stripNoscript(html: string): string {
+  return html.replace(/<noscript\b[\s\S]*?<\/noscript>/gi, ' ');
+}
+
 function visibleText(html: string): string {
   return decodeEntities(
-    html
+    stripNoscript(html)
       .replace(/<script\b[\s\S]*?<\/script>/gi, ' ')
       .replace(/<style\b[\s\S]*?<\/style>/gi, ' ')
       .replace(/<!--[\s\S]*?-->/g, ' ')
@@ -38,6 +42,28 @@ function visibleText(html: string): string {
   )
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+function rawInnerText(fragment: string): string {
+  return decodeEntities(
+    fragment
+      .replace(/<script\b[\s\S]*?<\/script>/gi, ' ')
+      .replace(/<style\b[\s\S]*?<\/style>/gi, ' ')
+      .replace(/<!--[\s\S]*?-->/g, ' ')
+      .replace(/<[^>]+>/g, ' '),
+  )
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function metaDescriptionOf(html: string): string | null {
+  const tag = firstTag(html, /<meta\b[^>]*name=["']description["'][^>]*>/i);
+  return tag ? decodeEntities(getAttr(tag, 'content') ?? '') : null;
+}
+
+function appleTouchIconOf(html: string): string | null {
+  const tag = firstTag(html, /<link\b[^>]*rel=["']apple-touch-icon["'][^>]*>/i);
+  return tag ? getAttr(tag, 'href') : null;
 }
 
 function getAttr(tag: string, name: string): string | null {
@@ -61,7 +87,7 @@ function ogUrlOf(html: string): string | null {
 }
 
 function h1Texts(html: string): string[] {
-  return [...html.matchAll(/<h1\b[^>]*>([\s\S]*?)<\/h1>/gi)].map((match) => visibleText(match[1]));
+  return [...stripNoscript(html).matchAll(/<h1\b[^>]*>([\s\S]*?)<\/h1>/gi)].map((match) => visibleText(match[1]));
 }
 
 function jsonLdBlocks(html: string, file: string): Array<Record<string, unknown>> {
@@ -130,11 +156,40 @@ async function verifyCanonicalPage(
     return 0;
   }
 
-  const visibleCount = visibleText(html).length;
-  if (visibleCount <= minimumVisibleChars) {
-    fail(`${file}: only ${visibleCount} visible characters, expected more than ${minimumVisibleChars}`);
+  const jsVisibleHtml = stripNoscript(html);
+
+  const noscriptBlocks = [...html.matchAll(/<noscript\b[^>]*>([\s\S]*?)<\/noscript>/gi)];
+  for (const block of noscriptBlocks) {
+    const inner = block[1];
+    if (/<h1\b/i.test(inner) || /<main\b/i.test(inner)) {
+      fail(`${file}: <noscript> contains <h1> or <main> (JS cloaking violation)`);
+    }
+    const noscriptChars = rawInnerText(inner).length;
+    if (noscriptChars > 300) {
+      fail(`${file}: <noscript> contains ${noscriptChars} chars of editorial text (max 300)`);
+    }
   }
-  pass(`${file}: ${visibleCount} visible characters`);
+
+  const visibleCount = visibleText(jsVisibleHtml).length;
+  if (visibleCount <= minimumVisibleChars) {
+    fail(`${file}: only ${visibleCount} JS-visible characters, expected more than ${minimumVisibleChars}`);
+  }
+  pass(`${file}: ${visibleCount} JS-visible characters (excluding <noscript>)`);
+
+  const metaDescription = metaDescriptionOf(html);
+  if (!metaDescription || metaDescription.length < 110 || metaDescription.length > 150) {
+    fail(
+      `${file}: meta description length is ${metaDescription?.length ?? 0}, expected 110-150 chars`,
+    );
+  }
+
+  const touchIcon = appleTouchIconOf(html);
+  if (!touchIcon || touchIcon.endsWith('.svg')) {
+    fail(`${file}: apple-touch-icon is "${touchIcon ?? 'missing'}", must be raster PNG (not .svg)`);
+  }
+  if (!html.includes('href="/favicon.ico"')) {
+    fail(`${file}: missing /favicon.ico link`);
+  }
 
   const canonical = canonicalOf(html);
   if (canonical !== expectedCanonical) {
@@ -146,9 +201,9 @@ async function verifyCanonicalPage(
     fail(`${file}: og:url is ${ogUrl ?? 'missing'}, expected ${expectedCanonical}`);
   }
 
-  const h1s = h1Texts(html);
+  const h1s = h1Texts(jsVisibleHtml);
   if (h1s.length !== 1 || !h1s[0]) {
-    fail(`${file}: expected exactly one visible H1, found ${h1s.length}`);
+    fail(`${file}: expected exactly one JS-visible H1, found ${h1s.length}`);
   }
 
   if (/hreflang=/i.test(html) || html.includes('/flappy/zh/') || html.includes('/holopinch/zh/')) {
@@ -179,12 +234,28 @@ async function verifyCanonicalPage(
       }
     }
 
+    const imagePreloads = html.match(/<link\b[^>]*rel=["']preload["'][^>]*as=["']image["'][^>]*>/gi) ?? [];
+    if (imagePreloads.length > 2) {
+      fail(`${file}: hoists ${imagePreloads.length} eager image preloads (max 2: icon + LCP card)`);
+    }
+
+    const MAX_CARD_IMAGE_BYTES = 120 * 1024;
     for (const game of games) {
-      if (!html.includes(`src="${game.cardImage}"`)) {
-        fail(`${file}: missing real OG artwork ${game.cardImage}`);
+      if (!jsVisibleHtml.includes(`src="${game.cardImage}"`)) {
+        fail(`${file}: missing card artwork ${game.cardImage}`);
+      } else {
+        const assetFullPath = path.join(distDir, game.cardImage.replace(/^\//, ''));
+        try {
+          const info = await stat(assetFullPath);
+          if (info.size > MAX_CARD_IMAGE_BYTES) {
+            fail(`${file}: card image ${game.cardImage} is ${(info.size / 1024).toFixed(1)} KB (cap 120 KB)`);
+          }
+        } catch {
+          fail(`${file}: card image file missing in dist: ${game.cardImage}`);
+        }
       }
     }
-    pass(`${file}: clean header (no same-page anchor or llms/robots links) and all 5 real OG covers`);
+    pass(`${file}: clean header, <=2 image preloads (${imagePreloads.length}), and all 5 card thumbnails <=120 KB`);
   } else {
     const gameNode = findGameNode(schemas);
     if (!gameNode) {
@@ -246,16 +317,16 @@ async function verifyCanonicalPage(
       fail(`${file}: must start with full-bleed .game-stage with zero top chrome bar`);
     }
 
-    if (!html.includes('<noscript>')) {
-      fail(`${file}: missing <noscript> machine/crawler semantic fallback`);
+    if (!/<main\b[^>]*id=["']guide["'][^>]*>/i.test(jsVisibleHtml)) {
+      fail(`${file}: missing JS-visible <main id="guide"> in normal document flow`);
     }
 
     for (const otherSlug of gameSlugs.filter((slug) => slug !== gameSlug)) {
-      if (!html.includes(`href="/${otherSlug}/"`)) {
-        fail(`${file}: missing cross-link to /${otherSlug}/`);
+      if (!jsVisibleHtml.includes(`href="/${otherSlug}/"`)) {
+        fail(`${file}: missing JS-visible cross-link to /${otherSlug}/`);
       }
     }
-    pass(`${file}: pure full-bleed stage (zero .br-back / zero info chrome) with machine-readable JSON-LD + noscript`);
+    pass(`${file}: pure full-bleed stage (zero overlay chrome) with JS-visible below-the-fold #guide & cross-links`);
   }
 
   return visibleCount;
@@ -340,7 +411,132 @@ async function verifyRushRuntime() {
   if (!/noindex/i.test(html)) {
     fail('dist/play/rush/index.html: raw runtime is missing noindex metadata');
   }
-  pass('dist/play/rush/index.html: exists with /play/rush/ asset URLs and noindex metadata');
+  if (html.includes('G-TXVLTJJ878') && !html.includes('window.self === window.top')) {
+    fail('dist/play/rush/index.html: gtag must be guarded with window.self === window.top to avoid double GA4');
+  }
+  pass('dist/play/rush/index.html: exists with /play/rush/ asset URLs, noindex metadata, and top-frame GA4 guard');
+}
+
+async function verifyHubCssAndIcons() {
+  const hubCss = await readFile(path.join(root, 'src', 'hub', 'hub.css'), 'utf8');
+  const gamePageRules = [...hubCss.matchAll(/([^{}]*is-game-page[^{}]*)\{([^}]*)\}/gi)];
+  for (const [, selector, body] of gamePageRules) {
+    if (/\boverflow(?:-y)?\s*:\s*hidden\b/i.test(body)) {
+      fail(`src/hub/hub.css: rule "${selector.trim()}" sets overflow: hidden, which clips #guide`);
+    }
+  }
+  pass('src/hub/hub.css: no overflow: hidden clipping on html/body.is-game-page');
+
+  for (const iconFile of ['favicon.ico', 'apple-touch-icon.png']) {
+    const full = path.join(distDir, iconFile);
+    try {
+      const info = await stat(full);
+      if (info.size === 0) fail(`dist/${iconFile}: file is empty`);
+    } catch {
+      fail(`dist/${iconFile}: missing`);
+    }
+  }
+  pass('dist/favicon.ico and dist/apple-touch-icon.png present');
+
+  try {
+    const notFoundHtml = await readDist('404.html');
+    if (notFoundHtml.length <= 500) {
+      fail(`dist/404.html: body too short (${notFoundHtml.length} B, expected > 500 B)`);
+    }
+    if (canonicalOf(notFoundHtml)) {
+      fail('dist/404.html: must not emit rel="canonical" on 404 page');
+    }
+    if (!/noindex,\s*follow/i.test(notFoundHtml)) {
+      fail('dist/404.html: missing noindex, follow robots directive');
+    }
+    pass(`dist/404.html: ${notFoundHtml.length} B, noindex/follow, no self-canonical`);
+  } catch {
+    fail('dist/404.html: missing');
+  }
+}
+
+function robotsDisallowsAgent(robotsContent: string, agent: string): boolean {
+  const lines = robotsContent.split(/\r?\n/);
+  let active = false;
+  for (const rawLine of lines) {
+    const line = rawLine.replace(/#.*$/, '').trim();
+    if (!line) {
+      active = false;
+      continue;
+    }
+    const uaMatch = line.match(/^User-agent:\s*(.+)$/i);
+    if (uaMatch) {
+      const ua = uaMatch[1].trim();
+      if (ua.toLowerCase() === agent.toLowerCase()) {
+        active = true;
+      }
+      continue;
+    }
+    if (active && /^Disallow:\s*\/\s*$/i.test(line)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+async function verifyLive(baseUrl: string) {
+  const origin = baseUrl.replace(/\/+$/, '');
+  const fetchManual = (pathname: string) =>
+    fetch(`${origin}${pathname}`, {
+      redirect: 'manual',
+      headers: { 'User-Agent': 'BrainRush-SEO-Verifier/1.0' },
+    });
+
+  // 1. Live /robots.txt crawler block check
+  const robotsRes = await fetchManual('/robots.txt');
+  if (robotsRes.status !== 200) {
+    fail(`live /robots.txt: status ${robotsRes.status}, expected 200`);
+  } else {
+    const robotsText = await robotsRes.text();
+    const watchedBots = ['Baiduspider', 'GPTBot', 'ClaudeBot', 'Google-Extended', 'GoogleOther'];
+    const blocked = watchedBots.filter((bot) => robotsDisallowsAgent(robotsText, bot));
+    if (blocked.length > 0) {
+      fail(`live /robots.txt: unexpectedly blocks crawlers (${blocked.join(', ')})`);
+    } else {
+      pass(`live /robots.txt: 200 OK with zero unexpected blocks on ${watchedBots.join(', ')}`);
+    }
+  }
+
+  // 2. Live real 404 body check (unknown path + direct /404)
+  for (const probePath of ['/nonexistent-404-probe', '/404']) {
+    const res = await fetchManual(probePath);
+    const body = await res.text();
+    if (res.status !== 404) {
+      fail(`live ${probePath}: status ${res.status}, expected 404`);
+    } else if (body.length <= 500) {
+      fail(`live ${probePath}: 404 body is ${body.length} B, expected > 500 B`);
+    } else {
+      pass(`live ${probePath}: HTTP 404 with ${body.length} B HTML body`);
+    }
+  }
+
+  // 3. Live 404 asset must never receive immutable cache
+  const missingAssetRes = await fetchManual('/play/afterbell/assets/missing.js');
+  const missingCache = missingAssetRes.headers.get('cache-control') ?? '';
+  if (missingAssetRes.status !== 404) {
+    fail(`live /play/afterbell/assets/missing.js: status ${missingAssetRes.status}, expected 404`);
+  } else if (missingCache.toLowerCase().includes('immutable')) {
+    fail(`live /play/afterbell/assets/missing.js: poisoned with immutable cache (${missingCache})`);
+  } else {
+    pass(`live /play/afterbell/assets/missing.js: HTTP 404 without immutable (${missingCache || 'none'})`);
+  }
+
+  // 4. Live HSTS + UTF-8 check on /
+  const homeRes = await fetchManual('/');
+  const hsts = homeRes.headers.get('strict-transport-security') ?? '';
+  const contentType = homeRes.headers.get('content-type') ?? '';
+  if (!/max-age=\d+/i.test(hsts)) {
+    fail(`live /: missing Strict-Transport-Security header (got "${hsts}")`);
+  } else if (!/charset=utf-8/i.test(contentType)) {
+    fail(`live /: missing charset=utf-8 in Content-Type (got "${contentType}")`);
+  } else {
+    pass(`live /: HSTS (${hsts}) and UTF-8 Content-Type (${contentType}) verified`);
+  }
 }
 
 async function verifyNoLegacyOutput() {
@@ -363,6 +559,28 @@ async function verifyNoLegacyOutput() {
   }
 }
 
+const liveFlagIndex = process.argv.indexOf('--live');
+const liveBaseUrl = liveFlagIndex >= 0 ? process.argv[liveFlagIndex + 1] : undefined;
+
+if (liveFlagIndex >= 0) {
+  if (!liveBaseUrl || !/^https?:\/\//i.test(liveBaseUrl)) {
+    console.error('Usage: tsx scripts/verify-seo-geo.ts --live https://brainrush.run');
+    process.exit(2);
+  }
+  await verifyLive(liveBaseUrl);
+
+  console.log('\nLive SEO/GEO verification receipts');
+  for (const receipt of receipts) console.log(`✓ ${receipt}`);
+
+  if (failures.length > 0) {
+    console.error('\nLive SEO/GEO verification failed');
+    for (const failure of failures) console.error(`✗ ${failure}`);
+    process.exit(1);
+  }
+  console.log(`\nPASS: live SEO/GEO probe succeeded for ${liveBaseUrl}.`);
+  process.exit(0);
+}
+
 visibleCounts['/'] = await verifyCanonicalPage('index.html', `${siteUrl}/`, 500);
 for (const slug of gameSlugs) {
   visibleCounts[`/${slug}/`] = await verifyCanonicalPage(
@@ -375,6 +593,7 @@ for (const slug of gameSlugs) {
 const sitemapCount = await verifySitemap();
 await verifyRobotsAndLlms();
 await verifyRushRuntime();
+await verifyHubCssAndIcons();
 await verifyNoLegacyOutput();
 
 console.log('\nSEO/GEO verification receipts');

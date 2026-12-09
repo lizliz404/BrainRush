@@ -15,7 +15,7 @@ gtag('config', 'G-TXVLTJJ878');`;
 export interface DocumentProps {
   title: string;
   description: string;
-  canonical: string;
+  canonical?: string;
   image: string;
   schema: unknown;
   robots?: string;
@@ -41,16 +41,17 @@ export function Document({
         <title>{title}</title>
         <meta name="description" content={description} />
         <meta name="robots" content={robots} />
-        <meta name="theme-color" content="#f7f5f0" />
-        <link rel="canonical" href={canonical} />
+        <meta name="theme-color" content={bodyClass === 'is-game-page' ? '#0e0f11' : '#f7f5f0'} />
+        {canonical ? <link rel="canonical" href={canonical} /> : null}
+        <link rel="icon" href="/favicon.ico" sizes="32x32" />
         <link rel="icon" href="/brain-rush-icon.svg" type="image/svg+xml" />
-        <link rel="apple-touch-icon" href="/brain-rush-icon.svg" />
+        <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
         <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
         <meta property="og:type" content="website" />
         <meta property="og:site_name" content="BrainRush" />
         <meta property="og:title" content={title} />
         <meta property="og:description" content={description} />
-        <meta property="og:url" content={canonical} />
+        {canonical ? <meta property="og:url" content={canonical} /> : null}
         <meta property="og:image" content={image} />
         <meta property="og:image:width" content="1200" />
         <meta property="og:image:height" content="630" />

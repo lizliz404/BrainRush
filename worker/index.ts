@@ -192,25 +192,57 @@ function relaxFrameAncestors(csp: string): string {
   return rewritten.join('; ');
 }
 
+const HSTS_HEADER = 'max-age=31536000; includeSubDomains';
+
 const isImmutableAssetPath = (pathname: string) =>
   pathname.startsWith('/assets/') || /^\/play\/[^/]+\/assets\//.test(pathname);
 
-function applyImmutableAssetCache(headers: Headers, pathname: string) {
-  if (!isImmutableAssetPath(pathname)) return;
-  const cacheControl = headers.get('Cache-Control') ?? '';
-  if (!cacheControl.includes('immutable')) {
-    headers.set('Cache-Control', 'public, max-age=31536000, immutable');
+const isCacheableMediaPath = (pathname: string) => /\.(?:png|webp|jpe?g|ico|svg)$/i.test(pathname);
+
+function ensureHtmlCharset(headers: Headers) {
+  const contentType = headers.get('Content-Type') ?? '';
+  if (contentType.toLowerCase().includes('text/html') && !/charset=/i.test(contentType)) {
+    headers.set('Content-Type', 'text/html; charset=utf-8');
+  }
+}
+
+function applyImmutableAssetCache(headers: Headers, status: number, pathname: string) {
+  if (status >= 400) {
+    headers.set('Cache-Control', 'no-store');
+    return;
+  }
+  if (status !== 200) return;
+
+  if (isImmutableAssetPath(pathname)) {
+    const cacheControl = headers.get('Cache-Control') ?? '';
+    if (!cacheControl.includes('immutable')) {
+      headers.set('Cache-Control', 'public, max-age=31536000, immutable');
+    }
+    return;
+  }
+
+  if (isCacheableMediaPath(pathname)) {
+    const cacheControl = headers.get('Cache-Control') ?? '';
+    if (!cacheControl || cacheControl.includes('max-age=0')) {
+      headers.set('Cache-Control', 'public, max-age=86400');
+    }
   }
 }
 
 function normalizePublicResponse(response: Response, pathname: string): Response {
   return withHeaders(response, (headers) => {
     headers.set('X-Content-Type-Options', 'nosniff');
-    applyImmutableAssetCache(headers, pathname);
+    headers.set('Strict-Transport-Security', HSTS_HEADER);
+    applyImmutableAssetCache(headers, response.status, pathname);
+    ensureHtmlCharset(headers);
 
-    if ((headers.get('Content-Type') ?? '').includes('text/html')) {
+    if ((headers.get('Content-Type') ?? '').toLowerCase().includes('text/html')) {
       headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
       headers.set('X-Frame-Options', 'SAMEORIGIN');
+      headers.set(
+        'Permissions-Policy',
+        pathname === '/holopinch/' ? 'camera=(self), microphone=()' : 'camera=(), microphone=()',
+      );
     }
   });
 }
@@ -220,9 +252,11 @@ function normalizePlayResponse(response: Response, pathname: string, slug: GameS
     headers.set('X-Robots-Tag', 'noindex, follow');
     headers.set('X-Frame-Options', 'SAMEORIGIN');
     headers.set('X-Content-Type-Options', 'nosniff');
-    applyImmutableAssetCache(headers, pathname);
+    headers.set('Strict-Transport-Security', HSTS_HEADER);
+    applyImmutableAssetCache(headers, response.status, pathname);
+    ensureHtmlCharset(headers);
 
-    if ((headers.get('Content-Type') ?? '').includes('text/html')) {
+    if ((headers.get('Content-Type') ?? '').toLowerCase().includes('text/html')) {
       headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
     }
 
@@ -233,6 +267,22 @@ function normalizePlayResponse(response: Response, pathname: string, slug: GameS
 
     if (slug === 'holopinch' && !headers.has('Permissions-Policy')) {
       headers.set('Permissions-Policy', 'camera=(self), microphone=()');
+    }
+  });
+}
+
+function normalizeStorefrontAssetResponse(response: Response): Response {
+  return withHeaders(response, (headers) => {
+    headers.set('X-Content-Type-Options', 'nosniff');
+    headers.set('Strict-Transport-Security', HSTS_HEADER);
+    headers.delete('Content-Security-Policy');
+    headers.delete('X-Frame-Options');
+    headers.delete('Permissions-Policy');
+
+    if (response.status >= 400) {
+      headers.set('Cache-Control', 'no-store');
+    } else if (response.status === 200) {
+      headers.set('Cache-Control', 'public, max-age=86400');
     }
   });
 }
@@ -282,32 +332,71 @@ function storefrontAssetMatch(pathname: string): { slug: Exclude<GameSlug, 'rush
 
 async function fetchStorefrontAsset(request: Request, env: Env, slug: Exclude<GameSlug, 'rush'>): Promise<Response> {
   const child = CHILD_BY_SLUG.get(slug);
-  if (!child) return new Response('Not found', { status: 404 });
-  return fetchChildService(request, env, `/${slug}`, child.binding, child.redirectHosts);
+  if (!child) return normalizeStorefrontAssetResponse(new Response('Not found', { status: 404 }));
+  const response = await fetchChildService(request, env, `/${slug}`, child.binding, child.redirectHosts);
+  return normalizeStorefrontAssetResponse(response);
+}
+
+async function fetchNotFoundTemplate(request: Request, env: Env): Promise<Response | null> {
+  const method = request.method === 'HEAD' ? 'HEAD' : 'GET';
+  for (const candidatePath of ['/404', '/404.html']) {
+    const candidateUrl = new URL(request.url);
+    candidateUrl.pathname = candidatePath;
+    candidateUrl.search = '';
+    const res = await env.ASSETS.fetch(new Request(candidateUrl.toString(), { method }));
+    if (res.status === 200) {
+      return res;
+    }
+    if (res.status >= 300 && res.status < 400) {
+      const location = res.headers.get('Location');
+      if (location) {
+        const redirectUrl = new URL(location, candidateUrl);
+        if (redirectUrl.origin === candidateUrl.origin && redirectUrl.pathname !== candidateUrl.pathname) {
+          const followed = await env.ASSETS.fetch(new Request(redirectUrl.toString(), { method }));
+          if (followed.status === 200) {
+            return followed;
+          }
+        }
+      }
+    }
+  }
+  return null;
+}
+
+async function buildNotFoundResponse(request: Request, env: Env, fallback?: Response): Promise<Response> {
+  const url = new URL(request.url);
+  const template = await fetchNotFoundTemplate(request, env);
+  if (!template) {
+    return normalizePublicResponse(
+      fallback ?? new Response('Not Found', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' } }),
+      url.pathname,
+    );
+  }
+  const headers = new Headers(template.headers);
+  headers.set('X-Robots-Tag', 'noindex, follow');
+  return normalizePublicResponse(
+    new Response(template.body, {
+      status: 404,
+      statusText: 'Not Found',
+      headers,
+    }),
+    url.pathname,
+  );
 }
 
 async function fetchAssetWithReal404(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url);
+  if (url.pathname === '/404' || url.pathname === '/404/' || url.pathname === '/404.html') {
+    return buildNotFoundResponse(request, env);
+  }
+
   const assetResponse = await env.ASSETS.fetch(request);
 
   if (assetResponse.status !== 404) {
     return normalizePublicResponse(assetResponse, url.pathname);
   }
 
-  const notFoundUrl = new URL(request.url);
-  notFoundUrl.pathname = '/404.html';
-  notFoundUrl.search = '';
-  const notFoundResponse = await env.ASSETS.fetch(new Request(notFoundUrl.toString(), request));
-
-  if (!notFoundResponse.ok) {
-    return normalizePublicResponse(assetResponse, url.pathname);
-  }
-
-  return normalizePublicResponse(new Response(notFoundResponse.body, {
-    status: 404,
-    statusText: 'Not Found',
-    headers: notFoundResponse.headers,
-  }), url.pathname);
+  return buildNotFoundResponse(request, env, assetResponse);
 }
 
 function playRouteMatch(pathname: string): { slug: GameSlug; slashMissing: boolean } | null {

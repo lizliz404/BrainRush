@@ -11,8 +11,10 @@ const playRushDistDir = path.join(distDir, 'play', 'rush');
 const rushStorefrontDir = path.join(distDir, 'rush');
 
 async function copyPublicAssets() {
+  const cardsDistDir = path.join(distDir, 'cards');
   await mkdir(playRushDistDir, { recursive: true });
   await mkdir(rushStorefrontDir, { recursive: true });
+  await mkdir(cardsDistDir, { recursive: true });
 
   const rushRuntimeAssets = [
     'brain-rush-icon.svg',
@@ -20,11 +22,17 @@ async function copyPublicAssets() {
     'brain-rush-social.svg',
     'pep-words-logo.svg',
     'wechat-qr.png',
+    'favicon.ico',
+    'apple-touch-icon.png',
   ];
   const sharedBrandAssets = [
     'brain-rush-icon.svg',
     'brain-rush-social.png',
     'brain-rush-social.svg',
+  ];
+  const rootIconAssets = [
+    'favicon.ico',
+    'apple-touch-icon.png',
   ];
 
   for (const file of rushRuntimeAssets) {
@@ -33,6 +41,15 @@ async function copyPublicAssets() {
   for (const file of sharedBrandAssets) {
     await copyFile(path.join(root, 'public', file), path.join(distDir, file));
     await copyFile(path.join(root, 'public', file), path.join(rushStorefrontDir, file));
+  }
+  for (const file of rootIconAssets) {
+    await copyFile(path.join(root, 'public', file), path.join(distDir, file));
+  }
+  for (const game of games) {
+    await copyFile(
+      path.join(root, 'public', 'cards', `${game.slug}.webp`),
+      path.join(cardsDistDir, `${game.slug}.webp`),
+    );
   }
 }
 

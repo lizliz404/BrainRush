@@ -15,7 +15,7 @@ const hubOriginScript = `(() => {
 export function HomePage() {
   return (
     <Document
-      title="BrainRush — Five instant browser games by Liz"
+      title="BrainRush — 5 Free Ad-Free Browser Games (Instant Play)"
       description="Five free, ad-free browser games by Liz: Flappy FPV, Afterbell, Rewire City, Brain Rush, and HoloPinch. Play instantly with zero install."
       canonical={`${siteUrl}/`}
       image={`${siteUrl}/brain-rush-social.png`}
@@ -29,12 +29,12 @@ export function HomePage() {
               <span>BrainRush</span>
             </a>
           </h1>
-          <p className="hub-tagline">Five instant browser games by Liz</p>
+          <p className="hub-tagline">Zero ads, zero login — five instant browser games by Liz</p>
         </header>
 
         <main className="hub-main">
           <section className="hub-grid" aria-label="Browser games">
-            {games.map((game) => (
+            {games.map((game, index) => (
               <a
                 key={game.slug}
                 className="game-card"
@@ -45,9 +45,10 @@ export function HomePage() {
                   <img
                     src={game.cardImage}
                     alt={`${game.cardTitle} cover artwork`}
-                    width={1200}
-                    height={630}
-                    loading="eager"
+                    width={800}
+                    height={420}
+                    loading={index === 0 ? 'eager' : 'lazy'}
+                    fetchPriority={index === 0 ? 'high' : undefined}
                     decoding="async"
                   />
                 </div>
