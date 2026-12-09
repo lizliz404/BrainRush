@@ -176,6 +176,7 @@ export interface ShellViewState {
   newlyUnlockedChars: CharacterId[];
   equippedUnlockKeys: Record<string, boolean>;
   dockTab: 'heroes' | 'worlds';
+  dockOpen: boolean;
   tuningOpen: boolean;
   rankModalOpen: boolean;
   surpassBannerActive: boolean;

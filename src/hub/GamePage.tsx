@@ -9,47 +9,19 @@ import {
 } from './catalog.ts';
 import { Document, HubFooter, renderDocument } from './Document.tsx';
 
-function gameBootScript(slug: string): string {
+function gameBootScript(): string {
   return `(() => {
-  const slug = ${JSON.stringify(slug)};
   const frame = document.querySelector('[data-game-frame]');
-  if (frame) {
-    if (window.location.search) {
-      const src = frame.getAttribute('src') || '';
-      frame.src = src + (src.includes('?') ? '&' : '?') + window.location.search.slice(1);
+  if (!frame) return;
+  if (window.location.search) {
+    const src = frame.getAttribute('src') || '';
+    frame.src = src + (src.includes('?') ? '&' : '?') + window.location.search.slice(1);
+  }
+  frame.addEventListener('load', () => {
+    if (window.matchMedia('(pointer: fine)').matches) {
+      try { frame.focus({ preventScroll: true }); } catch (_) { frame.focus(); }
     }
-    frame.addEventListener('load', () => {
-      if (window.matchMedia('(pointer: fine)').matches) {
-        try { frame.focus({ preventScroll: true }); } catch (_) { frame.focus(); }
-      }
-    });
-  }
-  const back = document.querySelector('.br-back');
-  if (!back) return;
-  let fromHub = false;
-  try {
-    if (sessionStorage.getItem('br_from_hub') === slug) {
-      fromHub = true;
-      sessionStorage.removeItem('br_from_hub');
-    }
-  } catch (_) {}
-  if (!fromHub && document.referrer) {
-    try {
-      const ref = new URL(document.referrer);
-      if (ref.origin === window.location.origin && (ref.pathname === '/' || ref.pathname === '/index.html')) {
-        fromHub = true;
-      }
-    } catch (_) {}
-  }
-  if (fromHub) back.hidden = false;
-  const disclosure = document.querySelector('.guide-disclosure');
-  if (disclosure) {
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && disclosure.hasAttribute('open')) {
-        disclosure.removeAttribute('open');
-      }
-    });
-  }
+  });
 })();`;
 }
 
@@ -71,17 +43,6 @@ export function GamePage({ game }: GamePageProps) {
       bodyClass="is-game-page"
     >
       <section className="game-stage" data-game-slug={game.slug} aria-label={`Play ${game.cardTitle}`}>
-        <a href="/" className="br-back" aria-label="All games" hidden>
-          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-            <path
-              d="M12.5 8H3.5M7.5 4L3.5 8l4 4"
-              stroke="currentColor"
-              strokeWidth="1.6"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-        </a>
         <iframe
           className="game-frame"
           src={playPath(game.slug)}
@@ -93,15 +54,10 @@ export function GamePage({ game }: GamePageProps) {
         />
       </section>
 
-      <script dangerouslySetInnerHTML={{ __html: gameBootScript(game.slug) }} />
+      <script dangerouslySetInnerHTML={{ __html: gameBootScript() }} />
 
-      <details className="guide-disclosure">
-        <summary className="guide-trigger" aria-label={`About ${game.cardTitle}`} title={`About ${game.cardTitle}`}>
-          <span aria-hidden="true">i</span>
-        </summary>
-        <div className="guide-drawer">
-          <div className="guide-shell">
-            <main id="guide">
+      <noscript>
+        <main className="guide-shell" id="guide">
           <nav className="guide-crumb" aria-label="Breadcrumb">
             <a href="/">BrainRush</a>
             <span aria-hidden="true">/</span>
@@ -231,12 +187,10 @@ export function GamePage({ game }: GamePageProps) {
               </ul>
             </aside>
           </div>
-            </main>
 
-            <HubFooter />
-          </div>
-        </div>
-      </details>
+          <HubFooter />
+        </main>
+      </noscript>
     </Document>
   );
 }

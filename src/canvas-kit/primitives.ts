@@ -39,11 +39,11 @@ export interface Canvas2DLike {
 }
 
 export const DISPLAY_FONT =
-  '"Silkscreen", "ZCOOL QingKe HuangYou", "JetBrains Mono Variable", ui-monospace, monospace';
+  '"Silkscreen", "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Noto Sans SC", "HarmonyOS Sans SC", "Microsoft YaHei", system-ui, sans-serif';
 export const MONO_FONT =
-  '"JetBrains Mono Variable", "ZCOOL QingKe HuangYou", "ZCOOL QingKe HuangYou Words", ui-monospace, monospace';
+  '"JetBrains Mono Variable", "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Noto Sans SC", "Microsoft YaHei", ui-monospace, monospace';
 export const SANS_FONT =
-  '"JetBrains Mono Variable", "ZCOOL QingKe HuangYou", "ZCOOL QingKe HuangYou Words", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", sans-serif';
+  '"PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Noto Sans SC", "HarmonyOS Sans SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif';
 
 export interface HitRect {
   id: string;

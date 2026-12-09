@@ -77,7 +77,7 @@ export class RushShellController {
       mistakeBook: loaded.mistakeBook, timedRunHistory: loaded.timedRunHistory,
       sessionMistakes: [], rivalChallenge: null, activeRivalRun: null,
       newlyUnlockedWorlds: [], newlyUnlockedChars: [], equippedUnlockKeys: {},
-      dockTab: 'heroes', tuningOpen: false, rankModalOpen: false, surpassBannerActive: false,
+      dockTab: 'heroes', dockOpen: false, tuningOpen: false, rankModalOpen: false, surpassBannerActive: false,
       rescueUsedThisRun: false, isNewRecord: false, endReason: 'time', gameOverAtMs: 0, menuCheerUntil: 0,
       inputDevice: initialViewport.isTouch ? 'touch' : 'pointer',
       hoverHitId: null, pressedHitId: null, toast: null, loadingWordPack: false,
@@ -156,6 +156,7 @@ export class RushShellController {
     this.state.isNewRecord = false;
     this.state.rescueUsedThisRun = false;
     this.state.gameOverAtMs = 0;
+    this.state.dockOpen = false;
     this.state.tuningOpen = false;
     this.state.rankModalOpen = false;
     this.state.surpassBannerActive = false;
@@ -294,7 +295,7 @@ export class RushShellController {
       return;
     }
 
-    if (this.state.gameState === GameState.MENU && !this.state.tuningOpen && !this.state.rankModalOpen) {
+    if (this.state.gameState === GameState.MENU && !this.state.dockOpen && !this.state.tuningOpen && !this.state.rankModalOpen) {
       this.state.menuCheerUntil = this.platform.nowMs() + 620;
       this.platform.vibrate?.('light');
       return;
@@ -337,6 +338,7 @@ export class RushShellController {
       onGoMenu: () => this.goMenu(),
       onToggleMute: () => this.toggleMute(),
       onCloseModals: () => {
+        this.state.dockOpen = false;
         this.state.tuningOpen = false;
         this.state.rankModalOpen = false;
         this.platform.closeLeaderboard?.();
@@ -436,7 +438,9 @@ export class RushShellController {
           this.state.rivalChallenge && void this.startRun(PlayMode.QUICK_60, { rival: this.state.rivalChallenge }),
         onDismissRival: () => { this.state.rivalChallenge = null; },
         onSelectDifficulty: (d) => { this.state.difficulty = d; },
-        onSetDockTab: (tab) => { this.state.dockTab = tab; },
+        onSetDockTab: (tab) => { this.state.dockTab = tab; this.state.dockOpen = true; },
+        onToggleDock: () => { this.state.dockOpen = !this.state.dockOpen; },
+        onCloseDock: () => { this.state.dockOpen = false; },
         onSelectHero: (cid) => this.selectHero(cid),
         onSelectWorld: (wid) => this.selectWorld(wid),
         onToggleMute: () => this.toggleMute(),
