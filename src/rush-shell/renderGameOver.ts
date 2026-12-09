@@ -94,18 +94,23 @@ export function renderGameOverModal(
     radius: 18,
   });
 
-  // Top Header: Animated Pixel Hero + Title + Giant Rank Stamp
+  // Top Header: Animated Pixel Hero (celebrates for up to 3s, then settles into calm idle!) + Title + Rank Stamp
   drawPanel(ctx, mx + 14, my + 14, 54, 54, {
     fill: theme.uiSurfaceBg,
     border: theme.uiSurfaceBorder,
     radius: 12,
   });
+  const sinceGameOverMs = state.gameOverAtMs > 0 ? Math.max(0, platform.nowMs() - state.gameOverAtMs) : 0;
+  const heroCelebrating =
+    sinceGameOverMs < 3000 &&
+    snap.score > 0 &&
+    (state.isNewRecord || beatRival || snap.accuracy >= 85);
   drawStudioCharacter(ctx as unknown as CanvasRenderingContext2D, {
     x: mx + 41,
     y: my + 60,
     size: 40,
     avatar: state.avatar,
-    mood: snap.score > 0 && (state.isNewRecord || beatRival || snap.accuracy >= 85) ? 'happy' : 'waiting',
+    mood: heroCelebrating ? 'happy' : 'waiting',
     timeMs,
     showShadow: false,
   });

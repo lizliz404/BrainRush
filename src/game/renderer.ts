@@ -3,9 +3,12 @@ import { CharacterMood, drawPixelBurst, drawStudioCharacter } from './characterS
 import { computeArenaMetrics, RushSimulation } from './simulation';
 import { ArenaTheme, getArenaTheme } from './themes';
 
-const MONO_STACK = '"JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace';
-const SANS_STACK = '"Space Grotesk Variable", "Space Grotesk", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", sans-serif';
-const DISPLAY_STACK = '"Silkscreen", "JetBrains Mono Variable", monospace';
+const MONO_STACK =
+  '"JetBrains Mono Variable", "ZCOOL QingKe HuangYou", "ZCOOL QingKe HuangYou Words", ui-monospace, monospace';
+const SANS_STACK =
+  '"JetBrains Mono Variable", "ZCOOL QingKe HuangYou", "ZCOOL QingKe HuangYou Words", "PingFang SC", "Microsoft YaHei", sans-serif';
+const DISPLAY_STACK =
+  '"Silkscreen", "ZCOOL QingKe HuangYou", "JetBrains Mono Variable", monospace';
 
 export interface RenderArenaOptions {
   ctx: CanvasRenderingContext2D;
@@ -17,6 +20,8 @@ export interface RenderArenaOptions {
   worldId: WorldId;
   showLaneKeys: boolean;
   timeMs: number;
+  /** 1.0 during active play; decays 1 -> 0 over 3s after GameOver so hit FX never freeze. */
+  impactFade?: number;
 }
 
 export interface RenderMenuBackdropOptions {
@@ -449,16 +454,18 @@ export const renderArena = ({
   worldId,
   showLaneKeys,
   timeMs,
+  impactFade = 1,
 }: RenderArenaOptions): void => {
   const theme = getArenaTheme(worldId);
   const metrics = computeArenaMetrics(width, height, sim.laneCount);
-  const fever = sim.feverLevel;
+  const fxFade = Math.max(0, Math.min(1, impactFade));
+  const fever = fxFade < 0.5 ? 0 : sim.feverLevel;
   const t = timeMs / 1000;
 
   let shakeX = 0;
   let shakeY = 0;
-  if (sim.trauma > 0.01) {
-    const mag = sim.trauma * sim.trauma * 8;
+  if (sim.trauma > 0.01 && fxFade > 0.01) {
+    const mag = sim.trauma * sim.trauma * 8 * fxFade;
     shakeX = (Math.sin(t * 77) * 0.7 + Math.cos(t * 113) * 0.3) * mag;
     shakeY = (Math.cos(t * 89) * 0.7 + Math.sin(t * 61) * 0.3) * mag;
   }
@@ -592,37 +599,43 @@ export const renderArena = ({
   }
 
   // 6. Fever Afterimages
-  for (const ghost of sim.afterimages) {
-    ctx.save();
-    ctx.globalAlpha = ghost.alpha * 0.48;
-    drawStudioCharacter(ctx, {
-      x: (ghost.x / 100) * width,
-      y: (ghost.y / 100) * height,
-      size: metrics.playerSizePx,
-      avatar,
-      mood: 'run',
-      timeMs,
-      vx: ghost.facing * 0.8,
-      facing: ghost.facing,
-      showShadow: false,
-    });
-    ctx.restore();
+  if (fxFade > 0.02) {
+    for (const ghost of sim.afterimages) {
+      ctx.save();
+      ctx.globalAlpha = ghost.alpha * 0.48 * fxFade;
+      drawStudioCharacter(ctx, {
+        x: (ghost.x / 100) * width,
+        y: (ghost.y / 100) * height,
+        size: metrics.playerSizePx,
+        avatar,
+        mood: 'run',
+        timeMs,
+        vx: ghost.facing * 0.8,
+        facing: ghost.facing,
+        showShadow: false,
+      });
+      ctx.restore();
+    }
   }
 
-  // 7. Authentic Multi-Frame 2D Pixel Character
+  // 7. Authentic Multi-Frame 2D Pixel Character (settles smoothly from hit/hurt -> calm idle on GameOver!)
   const playerPxX = (sim.playerX / 100) * width;
-  const normVx = Math.max(-1, Math.min(1, sim.playerVx / 72));
+  const normVx = Math.max(-1, Math.min(1, sim.playerVx / 72)) * fxFade;
+  const settledMood: CharacterMood =
+    fxFade < 0.72 && (sim.mood === 'hurt' || sim.mood === 'miss' || sim.mood === 'happy' || sim.mood === 'fever')
+      ? 'waiting'
+      : sim.mood;
   drawStudioCharacter(ctx, {
     x: playerPxX,
     y: floorY,
     size: metrics.playerSizePx,
     avatar,
-    mood: sim.mood,
+    mood: settledMood,
     timeMs,
     vx: normVx,
     facing: sim.facing,
-    squashX: sim.squashX,
-    squashY: sim.squashY,
+    squashX: 1 + (sim.squashX - 1) * fxFade,
+    squashY: 1 + (sim.squashY - 1) * fxFade,
     feverLevel: fever,
     showShadow: true,
     shadowColor: theme.isLight ? 'rgba(15, 23, 42, 0.16)' : 'rgba(0, 0, 0, 0.45)',
@@ -630,54 +643,63 @@ export const renderArena = ({
   });
 
   // 8. 6-frame Pixel Frog `Collected` Catch Bursts!
-  for (const burst of sim.bursts) {
-    const progress = 1 - burst.lifeMs / burst.maxLifeMs;
-    drawPixelBurst(ctx, (burst.x / 100) * width, (burst.y / 100) * height, burst.sizePx, progress);
+  if (fxFade > 0.02) {
+    ctx.save();
+    ctx.globalAlpha = fxFade;
+    for (const burst of sim.bursts) {
+      const progress = 1 - burst.lifeMs / burst.maxLifeMs;
+      drawPixelBurst(ctx, (burst.x / 100) * width, (burst.y / 100) * height, burst.sizePx, progress);
+    }
+    ctx.restore();
   }
 
   // 9. Bounded Crisp Pixel Particles
-  for (const p of sim.particles) {
-    const alpha = Math.max(0, p.lifeMs / p.maxLifeMs);
-    const px = (p.x / 100) * width;
-    const py = (p.y / 100) * height;
-    ctx.save();
-    ctx.globalAlpha = alpha;
-    ctx.translate(Math.round(px), Math.round(py));
-    ctx.fillStyle = p.color;
-    const s = Math.max(2, Math.round(p.sizePx * (0.55 + alpha * 0.45)));
-    ctx.fillRect(-Math.round(s / 2), -Math.round(s / 2), s, s);
-    ctx.restore();
+  if (fxFade > 0.02) {
+    for (const p of sim.particles) {
+      const alpha = Math.max(0, (p.lifeMs / p.maxLifeMs) * fxFade);
+      const px = (p.x / 100) * width;
+      const py = (p.y / 100) * height;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.translate(Math.round(px), Math.round(py));
+      ctx.fillStyle = p.color;
+      const s = Math.max(2, Math.round(p.sizePx * (0.55 + alpha * 0.45)));
+      ctx.fillRect(-Math.round(s / 2), -Math.round(s / 2), s, s);
+      ctx.restore();
+    }
   }
 
   // 10. Arcade Floating Popups
-  for (const pop of sim.popups) {
-    const progress = 1 - pop.lifeMs / pop.maxLifeMs;
-    const alpha = progress < 0.7 ? 1 : (1 - progress) / 0.3;
-    const scale = progress < 0.16 ? 0.75 + (progress / 0.16) * 0.35 : 1.05 - progress * 0.1;
-    const px = (pop.x / 100) * width;
-    const py = (pop.y / 100) * height;
+  if (fxFade > 0.02) {
+    for (const pop of sim.popups) {
+      const progress = 1 - pop.lifeMs / pop.maxLifeMs;
+      const alpha = (progress < 0.7 ? 1 : (1 - progress) / 0.3) * fxFade;
+      const scale = progress < 0.16 ? 0.75 + (progress / 0.16) * 0.35 : 1.05 - progress * 0.1;
+      const px = (pop.x / 100) * width;
+      const py = (pop.y / 100) * height;
 
-    ctx.save();
-    ctx.globalAlpha = Math.max(0, alpha);
-    ctx.translate(px, py);
-    ctx.scale(scale, scale);
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, alpha);
+      ctx.translate(px, py);
+      ctx.scale(scale, scale);
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
 
-    ctx.font = `700 22px ${DISPLAY_STACK}`;
-    ctx.lineWidth = 4;
-    ctx.strokeStyle = theme.isLight ? '#FFFFFF' : '#090E1C';
-    ctx.strokeText(pop.text, 0, 0);
-    ctx.fillStyle = pop.color;
-    ctx.fillText(pop.text, 0, 0);
+      ctx.font = `700 22px ${DISPLAY_STACK}`;
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = theme.isLight ? '#FFFFFF' : '#090E1C';
+      ctx.strokeText(pop.text, 0, 0);
+      ctx.fillStyle = pop.color;
+      ctx.fillText(pop.text, 0, 0);
 
-    if (pop.subtext) {
-      ctx.font = `700 11px ${DISPLAY_STACK}`;
-      ctx.strokeText(pop.subtext, 0, -22);
-      ctx.fillStyle = theme.gold;
-      ctx.fillText(pop.subtext, 0, -22);
+      if (pop.subtext) {
+        ctx.font = `700 11px ${DISPLAY_STACK}`;
+        ctx.strokeText(pop.subtext, 0, -22);
+        ctx.fillStyle = theme.gold;
+        ctx.fillText(pop.subtext, 0, -22);
+      }
+      ctx.restore();
     }
-    ctx.restore();
   }
 
   ctx.restore();

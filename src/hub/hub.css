@@ -227,7 +227,14 @@ a {
   color: var(--color-ink);
 }
 
-/* Full-bleed zero-chrome game stage */
+/* Full-bleed zero-chrome game stage (locked 100dvh — zero accidental scroll into editorial text!) */
+
+html:has(body.is-game-page),
+body.is-game-page {
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--color-stage);
+}
 
 .game-stage {
   position: relative;
@@ -284,7 +291,69 @@ a {
   outline-offset: 2px;
 }
 
-/* Quiet editorial guide below 100dvh */
+/* Collapsible Google-safe editorial disclosure (closed by default; zero scroll bleed!) */
+
+.guide-disclosure {
+  position: fixed;
+  right: 10px;
+  bottom: 10px;
+  z-index: 30;
+}
+
+.guide-disclosure[open] {
+  inset: 0;
+  background: rgba(10, 12, 18, 0.72);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.guide-trigger {
+  list-style: none;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-pill);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--color-back-ink);
+  background: rgba(15, 23, 42, 0.36);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  opacity: 0.28;
+  cursor: pointer;
+  user-select: none;
+  transition: opacity 160ms ease, background-color 160ms ease;
+}
+
+.guide-trigger::-webkit-details-marker {
+  display: none;
+}
+
+.guide-trigger:hover,
+.guide-trigger:focus-visible,
+.guide-disclosure[open] .guide-trigger {
+  opacity: 0.92;
+  background: var(--color-back-bg-hover);
+}
+
+.guide-disclosure[open] .guide-trigger {
+  position: fixed;
+  top: 14px;
+  right: 16px;
+  z-index: 40;
+  width: 30px;
+  height: 30px;
+}
+
+.guide-drawer {
+  position: fixed;
+  inset: 0;
+  overflow-y: auto;
+  background: var(--color-paper);
+  color: var(--color-ink);
+}
 
 .guide-shell {
   max-width: var(--guide-max);

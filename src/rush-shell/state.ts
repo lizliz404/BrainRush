@@ -79,7 +79,7 @@ export class RushShellController {
       sessionMistakes: [], rivalChallenge: null, activeRivalRun: null,
       newlyUnlockedWorlds: [], newlyUnlockedChars: [], equippedUnlockKeys: {},
       dockTab: 'heroes', tuningOpen: false, rankModalOpen: false, surpassBannerActive: false,
-      rescueUsedThisRun: false, isNewRecord: false, endReason: 'time', menuCheerUntil: 0,
+      rescueUsedThisRun: false, isNewRecord: false, endReason: 'time', gameOverAtMs: 0, menuCheerUntil: 0,
       inputDevice: initialViewport.isTouch ? 'touch' : 'pointer',
       hoverHitId: null, pressedHitId: null, toast: null, loadingWordPack: false,
     };
@@ -156,6 +156,7 @@ export class RushShellController {
     this.state.equippedUnlockKeys = {};
     this.state.isNewRecord = false;
     this.state.rescueUsedThisRun = false;
+    this.state.gameOverAtMs = 0;
     this.state.tuningOpen = false;
     this.state.rankModalOpen = false;
     this.state.surpassBannerActive = false;
@@ -271,6 +272,7 @@ export class RushShellController {
         this.platform.audio.stopBgm();
         this.state.gameState = GameState.GAME_OVER;
         this.state.endReason = ev.reason;
+        this.state.gameOverAtMs = this.platform.nowMs();
         this.syncMenuVisibility();
         finalizeRunOutcome(this.state, this.sim.getHudSnapshot(), this.platform, (t, ms) => this.showToast(t, ms));
       }
@@ -510,6 +512,7 @@ export class RushShellController {
               this.platform.telemetry('br_rescue_ad', { rewarded: rewarded ? 1 : 0 });
               if (rewarded) {
                 this.state.rescueUsedThisRun = true;
+                this.state.gameOverAtMs = 0;
                 this.sim.rescueGrant(1, 15000, this.state.viewport.width, this.state.viewport.height);
                 this.state.gameState = GameState.PLAYING;
               }

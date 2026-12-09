@@ -23,6 +23,90 @@ export interface DockRenderActions {
   onShareGroupRank: () => void;
 }
 
+function drawWorldMiniScene(
+  ctx: Canvas2DLike,
+  wid: WorldId,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  timeMs: number,
+  unlocked: boolean,
+): void {
+  const wt = ARENA_THEMES[wid];
+  const t = timeMs / 1000;
+  ctx.save();
+  drawRoundRect(ctx, x, y, w, h, 6);
+  ctx.clip();
+  if (!unlocked) ctx.globalAlpha = 0.48;
+  ctx.fillStyle = wt.skyTop;
+  ctx.fillRect(x, y, w, h);
+  ctx.fillStyle = wt.skyBottom;
+  ctx.fillRect(x, y + h * 0.52, w, h * 0.48);
+
+  if (wid === 'cosmic') {
+    const pts = [0.18, 0.24, 0.42, 0.16, 0.74, 0.28, 0.86, 0.14];
+    for (let i = 0; i < pts.length; i += 2) {
+      ctx.fillStyle = `rgba(248,250,252,${(0.55 + 0.45 * Math.sin(t * 3 + i)).toFixed(2)})`;
+      ctx.fillRect(x + w * pts[i], y + h * pts[i + 1], 2, 2);
+    }
+    const ty = y + h * 0.34 + Math.sin(t * 2.4) * 1.5;
+    ctx.fillStyle = wt.tileFace;
+    ctx.fillRect(x + w * 0.44, ty, 10, 6);
+    ctx.fillStyle = wt.accent;
+    ctx.fillRect(x + w * 0.44, ty + 5, 10, 1.5);
+  } else if (wid === 'espresso') {
+    const cx = x + w * 0.38;
+    const cy = y + h * 0.44;
+    ctx.fillStyle = '#F5EBE0';
+    ctx.fillRect(cx, cy, 10, 8);
+    ctx.fillStyle = '#F59E0B';
+    ctx.fillRect(cx + 2, cy + 2, 6, 3);
+    ctx.strokeStyle = '#F5EBE0';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.arc(cx + 11, cy + 4, 2.2, -Math.PI / 2, Math.PI / 2);
+    ctx.stroke();
+    const s = (t * 2.4) % 1;
+    ctx.fillStyle = 'rgba(254,243,199,0.78)';
+    ctx.fillRect(cx + 2, cy - 3 - s * 4, 2, 2);
+    ctx.fillRect(cx + 6, cy - 2 - ((s + 0.5) % 1) * 4, 2, 2);
+  } else if (wid === 'paper') {
+    ctx.strokeStyle = 'rgba(37,99,235,0.16)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let gx = x + 7; gx < x + w; gx += 7) { ctx.moveTo(gx, y); ctx.lineTo(gx, y + h); }
+    for (let gy = y + 6; gy < y + h; gy += 6) { ctx.moveTo(x, gy); ctx.lineTo(x + w, gy); }
+    ctx.stroke();
+    ctx.fillStyle = '#F59E0B';
+    ctx.beginPath();
+    ctx.arc(x + w - 9, y + 7, 4, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    const sx = x + w * 0.5;
+    const hy = y + h * 0.54;
+    ctx.fillStyle = '#F472B6';
+    ctx.beginPath();
+    ctx.arc(sx, hy - 1, 6, Math.PI, 0);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(34,211,238,0.68)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (const dy of [0, 4, 9]) { ctx.moveTo(x, hy + dy); ctx.lineTo(x + w, hy + dy); }
+    for (let i = -2; i <= 2; i += 1) { ctx.moveTo(sx + i * 5, hy); ctx.lineTo(sx + i * 14, y + h); }
+    ctx.stroke();
+  }
+  if (wid !== 'neon') {
+    ctx.fillStyle = wt.floorLine;
+    ctx.fillRect(x, y + h - 4, w, 2);
+  }
+  ctx.restore();
+  drawRoundRect(ctx, x, y, w, h, 6);
+  ctx.strokeStyle = unlocked ? 'rgba(255,255,255,0.28)' : 'rgba(148,163,184,0.22)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+}
+
 export function renderHeroWorldDock(
   ctx: Canvas2DLike,
   registry: HitRegistry,
@@ -162,26 +246,34 @@ export function renderHeroWorldDock(
         radius: 9,
       });
 
-      wTheme.swatch.forEach((hex, si) => {
-        ctx.beginPath();
-        ctx.arc(bx + 15 + si * 14, by + 17, 5, 0, Math.PI * 2);
-        ctx.fillStyle = hex;
-        ctx.fill();
-        ctx.strokeStyle = 'rgba(255,255,255,0.45)';
-        ctx.lineWidth = 0.8;
-        ctx.stroke();
-      });
+      const miniW = isWide ? 46 : 40;
+      const miniH = isWide ? 26 : 22;
+      drawWorldMiniScene(ctx, wid, bx + 9, by + (isWide ? 9 : 12), miniW, miniH, timeMs, st.unlocked);
 
       ctx.fillStyle = sel ? theme.accent : st.unlocked ? theme.uiText : theme.uiMuted;
-      ctx.font = `700 12px ${SANS_FONT}`;
+      ctx.font = `700 ${isWide ? 12 : 11}px ${SANS_FONT}`;
       ctx.textAlign = 'left';
-      ctx.textBaseline = 'bottom';
+      ctx.textBaseline = isWide ? 'bottom' : 'middle';
+      const textX = isWide ? bx + 10 : bx + miniW + 16;
+      const textY = isWide ? by + cellH - 8 : by + cellH / 2 + 1;
       ctx.fillText(
         st.unlocked ? wTheme.label[lang] : `🔒 ${wTheme.label[lang]}`,
-        bx + 10,
-        by + cellH - (isWide ? 10 : 6),
-        cellW - 20,
+        textX,
+        textY,
+        isWide ? cellW - 20 : cellW - miniW - 22,
       );
+      if (isWide) {
+        ctx.fillStyle = theme.uiMuted;
+        ctx.font = `600 10px ${SANS_FONT}`;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'top';
+        ctx.fillText(
+          st.unlocked ? (sel ? '✓' : '') : `${st.progress}/${st.target}`,
+          bx + miniW + 16,
+          by + 15,
+          cellW - miniW - 24,
+        );
+      }
 
       registry.add({
         id: `world-${wid}`,

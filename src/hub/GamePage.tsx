@@ -42,6 +42,14 @@ function gameBootScript(slug: string): string {
     } catch (_) {}
   }
   if (fromHub) back.hidden = false;
+  const disclosure = document.querySelector('.guide-disclosure');
+  if (disclosure) {
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && disclosure.hasAttribute('open')) {
+        disclosure.removeAttribute('open');
+      }
+    });
+  }
 })();`;
 }
 
@@ -60,6 +68,7 @@ export function GamePage({ game }: GamePageProps) {
       canonical={canonical}
       image={game.image}
       schema={gameSchema(game)}
+      bodyClass="is-game-page"
     >
       <section className="game-stage" data-game-slug={game.slug} aria-label={`Play ${game.cardTitle}`}>
         <a href="/" className="br-back" aria-label="All games" hidden>
@@ -86,8 +95,13 @@ export function GamePage({ game }: GamePageProps) {
 
       <script dangerouslySetInnerHTML={{ __html: gameBootScript(game.slug) }} />
 
-      <div className="guide-shell">
-        <main id="guide">
+      <details className="guide-disclosure">
+        <summary className="guide-trigger" aria-label={`About ${game.cardTitle}`} title={`About ${game.cardTitle}`}>
+          <span aria-hidden="true">i</span>
+        </summary>
+        <div className="guide-drawer">
+          <div className="guide-shell">
+            <main id="guide">
           <nav className="guide-crumb" aria-label="Breadcrumb">
             <a href="/">BrainRush</a>
             <span aria-hidden="true">/</span>
@@ -217,10 +231,12 @@ export function GamePage({ game }: GamePageProps) {
               </ul>
             </aside>
           </div>
-        </main>
+            </main>
 
-        <HubFooter />
-      </div>
+            <HubFooter />
+          </div>
+        </div>
+      </details>
     </Document>
   );
 }
