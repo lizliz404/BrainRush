@@ -9,13 +9,14 @@ export interface Env {
   FLAPPY_FPV: Fetcher;
   HOLOPINCH: Fetcher;
   TRAUMA: Fetcher;
+  POCKET_SHELL: Fetcher;
   GITHUB_TOKEN?: string;
   GITHUB_REPO?: string;
   TELEGRAM_BOT_TOKEN?: string;
   TELEGRAM_CHAT_ID?: string;
 }
 
-type ChildServiceBinding = 'AFTERBELL' | 'REWIRE_CITY' | 'FLAPPY_FPV' | 'HOLOPINCH' | 'TRAUMA';
+type ChildServiceBinding = 'AFTERBELL' | 'REWIRE_CITY' | 'FLAPPY_FPV' | 'HOLOPINCH' | 'TRAUMA' | 'POCKET_SHELL';
 
 type FeedbackPayload = {
   app?: string;
@@ -29,7 +30,7 @@ type FeedbackPayload = {
   userAgent?: string;
 };
 
-const GAME_SLUGS = ['afterbell', 'rewire', 'rush', 'flappy', 'holopinch', 'trauma'] as const;
+const GAME_SLUGS = ['afterbell', 'rewire', 'rush', 'flappy', 'holopinch', 'trauma', 'pocket'] as const;
 type GameSlug = (typeof GAME_SLUGS)[number];
 
 const CHILD_SERVICES: Array<{ slug: Exclude<GameSlug, 'rush'>; binding: ChildServiceBinding; redirectHosts: string[] }> = [
@@ -38,6 +39,7 @@ const CHILD_SERVICES: Array<{ slug: Exclude<GameSlug, 'rush'>; binding: ChildSer
   { slug: 'flappy', binding: 'FLAPPY_FPV', redirectHosts: ['flappybird.lizliz.xyz'] },
   { slug: 'holopinch', binding: 'HOLOPINCH', redirectHosts: ['holopinch.lizliz.xyz'] },
   { slug: 'trauma', binding: 'TRAUMA', redirectHosts: [] },
+  { slug: 'pocket', binding: 'POCKET_SHELL', redirectHosts: [] },
 ];
 
 const CHILD_BY_SLUG = new Map(CHILD_SERVICES.map((child) => [child.slug, child]));
@@ -327,7 +329,7 @@ async function fetchRushPlayAsset(request: Request, env: Env): Promise<Response>
 }
 
 function storefrontAssetMatch(pathname: string): { slug: Exclude<GameSlug, 'rush'>; assetPath: string } | null {
-  const match = pathname.match(/^\/(afterbell|rewire|flappy|holopinch|trauma)\/(og-image\.png|og\.png|favicon\.[^/]+|apple-touch-icon\.png|manifest\.webmanifest|brain-rush-social\.png|audio\/bgm\.mp3)$/);
+  const match = pathname.match(/^\/(afterbell|rewire|flappy|holopinch|trauma|pocket)\/(og-image\.png|og\.png|favicon(?:-[^/.]+)?\.[^/]+|apple-touch-icon\.png|manifest\.webmanifest|brain-rush-social\.png|audio\/bgm\.mp3)$/);
   if (!match) return null;
   return {
     slug: match[1] as Exclude<GameSlug, 'rush'>,
@@ -429,7 +431,7 @@ export async function handleRequest(request: Request, env: Env): Promise<Respons
     return redirectTo(canonicalUrl);
   }
 
-  const gamesMatch = url.pathname.match(/^\/games\/(afterbell|rewire|rush|flappy|holopinch|trauma)\/?$/);
+  const gamesMatch = url.pathname.match(/^\/games\/(afterbell|rewire|rush|flappy|holopinch|trauma|pocket)\/?$/);
   if (gamesMatch) {
     const canonicalUrl = new URL(request.url);
     canonicalUrl.pathname = `/${gamesMatch[1]}/`;

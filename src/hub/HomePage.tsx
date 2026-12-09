@@ -15,8 +15,8 @@ const hubOriginScript = `(() => {
 export function HomePage() {
   return (
     <Document
-      title="BrainRush — 6 Free Ad-Free Browser Games (Instant Play)"
-      description="Six free, ad-free browser games by Liz: Flappy FPV, Afterbell, Rewire City, Brain Rush, HoloPinch, and Trauma. Play instantly, zero install."
+      title="BrainRush — 7 Free Ad-Free Browser Games (Instant Play)"
+      description="Seven free, ad-free browser games by Liz: Flappy FPV, Afterbell, Rewire City, Brain Rush, HoloPinch, Trauma, and GRID-7 · Pocket Shell. Zero install."
       canonical={`${siteUrl}/`}
       image={`${siteUrl}/brain-rush-social.png`}
       schema={homeSchema()}
@@ -29,7 +29,7 @@ export function HomePage() {
               <span>BrainRush</span>
             </a>
           </h1>
-          <p className="hub-tagline">Zero ads, zero login — six instant browser games by Liz</p>
+          <p className="hub-tagline">Zero ads, zero login — seven instant browser games by Liz</p>
         </header>
 
         <main className="hub-main">

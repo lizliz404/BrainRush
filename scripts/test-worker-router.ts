@@ -32,7 +32,7 @@ function childResponse(body = 'child ok', headers: HeadersInit = {}) {
 const REALISTIC_404_HTML = `<!doctype html>
 <html lang="en">
 <head><meta charset="UTF-8"><title>Page not found · BrainRush</title><meta name="robots" content="noindex, follow"></head>
-<body><main class="not-found-main"><h1>Page not found</h1><p>${'This route is not part of BrainRush. Pick one of the six games below or return to the index. '.repeat(6)}</p></main></body>
+<body><main class="not-found-main"><h1>Page not found</h1><p>${'This route is not part of BrainRush. Pick one of the seven games below or return to the index. '.repeat(6)}</p></main></body>
 </html>`;
 
 function makeEnv(overrides: Partial<Env> = {}): Env {
@@ -48,6 +48,7 @@ function makeEnv(overrides: Partial<Env> = {}): Env {
       if (url.pathname === '/holopinch/') return htmlResponse('<h1>holopinch canonical</h1>');
       if (url.pathname === '/rush/') return htmlResponse('<h1>rush canonical</h1>');
       if (url.pathname === '/trauma/') return htmlResponse('<h1>trauma canonical</h1>');
+      if (url.pathname === '/pocket/') return htmlResponse('<h1>pocket canonical</h1>');
       if (url.pathname === '/play/rush/') return htmlResponse('<h1>rush raw</h1>');
       if (url.pathname === '/play/rush/assets/missing.js') return new Response('asset missing', { status: 404 });
       if (url.pathname.startsWith('/play/rush/assets/')) return new Response('asset', {
@@ -66,6 +67,7 @@ function makeEnv(overrides: Partial<Env> = {}): Env {
     FLAPPY_FPV: child(),
     HOLOPINCH: child(),
     TRAUMA: child(),
+    POCKET_SHELL: child(),
     ...overrides,
   };
 }
@@ -113,11 +115,14 @@ async function testGamesAndLocaleRedirects() {
     ['https://brainrush.run/games/rush/?subject=math', 'https://brainrush.run/rush/?subject=math'],
     ['https://brainrush.run/games/trauma?x=1', 'https://brainrush.run/trauma/?x=1'],
     ['https://brainrush.run/games/trauma/?x=1', 'https://brainrush.run/trauma/?x=1'],
+    ['https://brainrush.run/games/pocket?x=1', 'https://brainrush.run/pocket/?x=1'],
+    ['https://brainrush.run/games/pocket/?x=1', 'https://brainrush.run/pocket/?x=1'],
     ['https://brainrush.run/flappy/zh/?x=1', 'https://brainrush.run/flappy/?x=1'],
     ['https://brainrush.run/holopinch/zh?x=1', 'https://brainrush.run/holopinch/?x=1'],
     ['https://brainrush.run/rush?x=1', 'https://brainrush.run/rush/?x=1'],
     ['https://brainrush.run/afterbell?x=1', 'https://brainrush.run/afterbell/?x=1'],
     ['https://brainrush.run/trauma?x=1', 'https://brainrush.run/trauma/?x=1'],
+    ['https://brainrush.run/pocket?x=1', 'https://brainrush.run/pocket/?x=1'],
   ] as const;
 
   for (const [input, expected] of cases) {
@@ -135,6 +140,7 @@ async function testPlayServicePrefixStripping() {
     ['flappy', 'FLAPPY_FPV'],
     ['holopinch', 'HOLOPINCH'],
     ['trauma', 'TRAUMA'],
+    ['pocket', 'POCKET_SHELL'],
   ] as const;
 
   for (const [slug, binding] of cases) {
@@ -212,7 +218,17 @@ async function testPlayHeadersAndFramePolicy() {
   const traumaAsset = await handleRequest(new Request('https://brainrush.run/play/trauma/assets/app-abc123.js'), makeEnv());
   assert.equal(traumaAsset.status, 200);
   assert.equal(traumaAsset.headers.get('Cache-Control'), 'public, max-age=31536000, immutable');
-  console.log('✓ /play responses are noindex, frameable same-origin, immutable for hashed assets, and camera-safe for HoloPinch/Trauma');
+
+  const pocketPlay = await handleRequest(new Request('https://brainrush.run/play/pocket/'), makeEnv());
+  assert.equal(pocketPlay.status, 200);
+  assert.equal(pocketPlay.headers.get('X-Robots-Tag'), 'noindex, follow');
+  assert.equal(pocketPlay.headers.get('X-Frame-Options'), 'SAMEORIGIN');
+  assert.equal(pocketPlay.headers.get('Permissions-Policy'), 'camera=(), microphone=()');
+
+  const pocketAsset = await handleRequest(new Request('https://brainrush.run/play/pocket/assets/app-abc123.js'), makeEnv());
+  assert.equal(pocketAsset.status, 200);
+  assert.equal(pocketAsset.headers.get('Cache-Control'), 'public, max-age=31536000, immutable');
+  console.log('✓ /play responses are noindex, frameable same-origin, immutable for hashed assets, and camera-safe for HoloPinch/Trauma/Pocket Shell');
 }
 
 async function testPlay404AssetsNeverReceiveImmutableCache() {
@@ -250,6 +266,14 @@ async function testPlay404AssetsNeverReceiveImmutableCache() {
   assert.equal(trauma404.status, 404);
   assert.equal(trauma404.headers.get('Cache-Control'), 'no-store');
   assert.doesNotMatch(trauma404.headers.get('Cache-Control') ?? '', /immutable/i);
+
+  const pocket404 = await handleRequest(
+    new Request('https://brainrush.run/play/pocket/assets/missing.js'),
+    makeEnv({ POCKET_SHELL: missingChild }),
+  );
+  assert.equal(pocket404.status, 404);
+  assert.equal(pocket404.headers.get('Cache-Control'), 'no-store');
+  assert.doesNotMatch(pocket404.headers.get('Cache-Control') ?? '', /immutable/i);
 
   console.log('✓ HTTP 404 asset responses return Cache-Control: no-store and never immutable');
 }
@@ -331,6 +355,35 @@ async function testStorefrontAssetProxy() {
   assert.equal(traumaOg.headers.get('Content-Security-Policy'), null);
   assert.equal(traumaOg.headers.get('X-Frame-Options'), null);
 
+  const pocketSeen: string[] = [];
+  const pocket: Fetcher = {
+    fetch: async (input) => {
+      const pathname = urlOf(input).pathname;
+      pocketSeen.push(pathname);
+      return new Response(pathname.includes('favicon') ? 'pocket favicon png' : 'pocket og png', {
+        status: 200,
+        headers: {
+          'Content-Type': 'image/png',
+          'Cache-Control': 'public, max-age=0, must-revalidate',
+          'Content-Security-Policy': "default-src 'self'",
+          'X-Frame-Options': 'DENY',
+        },
+      });
+    },
+  };
+  const pocketEnv = makeEnv({ POCKET_SHELL: pocket });
+  const pocketOg = await handleRequest(new Request('https://brainrush.run/pocket/og.png'), pocketEnv);
+  assert.equal(pocketOg.status, 200);
+  assert.equal(pocketOg.headers.get('X-Robots-Tag'), null);
+  assert.equal(pocketOg.headers.get('Cache-Control'), 'public, max-age=86400');
+  assert.equal(pocketOg.headers.get('X-Content-Type-Options'), 'nosniff');
+  assert.equal(pocketOg.headers.get('Content-Security-Policy'), null);
+  assert.equal(pocketOg.headers.get('X-Frame-Options'), null);
+  const pocketFavicon = await handleRequest(new Request('https://brainrush.run/pocket/favicon-32.png'), pocketEnv);
+  assert.equal(pocketFavicon.status, 200);
+  assert.equal(pocketFavicon.headers.get('Cache-Control'), 'public, max-age=86400');
+  assert.deepEqual(pocketSeen, ['/og.png', '/favicon-32.png']);
+
   const rushAssetsSeen: string[] = [];
   const rushAssets: Fetcher = {
     fetch: async (input) => {
@@ -385,6 +438,19 @@ async function testCanonicalPageUsesAssetsNotChild() {
   assert.equal(await traumaCanonical.text(), '<h1>trauma canonical</h1>');
   assert.deepEqual(traumaChildCalls, []);
   assert.equal(traumaCanonical.headers.get('Permissions-Policy'), 'camera=(), microphone=()');
+
+  const pocketChildCalls: string[] = [];
+  const pocketChild: Fetcher = {
+    fetch: async (input) => {
+      pocketChildCalls.push(urlOf(input).pathname);
+      return childResponse('<h1>wrong pocket child</h1>');
+    },
+  };
+  const pocketCanonical = await handleRequest(new Request('https://brainrush.run/pocket/'), makeEnv({ POCKET_SHELL: pocketChild }));
+  assert.equal(pocketCanonical.status, 200);
+  assert.equal(await pocketCanonical.text(), '<h1>pocket canonical</h1>');
+  assert.deepEqual(pocketChildCalls, []);
+  assert.equal(pocketCanonical.headers.get('Permissions-Policy'), 'camera=(), microphone=()');
   console.log('✓ canonical /<slug>/ HTML is served from static ASSETS with HSTS, UTF-8 charset, and Permissions-Policy');
 }
 
@@ -418,6 +484,10 @@ async function testPlaySlashRedirect() {
   const traumaResponse = await handleRequest(new Request('https://brainrush.run/play/trauma?x=1'), makeEnv());
   assert.equal(traumaResponse.status, 301);
   assert.equal(traumaResponse.headers.get('Location'), 'https://brainrush.run/play/trauma/?x=1');
+
+  const pocketResponse = await handleRequest(new Request('https://brainrush.run/play/pocket?x=1'), makeEnv());
+  assert.equal(pocketResponse.status, 301);
+  assert.equal(pocketResponse.headers.get('Location'), 'https://brainrush.run/play/pocket/?x=1');
   console.log('✓ /play/<slug> without slash redirects with query preserved');
 }
 
