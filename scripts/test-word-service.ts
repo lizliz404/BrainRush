@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { Difficulty, WordDirectionMode, WordTuning } from '../types';
 import {
+  boundedEditDistance,
   generateWordDistractorsForMistake,
   generateWordQuestionWithTuning,
   WORD_PROVIDER,
@@ -174,6 +175,61 @@ for (const difficulty of Object.values(Difficulty)) {
     }
     process.stdout.write(`✓ ${difficulty} ${name}\n`);
   }
+}
+
+// 5. Algorithmic Confusion Distractor Engine quality verification (0 manual distractor authoring)
+assert.equal(boundedEditDistance('quiet', 'quit'), 1);
+assert.equal(boundedEditDistance('quiet', 'quite'), 2);
+assert.equal(boundedEditDistance('apple', 'train'), 3);
+
+{
+  const rngEn = createSeededRng('confusion-en-check');
+  let enTraps = 0;
+  let enTotalDistractors = 0;
+  for (let i = 0; i < 100; i += 1) {
+    const q = generateWordQuestionWithTuning(
+      Difficulty.HARD,
+      { allowCloze: false, directionMode: WordDirectionMode.ZH_TO_EN },
+      rngEn,
+    );
+    const ans = q.answer.toLowerCase();
+    for (const opt of q.options) {
+      if (opt === q.answer) continue;
+      enTotalDistractors += 1;
+      const o = opt.toLowerCase();
+      if (
+        (ans.length >= 2 && o.slice(0, 2) === ans.slice(0, 2)) ||
+        (ans.length >= 3 && o.slice(-2) === ans.slice(-2)) ||
+        boundedEditDistance(ans, o) <= 2
+      ) {
+        enTraps += 1;
+      }
+    }
+  }
+  const enTrapRate = enTraps / Math.max(1, enTotalDistractors);
+  assert.ok(enTrapRate >= 0.65, `Expected >=65% orthographic confusion distractors on HARD ZH->EN, got ${(enTrapRate * 100).toFixed(1)}%`);
+
+  const rngZh = createSeededRng('confusion-zh-check');
+  let zhTraps = 0;
+  let zhTotalDistractors = 0;
+  for (let i = 0; i < 100; i += 1) {
+    const q = generateWordQuestionWithTuning(
+      Difficulty.HARD,
+      { allowCloze: false, directionMode: WordDirectionMode.EN_TO_ZH },
+      rngZh,
+    );
+    const ansChars = new Set([...q.answer].filter((c) => c >= '\u4e00' && c <= '\u9fff'));
+    for (const opt of q.options) {
+      if (opt === q.answer) continue;
+      zhTotalDistractors += 1;
+      if ([...opt].some((c) => ansChars.has(c))) zhTraps += 1;
+    }
+  }
+  const zhTrapRate = zhTraps / Math.max(1, zhTotalDistractors);
+  assert.ok(zhTrapRate >= 0.45, `Expected >=45% shared-hanzi confusion distractors on HARD EN->ZH, got ${(zhTrapRate * 100).toFixed(1)}%`);
+  process.stdout.write(
+    `✓ Algorithmic Confusion Engine verified (HARD EN orthographic trap rate=${(enTrapRate * 100).toFixed(1)}%, ZH shared-hanzi trap rate=${(zhTrapRate * 100).toFixed(1)}%)\n`,
+  );
 }
 
 console.log(`Word pack (${pack.length} unique words, sha256=${WORD_PACK_SHA256.slice(0, 12)}) & single-SOT invariants passed.`);

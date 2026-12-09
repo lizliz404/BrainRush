@@ -13,6 +13,7 @@ import {
   SpriteImageLike,
 } from '../../src/game/characterSprites';
 import { RushShellController } from '../../src/rush-shell/state';
+import { renderTuningModal } from '../../src/rush-shell/renderTuning';
 import type { ShellPlatformAdapter, ShellViewport } from '../../src/rush-shell/types';
 import {
   createWxStorage,
@@ -100,6 +101,7 @@ export function bootWechatMiniGame(): { destroy: () => void } {
       return 'shared';
     },
     onMenuVisibilityChange: (visible) => channel.setGameClubVisible(visible),
+    renderTuningOverlay: renderTuningModal,
     canShowLeaderboard: true,
     openLeaderboard: (w, h, dpr, selfScore, shareTicket) => {
       const shared = channel.getSharedCanvas();

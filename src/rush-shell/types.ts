@@ -12,6 +12,7 @@ import type {
   WordTuning,
   WorldId,
 } from '../../types';
+import type { Canvas2DLike, HitRegistry } from '../canvas-kit/primitives';
 import type { ProceduralAudioCore } from '../canvas-kit/audioCore';
 import type { CharacterId } from '../game/constants';
 import type { KeyValueStorage, PlayerProgress } from '../game/progression';
@@ -122,6 +123,18 @@ export interface ShellPlatformAdapter {
   onWorldChange?: (worldId: WorldId) => void;
   onMenuVisibilityChange?: (visible: boolean) => void;
   onCursorChange?: (pointer: boolean) => void;
+  renderTuningOverlay?: (
+    ctx: Canvas2DLike,
+    registry: HitRegistry,
+    state: ShellViewState,
+    actions: {
+      onChangeTuning: (next: GameTuning) => void;
+      onChangeWordTuning: (next: WordTuning) => void;
+      onChangeFeelTuning: (next: GameFeelTuning) => void;
+      onClose: () => void;
+    },
+  ) => void;
+  prepareTuningOverlay?: () => void;
   // Optional WeChat social / monetization hooks (zero wx imports in rush-shell)
   canShowLeaderboard?: boolean;
   openLeaderboard?: (w: number, h: number, dpr: number, selfScore: number, shareTicket?: string) => void;

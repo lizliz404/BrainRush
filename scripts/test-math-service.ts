@@ -74,27 +74,48 @@ const parseRemainder = (value: string): { quotient: number; remainder: number } 
 
 const solveQuestionText = (text: string): string => {
   const mathMatch = text.match(/^(\d+) ([+\-×÷]) (\d+) = \?$/);
-  assert.ok(mathMatch, `Question text did not match expected math format: ${text}`);
+  if (mathMatch) {
+    const [, leftRaw, operator, rightRaw] = mathMatch;
+    const left = Number(leftRaw);
+    const right = Number(rightRaw);
 
-  const [, leftRaw, operator, rightRaw] = mathMatch;
-  const left = Number(leftRaw);
-  const right = Number(rightRaw);
-
-  switch (operator) {
-    case '+':
-      return String(left + right);
-    case '-':
-      return String(left - right);
-    case '×':
-      return String(left * right);
-    case '÷': {
-      const quotient = Math.floor(left / right);
-      const remainder = left % right;
-      return remainder === 0 ? String(quotient) : `${quotient}……${remainder}`;
+    switch (operator) {
+      case '+':
+        return String(left + right);
+      case '-':
+        return String(left - right);
+      case '×':
+        return String(left * right);
+      case '÷': {
+        const quotient = Math.floor(left / right);
+        const remainder = left % right;
+        return remainder === 0 ? String(quotient) : `${quotient}……${remainder}`;
+      }
+      default:
+        throw new Error(`Unknown operator: ${operator}`);
     }
-    default:
-      throw new Error(`Unknown operator: ${operator}`);
   }
+
+  // Inverse missing-operand algebra templates: `a op ? = c` or `? + b = c`
+  const rightMissing = text.match(/^(\d+) ([+\-×]) \? = (-?\d+)$/);
+  if (rightMissing) {
+    const a = Number(rightMissing[1]);
+    const op = rightMissing[2];
+    const c = Number(rightMissing[3]);
+    if (op === '+') return String(c - a);
+    if (op === '-') return String(a - c);
+    if (op === '×') {
+      assert.equal(c % a, 0, `Non-integer missing factor in ${text}`);
+      return String(c / a);
+    }
+  }
+
+  const leftMissing = text.match(/^\? \+ (\d+) = (-?\d+)$/);
+  if (leftMissing) {
+    return String(Number(leftMissing[2]) - Number(leftMissing[1]));
+  }
+
+  throw new Error(`Question text did not match expected math format: ${text}`);
 };
 
 const assertQuestionInvariants = (
@@ -195,6 +216,18 @@ for (const skillFocus of MATH_SKILL_TAGS) {
     assert.equal(signedQ.skillTag, 'skill:signed');
     assert.ok(Number.parseInt(signedQ.answer, 10) < 0, `Signed focus must produce negative answer (got ${signedQ.answer})`);
   }
+
+  // Verify procedural inverse missing-operand algebra appears on pattern-spike waves and solves cleanly
+  let inverseCount = 0;
+  for (let i = 0; i < 60; i += 1) {
+    const q = assertQuestionInvariants(Difficulty.NORMAL, 12, balanced, {
+      skillFocus: i % 2 === 0 ? 'skill:table_6_9' : 'skill:carry',
+      wavePhase: 'pattern-spike',
+    });
+    if (/\? = -?\d+$/.test(q.text) || /^\? \+ /.test(q.text)) inverseCount += 1;
+  }
+  assert.ok(inverseCount >= 5, `Expected missing-operand inverse algebra templates on spike waves, got ${inverseCount}`);
+  process.stdout.write(`✓ Procedural inverse missing-operand algebra verified (${inverseCount}/60 spike waves)\n`);
 }
 
 console.log('Math question generation invariants (including skillFocus & wavePhase) passed.');

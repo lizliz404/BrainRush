@@ -42,7 +42,6 @@ import {
 import { renderGameOverModal } from './renderGameOver';
 import { renderGameplayView } from './renderGameplay';
 import { renderMenuView } from './renderMenu';
-import { renderTuningModal } from './renderTuning';
 import { buildShellSharePayload, executeShareDuel, finalizeRunOutcome } from './runLifecycle';
 import type {
   ShellDataExport,
@@ -442,7 +441,11 @@ export class RushShellController {
         onSelectWorld: (wid) => this.selectWorld(wid),
         onToggleMute: () => this.toggleMute(),
         onToggleLang: () => this.toggleLang(),
-        onOpenTuning: () => { this.state.tuningOpen = true; this.syncMenuVisibility(); },
+        onOpenTuning: () => {
+          this.platform.prepareTuningOverlay?.();
+          this.state.tuningOpen = true;
+          this.syncMenuVisibility();
+        },
         onOpenNativeModal: (kind) => this.platform.openNativeModal?.(kind),
         onOpenRankModal: () => {
           this.state.rankModalOpen = true;
@@ -463,8 +466,8 @@ export class RushShellController {
         },
       }, ts);
 
-      if (this.state.tuningOpen) {
-        renderTuningModal(ctx, this.registry, this.state, {
+      if (this.state.tuningOpen && this.platform.renderTuningOverlay) {
+        this.platform.renderTuningOverlay(ctx, this.registry, this.state, {
           onChangeTuning: (next) => { this.state.tuning = next; this.platform.storage.setItem(this.platform.storageKeys.tuning, JSON.stringify(next)); },
           onChangeWordTuning: (next) => { this.state.wordTuning = next; this.platform.storage.setItem(this.platform.storageKeys.wordTuning, JSON.stringify(next)); },
           onChangeFeelTuning: (next) => { this.state.feelTuning = next; this.platform.storage.setItem(this.platform.storageKeys.feelTuning, JSON.stringify(next)); },
