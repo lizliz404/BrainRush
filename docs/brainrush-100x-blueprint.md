@@ -1,4 +1,4 @@
-# Brain Rush — 100X First-Principles Architecture & Design Blueprint (v2)
+# Brain Rush — 100X First-Principles Architecture & Design Blueprint (v3)
 
 ## 1. Root-Cause Audit & Zero-Sunk-Cost Pivots
 
@@ -28,20 +28,60 @@ After reviewing baseline Brain Rush (`frozen-pre-100x-2026-12-09`), competitive 
    - Adaptive device detection (`src/game/device.ts`): touch/mobile/WeChat Mini-Program clients see zero keyboard hints; desktop clients see inline `[Space]` + adaptive `A/D` vs `←/→` whispers that fade after 2 answers.
    - Kept and upgraded local `services/mathService.ts` (seeded Mulberry32 RNG + near-miss distractors + exact Chinese remainder `……` format) and curated `services/wordService.ts` (>1,500 PEP Words entries with POS-matched distractors) for 0ms offline play and full invariant test coverage.
 
-## 2. Architecture Overview
+## 2. Shared Core + Multi-Dialect Architecture (v3)
 
 ```mermaid
-flowchart LR
-  App["App.tsx (State + Progress + URL Rival Parser)"] --> Engine["GameEngine.tsx (60fps rAF Host)"]
-  Engine --> MenuCanvas["renderer.ts::renderMenuBackdrop"]
-  Engine --> Sim["simulation.ts (Pure Deterministic Loop)"]
-  Sim --> PlayCanvas["renderer.ts::renderArena"]
-  PlayCanvas --> Sprites["characterSprites.ts (16KB CC0 Multi-Frame Atlas)"]
-  PlayCanvas --> Themes["themes.ts (4 Unlockable World Skins)"]
-  Sim --> Audio["audioService.ts (Pentatonic Streak Web Audio)"]
-  App --> Progress["progression.ts (Unlocks, Daily #N, Ranks, ?ch= Codec)"]
-  App --> Poster["scoreCard.ts (800x440 Canvas Share Poster)"]
+flowchart TB
+  subgraph Core["Shared Platform-Agnostic Core (src/game/* + services/mathService.ts)"]
+    Sim["simulation.ts (Pure Deterministic Loop + Rescue)"]
+    Rend["renderer.ts (Canvas 2D Arena + Menu Backdrop)"]
+    Sprites["characterSprites.ts (19 KB CC0 PNG8 Atlas)"]
+    Themes["themes.ts (4 Unlockable World Skins)"]
+    Prog["progression.ts (Daily #N, ?ch= Codec, Ranks, Unlocks)"]
+    Math["services/mathService.ts (Seeded Mulberry32 Arithmetic)"]
+    Sim --> Rend
+    Rend --> Sprites
+    Rend --> Themes
+  end
+
+  subgraph Web["Web Dialect (/play/rush/, React UI + Lazy Word Bank)"]
+    App["App.tsx + GameEngine.tsx (index.js 133.6 KB)"]
+    Vendor["vendor.js (React 19, 193.8 KB cached)"]
+    LazyWord["wordService.js (195.9 KB lazy-loaded on Word tap)"]
+    WebFonts["3 Latin WOFF2 Fonts (70 KB total)"]
+    App --> Core
+    App -. dynamic import .-> LazyWord
+  end
+
+  subgraph WX["WeChat Mini-Game Dialect (wechat-minigame/, Zero-DOM 117 KB)"]
+    WxMain["dist/game.js (68 KB Pure Canvas 2D + PC Keys)"]
+    WxChan["wx-channel.ts (5:4 Share, GameClub, Ad Rescue, Sampled WeAnalysis)"]
+    ODC["openDataContext/index.js (3.7 KB Friend/Group Rank + Surpass Bar)"]
+    WxMain --> Core
+    WxMain --> WxChan
+    WxChan --> ODC
+  end
 ```
+
+### v2 → v3 Holistic 10X Engineering Gains
+
+| Dimension | v2 Baseline | v3 Shipped | Delta / Why It Matters |
+|---|---|---|---|
+| Web app entry JS (`index-*.js`) | `508.81 KB` (149 KB gz) | **`133.62 KB`** (`41.76 KB` gz) | **-74% initial app JS** (`vendor` cached separately + `wordService` lazy-loaded) |
+| Word bank on Math Sprint | `250 KB` eager | **`0 KB`** (lazy `195.85 KB`) | Math players never download 1,500 vocab rows |
+| Web CSS (`index-*.css`) | `50.40 KB` (`18.93 KB` gz) | **`30.27 KB`** (`6.41 KB` gz) | **-66% gzip CSS** via 3-file Latin WOFF2 `src/fonts.css` |
+| Web Font files | `9` files (`145 KB`, Cyrillic/Greek/Viet) | **`3` WOFF2 files (`70 KB`)** | **-52% font payload** |
+| Unused deps (`animejs`) | Installed | **Removed** | Cleaner dep graph (`62` Vite modules in `827ms`) |
+| Sprite atlas format | `pixel-roster.webp` (`16.3 KB`) | **`pixel-roster.png` (`18.95 KB` PNG8)** | Universal lossless pixel atlas shared by Web + iOS/Android WeChat Canvas 2D |
+| WeChat Mini-Game dialect | None | **`117.7 KB` total `dist/`** (`<350 KB` gate) | Zero DOM/BOM/eval, shares 100% of `simulation.ts` + `renderer.ts` + `characterSprites.ts` + `themes.ts` + `progression.ts` (~3× leaner than `afterbell`'s WeChat shell because Canvas renderer is shared directly) |
+| Automated solvability gate | Unit tests only | **`npm run test:bot` (30-day / 2,033 waves)** | Speed-runner bot proves 30 consecutive future Daily #N seeds 100% solvable, 0 duplicate tiles, deterministic replay |
+
+### WeChat Viral Fission & Monetization Kit (`niche-tasks/014` & `015`)
+
+- **Zero-Server Friend & Group Ranking (`openDataContext/index.ts`, `3.7 KB`)**: Reads `nickname || nickName` safely (fixing the `014` pitfall), renders Retina DPR Friend Top-7, Group Ranking (`withShareTicket: true`), and GameOver **"再多答 N 题就能超越「好友名」"** viral surpass bar.
+- **Pure Competitive Viral Share (`assets/share-5x4.png`, `500×400` exact 5:4, `26 KB`)**: Zero illegal 3-second share-reward heuristics; carries `?ch=...` Rival Duel payload for exact same-question PK.
+- **Channel & IAA Readiness**: Native `wx.createGameClubButton` (auto-hidden during gameplay & modals), optional user-tapped `▶` `wx.createRewardedVideoAd` rescue (`+15s` / `+1 Life`, hidden when `WX_REWARDED_AD_ID` is unset), post-2-run "Add to My Mini-Program" retention nudge, PC Mini-Game keyboard (`A/D`, `←/→`, `1–5`, `Space`), deterministic FNV-1a sampled `wx.reportEvent` for WeAnalysis 5,000/day free cap, and strict CN-release audit guard (`WX_RELEASE_CN=1` -> `0 "Brain Rush"` leakage).
+- **CI Upload Ready**: `npm run upload:wechat:dry-run` verifies `WX_RELEASE_CN=1` bundle + `miniprogram-ci` payload against `~/.agents/env/wechat-minigame-test.env` without mutating WeChat servers.
 
 ## 3. Automated Quality Gates (`015` Principle)
 
@@ -50,5 +90,7 @@ flowchart LR
 - `npm run test:word` (12 bilingual direction/difficulty matrices)
 - `npm run test:feel` (block-load invariants)
 - `npm run test:sim` (Daily 60s + Rival `?ch=` identical-question determinism, Fast-Drop slam + Flow/Fever + pixel burst VFX + ≤50 particle cap, World/Hero unlock progression, Rank grading, Mistake Drill rotation, desktop/touch keyboard hint gate)
+- `npm run test:bot` (30-day future Daily #N speed-runner calibration gate across 2,033 waves + Word Sprint + all 4 difficulties)
+- `npm run build:wechat && npm run verify:wechat && npm run test:wechat && npm run upload:wechat:dry-run` (zero-DOM purity `<350 KB`, 5:4 share card, OpenDataContext + runtime VM tests, CN-release audit check)
 - `npm run test:worker` + `npm run verify:seo` (all 6 canonical pages, sitemap, robots, llms, `/play/rush/` noindex)
-- Real `:9223` Chromium visual + FPS verification on Desktop `1280×720` and Touch Mobile `390×844`.
+- Real `:9223` Chromium visual + network verification on Web v3 (confirming lazy `wordService` split + 3 Latin fonts + 0 errors) and WeChat Mini-Game Canvas (`390×844` Menu + Rival Banner + Friend Rank OpenDataContext + Gameplay + GameOver Surpass/Rescue).

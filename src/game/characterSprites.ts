@@ -1,8 +1,14 @@
-import rosterUrl from '../assets/pixel-roster.webp';
 import { AvatarConfig } from '../../types';
 import { CharacterId, resolveCharacter } from './constants';
 
 export type CharacterMood = 'idle' | 'waiting' | 'run' | 'happy' | 'fever' | 'hurt' | 'miss';
+
+export interface SpriteImageLike {
+  width: number;
+  height: number;
+  naturalWidth?: number;
+  complete?: boolean;
+}
 
 interface AnimStrip {
   startCol: number;
@@ -17,10 +23,10 @@ interface CharacterAnimDef {
   hit: AnimStrip;
 }
 
-const CELL = 48;
+export const SPRITE_CELL_SIZE = 48;
 
 /**
- * Exact frame coordinates in src/assets/pixel-roster.webp (1728x432, 48x48 cells).
+ * Exact frame coordinates in pixel-roster.png (1728x432, 48x48 cells, 19 KB PNG8 lossless).
  * Assets: Pixel Frog's Pixel Adventure 1 & 2 (CC0 1.0 Universal, zero generative AI).
  */
 export const ROSTER_ANIM_META: Record<CharacterId, CharacterAnimDef> = {
@@ -84,37 +90,65 @@ export const ROSTER_ANIM_META: Record<CharacterId, CharacterAnimDef> = {
 
 const VFX_COLLECTED = { row: 8, startCol: 0, frames: 6 };
 
-let atlasImage: HTMLImageElement | null = null;
-let atlasLoaded = false;
+type SpriteLoaderFn = (onReady: (img: SpriteImageLike) => void) => SpriteImageLike | null;
 
-export const getPixelRosterUrl = (): string => rosterUrl;
+let atlasImage: SpriteImageLike | null = null;
+let atlasReady = false;
+let loaderFn: SpriteLoaderFn | null = null;
+const readyListeners: Array<() => void> = [];
 
-export const ensureCharactersAtlasLoaded = (onLoad?: () => void): HTMLImageElement | null => {
-  if (typeof Image === 'undefined') return null;
-  if (!atlasImage) {
-    atlasImage = new Image();
-    atlasImage.decoding = 'async';
-    atlasImage.onload = () => {
-      atlasLoaded = true;
-      onLoad?.();
-    };
-    atlasImage.src = rosterUrl;
-  } else if (atlasLoaded) {
+const isImageReady = (img: SpriteImageLike | null): img is SpriteImageLike => {
+  if (!img) return false;
+  const w = img.naturalWidth ?? img.width;
+  return w >= SPRITE_CELL_SIZE * 10 && img.complete !== false;
+};
+
+export const setSpriteImageLoader = (fn: SpriteLoaderFn): void => {
+  loaderFn = fn;
+};
+
+export const setSpriteAtlasImage = (img: SpriteImageLike): void => {
+  atlasImage = img;
+  atlasReady = isImageReady(img);
+  if (atlasReady) {
+    while (readyListeners.length > 0) {
+      readyListeners.shift()?.();
+    }
+  }
+};
+
+export const ensureCharactersAtlasLoaded = (onLoad?: () => void): SpriteImageLike | null => {
+  if (atlasReady && atlasImage) {
     onLoad?.();
-  } else if (onLoad) {
-    atlasImage.addEventListener('load', onLoad, { once: true });
+    return atlasImage;
+  }
+  if (onLoad) readyListeners.push(onLoad);
+  if (!atlasImage && loaderFn) {
+    atlasImage = loaderFn((loaded) => {
+      atlasImage = loaded;
+      atlasReady = true;
+      while (readyListeners.length > 0) {
+        readyListeners.shift()?.();
+      }
+    });
+    if (isImageReady(atlasImage)) {
+      atlasReady = true;
+      while (readyListeners.length > 0) {
+        readyListeners.shift()?.();
+      }
+    }
   }
   return atlasImage;
 };
 
 export interface DrawCharacterOptions {
   x: number;
-  y: number; // Exact feet floor baseline Y
-  size: number; // Target visual scale in CSS px
+  y: number;
+  size: number;
   avatar: AvatarConfig;
   mood?: CharacterMood;
   timeMs?: number;
-  vx?: number; // Horizontal velocity (-1..1 normalized)
+  vx?: number;
   facing?: 1 | -1;
   squashX?: number;
   squashY?: number;
@@ -123,6 +157,25 @@ export interface DrawCharacterOptions {
   shadowColor?: string;
   feverColor?: string;
 }
+
+const drawFlatEllipse = (
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  rx: number,
+  ry: number,
+  mode: 'fill' | 'stroke',
+) => {
+  if (rx <= 0 || ry <= 0) return;
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(1, ry / rx);
+  ctx.beginPath();
+  ctx.arc(0, 0, rx, 0, Math.PI * 2);
+  if (mode === 'fill') ctx.fill();
+  else ctx.stroke();
+  ctx.restore();
+};
 
 const drawPixelStar = (ctx: CanvasRenderingContext2D, cx: number, cy: number, s: number, color: string) => {
   const p = Math.max(2, Math.round(s / 3));
@@ -138,16 +191,26 @@ export const drawPixelBurst = (
   x: number,
   y: number,
   size: number,
-  progress: number, // 0..1
+  progress: number,
 ) => {
   const img = ensureCharactersAtlasLoaded();
-  if (!img || !img.complete || img.naturalWidth < CELL * 6) return;
+  if (!isImageReady(img)) return;
   const frame = Math.min(VFX_COLLECTED.frames - 1, Math.max(0, Math.floor(progress * VFX_COLLECTED.frames)));
-  const sx = (VFX_COLLECTED.startCol + frame) * CELL;
-  const sy = VFX_COLLECTED.row * CELL;
+  const sx = (VFX_COLLECTED.startCol + frame) * SPRITE_CELL_SIZE;
+  const sy = VFX_COLLECTED.row * SPRITE_CELL_SIZE;
   ctx.save();
   ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(img, sx, sy, CELL, CELL, Math.round(x - size / 2), Math.round(y - size / 2), Math.round(size), Math.round(size));
+  ctx.drawImage(
+    img as unknown as CanvasImageSource,
+    sx,
+    sy,
+    SPRITE_CELL_SIZE,
+    SPRITE_CELL_SIZE,
+    Math.round(x - size / 2),
+    Math.round(y - size / 2),
+    Math.round(size),
+    Math.round(size),
+  );
   ctx.restore();
 };
 
@@ -176,7 +239,6 @@ export const drawStudioCharacter = (
   const t = timeMs / 1000;
   const isRunning = Math.abs(vx) > 0.08;
 
-  // Select authentic multi-frame animation strip (NO fake static sticker tilting!)
   let strip = meta.idle;
   let fps = 15;
   let hopOffset = 0;
@@ -187,7 +249,6 @@ export const drawStudioCharacter = (
   } else if (mood === 'happy') {
     strip = meta.cheer;
     fps = 18;
-    // Crisp celebratory arc during Double Jump / cheer
     hopOffset = Math.abs(Math.sin(t * Math.PI * 3.8)) * size * 0.22;
   } else if (isRunning) {
     strip = meta.run;
@@ -198,50 +259,45 @@ export const drawStudioCharacter = (
   }
 
   const frameIdx = Math.floor(t * fps) % strip.frames;
-  const sx = (strip.startCol + frameIdx) * CELL;
-  const sy = meta.row * CELL;
+  const sx = (strip.startCol + frameIdx) * SPRITE_CELL_SIZE;
+  const sy = meta.row * SPRITE_CELL_SIZE;
 
-  // Compute crisp pixel scale (prefer integer/half-step scale for ultra-sharp edges)
   const drawSize = Math.round(size * 1.45);
   const shakeX = mood === 'hurt' ? Math.round(Math.sin(t * 70) * 3) : 0;
 
   ctx.save();
   ctx.translate(Math.round(x + shakeX), Math.round(y));
 
-  // 1. Grounded contact shadow
+  // 1. Grounded contact shadow (WeChat + Web universal arc scale)
   if (showShadow) {
     const heightScale = Math.max(0.6, 1 - hopOffset / (size * 0.65));
     ctx.fillStyle = shadowColor;
-    ctx.beginPath();
-    ctx.ellipse(0, 2, size * 0.34 * heightScale, size * 0.09 * heightScale, 0, 0, Math.PI * 2);
-    ctx.fill();
+    drawFlatEllipse(ctx, 0, 2, size * 0.34 * heightScale, size * 0.09 * heightScale, 'fill');
   }
 
-  // 2. Fever aura ring at feet
+  // 2. Fever energy ring at feet
   if (feverLevel > 0 || mood === 'fever') {
     const pulse = 0.9 + Math.sin(t * 9) * 0.1;
     ctx.save();
     ctx.strokeStyle = feverColor;
     ctx.globalAlpha = feverLevel >= 2 ? 0.92 : 0.55;
     ctx.lineWidth = feverLevel >= 2 ? 2.5 : 2;
-    ctx.beginPath();
-    ctx.ellipse(0, 2, size * 0.45 * pulse, size * 0.12 * pulse, 0, 0, Math.PI * 2);
-    ctx.stroke();
+    drawFlatEllipse(ctx, 0, 2, size * 0.45 * pulse, size * 0.12 * pulse, 'stroke');
     ctx.restore();
   }
 
-  // 3. Draw authentic pixel-art frame with nearest-neighbor scaling & subtle impact squash only
+  // 3. Nearest-neighbor multi-frame pixel sprite
   ctx.translate(0, -Math.round(hopOffset));
   ctx.scale(facing * squashX, squashY);
   ctx.imageSmoothingEnabled = false;
 
-  if (img && img.complete && img.naturalWidth >= CELL * 10) {
+  if (isImageReady(img)) {
     ctx.drawImage(
-      img,
+      img as unknown as CanvasImageSource,
       sx,
       sy,
-      CELL,
-      CELL,
+      SPRITE_CELL_SIZE,
+      SPRITE_CELL_SIZE,
       -Math.round(drawSize / 2),
       -drawSize + Math.round(drawSize * 0.03),
       drawSize,
@@ -254,7 +310,7 @@ export const drawStudioCharacter = (
 
   ctx.restore();
 
-  // 4. Crisp 2D pixel mood sparkles (upright, never blurred)
+  // 4. Crisp 2D pixel sparkles
   if (mood === 'happy' || feverLevel >= 2) {
     const sp1 = (t * 2.6) % 1;
     const sp2 = (t * 2.6 + 0.5) % 1;

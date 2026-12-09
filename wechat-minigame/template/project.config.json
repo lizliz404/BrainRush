@@ -1,0 +1,26 @@
+{
+  "description": "头脑冲刺 - 微信小游戏",
+  "packOptions": {
+    "ignore": [],
+    "include": []
+  },
+  "compileType": "minigame",
+  "libVersion": "3.7.0",
+  "appid": "touristappid",
+  "projectname": "brainrush-wechat-minigame",
+  "setting": {
+    "urlCheck": false,
+    "es6": false,
+    "enhance": false,
+    "postcss": false,
+    "minified": true,
+    "compileWorklet": false,
+    "uglifyFileName": false,
+    "uploadWithSourceMap": false,
+    "packNpmManually": false,
+    "minifyWXSS": false,
+    "minifyWXML": false,
+    "ignoreUploadUnusedFiles": true
+  },
+  "condition": {}
+}

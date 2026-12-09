@@ -1,0 +1,6 @@
+THIRD-PARTY LICENSES — 头脑冲刺 (Brain Rush WeChat Mini-Game)
+
+1. Pixel Adventure 1 & Pixel Adventure 2 (character sprites & Collected VFX)
+   Author: Pixel Frog (https://pixelfrog-assets.itch.io/)
+   License: Creative Commons Zero v1.0 Universal (CC0 1.0 Public Domain Dedication)
+   Notes: Zero generative AI. Packed into assets/pixel-roster.png.

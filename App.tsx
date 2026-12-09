@@ -44,9 +44,8 @@ import {
   DEFAULT_PROGRESS,
   parseChallengeParam,
   PlayerProgress,
-  savePlayerProgress,
 } from './src/game/progression';
-import { SimHudSnapshot } from './src/game/simulation';
+import { SimHudSnapshot, WordQuestionProvider } from './src/game/simulation';
 import {
   AVATAR_STORAGE_KEY,
   clearStoredLocalData,
@@ -62,6 +61,7 @@ import {
   mergeMistakeRecords,
   MISTAKE_STORAGE_KEYS,
   MUTED_STORAGE_KEY,
+  saveBrowserProgress,
   saveLocalDataField,
   TIMED_RUN_STORAGE_KEYS,
   TUNING_STORAGE_KEY,
@@ -136,6 +136,8 @@ export default function App() {
   const [rivalChallenge, setRivalChallenge] = useState<RivalChallenge | null>(
     initialChallenge.current,
   );
+  const [wordProvider, setWordProvider] = useState<WordQuestionProvider | null>(null);
+  const wordProviderPromiseRef = useRef<Promise<WordQuestionProvider> | null>(null);
   const [activeSeedOverride, setActiveSeedOverride] = useState<string | undefined>(undefined);
   const [activeRivalRun, setActiveRivalRun] = useState<RivalChallenge | null>(null);
 
@@ -262,8 +264,30 @@ export default function App() {
     saveLocalDataField(TIMED_RUN_STORAGE_KEYS[SubjectMode.WORD], JSON.stringify(timedRunHistory[SubjectMode.WORD]));
   }, [timedRunHistory]);
 
+  const ensureWordProviderLoaded = useCallback(async (): Promise<WordQuestionProvider> => {
+    if (wordProvider) return wordProvider;
+    if (!wordProviderPromiseRef.current) {
+      wordProviderPromiseRef.current = import('./services/wordService').then((mod) => {
+        const provider: WordQuestionProvider = {
+          generateWordQuestionWithTuning: mod.generateWordQuestionWithTuning,
+          generateWordDistractorsForMistake: mod.generateWordDistractorsForMistake,
+        };
+        setWordProvider(provider);
+        return provider;
+      });
+    }
+    return wordProviderPromiseRef.current;
+  }, [wordProvider]);
+
+  // Preload lazy Word chunk quietly whenever Word subject is active
   useEffect(() => {
-    savePlayerProgress(progress);
+    if (subjectMode === SubjectMode.WORD) {
+      void ensureWordProviderLoaded();
+    }
+  }, [subjectMode, ensureWordProviderLoaded]);
+
+  useEffect(() => {
+    saveBrowserProgress(progress);
   }, [progress]);
 
   // Auto-dismiss transient toasts
@@ -274,12 +298,18 @@ export default function App() {
   }, [toast]);
 
   const beginRun = useCallback(
-    (
+    async (
       nextMode: PlayMode,
       nextSubject: SubjectMode,
       opts?: { drill?: MistakeRecord[]; seedOverride?: string; rival?: RivalChallenge | null },
     ) => {
       initAudio();
+      const needsWord =
+        nextSubject === SubjectMode.WORD ||
+        (opts?.drill?.some((m) => m.subjectMode === SubjectMode.WORD) ?? false);
+      if (needsWord && !wordProvider) {
+        await ensureWordProviderLoaded();
+      }
       setTuningOpen(false);
       setMistakesOpen(false);
       setInfoOpen(false);
@@ -296,7 +326,7 @@ export default function App() {
       setGameState(GameState.PLAYING);
       if (!muted) startGameBgm();
     },
-    [muted],
+    [muted, wordProvider, ensureWordProviderLoaded],
   );
 
   const startQuick60 = useCallback(
@@ -593,6 +623,7 @@ export default function App() {
         dailyDate={playMode === PlayMode.DAILY_60 ? getLocalDateSeed() : undefined}
         seedOverride={activeSeedOverride}
         mistakeQueue={drillQueue}
+        wordProvider={wordProvider}
         showLaneKeys={showLaneKeys}
         onHudUpdate={setHud}
         onGameOver={handleGameOver}

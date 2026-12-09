@@ -1,6 +1,6 @@
 import { AvatarConfig, GameFeelTuning, GameTuning, MistakeRecord, SubjectMode, TimedRunRecord, WordTuning } from '../../types';
 import { DEFAULT_AVATAR, DEFAULT_FEEL_TUNING, DEFAULT_TUNING, DEFAULT_WORD_TUNING } from './constants';
-import { loadPlayerProgress, PlayerProgress, PROGRESS_STORAGE_KEY } from './progression';
+import { loadPlayerProgress, PlayerProgress, PROGRESS_STORAGE_KEY, savePlayerProgress as saveProgressToStorage } from './progression';
 
 export type Language = 'en' | 'zh';
 
@@ -51,6 +51,18 @@ export const LOCAL_DATA_KEYS = [
   MUTED_STORAGE_KEY,
   PROGRESS_STORAGE_KEY,
 ];
+
+const browserStorage =
+  typeof localStorage !== 'undefined'
+    ? {
+        getItem: (k: string) => localStorage.getItem(k),
+        setItem: (k: string, v: string) => localStorage.setItem(k, v),
+      }
+    : null;
+
+export const saveBrowserProgress = (progress: PlayerProgress): void => {
+  saveProgressToStorage(progress, browserStorage);
+};
 
 const readStoredInt = (key: string): number | null => {
   try {
@@ -140,7 +152,7 @@ export const loadLocalData = (): LocalDataSnapshot => {
         [SubjectMode.MATH]: parseJsonArray<TimedRunRecord>(localStorage.getItem(TIMED_RUN_STORAGE_KEYS[SubjectMode.MATH])),
         [SubjectMode.WORD]: parseJsonArray<TimedRunRecord>(localStorage.getItem(TIMED_RUN_STORAGE_KEYS[SubjectMode.WORD])),
       },
-      progress: loadPlayerProgress(maxLegacyBest),
+      progress: loadPlayerProgress(maxLegacyBest, browserStorage),
       muted: localStorage.getItem(MUTED_STORAGE_KEY) === '1',
     };
   } catch {
@@ -152,7 +164,7 @@ export const loadLocalData = (): LocalDataSnapshot => {
       feelTuning: DEFAULT_FEEL_TUNING,
       mistakeBook: { [SubjectMode.MATH]: [], [SubjectMode.WORD]: [] },
       timedRunHistory: { [SubjectMode.MATH]: [], [SubjectMode.WORD]: [] },
-      progress: loadPlayerProgress(0),
+      progress: loadPlayerProgress(0, null),
       muted: false,
     };
   }

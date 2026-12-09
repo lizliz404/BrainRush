@@ -47,9 +47,17 @@ export const DEFAULT_PROGRESS: PlayerProgress = {
   selectedWorld: 'cosmic',
 };
 
-export const loadPlayerProgress = (legacyBestScore = 0): PlayerProgress => {
+export interface KeyValueStorage {
+  getItem: (key: string) => string | null | undefined;
+  setItem: (key: string, value: string) => void;
+}
+
+export const loadPlayerProgress = (
+  legacyBestScore = 0,
+  storage?: KeyValueStorage | null,
+): PlayerProgress => {
   try {
-    const raw = localStorage.getItem(PROGRESS_STORAGE_KEY);
+    const raw = storage ? storage.getItem(PROGRESS_STORAGE_KEY) : null;
     if (!raw) {
       return {
         ...DEFAULT_PROGRESS,
@@ -73,9 +81,12 @@ export const loadPlayerProgress = (legacyBestScore = 0): PlayerProgress => {
   }
 };
 
-export const savePlayerProgress = (progress: PlayerProgress): void => {
+export const savePlayerProgress = (
+  progress: PlayerProgress,
+  storage?: KeyValueStorage | null,
+): void => {
   try {
-    localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(progress));
+    storage?.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(progress));
   } catch {
     // ignore storage errors
   }
