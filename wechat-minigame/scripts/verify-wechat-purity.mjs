@@ -112,8 +112,8 @@ if (!existsSync(projPath)) {
   failures.push('missing dist/project.config.json');
 } else {
   const pc = JSON.parse(readFileSync(projPath, 'utf8'));
-  if (pc.compileType !== 'minigame') {
-    failures.push(`dist/project.config.json compileType must be "minigame"`);
+  if (pc.compileType !== 'game') {
+    failures.push(`dist/project.config.json compileType must be "game"`);
   }
   if (expectedAppId && (expectedAppId === 'touristappid' || pc.appid !== expectedAppId)) {
     failures.push(`dist/project.config.json appid mismatch (expected ${expectedAppId}, got ${String(pc.appid)})`);
