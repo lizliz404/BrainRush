@@ -2,6 +2,11 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import vm from 'node:vm';
+import { createWxStorage } from '../src/wx-api';
+import { createWxAudio } from '../src/wx-audio';
+import { WxChannelManager } from '../src/wx-channel';
+import type { WxApi, WxRewardedVideoAd } from '../src/wx-env';
+import { deterministicSample } from '../src/wechat-kit/runtime/index.js';
 
 function makeMockCtx() {
   const texts: string[] = [];
@@ -51,6 +56,231 @@ function makeMockCtx() {
     },
   };
   return { ctx, texts };
+}
+
+function makeStorageWx(initial: Record<string, string> = {}) {
+  const kv = new Map<string, string>(Object.entries(initial));
+  const reports: Array<{ eventId: string; data?: Record<string, string | number> }> = [];
+  const toasts: string[] = [];
+  const wxApi = {
+    getStorageSync: (key: string) => kv.get(key) || '',
+    setStorageSync: (key: string, value: string) => kv.set(key, String(value)),
+    removeStorageSync: (key: string) => kv.delete(key),
+    reportEvent: (eventId: string, data?: Record<string, string | number>) => reports.push({ eventId, data }),
+    showToast: (options: { title: string }) => toasts.push(options.title),
+  } as unknown as WxApi;
+  return { kv, reports, toasts, wxApi };
+}
+
+function makeChannelHarness(ad?: WxRewardedVideoAd, initial: Record<string, string> = {}, sampleRate?: number) {
+  const base = makeStorageWx(initial);
+  const wxApi = base.wxApi;
+  if (ad) (wxApi as { createRewardedVideoAd?: (options: { adUnitId: string }) => WxRewardedVideoAd }).createRewardedVideoAd = () => ad;
+  const storage = createWxStorage(wxApi);
+  const manager = new WxChannelManager(wxApi, storage, '速算狂飙', ad ? 'adunit-test' : '', sampleRate);
+  return { ...base, wxApi, storage, manager };
+}
+
+function makeRewardedAd(options: { closeResult?: { isEnded?: boolean }; loadError?: unknown; showError?: unknown }) {
+  let closeCb: ((res?: { isEnded?: boolean }) => void) | null = null;
+  let errorCb: ((err?: unknown) => void) | null = null;
+  return {
+    load: async () => {
+      if (options.loadError) throw options.loadError;
+    },
+    show: async () => {
+      if (options.showError) throw options.showError;
+      queueMicrotask(() => closeCb?.(options.closeResult ?? { isEnded: true }));
+    },
+    onClose(cb: (res?: { isEnded?: boolean }) => void) {
+      closeCb = cb;
+    },
+    offClose(cb: (res?: { isEnded?: boolean }) => void) {
+      if (closeCb === cb) closeCb = null;
+    },
+    onError(cb: (err?: unknown) => void) {
+      errorCb = cb;
+    },
+    offError(cb: (err?: unknown) => void) {
+      if (errorCb === cb) errorCb = null;
+    },
+    destroy() {},
+  };
+}
+
+function makeAudioContextMock() {
+  const stats = { resumes: 0, suspends: 0, oscillators: 0 };
+  const makeParam = () => ({
+    value: 0,
+    setValueAtTime(value: number) { this.value = value; },
+    linearRampToValueAtTime(value: number) { this.value = value; },
+    exponentialRampToValueAtTime(value: number) { this.value = value; },
+    cancelScheduledValues() {},
+  });
+  const makeNode = () => ({
+    connect(destination: unknown) { return destination; },
+    disconnect() {},
+  });
+  const ctx = {
+    currentTime: 0,
+    state: 'running',
+    destination: makeNode(),
+    createGain() {
+      return { ...makeNode(), gain: makeParam() };
+    },
+    createOscillator() {
+      stats.oscillators += 1;
+      return {
+        ...makeNode(),
+        type: 'triangle',
+        frequency: makeParam(),
+        onended: null as null | (() => void),
+        start() {},
+        stop() {},
+      };
+    },
+    resume() {
+      stats.resumes += 1;
+      ctx.state = 'running';
+      return Promise.resolve();
+    },
+    suspend() {
+      stats.suspends += 1;
+      ctx.state = 'suspended';
+      return Promise.resolve();
+    },
+    close() {
+      ctx.state = 'closed';
+      return Promise.resolve();
+    },
+  };
+  return { ctx, stats };
+}
+
+function makeLifecycleWx(audioContext: unknown) {
+  const handlers = new Map<string, Array<() => void>>();
+  const on = (name: string) => (cb: () => void) => {
+    const list = handlers.get(name) || [];
+    list.push(cb);
+    handlers.set(name, list);
+  };
+  const off = (name: string) => (cb: () => void) => {
+    handlers.set(name, (handlers.get(name) || []).filter((fn) => fn !== cb));
+  };
+  const wxApi = {
+    createWebAudioContext: () => audioContext,
+    onShow: on('Show'),
+    offShow: off('Show'),
+    onHide: on('Hide'),
+    offHide: off('Hide'),
+    onAudioInterruptionBegin: on('AudioInterruptionBegin'),
+    offAudioInterruptionBegin: off('AudioInterruptionBegin'),
+    onAudioInterruptionEnd: on('AudioInterruptionEnd'),
+    offAudioInterruptionEnd: off('AudioInterruptionEnd'),
+  } as unknown as WxApi;
+  return {
+    wxApi,
+    fire(name: string) {
+      for (const cb of handlers.get(name) || []) cb();
+    },
+  };
+}
+
+{
+  const { kv, wxApi } = makeStorageWx({ br_wx_best_math: '17' });
+  const storage = createWxStorage(wxApi);
+  assert.equal(storage.getItem('br_wx_best_math'), '17');
+  const envelope = JSON.parse(kv.get('br_wxv1_br_wx_best_math') || '{}');
+  assert.equal(envelope.v, 1);
+  assert.equal(envelope.data, '17');
+  storage.setItem('br_wx_best_math', '18');
+  assert.equal(storage.getItem('br_wx_best_math'), '18');
+  assert.equal(kv.get('br_wx_best_math'), '17');
+  console.log('✓ versioned storage migrates legacy br_wx_* reads without deleting player data');
+}
+
+{
+  const findKey = (target: boolean) => {
+    let key = 'player';
+    while (deterministicSample(key, 0.15) !== target) key += 'x';
+    return key;
+  };
+  const unsampled = makeChannelHarness(undefined, { br_wx_pid: findKey(false) }, undefined);
+  unsampled.manager.trackWxOpen(undefined, 'cold');
+  assert.equal(unsampled.reports.length, 0);
+  assert.equal((unsampled.manager as unknown as { telemetry: { sampleRate: number } }).telemetry.sampleRate, 0.15);
+
+  const sampled = makeChannelHarness(undefined, { br_wx_pid: findKey(true) }, undefined);
+  sampled.manager.trackWxOpen({ scene: 1001, query: { ch: 'x' } }, 'cold');
+  assert.equal(sampled.reports.length, 1);
+  assert.equal(sampled.reports[0].eventId, 'wx_open');
+  assert.equal(sampled.reports[0].data?.scene, 1001);
+  assert.ok(typeof sampled.reports[0].data?.query_hash === 'number');
+  console.log('✓ telemetry defaults to deterministic 0.15 sampling with hashed wx_open query data');
+}
+
+{
+  const { manager, reports } = makeChannelHarness(undefined, {}, 1);
+  manager.trackEvent('br_run_start', { mode: 'QUICK_60', subject: 'MATH', is_rival: false });
+  manager.trackEvent('br_run_end', { mode: 'QUICK_60', subject: 'MATH', score: 7 });
+  const ids = reports.map((r) => r.eventId);
+  assert.ok(ids.includes('first_run_start'));
+  assert.ok(ids.includes('run_start'));
+  assert.ok(ids.includes('run_end'));
+  assert.ok(ids.includes('first_run_end'));
+  manager.trackLeaderboardOpen();
+  manager.markFavoritesHintShown();
+  assert.ok(reports.some((r) => r.eventId === 'leaderboard_open'));
+  assert.ok(reports.some((r) => r.eventId === 'favorite_prompt_shown'));
+  console.log('✓ commercial funnel maps first run, run lifecycle, leaderboard, and favorites events');
+}
+
+{
+  const ad = makeRewardedAd({ closeResult: { isEnded: true } });
+  const { manager, reports } = makeChannelHarness(ad, {}, 1);
+  assert.equal(manager.canOfferRescueAd(), true);
+  assert.equal(await manager.showRescueRewardedAd(), true);
+  const ids = reports.map((r) => r.eventId);
+  assert.ok(ids.includes('rescue_offer'));
+  assert.ok(ids.includes('rescue_click'));
+  assert.ok(ids.includes('rescue_complete'));
+}
+{
+  const ad = makeRewardedAd({ closeResult: { isEnded: false } });
+  const { manager, reports, toasts } = makeChannelHarness(ad, {}, 1);
+  assert.equal(await manager.showRescueRewardedAd(), false);
+  assert.ok(reports.some((r) => r.eventId === 'rescue_closed_early'));
+  assert.ok(toasts.includes('提前关闭无法复活'));
+}
+{
+  const ad = makeRewardedAd({ loadError: { errCode: 1004, errMsg: 'no fill' } });
+  const { manager, reports, toasts } = makeChannelHarness(ad, {}, 1);
+  assert.equal(await manager.showRescueRewardedAd(), false);
+  assert.equal(manager.canOfferRescueAd(), false);
+  assert.ok(reports.some((r) => r.eventId === 'rescue_no_fill'));
+  assert.ok(toasts.includes('暂时没有可播放的广告，稍后再试'));
+}
+console.log('✓ adGate distinguishes completed, closed_early, and no_fill with user-facing fallback');
+
+{
+  const audioMock = makeAudioContextMock();
+  const { wxApi, fire } = makeLifecycleWx(audioMock.ctx);
+  const audio = createWxAudio(wxApi);
+  audio.startBgm('game');
+  const oscillatorsBeforeInterrupt = audioMock.stats.oscillators;
+  assert.ok(oscillatorsBeforeInterrupt > 0);
+  fire('AudioInterruptionBegin');
+  assert.equal(audioMock.stats.suspends, 1);
+  fire('AudioInterruptionEnd');
+  assert.ok(audioMock.stats.resumes > 0);
+  assert.ok(audioMock.stats.oscillators > oscillatorsBeforeInterrupt);
+  const oscillatorsAfterFirstRecovery = audioMock.stats.oscillators;
+  fire('AudioInterruptionBegin');
+  fire('AudioInterruptionEnd');
+  assert.ok(audioMock.stats.oscillators > oscillatorsAfterFirstRecovery);
+  audio.dispose();
+  fire('Show');
+  console.log('✓ audio interruption lifecycle suspends, unlocks, resumes, and restores BGM');
 }
 
 // 1. Test compiled dist/openDataContext/index.js (Friend + Group + Surpass Friend viral banner!)
@@ -107,17 +337,17 @@ function makeMockCtx() {
 }
 
 // 2. Test compiled dist/game.js (Zero-DOM runtime boot, Rival ?ch= launch, GameClub lifecycle, Share, Cloud score!)
-{
+function runCompiledGame(launchQuery: Record<string, string>) {
   const gameCode = readFileSync(resolve('wechat-minigame/dist/game.js'), 'utf8');
   const { ctx, texts } = makeMockCtx();
   const mainCanvas = { width: 0, height: 0, getContext: () => ctx };
   const sharedCanvas = { width: 320, height: 44, getContext: () => ctx };
 
-  const kv = new Map<string, string>();
+  const kv = new Map<string, string>([['br_wx_pid', 'playerxxx']]);
   const reportedEvents: string[] = [];
   const cloudWrites: unknown[] = [];
   const openDataMsgs: unknown[] = [];
-  let gameClubVisible = false;
+  const gameClubButtons: Array<{ options: Record<string, unknown>; shown: boolean; destroyed: boolean }> = [];
   let shareMenuCalled = false;
   let sharedPayload: Record<string, unknown> | null = null;
   let rafCb: ((ts: number) => void) | null = null;
@@ -140,12 +370,20 @@ function makeMockCtx() {
         pixelRatio: 2,
         safeArea: { top: 44, bottom: 810, left: 0, right: 390, width: 390, height: 766 },
       }),
-      getSystemInfoSync: () => ({ platform: 'ios', language: 'zh_CN', windowWidth: 390, windowHeight: 844, pixelRatio: 2 }),
+      getDeviceInfo: () => ({ platform: 'ios', model: 'iPhone 15', system: 'iOS 18' }),
+      getAppBaseInfo: () => ({ language: 'zh_CN', SDKVersion: '3.7.0', version: '1.0.1' }),
       getMenuButtonBoundingClientRect: () => ({ left: 286, top: 48, right: 374, bottom: 80, width: 88, height: 32 }),
-      getLaunchOptionsSync: () => ({ query: { ch: '1.m.20261209.28.96.ninja' }, shareTicket: 'grp-1' }),
+      getLaunchOptionsSync: () => ({ scene: 1007, query: launchQuery, shareTicket: 'grp-1' }),
       onShow: () => {},
+      offShow: () => {},
       onHide: () => {},
+      offHide: () => {},
+      onError: () => {},
+      offError: () => {},
+      onUnhandledRejection: () => {},
+      offUnhandledRejection: () => {},
       onWindowResize: () => {},
+      offWindowResize: () => {},
       onTouchStart: (cb: (e: unknown) => void) => {
         onTouchStartCb = cb;
       },
@@ -157,6 +395,7 @@ function makeMockCtx() {
       onKeyUp: () => {},
       getStorageSync: (k: string) => kv.get(k) || '',
       setStorageSync: (k: string, v: string) => kv.set(k, String(v)),
+      removeStorageSync: (k: string) => kv.delete(k),
       vibrateShort: () => {},
       showShareMenu: () => {
         shareMenuCalled = true;
@@ -168,15 +407,18 @@ function makeMockCtx() {
       onShareTimeline: () => {},
       onAddToFavorites: () => {},
       checkIsAddedToMyMiniProgram: () => {},
-      createGameClubButton: () => ({
-        show: () => {
-          gameClubVisible = true;
-        },
-        hide: () => {
-          gameClubVisible = false;
-        },
-        destroy: () => {},
-      }),
+      createGameClubButton: (options: Record<string, unknown>) => {
+        const button = {
+          options,
+          shown: false,
+          destroyed: false,
+          show() { this.shown = true; },
+          hide() { this.shown = false; },
+          destroy() { this.destroyed = true; },
+        };
+        gameClubButtons.push(button);
+        return button;
+      },
       setUserCloudStorage: (opts: unknown) => cloudWrites.push(opts),
       getOpenDataContext: () => ({
         canvas: sharedCanvas,
@@ -189,6 +431,8 @@ function makeMockCtx() {
       return 1;
     },
     cancelAnimationFrame: () => {},
+    setTimeout,
+    clearTimeout,
     module: { exports: {} },
     exports: {},
     console,
@@ -206,33 +450,79 @@ function makeMockCtx() {
   };
 
   vm.runInNewContext(gameCode, sandbox);
-  assert.ok(rafCb, 'game.js must schedule requestAnimationFrame');
-  assert.ok(shareMenuCalled, 'game.js must enable WeChat share menu');
-  assert.equal(sharedPayload?.imageUrl, 'assets/share-5x4.png', 'Share card must use 5:4 image');
+  return {
+    texts,
+    reportedEvents,
+    gameClubButtons,
+    shareMenuCalled,
+    sharedPayload,
+    rafCb: () => {
+      assert.ok(rafCb, 'game.js must schedule requestAnimationFrame');
+      return rafCb;
+    },
+    step(ts: number) {
+      assert.ok(rafCb, 'game.js must schedule requestAnimationFrame');
+      rafCb(ts);
+    },
+    pressSpace() {
+      assert.ok(onKeyDownCb, 'PC keyboard handler must be registered');
+      onKeyDownCb({ code: 'Space' });
+    },
+    tap(x: number, y: number) {
+      assert.ok(onTouchStartCb, 'touch handler must be registered');
+      onTouchStartCb({ changedTouches: [{ identifier: 1, clientX: x, clientY: y }], touches: [] });
+    },
+  };
+}
+
+{
+  const game = runCompiledGame({ ch: '1.m.20261209.28.96.ninja' });
+  assert.ok(game.shareMenuCalled, 'game.js must enable WeChat share menu');
+  assert.equal(game.sharedPayload?.imageUrl, 'assets/share-5x4.png', 'Share card must use 5:4 image');
 
   // Tick 1: Menu frame (should show Chinese title, Rival Challenge banner, and GameClub button!)
-  rafCb!(100);
-  assert.equal(gameClubVisible, true, 'GameClub button must be visible on Menu');
-  assert.ok(texts.includes('头脑冲刺'), 'Menu must render Chinese title 头脑冲刺');
+  game.step(100);
+  assert.equal(game.gameClubButtons[0]?.shown, true, 'GameClub button must be visible on Menu');
+  const clubStyle = game.gameClubButtons[0]?.options.style as Record<string, number>;
+  assert.equal(clubStyle.left, 10);
+  assert.equal(clubStyle.top, 54);
+  assert.ok(clubStyle.left + clubStyle.width <= 276, 'GameClub must stay left of the WeChat capsule');
+  assert.ok(game.texts.includes('速算狂飙'), 'Menu must render registered Chinese title 速算狂飙');
   assert.ok(
-    texts.some((t) => t.includes('好友同题挑战 · 目标 28 题')),
+    game.texts.some((t) => t.includes('好友同题挑战 · 目标 28 题')),
     'Menu must parse & render incoming ?ch= Rival Challenge banner',
   );
+  assert.ok(game.reportedEvents.includes('wx_open'));
+  assert.ok(game.reportedEvents.includes('challenge_in'));
 
   // Start run via PC keyboard Space -> GameClub must hide immediately during gameplay!
-  assert.ok(onKeyDownCb, 'PC keyboard handler must be registered');
-  onKeyDownCb!({ code: 'Space' });
-  rafCb!(116);
-  rafCb!(133);
-  assert.equal(gameClubVisible, false, 'GameClub button must auto-hide during active gameplay');
-  assert.ok(reportedEvents.includes('br_run_start'), 'Must report br_run_start event');
+  game.pressSpace();
+  game.step(116);
+  game.step(133);
+  assert.equal(game.gameClubButtons[0]?.shown, false, 'GameClub button must auto-hide during active gameplay');
+  assert.ok(game.reportedEvents.includes('first_run_start'));
+  assert.ok(game.reportedEvents.includes('run_start'));
+  assert.ok(game.reportedEvents.includes('challenge_accept'));
+  assert.equal(game.reportedEvents.includes('br_run_start'), false);
 
   // Exercise touch tap during gameplay without throwing
-  assert.ok(onTouchStartCb);
-  onTouchStartCb!({ changedTouches: [{ identifier: 1, clientX: 195, clientY: 420 }], touches: [] });
-  rafCb!(150);
+  game.tap(195, 420);
+  game.step(150);
 
   console.log('✓ WeChat Mini-Game runtime boot, Rival ?ch= launch, GameClub lifecycle, PC keys & touch verified');
+}
+
+{
+  const game = runCompiledGame({ ch: 'bad!challenge' });
+  game.step(100);
+  assert.ok(game.reportedEvents.includes('challenge_out'));
+  assert.equal(game.reportedEvents.includes('challenge_in'), false);
+  assert.equal(
+    game.texts.some((t) => t.includes('好友同题挑战')),
+    false,
+    'Invalid challenge query must fall back to normal menu without a rival banner',
+  );
+  console.log('✓ invalid challenge query falls back cleanly and reports challenge_out');
 }
 
 console.log('WeChat Mini-Game smoke tests passed.');

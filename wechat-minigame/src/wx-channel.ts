@@ -1,19 +1,19 @@
 import type { RivalChallenge, SubjectMode } from '../../types';
-import { encodeChallengeParam, KeyValueStorage } from '../../src/game/progression';
-import type { WxApi, WxGameClubButton, WxRewardedVideoAd } from './wx-env';
+import { encodeChallengeParam, KeyValueStorage, parseChallengeParam } from '../../src/game/progression';
+import {
+  fnv1a32,
+  GameClubManager,
+  RewardedAdGate,
+  Telemetry,
+  type AdGateOutcome,
+  type WxApi as KitWxApi,
+} from './wechat-kit/runtime/index.js';
+import type { WxApi, WxLaunchOptions } from './wx-env';
 
 const SHARE_IMAGE_5X4 = 'assets/share-5x4.png';
 const PLAYER_ID_KEY = 'br_wx_pid';
 const FAVORITE_NUDGE_KEY = 'br_wx_fav_nudged';
-
-function fnv1aHash(str: string): number {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < str.length; i += 1) {
-    h ^= str.charCodeAt(i);
-    h = Math.imul(h, 0x01000193);
-  }
-  return h >>> 0;
-}
+const FIRST_RUN_KEY = 'br_wx_first_run';
 
 export interface SharePayloadInput {
   subjectMode: SubjectMode;
@@ -25,20 +25,24 @@ export interface SharePayloadInput {
   appTitle: string;
 }
 
+type TelemetryParams = Record<string, string | number | boolean>;
+
 export class WxChannelManager {
   private readonly pid: string;
-  private readonly sampledIn: boolean;
-  private gameClubBtn: WxGameClubButton | null = null;
-  private rewardedAd: WxRewardedVideoAd | null = null;
+  private readonly telemetry: Telemetry;
+  private readonly adGate: RewardedAdGate;
+  private readonly gameClub: GameClubManager;
   private latestSharePayload: { title: string; imageUrl: string; query: string };
   private addedToMyMiniProgram = false;
+  private rescueOfferedThisRun = false;
+  private rescueUnavailableNoticeShown = false;
 
   constructor(
     private readonly wxApi: WxApi,
     private readonly storage: KeyValueStorage,
     private readonly appTitle: string,
     private readonly rewardedAdUnitId: string,
-    sampleRate = 1.0,
+    sampleRate?: number,
   ) {
     const savedPid = storage.getItem(PLAYER_ID_KEY);
     if (savedPid) {
@@ -47,7 +51,20 @@ export class WxChannelManager {
       this.pid = `p${Date.now().toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`;
       storage.setItem(PLAYER_ID_KEY, this.pid);
     }
-    this.sampledIn = (fnv1aHash(this.pid) % 1000) / 1000 < sampleRate;
+
+    const kitWx = wxApi as unknown as KitWxApi;
+    this.telemetry = new Telemetry(kitWx, { samplingKey: this.pid, sampleRate });
+    this.adGate = new RewardedAdGate(kitWx, {
+      adUnitId: this.rewardedAdUnitId,
+      cooldownMs: 30000,
+      perRunCap: 1,
+    });
+    this.gameClub = new GameClubManager(kitWx, {
+      text: '游戏圈',
+      width: 64,
+      height: 28,
+      margin: 10,
+    });
 
     this.latestSharePayload = {
       title: `${this.appTitle} · 60秒口算极速PK，你能冲到多少分？`,
@@ -56,7 +73,6 @@ export class WxChannelManager {
     };
 
     this.setupShareAndFavorites();
-    this.setupRewardedAd();
   }
 
   private setupShareAndFavorites(): void {
@@ -89,50 +105,116 @@ export class WxChannelManager {
     }
   }
 
-  private setupRewardedAd(): void {
-    if (!this.rewardedAdUnitId) return;
-    try {
-      if (typeof this.wxApi.createRewardedVideoAd === 'function') {
-        this.rewardedAd = this.wxApi.createRewardedVideoAd({ adUnitId: this.rewardedAdUnitId });
-        this.rewardedAd.onError(() => {
-          // graceful silent error handling
-        });
-      }
-    } catch {
-      this.rewardedAd = null;
+  private firstRunState(): string {
+    return this.storage.getItem(FIRST_RUN_KEY) || '';
+  }
+
+  private markFirstRunStart(): void {
+    const state = this.firstRunState();
+    if (state === 'done') return;
+    if (state !== 'started') this.telemetry.funnel('first_run_start');
+    this.storage.setItem(FIRST_RUN_KEY, 'started');
+  }
+
+  private markFirstRunEnd(): void {
+    if (this.firstRunState() !== 'started') return;
+    this.telemetry.funnel('first_run_end');
+    this.storage.setItem(FIRST_RUN_KEY, 'done');
+  }
+
+  private handleRunStart(data?: TelemetryParams): void {
+    this.adGate.resetRun();
+    this.rescueOfferedThisRun = false;
+    this.rescueUnavailableNoticeShown = false;
+    this.markFirstRunStart();
+    this.telemetry.funnel('run_start', data);
+    if (data?.is_rival) this.telemetry.funnel('challenge_accept', { subject: data.subject });
+  }
+
+  private handleRunEnd(data?: TelemetryParams): void {
+    this.telemetry.funnel('run_end', data);
+    this.markFirstRunEnd();
+  }
+
+  public trackWxOpen(options: WxLaunchOptions | undefined, openType: 'cold' | 'warm'): void {
+    const query = options?.query || {};
+    const canonicalQuery = Object.keys(query)
+      .sort()
+      .map((key) => `${key}=${query[key]}`)
+      .join('&');
+    this.telemetry.funnel('wx_open', {
+      scene: options?.scene || 0,
+      open_type: openType,
+      query_hash: canonicalQuery ? fnv1a32(canonicalQuery) : 0,
+      has_challenge: query.ch ? 1 : 0,
+    });
+  }
+
+  public trackChallengeLaunch(rawChallenge: string | null | undefined): void {
+    if (!rawChallenge) return;
+    const challenge = parseChallengeParam(rawChallenge);
+    if (!challenge) {
+      this.telemetry.funnel('challenge_out', { reason: 'invalid_challenge' });
+      return;
     }
+    this.telemetry.funnel('challenge_in', {
+      subject: challenge.subjectMode,
+      target_score: challenge.targetScore,
+      seed_hash: fnv1a32(challenge.seed),
+    });
+  }
+
+  public trackLeaderboardOpen(): void {
+    this.telemetry.funnel('leaderboard_open');
   }
 
   public canOfferRescueAd(): boolean {
-    return Boolean(this.rewardedAd && this.rewardedAdUnitId);
+    const canOffer = this.adGate.canOffer();
+    if (canOffer && !this.rescueOfferedThisRun) {
+      this.rescueOfferedThisRun = true;
+      this.telemetry.funnel('rescue_offer');
+    }
+    if (!canOffer && this.rewardedAdUnitId && this.adGate.state === 'unavailable' && !this.rescueUnavailableNoticeShown) {
+      this.rescueUnavailableNoticeShown = true;
+      this.showUserNotice('复活广告暂时不可用');
+    }
+    return canOffer;
+  }
+
+  private trackRescueOutcome(outcome: AdGateOutcome): void {
+    if (outcome === 'completed') {
+      this.telemetry.funnel('rescue_complete');
+    } else if (outcome === 'no_fill') {
+      this.telemetry.funnel('rescue_no_fill');
+    } else {
+      this.telemetry.track(`rescue_${outcome}`);
+    }
+  }
+
+  private showUserNotice(text: string): void {
+    try {
+      this.wxApi.showToast?.({ title: text, icon: 'none', duration: 2200 });
+    } catch {
+      // ignore toast failures in simulator
+    }
   }
 
   public async showRescueRewardedAd(): Promise<boolean> {
-    if (!this.rewardedAd) return false;
-    return new Promise<boolean>((resolve) => {
-      const ad = this.rewardedAd!;
-      let settled = false;
-      const done = (rewarded: boolean) => {
-        if (settled) return;
-        settled = true;
-        ad.offClose?.(onClose);
-        ad.offError?.(onError);
-        resolve(rewarded);
-      };
-      const onClose = (res?: { isEnded?: boolean }) => {
-        done(Boolean(res?.isEnded));
-      };
-      const onError = () => {
-        done(false);
-      };
-      ad.onClose(onClose);
-      ad.onError(onError);
-      ad.show().catch(() => {
-        ad.load()
-          .then(() => ad.show())
-          .catch(() => done(false));
-      });
-    });
+    this.telemetry.funnel('rescue_click');
+    const result = await this.adGate.show();
+    this.trackRescueOutcome(result.outcome);
+    if (result.outcome === 'closed_early') this.showUserNotice('提前关闭无法复活');
+    else if (result.outcome === 'no_fill') {
+      this.rescueUnavailableNoticeShown = true;
+      this.showUserNotice('暂时没有可播放的广告，稍后再试');
+    } else if (result.outcome === 'unavailable') {
+      this.rescueUnavailableNoticeShown = true;
+      this.showUserNotice('复活广告暂时不可用');
+    }
+    else if (result.outcome === 'cooldown') this.showUserNotice('复活冷却中，请稍后再试');
+    else if (result.outcome === 'cap_reached') this.showUserNotice('本局复活次数已用完');
+    else if (result.outcome === 'error') this.showUserNotice('广告加载失败，请稍后再试');
+    return result.rewarded;
   }
 
   public updateDefaultShare(input: SharePayloadInput): void {
@@ -209,41 +291,9 @@ export class WxChannelManager {
     }
   }
 
-  public mountGameClub(left: number, top: number): void {
-    try {
-      this.gameClubBtn?.destroy();
-      if (typeof this.wxApi.createGameClubButton === 'function') {
-        this.gameClubBtn = this.wxApi.createGameClubButton({
-          type: 'text',
-          text: '游戏圈',
-          style: {
-            left: Math.round(left),
-            top: Math.round(top),
-            width: 64,
-            height: 28,
-            lineHeight: 28,
-            backgroundColor: '#1E293B',
-            color: '#F8FAFC',
-            textAlign: 'center',
-            fontSize: 12,
-            borderRadius: 8,
-            borderColor: '#38BDF8',
-            borderWidth: 1,
-          },
-        });
-      }
-    } catch {
-      this.gameClubBtn = null;
-    }
-  }
-
   public setGameClubVisible(visible: boolean): void {
-    try {
-      if (visible) this.gameClubBtn?.show();
-      else this.gameClubBtn?.hide();
-    } catch {
-      // ignore
-    }
+    if (visible) this.gameClub.showForMenu();
+    else this.gameClub.hideForGameplay();
   }
 
   public shouldShowAddToFavoritesHint(completedRuns: number): boolean {
@@ -254,23 +304,32 @@ export class WxChannelManager {
   }
 
   public markFavoritesHintShown(): void {
+    this.telemetry.funnel('favorite_prompt_shown');
     this.storage.setItem(FAVORITE_NUDGE_KEY, '1');
   }
 
   /**
    * Deterministic sampled WeAnalysis event reporting (avoids blowing 5,000/day free cap).
    */
-  public trackEvent(eventId: string, data?: Record<string, string | number | boolean>): void {
-    if (!this.sampledIn) return;
-    try {
-      const normalized: Record<string, string | number> | undefined = data
-        ? Object.fromEntries(
-            Object.entries(data).map(([k, v]) => [k, typeof v === 'boolean' ? (v ? 1 : 0) : v]),
-          )
-        : undefined;
-      this.wxApi.reportEvent?.(eventId, normalized);
-    } catch {
-      // ignore
+  public trackEvent(eventId: string, data?: TelemetryParams): void {
+    if (eventId === 'br_run_start') {
+      this.handleRunStart(data);
+      return;
     }
+    if (eventId === 'br_run_end') {
+      this.handleRunEnd(data);
+      return;
+    }
+    if (eventId === 'br_share') {
+      this.telemetry.funnel('share_card_click', data);
+      return;
+    }
+    if (eventId === 'br_invite_open' || eventId === 'br_rescue_ad') return;
+    this.telemetry.track(eventId, data);
+  }
+
+  public destroy(): void {
+    this.gameClub.destroy();
+    this.adGate.destroy();
   }
 }

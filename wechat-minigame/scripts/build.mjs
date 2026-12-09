@@ -11,9 +11,14 @@ const openDataOutDir = join(distDir, 'openDataContext');
 const assetsOutDir = join(distDir, 'assets');
 
 const releaseCn = process.env.WX_RELEASE_CN === '1' || process.env.WX_RELEASE_CN === 'true';
-const appTitle = (process.env.WX_APP_TITLE || '头脑冲刺').trim() || '头脑冲刺';
+const wechatConfig = JSON.parse(readFileSync(join(appRoot, 'wechat.config.json'), 'utf8'));
+const appTitle = String(wechatConfig.cnRequiredTitle || wechatConfig.title || '').trim();
+if (!appTitle) throw new Error('wechat.config.json must declare canonical title/cnRequiredTitle');
 const appId = (process.env.WX_APPID || '').trim();
 const rewardedAdId = (process.env.WX_REWARDED_AD_ID || '').trim();
+const appVersion = (process.env.WX_VERSION || '1.0.1').trim() || '1.0.1';
+const parsedSampleRate = Number(process.env.WX_TELEMETRY_SAMPLE_RATE ?? '0.15');
+const telemetrySampleRate = Math.max(0, Math.min(1, Number.isFinite(parsedSampleRate) ? parsedSampleRate : 0.15));
 
 const require = createRequire(import.meta.url);
 const esbuild = require(require.resolve('esbuild', { paths: [appRoot, repoRoot] }));
@@ -50,6 +55,8 @@ await esbuild.build({
     __WX_CN_RELEASE__: releaseCn ? 'true' : 'false',
     __WX_APP_TITLE__: JSON.stringify(appTitle),
     __WX_REWARDED_AD_ID__: JSON.stringify(rewardedAdId),
+    __WX_APP_VERSION__: JSON.stringify(appVersion),
+    __WX_TELEMETRY_SAMPLE_RATE__: String(telemetrySampleRate),
   },
 });
 
@@ -73,7 +80,8 @@ if (appId) projectConfig.appid = appId;
 writeFileSync(join(distDir, 'project.config.json'), `${JSON.stringify(projectConfig, null, 2)}\n`);
 
 const rosterSrc = join(repoRoot, 'src/assets/pixel-roster.png');
-const shareSrc = join(appRoot, 'assets/share-5x4.png');
+const shareCardRel = String(wechatConfig.shareCard || 'assets/share-5x4.png').replace(/^\/+/, '');
+const shareSrc = join(appRoot, shareCardRel);
 const licenseSrc = join(appRoot, 'assets/THIRD-PARTY-LICENSES.txt');
 
 for (const reqPath of [rosterSrc, shareSrc, licenseSrc]) {
@@ -83,7 +91,7 @@ for (const reqPath of [rosterSrc, shareSrc, licenseSrc]) {
 }
 
 cpSync(rosterSrc, join(assetsOutDir, 'pixel-roster.png'));
-cpSync(shareSrc, join(assetsOutDir, 'share-5x4.png'));
+cpSync(shareSrc, join(distDir, shareCardRel));
 cpSync(licenseSrc, join(distDir, 'THIRD-PARTY-LICENSES.txt'));
 
 const gameJsBytes = statSync(join(distDir, 'game.js')).size;

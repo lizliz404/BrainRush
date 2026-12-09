@@ -1,4 +1,4 @@
-THIRD-PARTY LICENSES — 头脑冲刺 (Brain Rush WeChat Mini-Game)
+THIRD-PARTY LICENSES — 速算狂飙 (WeChat Mini-Game)
 
 1. Pixel Adventure 1 & Pixel Adventure 2 (character sprites & Collected VFX)
    Author: Pixel Frog (https://pixelfrog-assets.itch.io/)

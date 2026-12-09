@@ -13,9 +13,13 @@ const releaseCn =
   process.env.WX_RELEASE_CN === 'true' ||
   process.argv.includes('--release-cn');
 const expectedAppId = (process.env.WX_APPID || '').trim();
+const wechatConfig = JSON.parse(readFileSync(join(appRoot, 'wechat.config.json'), 'utf8'));
+const forbiddenCnStrings = Array.isArray(wechatConfig.cnForbiddenStrings) ? wechatConfig.cnForbiddenStrings.map(String) : [];
+const requiredCnTitle = String(wechatConfig.cnRequiredTitle || wechatConfig.title || '').trim();
+const shareCardRel = String(wechatConfig.shareCard || 'assets/share-5x4.png').replace(/^\/+/, '');
 
 // Strict 350 KB total budget (11x below WeChat's 4 MB cap and tighter than afterbell's 512 KB!)
-const MAX_DIST_BYTES = 350 * 1024;
+const MAX_DIST_BYTES = (Number(wechatConfig.studioBudgetKb) || 350) * 1024;
 
 const FORBIDDEN_PATTERNS = [
   { regex: /\bnavigator\b/g, label: 'navigator' },
@@ -78,9 +82,6 @@ for (const relBundle of ['game.js', 'openDataContext/index.js']) {
       failures.push(`dist/${relBundle} contains forbidden DOM/BOM/eval reference: ${label}`);
     }
   }
-  if (releaseCn && relBundle === 'game.js' && /Brain Rush/i.test(bundle)) {
-    failures.push('CN release dist/game.js must not leak English title "Brain Rush"');
-  }
 }
 
 for (const full of [...walkTsFiles(srcDir), ...walkTsFiles(openDataSrcDir)]) {
@@ -90,6 +91,21 @@ for (const full of [...walkTsFiles(srcDir), ...walkTsFiles(openDataSrcDir)]) {
     if (regex.test(clean)) {
       failures.push(`${relative(appRoot, full)} contains forbidden DOM/BOM/eval reference: ${label}`);
     }
+  }
+}
+
+// Verify CN release strings against the registered-title SOT
+if (releaseCn) {
+  const corpusFiles = ['game.js', 'openDataContext/index.js', 'game.json', 'project.config.json']
+    .map((rel) => join(distDir, rel))
+    .filter((file) => existsSync(file));
+  const corpus = corpusFiles.map((file) => ({ file, text: readFileSync(file, 'utf8') }));
+  for (const forbidden of forbiddenCnStrings) {
+    const hit = corpus.find((item) => item.text.toLowerCase().includes(forbidden.toLowerCase()));
+    if (hit) failures.push(`CN release must not leak forbidden string ${JSON.stringify(forbidden)} in ${relative(distDir, hit.file)}`);
+  }
+  if (requiredCnTitle && !corpus.some((item) => item.text.includes(requiredCnTitle))) {
+    failures.push(`CN release dist corpus must include registered title ${JSON.stringify(requiredCnTitle)}`);
   }
 }
 
@@ -121,17 +137,17 @@ if (!existsSync(projPath)) {
 }
 
 // Verify assets & exact 5:4 share card ratio!
-for (const assetRel of ['assets/pixel-roster.png', 'assets/share-5x4.png', 'THIRD-PARTY-LICENSES.txt']) {
+for (const assetRel of ['assets/pixel-roster.png', shareCardRel, 'THIRD-PARTY-LICENSES.txt']) {
   const p = join(distDir, assetRel);
   if (!existsSync(p) || statSync(p).size <= 0) {
     failures.push(`missing or empty dist/${assetRel}`);
   }
 }
-const sharePath = join(distDir, 'assets/share-5x4.png');
+const sharePath = join(distDir, shareCardRel);
 if (existsSync(sharePath)) {
   const dim = readPngDimensions(sharePath);
   if (!dim || Math.abs(dim.width / dim.height - 1.25) > 0.01) {
-    failures.push(`dist/assets/share-5x4.png must be exact 5:4 aspect ratio (got ${JSON.stringify(dim)})`);
+    failures.push(`dist/${shareCardRel} must be exact 5:4 aspect ratio (got ${JSON.stringify(dim)})`);
   }
 }
 
@@ -146,7 +162,7 @@ if (failures.length > 0) {
   process.exit(1);
 }
 
-const modeNote = releaseCn ? ', cn-release verified (0 "Brain Rush" leakage)' : '';
+const modeNote = releaseCn ? `, cn-release verified (${JSON.stringify(requiredCnTitle)} SOT, 0 forbidden leakage)` : '';
 console.log(
   `wechat purity ok: dist/ ${(totalSize / 1024).toFixed(1)} KB (< 350 KB), ` +
     `0 DOM/BOM/eval globals in main + openDataContext, 5:4 share card + CC0 sprites + licenses verified${modeNote}`,
