@@ -32,7 +32,7 @@ function childResponse(body = 'child ok', headers: HeadersInit = {}) {
 const REALISTIC_404_HTML = `<!doctype html>
 <html lang="en">
 <head><meta charset="UTF-8"><title>Page not found · BrainRush</title><meta name="robots" content="noindex, follow"></head>
-<body><main class="not-found-main"><h1>Page not found</h1><p>${'This route is not part of BrainRush. Pick one of the five games below or return to the index. '.repeat(6)}</p></main></body>
+<body><main class="not-found-main"><h1>Page not found</h1><p>${'This route is not part of BrainRush. Pick one of the six games below or return to the index. '.repeat(6)}</p></main></body>
 </html>`;
 
 function makeEnv(overrides: Partial<Env> = {}): Env {
@@ -47,6 +47,7 @@ function makeEnv(overrides: Partial<Env> = {}): Env {
       if (url.pathname === '/flappy/') return htmlResponse('<h1>flappy canonical</h1>');
       if (url.pathname === '/holopinch/') return htmlResponse('<h1>holopinch canonical</h1>');
       if (url.pathname === '/rush/') return htmlResponse('<h1>rush canonical</h1>');
+      if (url.pathname === '/trauma/') return htmlResponse('<h1>trauma canonical</h1>');
       if (url.pathname === '/play/rush/') return htmlResponse('<h1>rush raw</h1>');
       if (url.pathname === '/play/rush/assets/missing.js') return new Response('asset missing', { status: 404 });
       if (url.pathname.startsWith('/play/rush/assets/')) return new Response('asset', {
@@ -64,6 +65,7 @@ function makeEnv(overrides: Partial<Env> = {}): Env {
     REWIRE_CITY: child(),
     FLAPPY_FPV: child(),
     HOLOPINCH: child(),
+    TRAUMA: child(),
     ...overrides,
   };
 }
@@ -109,10 +111,13 @@ async function testGamesAndLocaleRedirects() {
     ['https://brainrush.run/games/flappy?x=1', 'https://brainrush.run/flappy/?x=1'],
     ['https://brainrush.run/games/flappy/?x=1', 'https://brainrush.run/flappy/?x=1'],
     ['https://brainrush.run/games/rush/?subject=math', 'https://brainrush.run/rush/?subject=math'],
+    ['https://brainrush.run/games/trauma?x=1', 'https://brainrush.run/trauma/?x=1'],
+    ['https://brainrush.run/games/trauma/?x=1', 'https://brainrush.run/trauma/?x=1'],
     ['https://brainrush.run/flappy/zh/?x=1', 'https://brainrush.run/flappy/?x=1'],
     ['https://brainrush.run/holopinch/zh?x=1', 'https://brainrush.run/holopinch/?x=1'],
     ['https://brainrush.run/rush?x=1', 'https://brainrush.run/rush/?x=1'],
     ['https://brainrush.run/afterbell?x=1', 'https://brainrush.run/afterbell/?x=1'],
+    ['https://brainrush.run/trauma?x=1', 'https://brainrush.run/trauma/?x=1'],
   ] as const;
 
   for (const [input, expected] of cases) {
@@ -129,6 +134,7 @@ async function testPlayServicePrefixStripping() {
     ['rewire', 'REWIRE_CITY'],
     ['flappy', 'FLAPPY_FPV'],
     ['holopinch', 'HOLOPINCH'],
+    ['trauma', 'TRAUMA'],
   ] as const;
 
   for (const [slug, binding] of cases) {
@@ -196,7 +202,17 @@ async function testPlayHeadersAndFramePolicy() {
   assert.equal(holo.headers.get('X-Robots-Tag'), 'noindex, follow');
   assert.equal(holo.headers.get('Permissions-Policy'), 'camera=(self), microphone=()');
   assert.equal(holo.headers.get('Referrer-Policy'), 'strict-origin-when-cross-origin');
-  console.log('✓ /play responses are noindex, frameable same-origin, immutable for hashed assets, and camera-safe for HoloPinch');
+
+  const traumaPlay = await handleRequest(new Request('https://brainrush.run/play/trauma/'), makeEnv());
+  assert.equal(traumaPlay.status, 200);
+  assert.equal(traumaPlay.headers.get('X-Robots-Tag'), 'noindex, follow');
+  assert.equal(traumaPlay.headers.get('X-Frame-Options'), 'SAMEORIGIN');
+  assert.equal(traumaPlay.headers.get('Permissions-Policy'), 'camera=(), microphone=()');
+
+  const traumaAsset = await handleRequest(new Request('https://brainrush.run/play/trauma/assets/app-abc123.js'), makeEnv());
+  assert.equal(traumaAsset.status, 200);
+  assert.equal(traumaAsset.headers.get('Cache-Control'), 'public, max-age=31536000, immutable');
+  console.log('✓ /play responses are noindex, frameable same-origin, immutable for hashed assets, and camera-safe for HoloPinch/Trauma');
 }
 
 async function testPlay404AssetsNeverReceiveImmutableCache() {
@@ -226,6 +242,14 @@ async function testPlay404AssetsNeverReceiveImmutableCache() {
   assert.equal(rush404.status, 404);
   assert.equal(rush404.headers.get('Cache-Control'), 'no-store');
   assert.doesNotMatch(rush404.headers.get('Cache-Control') ?? '', /immutable/i);
+
+  const trauma404 = await handleRequest(
+    new Request('https://brainrush.run/play/trauma/assets/missing.js'),
+    makeEnv({ TRAUMA: missingChild }),
+  );
+  assert.equal(trauma404.status, 404);
+  assert.equal(trauma404.headers.get('Cache-Control'), 'no-store');
+  assert.doesNotMatch(trauma404.headers.get('Cache-Control') ?? '', /immutable/i);
 
   console.log('✓ HTTP 404 asset responses return Cache-Control: no-store and never immutable');
 }
@@ -283,6 +307,30 @@ async function testStorefrontAssetProxy() {
   await handleRequest(new Request('https://brainrush.run/afterbell/favicon.svg'), makeEnv({ AFTERBELL: afterbell }));
   assert.deepEqual(afterbellSeen, ['/favicon.svg']);
 
+  const traumaSeen: string[] = [];
+  const trauma: Fetcher = {
+    fetch: async (input) => {
+      traumaSeen.push(urlOf(input).pathname);
+      return new Response('trauma og png', {
+        status: 200,
+        headers: {
+          'Content-Type': 'image/png',
+          'Cache-Control': 'public, max-age=0, must-revalidate',
+          'Content-Security-Policy': "default-src 'self'",
+          'X-Frame-Options': 'DENY',
+        },
+      });
+    },
+  };
+  const traumaOg = await handleRequest(new Request('https://brainrush.run/trauma/og.png'), makeEnv({ TRAUMA: trauma }));
+  assert.equal(traumaOg.status, 200);
+  assert.deepEqual(traumaSeen, ['/og.png']);
+  assert.equal(traumaOg.headers.get('X-Robots-Tag'), null);
+  assert.equal(traumaOg.headers.get('Cache-Control'), 'public, max-age=86400');
+  assert.equal(traumaOg.headers.get('X-Content-Type-Options'), 'nosniff');
+  assert.equal(traumaOg.headers.get('Content-Security-Policy'), null);
+  assert.equal(traumaOg.headers.get('X-Frame-Options'), null);
+
   const rushAssetsSeen: string[] = [];
   const rushAssets: Fetcher = {
     fetch: async (input) => {
@@ -324,6 +372,19 @@ async function testCanonicalPageUsesAssetsNotChild() {
 
   const holo = await handleRequest(new Request('https://brainrush.run/holopinch/'), makeEnv());
   assert.equal(holo.headers.get('Permissions-Policy'), 'camera=(self), microphone=()');
+
+  const traumaChildCalls: string[] = [];
+  const traumaChild: Fetcher = {
+    fetch: async (input) => {
+      traumaChildCalls.push(urlOf(input).pathname);
+      return childResponse('<h1>wrong trauma child</h1>');
+    },
+  };
+  const traumaCanonical = await handleRequest(new Request('https://brainrush.run/trauma/'), makeEnv({ TRAUMA: traumaChild }));
+  assert.equal(traumaCanonical.status, 200);
+  assert.equal(await traumaCanonical.text(), '<h1>trauma canonical</h1>');
+  assert.deepEqual(traumaChildCalls, []);
+  assert.equal(traumaCanonical.headers.get('Permissions-Policy'), 'camera=(), microphone=()');
   console.log('✓ canonical /<slug>/ HTML is served from static ASSETS with HSTS, UTF-8 charset, and Permissions-Policy');
 }
 
@@ -353,6 +414,10 @@ async function testPlaySlashRedirect() {
   const response = await handleRequest(new Request('https://brainrush.run/play/flappy?x=1'), makeEnv());
   assert.equal(response.status, 301);
   assert.equal(response.headers.get('Location'), 'https://brainrush.run/play/flappy/?x=1');
+
+  const traumaResponse = await handleRequest(new Request('https://brainrush.run/play/trauma?x=1'), makeEnv());
+  assert.equal(traumaResponse.status, 301);
+  assert.equal(traumaResponse.headers.get('Location'), 'https://brainrush.run/play/trauma/?x=1');
   console.log('✓ /play/<slug> without slash redirects with query preserved');
 }
 
