@@ -23,6 +23,8 @@ export interface MenuRenderActions {
   onDismissRival: () => void;
   onSelectDifficulty: (d: Difficulty) => void;
   onSetDockTab: (tab: 'heroes' | 'worlds') => void;
+  onToggleDock: () => void;
+  onCloseDock: () => void;
   onSelectHero: (charId: CharacterId) => void;
   onSelectWorld: (worldId: WorldId) => void;
   onToggleMute: () => void;
@@ -61,8 +63,8 @@ export function renderMenuView(
     timeMs,
   });
 
-  // 1. Top utility bar (capsule-safe on WeChat; clean bilingual chrome on Web)
-  const barY = vp.safeTop + 4;
+  // 1. Minimal top utility bar (calm, breathable spacing; zero Hub chrome overlap)
+  const barY = vp.safeTop + (isWide ? 10 : 8);
   if (platform.platform === 'wechat') {
     let lx = 84;
     if (platform.canShowLeaderboard) {
@@ -71,12 +73,12 @@ export function renderMenuView(
         x: lx,
         y: barY,
         w: 62,
-        h: 28,
+        h: 30,
         label: copy.rankBtn,
         fill: theme.uiPanelBg,
         textColor: theme.gold,
         border: theme.gold,
-        radius: 8,
+        radius: 9,
         fontSize: 12,
         hovered: isHovered('top-rank'),
         pressed: isPressed('top-rank'),
@@ -88,74 +90,73 @@ export function renderMenuView(
       id: 'top-mute',
       x: lx,
       y: barY,
-      w: 46,
-      h: 28,
+      w: 48,
+      h: 30,
       label: platform.audio.isMuted() ? copy.soundOff : copy.soundOn,
       fill: theme.uiPanelBg,
       textColor: theme.uiText,
       border: theme.uiPanelBorder,
-      radius: 8,
-      fontSize: 11,
+      radius: 9,
+      fontSize: 12,
       hovered: isHovered('top-mute'),
       pressed: isPressed('top-mute'),
       onTap: actions.onToggleMute,
     });
-    lx += 52;
-    if (lx + 46 < vp.capsuleLeft - 4) {
+    lx += 54;
+    if (lx + 48 < vp.capsuleLeft - 4) {
       drawArcadeButton(ctx, registry, {
         id: 'top-tune',
         x: lx,
         y: barY,
-        w: 46,
-        h: 28,
+        w: 48,
+        h: 30,
         label: copy.tuneBtn,
         fill: theme.uiPanelBg,
         textColor: theme.uiText,
         border: theme.uiPanelBorder,
-        radius: 8,
-        fontSize: 11,
+        radius: 9,
+        fontSize: 12,
         hovered: isHovered('top-tune'),
         pressed: isPressed('top-tune'),
         onTap: actions.onOpenTuning,
       });
     }
   } else {
-    const pad = isWide ? 20 : 12;
+    const pad = isWide ? 20 : 14;
     const totalMistakes =
       state.mistakeBook[SubjectMode.MATH].length + state.mistakeBook[SubjectMode.WORD].length;
-    // Leave clean clearance on top-left for Hub conditional 28x28 `.br-back` arrow
-    let lx = isWide ? 52 : 46;
-    const tuneW = isWide ? 68 : 50;
+    let lx = pad;
+    const tuneW = isWide ? 62 : 52;
     drawArcadeButton(ctx, registry, {
       id: 'top-tune',
       x: lx,
       y: barY,
       w: tuneW,
-      h: 30,
+      h: 32,
       label: copy.tuneBtn,
       fill: theme.uiPanelBg,
       textColor: theme.uiText,
       border: theme.uiPanelBorder,
-      radius: 9,
+      radius: 10,
       fontSize: 12,
       hovered: isHovered('top-tune'),
       pressed: isPressed('top-tune'),
       onTap: actions.onOpenTuning,
     });
-    lx += tuneW + 6;
+    lx += tuneW + 8;
 
-    const mW = isWide ? 102 : totalMistakes > 0 ? 78 : 66;
+    const mW = isWide ? 94 : totalMistakes > 0 ? 74 : 62;
     drawArcadeButton(ctx, registry, {
       id: 'top-mistakes',
       x: lx,
       y: barY,
       w: mW,
-      h: 30,
+      h: 32,
       label: copy.mistakesBtn(totalMistakes),
       fill: totalMistakes > 0 ? `${theme.gold}28` : theme.uiPanelBg,
       textColor: totalMistakes > 0 ? theme.gold : theme.uiText,
       border: totalMistakes > 0 ? theme.gold : theme.uiPanelBorder,
-      radius: 9,
+      radius: 10,
       fontSize: 12,
       hovered: isHovered('top-mistakes'),
       pressed: isPressed('top-mistakes'),
@@ -163,91 +164,69 @@ export function renderMenuView(
     });
 
     let rx = vp.width - pad;
+    const infoW = isWide ? 56 : 48;
+    rx -= infoW;
+    drawArcadeButton(ctx, registry, {
+      id: 'top-feedback',
+      x: rx,
+      y: barY,
+      w: infoW,
+      h: 32,
+      label: copy.feedbackBtn,
+      fill: theme.uiPanelBg,
+      textColor: theme.uiMuted,
+      border: theme.uiPanelBorder,
+      radius: 10,
+      fontSize: 12,
+      hovered: isHovered('top-feedback'),
+      pressed: isPressed('top-feedback'),
+      onTap: () => actions.onOpenNativeModal('feedback'),
+    });
+    rx -= 8;
+
     if (platform.allowLangToggle) {
-      rx -= 48;
+      rx -= 46;
       drawArcadeButton(ctx, registry, {
         id: 'top-lang',
         x: rx,
         y: barY,
-        w: 48,
-        h: 30,
+        w: 46,
+        h: 32,
         label: copy.langToggle,
         fill: theme.uiPanelBg,
         textColor: theme.accent,
         border: theme.uiPanelBorder,
-        radius: 9,
+        radius: 10,
         fontSize: 12,
         hovered: isHovered('top-lang'),
         pressed: isPressed('top-lang'),
         onTap: actions.onToggleLang,
       });
-      rx -= 6;
+      rx -= 8;
     }
 
-    rx -= 52;
+    rx -= 48;
     drawArcadeButton(ctx, registry, {
       id: 'top-mute',
       x: rx,
       y: barY,
-      w: 52,
-      h: 30,
+      w: 48,
+      h: 32,
       label: platform.audio.isMuted() ? copy.soundOff : copy.soundOn,
       fill: theme.uiPanelBg,
       textColor: theme.uiText,
       border: theme.uiPanelBorder,
-      radius: 9,
+      radius: 10,
       fontSize: 12,
       hovered: isHovered('top-mute'),
       pressed: isPressed('top-mute'),
       onTap: actions.onToggleMute,
     });
-    rx -= 6;
-
-    const fw = isWide ? 54 : 44;
-    rx -= fw;
-    drawArcadeButton(ctx, registry, {
-      id: 'top-feedback',
-      x: rx,
-      y: barY,
-      w: fw,
-      h: 30,
-      label: copy.feedbackBtn,
-      fill: theme.uiPanelBg,
-      textColor: theme.uiMuted,
-      border: theme.uiPanelBorder,
-      radius: 9,
-      fontSize: 11,
-      hovered: isHovered('top-feedback'),
-      pressed: isPressed('top-feedback'),
-      onTap: () => actions.onOpenNativeModal('feedback'),
-    });
-    rx -= 6;
-
-    const dw = isWide ? 54 : 44;
-    if (isWide || rx - dw > lx + mW + 8) {
-      rx -= dw;
-      drawArcadeButton(ctx, registry, {
-        id: 'top-data',
-        x: rx,
-        y: barY,
-        w: dw,
-        h: 30,
-        label: copy.dataBtn,
-        fill: theme.uiPanelBg,
-        textColor: theme.uiMuted,
-        border: theme.uiPanelBorder,
-        radius: 9,
-        fontSize: 11,
-        hovered: isHovered('top-data'),
-        pressed: isPressed('top-data'),
-        onTap: () => actions.onOpenNativeModal('data'),
-      });
-    }
   }
 
-  // 2. Brand Title & Tagline
-  const topY = isWide ? 48 : vp.capsuleBottom + 8;
-  const titleSize = isWide ? 34 : 28;
+  // 2. Brand Title & Single-line Stat (zero subtitle clutter on mobile)
+  const topY = isWide ? 56 : vp.capsuleBottom + 24;
+  const titleSize = isWide ? 36 : 30;
   ctx.fillStyle = theme.uiText;
   ctx.font = `700 ${titleSize}px ${lang === 'en' ? DISPLAY_FONT : SANS_FONT}`;
   ctx.textAlign = 'center';
@@ -257,27 +236,25 @@ export function renderMenuView(
   const dailyNum = getDailyIssueNumber(getLocalDateSeed());
   const streakNote =
     state.progress.dailyStreak > 0 ? ` · ${copy.dailyStreak(state.progress.dailyStreak)}` : '';
+  const statLine = isWide
+    ? `${copy.tagline} · ${copy.bestLabel(state.bestScores[state.subjectMode])}${streakNote}`
+    : `${copy.bestLabel(state.bestScores[state.subjectMode])}${streakNote}`;
   ctx.fillStyle = theme.uiMuted;
-  ctx.font = `600 ${isWide ? 13 : 12}px ${SANS_FONT}`;
-  ctx.fillText(
-    `${copy.tagline} · ${copy.bestLabel(state.bestScores[state.subjectMode])}${streakNote}`,
-    vp.width / 2,
-    topY + (isWide ? 42 : 36),
-    vp.width - 28,
-  );
+  ctx.font = `500 ${isWide ? 13 : 13}px ${SANS_FONT}`;
+  ctx.fillText(statLine, vp.width / 2, topY + (isWide ? 44 : 40), vp.width - 32);
 
-  const panelW = isWide ? Math.min(464, vp.width - 48) : Math.min(354, vp.width - 24);
+  const panelW = isWide ? Math.min(440, vp.width - 48) : Math.min(344, vp.width - 28);
   const panelX = (vp.width - panelW) / 2;
-  let cursorY = topY + (isWide ? 66 : 58);
+  let cursorY = topY + (isWide ? 74 : 70);
 
   // 3. Incoming ?ch= Rival Duel Banner
   if (state.rivalChallenge) {
     const ch = state.rivalChallenge;
-    drawPanel(ctx, panelX, cursorY, panelW, 64, {
+    drawPanel(ctx, panelX, cursorY, panelW, 66, {
       fill: theme.uiPanelBg,
       border: theme.gold,
       lineWidth: 1.5,
-      radius: 13,
+      radius: 14,
     });
     ctx.fillStyle = theme.gold;
     ctx.font = `700 13px ${SANS_FONT}`;
@@ -285,14 +262,14 @@ export function renderMenuView(
     ctx.textBaseline = 'top';
     ctx.fillText(
       `${copy.rivalBannerTitle} · ${copy.rivalBannerSub(ch.targetScore, ch.targetAccuracy)}`,
-      panelX + 12,
-      cursorY + 9,
-      panelW - 44,
+      panelX + 14,
+      cursorY + 10,
+      panelW - 46,
     );
     drawArcadeButton(ctx, registry, {
       id: 'rival-dismiss',
       x: panelX + panelW - 30,
-      y: cursorY + 6,
+      y: cursorY + 7,
       w: 22,
       h: 22,
       label: copy.dismiss,
@@ -304,102 +281,102 @@ export function renderMenuView(
     });
     drawArcadeButton(ctx, registry, {
       id: 'rival-accept',
-      x: panelX + 12,
-      y: cursorY + 32,
-      w: panelW - 24,
+      x: panelX + 14,
+      y: cursorY + 34,
+      w: panelW - 28,
       h: 26,
       label: copy.acceptDuel,
       fill: theme.gold,
       textColor: '#1A1204',
-      radius: 7,
+      radius: 8,
       fontSize: 12,
       hovered: isHovered('rival-accept'),
       pressed: isPressed('rival-accept'),
       onTap: actions.onAcceptRival,
     });
-    cursorY += 72;
+    cursorY += 78;
   }
 
-  // 4. Main Command Card
-  const cardH = isWide ? 204 : 198;
+  // 4. Clean Main Command Card (calm hierarchy, generous padding, zero sample-text noise)
+  const padIn = 14;
+  const subH = 38;
+  const sprintH = 52;
+  const modeH = 40;
+  const diffH = 28;
+  const cardH = padIn + subH + 12 + sprintH + 12 + modeH + 12 + diffH + padIn;
   drawPanel(ctx, panelX, cursorY, panelW, cardH, {
     fill: theme.uiPanelBg,
     border: theme.uiPanelBorder,
     lineWidth: 1,
-    radius: 16,
+    radius: 18,
   });
 
-  const halfW = (panelW - 30) / 2;
-  const subH = isWide ? 46 : 42;
+  const halfW = (panelW - padIn * 2 - 8) / 2;
+  const subY = cursorY + padIn;
   drawArcadeButton(ctx, registry, {
     id: 'sub-math',
-    x: panelX + 12,
-    y: cursorY + 12,
+    x: panelX + padIn,
+    y: subY,
     w: halfW,
     h: subH,
     label: copy.mathBtn,
-    sublabel: copy.mathSample,
     fill: state.subjectMode === SubjectMode.MATH ? `${theme.accent}2E` : theme.uiSurfaceBg,
-    textColor: state.subjectMode === SubjectMode.MATH ? theme.accent : theme.uiText,
-    subColor: theme.uiMuted,
+    textColor: state.subjectMode === SubjectMode.MATH ? theme.accent : theme.uiMuted,
     border: state.subjectMode === SubjectMode.MATH ? theme.accent : theme.uiSurfaceBorder,
     radius: 11,
-    fontSize: 13,
+    fontSize: 14,
     hovered: isHovered('sub-math'),
     pressed: isPressed('sub-math'),
     onTap: () => actions.onSelectSubject(SubjectMode.MATH),
   });
   drawArcadeButton(ctx, registry, {
     id: 'sub-word',
-    x: panelX + 18 + halfW,
-    y: cursorY + 12,
+    x: panelX + padIn + halfW + 8,
+    y: subY,
     w: halfW,
     h: subH,
     label: state.loadingWordPack ? copy.loadingWord : copy.wordBtn,
-    sublabel: copy.wordSample,
     fill: state.subjectMode === SubjectMode.WORD ? `${theme.accent}2E` : theme.uiSurfaceBg,
-    textColor: state.subjectMode === SubjectMode.WORD ? theme.accent : theme.uiText,
-    subColor: theme.uiMuted,
+    textColor: state.subjectMode === SubjectMode.WORD ? theme.accent : theme.uiMuted,
     border: state.subjectMode === SubjectMode.WORD ? theme.accent : theme.uiSurfaceBorder,
     radius: 11,
-    fontSize: 13,
+    fontSize: 14,
     hovered: isHovered('sub-word'),
     pressed: isPressed('sub-word'),
     onTap: () => actions.onSelectSubject(SubjectMode.WORD),
   });
 
-  const sprintY = cursorY + 12 + subH + 10;
-  const sprintH = isWide ? 50 : 48;
+  const sprintY = subY + subH + 12;
   drawArcadeButton(ctx, registry, {
     id: 'start-60',
-    x: panelX + 12,
+    x: panelX + padIn,
     y: sprintY,
-    w: panelW - 24,
+    w: panelW - padIn * 2,
     h: sprintH,
     label: copy.sprint60,
     kbdHint: showKbd ? 'Space' : undefined,
     fill: theme.accent,
     textColor: theme.accentText,
     depthColor: theme.accentDeep,
-    radius: 12,
-    fontSize: isWide ? 17 : 16,
+    radius: 13,
+    fontSize: 17,
     hovered: isHovered('start-60'),
     pressed: isPressed('start-60'),
     onTap: () => actions.onStartMode(PlayMode.QUICK_60),
   });
 
-  const modeY = sprintY + sprintH + 10;
+  const modeY = sprintY + sprintH + 12;
   drawArcadeButton(ctx, registry, {
     id: 'start-daily',
-    x: panelX + 12,
+    x: panelX + padIn,
     y: modeY,
     w: halfW,
-    h: 40,
+    h: modeH,
     label: copy.dailyIssue(dailyNum),
     fill: theme.gold,
     textColor: '#1A1204',
     depthColor: theme.goldDeep,
-    radius: 10,
+    radius: 11,
     fontSize: 13,
     hovered: isHovered('start-daily'),
     pressed: isPressed('start-daily'),
@@ -407,43 +384,44 @@ export function renderMenuView(
   });
   drawArcadeButton(ctx, registry, {
     id: 'start-classic',
-    x: panelX + 18 + halfW,
+    x: panelX + padIn + halfW + 8,
     y: modeY,
     w: halfW,
-    h: 40,
-    label: `${copy.classicMode} (${DIFFICULTY_CONFIG[state.difficulty].label[lang]})`,
+    h: modeH,
+    label: copy.classicMode,
     fill: theme.uiSurfaceBg,
     textColor: theme.uiText,
     border: theme.uiSurfaceBorder,
-    radius: 10,
+    radius: 11,
     fontSize: 13,
     hovered: isHovered('start-classic'),
     pressed: isPressed('start-classic'),
     onTap: () => actions.onStartMode(PlayMode.CLASSIC),
   });
 
-  const diffY = modeY + 46;
+  const diffY = modeY + modeH + 12;
   const diffs = [Difficulty.EASY, Difficulty.NORMAL, Difficulty.HARD, Difficulty.DEVIL];
-  const diffW = (panelW - 24 - 18) / 4;
+  const diffW = (panelW - padIn * 2 - 18) / 4;
   diffs.forEach((d, idx) => {
     const active = state.difficulty === d;
     drawArcadeButton(ctx, registry, {
       id: `diff-${d}`,
-      x: panelX + 12 + idx * (diffW + 6),
+      x: panelX + padIn + idx * (diffW + 6),
       y: diffY,
       w: diffW,
-      h: 22,
+      h: diffH,
       label: DIFFICULTY_CONFIG[d].label[lang],
-      fill: active ? theme.accent : theme.uiSurfaceBg,
-      textColor: active ? theme.accentText : theme.uiMuted,
-      radius: 6,
-      fontSize: 11,
+      fill: active ? `${theme.accent}2E` : 'transparent',
+      textColor: active ? theme.accent : theme.uiMuted,
+      border: active ? theme.accent : theme.uiSurfaceBorder,
+      radius: 8,
+      fontSize: 12,
       hovered: isHovered(`diff-${d}`),
       onTap: () => actions.onSelectDifficulty(d),
     });
   });
 
-  // 5. Bottom Heroes / Worlds Pixel Dock
+  // 5. Collapsible Bottom Heroes / Worlds Pixel Dock (compact bar by default; drawer on tap)
   renderHeroWorldDock(ctx, registry, state, panelW, isWide, actions, timeMs);
 
   // 6. Optional WeChat Friend / Group OpenDataContext Leaderboard Modal

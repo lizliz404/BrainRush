@@ -4,11 +4,11 @@ import { computeArenaMetrics, RushSimulation } from './simulation';
 import { ArenaTheme, getArenaTheme } from './themes';
 
 const MONO_STACK =
-  '"JetBrains Mono Variable", "ZCOOL QingKe HuangYou", "ZCOOL QingKe HuangYou Words", ui-monospace, monospace';
+  '"JetBrains Mono Variable", "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Noto Sans SC", "Microsoft YaHei", ui-monospace, monospace';
 const SANS_STACK =
-  '"JetBrains Mono Variable", "ZCOOL QingKe HuangYou", "ZCOOL QingKe HuangYou Words", "PingFang SC", "Microsoft YaHei", sans-serif';
+  '"PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Noto Sans SC", "HarmonyOS Sans SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif';
 const DISPLAY_STACK =
-  '"Silkscreen", "ZCOOL QingKe HuangYou", "JetBrains Mono Variable", monospace';
+  '"Silkscreen", "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif';
 
 export interface RenderArenaOptions {
   ctx: CanvasRenderingContext2D;

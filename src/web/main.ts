@@ -135,28 +135,10 @@ export function bootWebRush(): { destroy: () => void } {
   };
   syncCanvas();
 
-  // Lazy-load heavy Word vocabulary pack + extra CJK word glyphs ONLY on Word mode selection!
+  // Lazy-load Word vocabulary pack ONLY when Word mode is selected.
   let wordProvider: WordQuestionProvider | null = null;
   let wordProviderPromise: Promise<WordQuestionProvider> | null = null;
-  let wordFontStarted = false;
-  const ensureWordFont = (): void => {
-    if (wordFontStarted || typeof FontFace === 'undefined' || !document.fonts) return;
-    wordFontStarted = true;
-    void import('../assets/fonts/zcool-huangyou-words.woff2?url').then(({ default: fontUrl }) => {
-      const face = new FontFace('ZCOOL QingKe HuangYou Words', `url("${fontUrl}") format("woff2")`, {
-        weight: '400 800',
-        style: 'normal',
-        display: 'swap',
-      });
-      return face.load().then((loaded) => {
-        document.fonts.add(loaded);
-      });
-    }).catch(() => {
-      // graceful fallback to OS CJK font if blocked
-    });
-  };
   const ensureWordProvider = (): Promise<WordQuestionProvider> => {
-    ensureWordFont();
     if (wordProvider) return Promise.resolve(wordProvider);
     if (!wordProviderPromise) {
       wordProviderPromise = import('../../services/wordService').then((mod) => {

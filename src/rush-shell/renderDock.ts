@@ -17,6 +17,8 @@ import type { ShellPlatformAdapter, ShellViewState } from './types';
 
 export interface DockRenderActions {
   onSetDockTab: (tab: 'heroes' | 'worlds') => void;
+  onToggleDock: () => void;
+  onCloseDock: () => void;
   onSelectHero: (charId: CharacterId) => void;
   onSelectWorld: (worldId: WorldId) => void;
   onCloseRankModal: () => void;
@@ -122,65 +124,146 @@ export function renderHeroWorldDock(
   const activeChar = resolveCharacter(state.avatar);
   const isHovered = (id: string) => state.hoverHitId === id;
 
-  const dockW = isWide ? Math.min(720, vp.width - 40) : panelW;
+  // Default collapsed state: one sleek, quiet bottom trigger bar so the stage breathes!
+  if (!state.dockOpen) {
+    const barW = isWide ? Math.min(340, panelW) : panelW;
+    const barH = 46;
+    const barX = (vp.width - barW) / 2;
+    const barY = vp.height - vp.safeBottom - barH - (isWide ? 14 : 12);
+    const hovered = isHovered('dock-toggle');
+
+    drawPanel(ctx, barX, barY, barW, barH, {
+      fill: theme.uiPanelBg,
+      border: hovered ? theme.accent : theme.uiPanelBorder,
+      lineWidth: 1,
+      radius: 14,
+    });
+
+    // Mini animated equipped hero preview
+    drawStudioCharacter(ctx as unknown as CanvasRenderingContext2D, {
+      x: barX + 26,
+      y: barY + 34,
+      size: 24,
+      avatar: activeChar.avatar,
+      mood: 'idle',
+      timeMs,
+      showShadow: false,
+    });
+
+    ctx.fillStyle = theme.uiText;
+    ctx.font = `600 13px ${SANS_FONT}`;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(
+      `${activeChar.label[lang]} · ${theme.label[lang]}`,
+      barX + 48,
+      barY + barH / 2 + 0.5,
+      barW - 134,
+    );
+
+    // Subtle right action chip
+    const chipW = 72;
+    const chipH = 28;
+    const chipX = barX + barW - chipW - 9;
+    const chipY = barY + (barH - chipH) / 2;
+    drawPanel(ctx, chipX, chipY, chipW, chipH, {
+      fill: theme.uiSurfaceBg,
+      border: theme.uiSurfaceBorder,
+      lineWidth: 1,
+      radius: 9,
+    });
+    ctx.fillStyle = theme.accent;
+    ctx.font = `600 12px ${SANS_FONT}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(`${copy.customizeBtn} ▴`, chipX + chipW / 2, chipY + chipH / 2 + 0.5);
+
+    registry.add({
+      id: 'dock-toggle',
+      x: barX,
+      y: barY,
+      w: barW,
+      h: barH,
+      onTap: actions.onToggleDock,
+    });
+    return;
+  }
+
+  // Expanded drawer overlay with tap-outside scrim dismiss
+  registry.clear();
+  drawModalScrim(ctx, vp.width, vp.height, 0.58, registry, actions.onCloseDock);
+
+  const dockW = isWide ? Math.min(720, vp.width - 40) : Math.min(360, vp.width - 20);
   const dockX = (vp.width - dockW) / 2;
-  const dockH = isWide ? 114 : 148;
-  const dockY = vp.height - vp.safeBottom - dockH - (isWide ? 10 : 6);
+  const dockH = isWide ? 140 : 186;
+  const dockY = vp.height - vp.safeBottom - dockH - (isWide ? 16 : 12);
 
   drawPanel(ctx, dockX, dockY, dockW, dockH, {
     fill: theme.uiPanelBg,
     border: theme.uiPanelBorder,
-    lineWidth: 1,
-    radius: 16,
+    lineWidth: 1.2,
+    radius: 18,
+  });
+  // Swallow taps inside drawer panel so they don't bubble to scrim
+  registry.add({
+    id: 'dock-panel',
+    x: dockX,
+    y: dockY,
+    w: dockW,
+    h: dockH,
+    onTap: () => {},
   });
 
   drawArcadeButton(ctx, registry, {
     id: 'tab-heroes',
-    x: dockX + 10,
-    y: dockY + 9,
-    w: 84,
-    h: 25,
+    x: dockX + 12,
+    y: dockY + 12,
+    w: 86,
+    h: 30,
     label: copy.heroesTab,
     fill: state.dockTab === 'heroes' ? theme.accent : theme.uiSurfaceBg,
     textColor: state.dockTab === 'heroes' ? theme.accentText : theme.uiMuted,
-    radius: 7,
+    radius: 9,
     fontSize: 12,
     onTap: () => actions.onSetDockTab('heroes'),
   });
   drawArcadeButton(ctx, registry, {
     id: 'tab-worlds',
-    x: dockX + 100,
-    y: dockY + 9,
-    w: 84,
-    h: 25,
+    x: dockX + 106,
+    y: dockY + 12,
+    w: 86,
+    h: 30,
     label: copy.worldsTab,
     fill: state.dockTab === 'worlds' ? theme.accent : theme.uiSurfaceBg,
     textColor: state.dockTab === 'worlds' ? theme.accentText : theme.uiMuted,
-    radius: 7,
+    radius: 9,
     fontSize: 12,
     onTap: () => actions.onSetDockTab('worlds'),
   });
-
-  ctx.fillStyle = theme.uiMuted;
-  ctx.font = `600 11px ${SANS_FONT}`;
-  ctx.textAlign = 'right';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(
-    `${activeChar.label[lang]} · ${theme.label[lang]}`,
-    dockX + dockW - 12,
-    dockY + 21.5,
-    dockW - 210,
-  );
+  drawArcadeButton(ctx, registry, {
+    id: 'dock-close',
+    x: dockX + dockW - 42,
+    y: dockY + 12,
+    w: 30,
+    h: 30,
+    label: '×',
+    fill: theme.uiSurfaceBg,
+    textColor: theme.uiMuted,
+    border: theme.uiSurfaceBorder,
+    radius: 9,
+    fontSize: 16,
+    onTap: actions.onCloseDock,
+  });
 
   if (state.dockTab === 'heroes') {
     const cols = isWide ? 8 : 4;
-    const cellW = (dockW - 20 - (cols - 1) * 6) / cols;
-    const cellH = isWide ? 64 : 46;
+    const cellW = (dockW - 24 - (cols - 1) * 8) / cols;
+    const cellH = isWide ? 76 : 58;
     CHARACTER_ROSTER.forEach((ch, idx) => {
       const row = Math.floor(idx / cols);
       const col = idx % cols;
-      const bx = dockX + 10 + col * (cellW + 6);
-      const by = dockY + 40 + row * (cellH + 6);
+      const bx = dockX + 12 + col * (cellW + 8);
+      const by = dockY + 52 + row * (cellH + 8);
       const st = getCharacterUnlockStatus(ch.id, state.progress);
       const sel = activeChar.id === ch.id;
 
@@ -188,17 +271,17 @@ export function renderHeroWorldDock(
         fill: sel ? `${theme.accent}2E` : theme.uiSurfaceBg,
         border: sel ? theme.accent : isHovered(`hero-${ch.id}`) ? theme.uiText : theme.uiSurfaceBorder,
         lineWidth: sel ? 1.8 : 1,
-        radius: 9,
+        radius: 10,
       });
 
       ctx.save();
-      drawRoundRect(ctx, bx + 1, by + 1, cellW - 2, cellH - 2, 8);
+      drawRoundRect(ctx, bx + 1, by + 1, cellW - 2, cellH - 2, 9);
       ctx.clip();
       if (!st.unlocked) ctx.globalAlpha = 0.42;
       drawStudioCharacter(ctx as unknown as CanvasRenderingContext2D, {
         x: bx + cellW / 2,
-        y: by + (isWide ? 42 : 27),
-        size: isWide ? 30 : 22,
+        y: by + (isWide ? 48 : 34),
+        size: isWide ? 32 : 24,
         avatar: ch.avatar,
         mood: sel ? 'idle' : 'waiting',
         timeMs: sel ? timeMs : 0,
@@ -207,14 +290,14 @@ export function renderHeroWorldDock(
       ctx.restore();
 
       ctx.fillStyle = sel ? theme.accent : st.unlocked ? theme.uiText : theme.uiMuted;
-      ctx.font = `700 10px ${SANS_FONT}`;
+      ctx.font = `600 11px ${SANS_FONT}`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'bottom';
       ctx.fillText(
         st.unlocked ? ch.label[lang] : `🔒 ${ch.label[lang]}`,
         bx + cellW / 2,
-        by + cellH - 3,
-        cellW - 6,
+        by + cellH - 5,
+        cellW - 8,
       );
 
       registry.add({
@@ -228,13 +311,13 @@ export function renderHeroWorldDock(
     });
   } else {
     const cols = isWide ? 4 : 2;
-    const cellW = (dockW - 20 - (cols - 1) * 6) / cols;
-    const cellH = isWide ? 64 : 46;
+    const cellW = (dockW - 24 - (cols - 1) * 8) / cols;
+    const cellH = isWide ? 76 : 58;
     WORLD_ORDER.forEach((wid, idx) => {
       const row = Math.floor(idx / cols);
       const col = idx % cols;
-      const bx = dockX + 10 + col * (cellW + 6);
-      const by = dockY + 40 + row * (cellH + 6);
+      const bx = dockX + 12 + col * (cellW + 8);
+      const by = dockY + 52 + row * (cellH + 8);
       const wTheme = ARENA_THEMES[wid];
       const st = getWorldUnlockStatus(wid, state.progress);
       const sel = state.progress.selectedWorld === wid;
@@ -243,35 +326,35 @@ export function renderHeroWorldDock(
         fill: sel ? `${theme.accent}2E` : theme.uiSurfaceBg,
         border: sel ? theme.accent : isHovered(`world-${wid}`) ? theme.uiText : theme.uiSurfaceBorder,
         lineWidth: sel ? 1.8 : 1,
-        radius: 9,
+        radius: 10,
       });
 
-      const miniW = isWide ? 46 : 40;
-      const miniH = isWide ? 26 : 22;
-      drawWorldMiniScene(ctx, wid, bx + 9, by + (isWide ? 9 : 12), miniW, miniH, timeMs, st.unlocked);
+      const miniW = isWide ? 48 : 42;
+      const miniH = isWide ? 28 : 26;
+      drawWorldMiniScene(ctx, wid, bx + 10, by + (isWide ? 10 : 16), miniW, miniH, timeMs, st.unlocked);
 
       ctx.fillStyle = sel ? theme.accent : st.unlocked ? theme.uiText : theme.uiMuted;
-      ctx.font = `700 ${isWide ? 12 : 11}px ${SANS_FONT}`;
+      ctx.font = `600 ${isWide ? 13 : 12}px ${SANS_FONT}`;
       ctx.textAlign = 'left';
       ctx.textBaseline = isWide ? 'bottom' : 'middle';
-      const textX = isWide ? bx + 10 : bx + miniW + 16;
-      const textY = isWide ? by + cellH - 8 : by + cellH / 2 + 1;
+      const textX = isWide ? bx + 10 : bx + miniW + 18;
+      const textY = isWide ? by + cellH - 10 : by + cellH / 2 + 1;
       ctx.fillText(
         st.unlocked ? wTheme.label[lang] : `🔒 ${wTheme.label[lang]}`,
         textX,
         textY,
-        isWide ? cellW - 20 : cellW - miniW - 22,
+        isWide ? cellW - 20 : cellW - miniW - 24,
       );
       if (isWide) {
         ctx.fillStyle = theme.uiMuted;
-        ctx.font = `600 10px ${SANS_FONT}`;
+        ctx.font = `600 11px ${SANS_FONT}`;
         ctx.textAlign = 'left';
         ctx.textBaseline = 'top';
         ctx.fillText(
           st.unlocked ? (sel ? '✓' : '') : `${st.progress}/${st.target}`,
-          bx + miniW + 16,
-          by + 15,
-          cellW - miniW - 24,
+          bx + miniW + 18,
+          by + 16,
+          cellW - miniW - 26,
         );
       }
 

@@ -19,6 +19,7 @@ export interface ShellCopy {
   classicMode: string;
   heroesTab: string;
   worldsTab: string;
+  customizeBtn: string;
   tuneBtn: string;
   mistakesBtn: (n: number) => string;
   dataBtn: string;
@@ -122,6 +123,7 @@ const EN_COPY: ShellCopy = {
   classicMode: 'Classic',
   heroesTab: 'Heroes',
   worldsTab: 'Worlds',
+  customizeBtn: 'Style',
   tuneBtn: 'Tune',
   mistakesBtn: (n) => (n > 0 ? `Mistakes (${n})` : 'Mistakes'),
   dataBtn: 'Data',
@@ -225,6 +227,7 @@ const ZH_COPY: ShellCopy = {
   classicMode: '经典闯关',
   heroesTab: '像素角色',
   worldsTab: '场景皮肤',
+  customizeBtn: '换装',
   tuneBtn: '设置',
   mistakesBtn: (n) => (n > 0 ? `错题(${n})` : '错题本'),
   dataBtn: '数据',

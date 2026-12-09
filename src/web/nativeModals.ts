@@ -27,7 +27,8 @@ function el<K extends keyof HTMLElementTagNameMap>(
 export class WebNativeModals {
   private readonly dialog: HTMLDialogElement;
   private mistakeTab: SubjectMode = SubjectMode.MATH;
-  private infoTab: 'story' | 'feedback' | 'wechat' = 'feedback';
+  private infoTab: 'story' | 'feedback' | 'wechat' | 'data' = 'feedback';
+  private backdropDown = false;
 
   constructor(
     container: HTMLElement,
@@ -35,8 +36,14 @@ export class WebNativeModals {
   ) {
     this.dialog = document.createElement('dialog');
     this.dialog.className = 'br-dialog';
+    // Only dismiss when the pointerdown itself began on the backdrop.
+    // Prevents canvas pointerdown -> showModal() -> finger-up synthetic click from closing immediately on mobile.
+    this.dialog.addEventListener('pointerdown', (e) => {
+      this.backdropDown = e.target === this.dialog;
+    });
     this.dialog.addEventListener('click', (e) => {
-      if (e.target === this.dialog) this.dialog.close();
+      if (this.backdropDown && e.target === this.dialog) this.dialog.close();
+      this.backdropDown = false;
     });
     container.appendChild(this.dialog);
   }
@@ -46,10 +53,17 @@ export class WebNativeModals {
   }
 
   public open(kind: 'mistakes' | 'data' | 'feedback'): void {
+    this.backdropDown = false;
     this.mistakeTab = this.shell.state.subjectMode;
-    if (kind === 'mistakes') this.renderMistakes();
-    else if (kind === 'data') this.renderData();
-    else this.renderInfoFeedback();
+    if (kind === 'mistakes') {
+      this.renderMistakes();
+    } else if (kind === 'data') {
+      this.infoTab = 'data';
+      this.renderInfoFeedback();
+    } else {
+      if (this.infoTab === 'data') this.infoTab = 'feedback';
+      this.renderInfoFeedback();
+    }
     if (!this.dialog.open) this.dialog.showModal();
   }
 
@@ -162,49 +176,16 @@ export class WebNativeModals {
     body.appendChild(footer);
   }
 
-  private renderData(): void {
-    const zh = this.shell.state.lang === 'zh';
-    const body = this.setHeader(zh ? '本机数据管理' : 'Local Data');
-    body.appendChild(
-      el(
-        'p',
-        'br-muted',
-        zh
-          ? '所有成绩、解锁角色、场景皮肤、错题本和设置均仅保存在本机浏览器，不上传服务器。'
-          : 'All scores, unlocks, mistakes, and settings stay locally in your browser — nothing is uploaded.',
-      ),
-    );
-    const row = el('div', 'br-row');
-    const expBtn = el('button', 'br-btn primary', zh ? '导出 JSON 备份' : 'Export JSON Backup');
-    expBtn.type = 'button';
-    expBtn.onclick = () => {
-      const data = this.shell.getDataExport();
-      downloadTextFile(
-        `brain-rush-backup-${getLocalDateSeed()}.json`,
-        JSON.stringify(data, null, 2),
-        'application/json',
-      );
-      this.shell.showToast(zh ? '本机数据已导出。' : 'Local data exported.');
-    };
-    const resetBtn = el('button', 'br-btn danger', zh ? '重置全部数据' : 'Reset Local Data');
-    resetBtn.type = 'button';
-    resetBtn.onclick = () => {
-      this.shell.clearAllData();
-      this.dialog.close();
-    };
-    row.append(expBtn, resetBtn);
-    body.appendChild(row);
-  }
-
   private renderInfoFeedback(): void {
     const zh = this.shell.state.lang === 'zh';
-    const body = this.setHeader(zh ? '关于与反馈' : 'About & Feedback');
+    const body = this.setHeader(zh ? '关于与数据' : 'About & Data');
 
     const tabs = el('div', 'br-tabs');
-    const defs: Array<{ id: 'story' | 'feedback' | 'wechat'; label: string }> = [
-      { id: 'feedback', label: zh ? '发反馈' : 'Feedback' },
+    const defs: Array<{ id: 'feedback' | 'story' | 'wechat' | 'data'; label: string }> = [
+      { id: 'feedback', label: zh ? '反馈' : 'Feedback' },
       { id: 'story', label: zh ? '故事' : 'Story' },
       { id: 'wechat', label: zh ? '微信' : 'WeChat' },
+      { id: 'data', label: zh ? '数据' : 'Data' },
     ];
     for (const d of defs) {
       const btn = el('button', `br-btn${this.infoTab === d.id ? ' primary' : ''}`, d.label);
@@ -217,7 +198,37 @@ export class WebNativeModals {
     }
     body.appendChild(tabs);
 
-    if (this.infoTab === 'story') {
+    if (this.infoTab === 'data') {
+      body.appendChild(
+        el(
+          'p',
+          'br-muted',
+          zh
+            ? '所有成绩、解锁角色、场景皮肤、错题本和设置均仅保存在本机浏览器，不上传服务器。'
+            : 'All scores, unlocks, mistakes, and settings stay locally in your browser — nothing is uploaded.',
+        ),
+      );
+      const row = el('div', 'br-row');
+      const expBtn = el('button', 'br-btn primary', zh ? '导出 JSON 备份' : 'Export JSON Backup');
+      expBtn.type = 'button';
+      expBtn.onclick = () => {
+        const data = this.shell.getDataExport();
+        downloadTextFile(
+          `brain-rush-backup-${getLocalDateSeed()}.json`,
+          JSON.stringify(data, null, 2),
+          'application/json',
+        );
+        this.shell.showToast(zh ? '本机数据已导出。' : 'Local data exported.');
+      };
+      const resetBtn = el('button', 'br-btn danger', zh ? '重置全部数据' : 'Reset Local Data');
+      resetBtn.type = 'button';
+      resetBtn.onclick = () => {
+        this.shell.clearAllData();
+        this.dialog.close();
+      };
+      row.append(expBtn, resetBtn);
+      body.appendChild(row);
+    } else if (this.infoTab === 'story') {
       body.appendChild(
         el(
           'p',

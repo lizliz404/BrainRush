@@ -10,8 +10,8 @@
   --br-gold: #facc15;
   --br-emerald: #34d399;
   --br-coral: #fb7185;
-  --br-sans: "JetBrains Mono Variable", "ZCOOL QingKe HuangYou", "ZCOOL QingKe HuangYou Words", "PingFang SC", system-ui, sans-serif;
-  --br-mono: "JetBrains Mono Variable", "ZCOOL QingKe HuangYou", ui-monospace, monospace;
+  --br-sans: "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Noto Sans SC", "HarmonyOS Sans SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+  --br-mono: "JetBrains Mono Variable", "PingFang SC", "Noto Sans CJK SC", ui-monospace, monospace;
 }
 
 html,

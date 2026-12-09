@@ -224,11 +224,20 @@ async function verifyCanonicalPage(
       fail(`${file}: missing query-forwarding boot script`);
     }
 
-    // Zero-chrome anti-slop regression gates
-    const forbiddenChromeTokens = ['Focus', 'Raw player', 'Guide ↓', 'play-header', 'guide-jump'];
+    // Zero-chrome anti-slop regression gates: zero floating back arrows or info pills on human stages
+    const forbiddenChromeTokens = [
+      'Focus',
+      'Raw player',
+      'Guide ↓',
+      'play-header',
+      'guide-jump',
+      'class="br-back"',
+      'guide-disclosure',
+      'guide-trigger',
+    ];
     for (const token of forbiddenChromeTokens) {
       if (html.includes(token)) {
-        fail(`${file}: contains forbidden legacy chrome token "${token}"`);
+        fail(`${file}: contains forbidden overlay chrome token "${token}"`);
       }
     }
 
@@ -237,9 +246,8 @@ async function verifyCanonicalPage(
       fail(`${file}: must start with full-bleed .game-stage with zero top chrome bar`);
     }
 
-    const backAnchor = firstTag(html, /<a\b[^>]*class="br-back"[^>]*>/i);
-    if (!backAnchor || !/\bhidden(?:\s*=\s*(?:""|''|"hidden"|'hidden'))?(?=[\s/>])/i.test(backAnchor)) {
-      fail(`${file}: missing class="br-back" anchor with hidden attribute by default`);
+    if (!html.includes('<noscript>')) {
+      fail(`${file}: missing <noscript> machine/crawler semantic fallback`);
     }
 
     for (const otherSlug of gameSlugs.filter((slug) => slug !== gameSlug)) {
@@ -247,7 +255,7 @@ async function verifyCanonicalPage(
         fail(`${file}: missing cross-link to /${otherSlug}/`);
       }
     }
-    pass(`${file}: zero-chrome full-bleed stage with default-hidden .br-back`);
+    pass(`${file}: pure full-bleed stage (zero .br-back / zero info chrome) with machine-readable JSON-LD + noscript`);
   }
 
   return visibleCount;
