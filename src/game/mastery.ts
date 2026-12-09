@@ -229,13 +229,29 @@ export const inferMathSkillTags = (
     return { primary: 'skill:signed', secondary: ['op:add_sub'] };
   }
 
-  const match = questionText.match(/^\s*(-?\d+)\s*([+\-×÷])\s*(-?\d+)/);
-  if (!match) {
-    return { primary: 'op:add_sub', secondary: [] };
+  let a = 0;
+  let op = '';
+  let b = 0;
+  const stdMatch = questionText.match(/^\s*(-?\d+)\s*([+\-×÷])\s*(-?\d+)/);
+  if (stdMatch) {
+    a = Number.parseInt(stdMatch[1], 10);
+    op = stdMatch[2];
+    b = Number.parseInt(stdMatch[3], 10);
+  } else {
+    const rightMissing = questionText.match(/^\s*(-?\d+)\s*([+\-×])\s*\?\s*=\s*(-?\d+)/);
+    const leftMissing = questionText.match(/^\s*\?\s*([+\-×])\s*(-?\d+)\s*=\s*(-?\d+)/);
+    if (rightMissing && Number.isFinite(numericAnswer)) {
+      a = Number.parseInt(rightMissing[1], 10);
+      op = rightMissing[2];
+      b = numericAnswer;
+    } else if (leftMissing && Number.isFinite(numericAnswer)) {
+      a = numericAnswer;
+      op = leftMissing[1];
+      b = Number.parseInt(leftMissing[2], 10);
+    } else {
+      return { primary: 'op:add_sub', secondary: [] };
+    }
   }
-  const a = Number.parseInt(match[1], 10);
-  const op = match[2];
-  const b = Number.parseInt(match[3], 10);
 
   if (op === '+') {
     if (a + b === 100 && a >= 10 && b >= 10) {

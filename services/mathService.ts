@@ -393,6 +393,43 @@ export const generateQuestion = (
     }
   }
 
+  // Multi-template procedural algebra: on spike/clutch waves, invert a clean equation into a missing-operand prompt
+  // (e.g., `? + 9 = 24`, `7 × ? = 56`, `43 - ? = 18`) — 0 bytes of stored questions, doubles mental-math depth!
+  const allowInverseAlgebra =
+    !tuning.allowRemainder &&
+    targetSkill !== 'skill:signed' &&
+    difficultySetting !== Difficulty.EASY &&
+    score >= 6 &&
+    (extra?.wavePhase === 'pattern-spike' || extra?.wavePhase === 'review-clutch') &&
+    (operator === '+' || operator === '-' || operator === '*') &&
+    b > 0 &&
+    a > 0 &&
+    answerValue >= 0 &&
+    random() < 0.3;
+
+  if (allowInverseAlgebra) {
+    const resultVal = answerValue;
+    if (operator === '+') {
+      if (random() < 0.5) {
+        text = `${a} + ? = ${resultVal}`;
+        answerValue = b;
+      } else {
+        text = `? + ${b} = ${resultVal}`;
+        answerValue = a;
+      }
+      extraDistractors.push(answerValue + 10, answerValue - 10, resultVal);
+    } else if (operator === '-') {
+      text = `${a} - ? = ${resultVal}`;
+      answerValue = b;
+      extraDistractors.push(answerValue + 10, answerValue - 10, a + resultVal);
+    } else {
+      text = `${a} × ? = ${resultVal}`;
+      answerValue = b;
+      extraDistractors.push(b + 1, b - 1, b + 2, a);
+    }
+    answer = formatAnswer(answerValue);
+  }
+
   // Generate sharp, plausible distractors (adjacent table traps, off-by-10, close slips)
   const options = new Set<string>();
   options.add(answer);

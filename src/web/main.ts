@@ -171,6 +171,15 @@ export function bootWebRush(): { destroy: () => void } {
   };
 
   const audio = createWebAudio();
+  let tuningRenderer: typeof import('../rush-shell/renderTuning').renderTuningModal | null = null;
+  let tuningLoading = false;
+  const prepareTuningOverlay = () => {
+    if (tuningRenderer || tuningLoading) return;
+    tuningLoading = true;
+    void import('../rush-shell/renderTuning').then((m) => {
+      tuningRenderer = m.renderTuningModal;
+    });
+  };
   let modals: WebNativeModals | null = null;
   let modalsPromise: Promise<WebNativeModals> | null = null;
   const openModalLazy = (kind: 'mistakes' | 'data' | 'feedback') => {
@@ -219,6 +228,10 @@ export function bootWebRush(): { destroy: () => void } {
       void import('../game/scoreCard').then((m) => m.downloadScoreCardPng(payload));
     },
     openNativeModal: openModalLazy,
+    prepareTuningOverlay,
+    renderTuningOverlay: (c, reg, st, acts) => {
+      tuningRenderer?.(c, reg, st, acts);
+    },
     setScreenReaderStatus: (text) => {
       srStatus.textContent = text;
     },
