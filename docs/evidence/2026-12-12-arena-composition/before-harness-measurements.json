@@ -1,0 +1,308 @@
+{
+  "390x844-wide3-4": {
+    "tiles": [
+      {
+        "label": "\u5783\u573e\u7bb1",
+        "lane": 0,
+        "layout": {
+          "widthMode": "wide",
+          "maxLines": 3
+        },
+        "topPx": 151.80815966550824,
+        "bottomPx": 218.7681596655082,
+        "leftPx": 14.200000000000017,
+        "rightPx": 100.85000000000001
+      },
+      {
+        "label": "\u7528\u4e8e\u7948\u4f7f\u53e5\u4ee5\u9f13\u52b1\u67d0\u4eba\u505a\u67d0\u4e8b",
+        "lane": 1,
+        "layout": {
+          "widthMode": "wide",
+          "maxLines": 3
+        },
+        "topPx": 161.18917095070705,
+        "bottomPx": 228.14917095070706,
+        "leftPx": 105.85,
+        "rightPx": 192.5
+      },
+      {
+        "label": "\u82f1\u56fd\u5e7f\u64ad\u516c\u53f8",
+        "lane": 2,
+        "layout": {
+          "widthMode": "wide",
+          "maxLines": 3
+        },
+        "topPx": 157.7208649712708,
+        "bottomPx": 224.6808649712708,
+        "leftPx": 197.5,
+        "rightPx": 284.15
+      },
+      {
+        "label": "\u542c\u82f1\u6587\u6b4c\u66f2",
+        "lane": 3,
+        "layout": {
+          "widthMode": "wide",
+          "maxLines": 3
+        },
+        "topPx": 164.34055349929167,
+        "bottomPx": 231.30055349929162,
+        "leftPx": 289.15,
+        "rightPx": 375.7999999999999
+      }
+    ],
+    "lane": 4
+  },
+  "390x844-wide2-4": {
+    "tiles": [
+      {
+        "label": "listening to music",
+        "lane": 0,
+        "layout": {
+          "widthMode": "wide",
+          "maxLines": 2
+        },
+        "topPx": 156.7089602415146,
+        "bottomPx": 232.0389058415146,
+        "leftPx": 14.200000000000012,
+        "rightPx": 131.4
+      },
+      {
+        "label": "environment",
+        "lane": 1,
+        "layout": {
+          "widthMode": "wide",
+          "maxLines": 2
+        },
+        "topPx": 164.2930940655082,
+        "bottomPx": 239.62303966550817,
+        "leftPx": 136.4,
+        "rightPx": 253.6
+      },
+      {
+        "label": "refrigerator",
+        "lane": 2,
+        "layout": {
+          "widthMode": "wide",
+          "maxLines": 2
+        },
+        "topPx": 158.48210535070706,
+        "bottomPx": 233.81205095070703,
+        "leftPx": 258.5999999999999,
+        "rightPx": 375.7999999999999
+      }
+    ],
+    "lane": 3
+  },
+  "390x844-compact-4": {
+    "tiles": [
+      {
+        "label": "\u62a5\u7eb8",
+        "lane": 0,
+        "layout": {
+          "widthMode": "compact",
+          "maxLines": 1
+        },
+        "topPx": 164.76815966550822,
+        "bottomPx": 218.7681596655082,
+        "leftPx": 18.11550000000002,
+        "rightPx": 96.93450000000001
+      },
+      {
+        "label": "\u4e00\u5b9a",
+        "lane": 1,
+        "layout": {
+          "widthMode": "compact",
+          "maxLines": 1
+        },
+        "topPx": 174.14917095070706,
+        "bottomPx": 228.14917095070706,
+        "leftPx": 109.76550000000002,
+        "rightPx": 188.5845
+      },
+      {
+        "label": "\u7535\u62a5",
+        "lane": 2,
+        "layout": {
+          "widthMode": "compact",
+          "maxLines": 1
+        },
+        "topPx": 170.68086497127078,
+        "bottomPx": 224.6808649712708,
+        "leftPx": 201.41550000000004,
+        "rightPx": 280.2345
+      },
+      {
+        "label": "\u6668\u62a5",
+        "lane": 3,
+        "layout": {
+          "widthMode": "compact",
+          "maxLines": 1
+        },
+        "topPx": 177.30055349929165,
+        "bottomPx": 231.30055349929162,
+        "leftPx": 293.06549999999993,
+        "rightPx": 371.88449999999995
+      }
+    ],
+    "lane": 4
+  },
+  "390x540-wide3-4": {
+    "tiles": [
+      {
+        "label": "\u5783\u573e\u7bb1",
+        "lane": 0,
+        "layout": {
+          "widthMode": "wide",
+          "maxLines": 3
+        },
+        "topPx": 92.4603865158465,
+        "bottomPx": 159.42038651584647,
+        "leftPx": 14.200000000000017,
+        "rightPx": 100.85000000000001
+      },
+      {
+        "label": "\u7528\u4e8e\u7948\u4f7f\u53e5\u4ee5\u9f13\u52b1\u67d0\u4eba\u505a\u67d0\u4e8b",
+        "lane": 1,
+        "layout": {
+          "widthMode": "wide",
+          "maxLines": 3
+        },
+        "topPx": 98.46245534760878,
+        "bottomPx": 165.42245534760877,
+        "leftPx": 105.85,
+        "rightPx": 192.5
+      },
+      {
+        "label": "\u82f1\u56fd\u5e7f\u64ad\u516c\u53f8",
+        "lane": 2,
+        "layout": {
+          "widthMode": "wide",
+          "maxLines": 3
+        },
+        "topPx": 96.24339701953345,
+        "bottomPx": 163.20339701953344,
+        "leftPx": 197.5,
+        "rightPx": 284.15
+      },
+      {
+        "label": "\u542c\u82f1\u6587\u6b4c\u66f2",
+        "lane": 3,
+        "layout": {
+          "widthMode": "wide",
+          "maxLines": 3
+        },
+        "topPx": 100.4787427602103,
+        "bottomPx": 167.4387427602103,
+        "leftPx": 289.15,
+        "rightPx": 375.7999999999999
+      }
+    ],
+    "lane": 4
+  },
+  "1280x800-wide3-4": {
+    "tiles": [
+      {
+        "label": "\u5783\u573e\u7bb1",
+        "lane": 0,
+        "layout": {
+          "widthMode": "wide",
+          "maxLines": 3
+        },
+        "topPx": 110.09835039384663,
+        "bottomPx": 211.77835039384664,
+        "leftPx": 212.5,
+        "rightPx": 422.5
+      },
+      {
+        "label": "\u7528\u4e8e\u7948\u4f7f\u53e5\u4ee5\u9f13\u52b1\u67d0\u4eba\u505a\u67d0\u4e8b",
+        "lane": 1,
+        "layout": {
+          "widthMode": "wide",
+          "maxLines": 3
+        },
+        "topPx": 118.99030421867967,
+        "bottomPx": 220.6703042186797,
+        "leftPx": 427.5,
+        "rightPx": 637.5
+      },
+      {
+        "label": "\u82f1\u56fd\u5e7f\u64ad\u516c\u53f8",
+        "lane": 2,
+        "layout": {
+          "widthMode": "wide",
+          "maxLines": 3
+        },
+        "topPx": 115.7028103993088,
+        "bottomPx": 217.38281039930877,
+        "leftPx": 642.5,
+        "rightPx": 852.5
+      },
+      {
+        "label": "\u542c\u82f1\u6587\u6b4c\u66f2",
+        "lane": 3,
+        "layout": {
+          "widthMode": "wide",
+          "maxLines": 3
+        },
+        "topPx": 121.97739668179301,
+        "bottomPx": 223.65739668179302,
+        "leftPx": 857.5,
+        "rightPx": 1067.5
+      }
+    ],
+    "lane": 4
+  },
+  "1280x800-wide1-4": {
+    "tiles": [
+      {
+        "label": "refrigerator",
+        "lane": 0,
+        "layout": {
+          "widthMode": "wide",
+          "maxLines": 1
+        },
+        "topPx": 129.77835039384664,
+        "bottomPx": 211.77835039384664,
+        "leftPx": 212.5,
+        "rightPx": 422.5
+      },
+      {
+        "label": "newspaper",
+        "lane": 1,
+        "layout": {
+          "widthMode": "wide",
+          "maxLines": 1
+        },
+        "topPx": 138.67030421867966,
+        "bottomPx": 220.6703042186797,
+        "leftPx": 427.5,
+        "rightPx": 637.5
+      },
+      {
+        "label": "dustbin",
+        "lane": 2,
+        "layout": {
+          "widthMode": "wide",
+          "maxLines": 1
+        },
+        "topPx": 135.3828103993088,
+        "bottomPx": 217.38281039930877,
+        "leftPx": 642.5,
+        "rightPx": 852.5
+      },
+      {
+        "label": "environment",
+        "lane": 3,
+        "layout": {
+          "widthMode": "wide",
+          "maxLines": 1
+        },
+        "topPx": 141.65739668179302,
+        "bottomPx": 223.65739668179302,
+        "leftPx": 857.5,
+        "rightPx": 1067.5
+      }
+    ],
+    "lane": 4
+  }
+}
