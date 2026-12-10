@@ -81,7 +81,7 @@ export function GamePage({ game }: GamePageProps) {
 
       <script dangerouslySetInnerHTML={{ __html: gameBootScript() }} />
 
-      <main className="guide-shell" id="guide">
+      <main className="guide-shell machine-only" id="guide" hidden aria-hidden="true">
           <nav className="guide-crumb" aria-label="Breadcrumb">
             <a href="/">BrainRush</a>
             <span aria-hidden="true">/</span>
