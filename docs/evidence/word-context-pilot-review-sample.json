@@ -1,7 +1,7 @@
 {
   "format": "brainrush-word-context-review-sample/v1",
   "artifactId": "word-context-pilot-500",
-  "checksum": "05d99cfddf4bc34f4cb3d840b199a1c3007e5763ac4cef2436fb4c0b4ce6c9e3",
+  "checksum": "d5e789970ebae8cfa116bb00b0ca9a8018245d0430fc5a3c99d5914601f3b414",
   "selectionMethod": "50 deterministic evenly spaced pilot entries by rank; first (highest-scoring) capped sentence per entry; no manual correctness or ambiguity approval claimed",
   "itemCount": 50,
   "items": [
@@ -20,26 +20,25 @@
       },
       "sentence": {
         "entryIndex": 0,
-        "engSentenceId": 17757,
-        "cmnSentenceId": 402930,
-        "en": "Whatever you said to him made him feel better.",
-        "zh": "你对他说的话让他感觉好多了。",
-        "zhOriginal": "你對他說的話讓他感覺好多了。",
-        "targetStart": 18,
-        "targetEnd": 20,
+        "engSentenceId": 18776,
+        "cmnSentenceId": 332980,
+        "en": "I am looking forward to hearing from you soon.",
+        "zh": "我期待很快就能收到你的信。",
+        "zhOriginal": null,
+        "targetStart": 21,
+        "targetEnd": 23,
         "targetSurface": "to",
         "qualityScore": 80,
-        "scriptStatus": "traditional",
+        "scriptStatus": "simplified",
         "targetMatch": "exact",
         "qualityFlags": [
-          "traditional-converted",
           "function-word-target"
         ],
         "reviewState": "unreviewed",
-        "engUser": "kebukebu",
-        "cmnUser": "Rebeca"
+        "engUser": "CK",
+        "cmnUser": "fucongcong"
       },
-      "clozePreview": "Whatever you said _____ him made him feel better.",
+      "clozePreview": "I am looking forward _____ hearing from you soon.",
       "humanReviewStatus": "unreviewed; quality flags are machine-generated review prompts, not approval"
     },
     {
@@ -721,25 +720,23 @@
       },
       "sentence": {
         "entryIndex": 203,
-        "engSentenceId": 264991,
-        "cmnSentenceId": 344128,
-        "en": "Sorry, but I think you've got the wrong number.",
-        "zh": "不好意思，你好像打错电话了。",
-        "zhOriginal": "不好意思，你好像打錯電話了。",
-        "targetStart": 34,
-        "targetEnd": 39,
+        "engSentenceId": 682502,
+        "cmnSentenceId": 816531,
+        "en": "Parents teach their children that it's wrong to lie.",
+        "zh": "父母教育他们的孩子说谎是不好的。",
+        "zhOriginal": null,
+        "targetStart": 39,
+        "targetEnd": 44,
         "targetSurface": "wrong",
         "qualityScore": 88,
-        "scriptStatus": "traditional",
+        "scriptStatus": "simplified",
         "targetMatch": "exact",
-        "qualityFlags": [
-          "traditional-converted"
-        ],
+        "qualityFlags": [],
         "reviewState": "unreviewed",
-        "engUser": "Swift",
-        "cmnUser": "nickyeow"
+        "engUser": "Source_VOA",
+        "cmnUser": "fucongcong"
       },
-      "clozePreview": "Sorry, but I think you've got the _____ number.",
+      "clozePreview": "Parents teach their children that it's _____ to lie.",
       "humanReviewStatus": "unreviewed; quality flags are machine-generated review prompts, not approval"
     },
     {
@@ -1206,25 +1203,23 @@
       },
       "sentence": {
         "entryIndex": 346,
-        "engSentenceId": 789369,
-        "cmnSentenceId": 789357,
-        "en": "Tsunamis swept through rice fields and flooded the towns.",
-        "zh": "海啸席卷稻田, 淹没了城镇。",
-        "zhOriginal": "海嘯席捲稻田, 淹沒了城鎮。",
-        "targetStart": 23,
-        "targetEnd": 27,
+        "engSentenceId": 27171,
+        "cmnSentenceId": 2032317,
+        "en": "A festival is held at the rice harvest.",
+        "zh": "收获稻子时举办节日。",
+        "zhOriginal": null,
+        "targetStart": 26,
+        "targetEnd": 30,
         "targetSurface": "rice",
         "qualityScore": 88,
-        "scriptStatus": "traditional",
+        "scriptStatus": "simplified",
         "targetMatch": "exact",
-        "qualityFlags": [
-          "traditional-converted"
-        ],
+        "qualityFlags": [],
         "reviewState": "unreviewed",
-        "engUser": "Martha",
-        "cmnUser": "Martha"
+        "engUser": "Yepthatscool",
+        "cmnUser": "ydcok"
       },
-      "clozePreview": "Tsunamis swept through _____ fields and flooded the towns.",
+      "clozePreview": "A festival is held at the _____ harvest.",
       "humanReviewStatus": "unreviewed; quality flags are machine-generated review prompts, not approval"
     },
     {
@@ -1556,23 +1551,23 @@
       },
       "sentence": {
         "entryIndex": 448,
-        "engSentenceId": 1211559,
-        "cmnSentenceId": 334038,
-        "en": "She told me her mum bought it for her.",
-        "zh": "她告诉我她妈妈买给她了。",
+        "engSentenceId": 337983,
+        "cmnSentenceId": 337981,
+        "en": "Say hello to your mum for me.",
+        "zh": "代我问候你妈妈。",
         "zhOriginal": null,
-        "targetStart": 16,
-        "targetEnd": 19,
+        "targetStart": 18,
+        "targetEnd": 21,
         "targetSurface": "mum",
         "qualityScore": 88,
         "scriptStatus": "simplified",
         "targetMatch": "exact",
         "qualityFlags": [],
         "reviewState": "unreviewed",
-        "engUser": "alec",
-        "cmnUser": "fucongcong"
+        "engUser": "sysko",
+        "cmnUser": "sysko"
       },
-      "clozePreview": "She told me her _____ bought it for her.",
+      "clozePreview": "Say hello to your _____ for me.",
       "humanReviewStatus": "unreviewed; quality flags are machine-generated review prompts, not approval"
     },
     {
@@ -1658,13 +1653,13 @@
       },
       "sentence": {
         "entryIndex": 478,
-        "engSentenceId": 22695,
-        "cmnSentenceId": 701164,
-        "en": "We hadn't so much as heard of her name.",
-        "zh": "我们连她的名字也没有听过。",
-        "zhOriginal": "我們連她的名字也沒有聽過。",
-        "targetStart": 10,
-        "targetEnd": 17,
+        "engSentenceId": 290043,
+        "cmnSentenceId": 339501,
+        "en": "He departed without so much as saying good bye.",
+        "zh": "他连再见也不说就走了。",
+        "zhOriginal": "他連再見也不說就走了。",
+        "targetStart": 20,
+        "targetEnd": 27,
         "targetSurface": "so much",
         "qualityScore": 88,
         "scriptStatus": "traditional",
@@ -1673,10 +1668,10 @@
           "traditional-converted"
         ],
         "reviewState": "unreviewed",
-        "engUser": "tsani",
+        "engUser": "",
         "cmnUser": "nickyeow"
       },
-      "clozePreview": "We hadn't _____ as heard of her name.",
+      "clozePreview": "He departed without _____ as saying good bye.",
       "humanReviewStatus": "unreviewed; quality flags are machine-generated review prompts, not approval"
     },
     {

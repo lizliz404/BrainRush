@@ -3,13 +3,13 @@
   "artifact": "src/data/word-context-pilot.generated.json",
   "artifactId": "word-context-pilot-500",
   "revision": "tatoeba-23e7ad6997c7-cefrj-b0dd3c635f1c",
-  "checksum": "05d99cfddf4bc34f4cb3d840b199a1c3007e5763ac4cef2436fb4c0b4ce6c9e3",
+  "checksum": "d5e789970ebae8cfa116bb00b0ca9a8018245d0430fc5a3c99d5914601f3b414",
   "deterministicChecksumAlgorithm": "sha256 over canonical JSON with checksum field removed; object keys sorted recursively",
   "sizes": {
-    "rawBytes": 201696,
-    "gzipBytes": 86894,
-    "rawKiB": 196.97,
-    "gzipKiB": 84.86
+    "rawBytes": 201157,
+    "gzipBytes": 86334,
+    "rawKiB": 196.44,
+    "gzipKiB": 84.31
   },
   "budgetComparison": {
     "webInitialRawBudgetBytes": 133120,
@@ -72,20 +72,20 @@
     "fullPackCap1": {
       "entries": 2670,
       "sentences": 2670,
-      "rawBytes": 645993,
-      "gzipBytes": 278915
+      "rawBytes": 644533,
+      "gzipBytes": 277798
     },
     "fullPackCap2": {
       "entries": 2670,
       "sentences": 5150,
-      "rawBytes": 1055462,
-      "gzipBytes": 445659
+      "rawBytes": 1051336,
+      "gzipBytes": 442951
     },
     "fullPackCap3": {
       "entries": 2670,
-      "sentences": 7512,
-      "rawBytes": 1441958,
-      "gzipBytes": 598970
+      "sentences": 7514,
+      "rawBytes": 1437253,
+      "gzipBytes": 595411
     }
   },
   "licensing": {

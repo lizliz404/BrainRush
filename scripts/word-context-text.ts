@@ -447,7 +447,7 @@ function assessContextCefr(
   } else if (intermediate >= 3) {
     scoreAdjustment -= 4;
   }
-  if (considered >= 5 && unlisted / considered >= 0.45 && unlisted >= 3) {
+  if (considered >= 5 && ((unlisted / considered >= 0.45 && unlisted >= 3) || unlisted >= 2)) {
     flags.push('unlisted-context');
     scoreAdjustment -= 4;
   }
