@@ -24,7 +24,9 @@
     "preview": "vite preview",
     "test:worker": "tsx scripts/test-worker-router.ts",
     "build:hub": "tsx scripts/build-hub-seo.ts",
-    "verify:seo": "tsx scripts/verify-seo-geo.ts"
+    "verify:seo": "tsx scripts/verify-seo-geo.ts",
+    "audit:questions": "tsx scripts/audit-question-quality.ts",
+    "test:math:audit": "tsx scripts/audit-question-quality.ts --fail-on-defects"
   },
   "dependencies": {
     "@fontsource-variable/jetbrains-mono": "^5.3.1",
