@@ -162,6 +162,15 @@ export function bootWebRush(): { destroy: () => void } {
       tuningRenderer = m.renderTuningModal;
     });
   };
+  let gameOverRenderer: typeof import('../rush-shell/renderGameOver').renderGameOverModal | null = null;
+  let gameOverLoading = false;
+  const prepareGameOverOverlay = () => {
+    if (gameOverRenderer || gameOverLoading) return;
+    gameOverLoading = true;
+    void import('../rush-shell/renderGameOver').then((m) => {
+      gameOverRenderer = m.renderGameOverModal;
+    });
+  };
   let modals: WebNativeModals | null = null;
   let modalsPromise: Promise<WebNativeModals> | null = null;
   const openModalLazy = (kind: 'mistakes' | 'data' | 'feedback') => {
@@ -213,6 +222,10 @@ export function bootWebRush(): { destroy: () => void } {
     prepareTuningOverlay,
     renderTuningOverlay: (c, reg, st, acts) => {
       tuningRenderer?.(c, reg, st, acts);
+    },
+    prepareGameOverOverlay,
+    renderGameOverOverlay: (c, reg, st, snap, plat, acts, timeMs) => {
+      gameOverRenderer?.(c, reg, st, snap, plat, acts, timeMs);
     },
     setScreenReaderStatus: (text) => {
       srStatus.textContent = text;

@@ -14,6 +14,7 @@ import {
 } from '../../src/game/characterSprites';
 import { RushShellController } from '../../src/rush-shell/state';
 import { renderRankModal } from '../../src/rush-shell/renderDock';
+import { renderGameOverModal } from '../../src/rush-shell/renderGameOver';
 import { renderTuningModal } from '../../src/rush-shell/renderTuning';
 import type { ShellPlatformAdapter, ShellViewport } from '../../src/rush-shell/types';
 import {
@@ -107,6 +108,7 @@ export function bootWechatMiniGame(): { destroy: () => void } {
     },
     renderTuningOverlay: renderTuningModal,
     renderRankOverlay: renderRankModal,
+    renderGameOverOverlay: renderGameOverModal,
     canShowLeaderboard: true,
     openLeaderboard: (w, h, dpr, selfScore, shareTicket) => {
       channel.trackLeaderboardOpen();

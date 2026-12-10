@@ -15,18 +15,7 @@ import { computeRunRank } from '../game/progression';
 import type { SimHudSnapshot } from '../game/simulation';
 import { ARENA_THEMES, getArenaTheme } from '../game/themes';
 import { getShellCopy } from './copy';
-import type { ShellPlatformAdapter, ShellViewState } from './types';
-
-export interface GameOverModalActions {
-  onPlayAgain: () => void;
-  onShareDuel: () => void;
-  onSaveCard: () => void;
-  onPracticeMistakes: () => void;
-  onEquipWorld: (wid: WorldId) => void;
-  onEquipChar: (cid: CharacterId) => void;
-  onRescueAd: () => void;
-  onMainMenu: () => void;
-}
+import type { GameOverModalActions, ShellPlatformAdapter, ShellViewState } from './types';
 
 export function renderGameOverModal(
   ctx: Canvas2DLike,

@@ -16,7 +16,7 @@ import type { Canvas2DLike, HitRegistry } from '../canvas-kit/primitives';
 import type { ProceduralAudioCore } from '../canvas-kit/audioCore';
 import type { CharacterId } from '../game/constants';
 import type { KeyValueStorage, PlayerProgress } from '../game/progression';
-import type { WordQuestionProvider } from '../game/simulation';
+import type { SimHudSnapshot, WordQuestionProvider } from '../game/simulation';
 
 export type ShellLang = 'en' | 'zh';
 export type ShellInputDevice = 'touch' | 'pointer' | 'wasd' | 'arrows';
@@ -47,6 +47,17 @@ export type ShellTelemetry = (
   event: ShellTelemetryEvent,
   params?: Record<string, string | number | boolean>,
 ) => void;
+
+export interface GameOverModalActions {
+  onPlayAgain: () => void;
+  onShareDuel: () => void;
+  onSaveCard: () => void;
+  onPracticeMistakes: () => void;
+  onEquipWorld: (wid: WorldId) => void;
+  onEquipChar: (cid: CharacterId) => void;
+  onRescueAd: () => void;
+  onMainMenu: () => void;
+}
 
 export interface ShellSharePayload {
   subjectMode: SubjectMode;
@@ -144,6 +155,16 @@ export interface ShellPlatformAdapter {
     },
   ) => void;
   prepareTuningOverlay?: () => void;
+  prepareGameOverOverlay?: () => void;
+  renderGameOverOverlay?: (
+    ctx: Canvas2DLike,
+    registry: HitRegistry,
+    state: ShellViewState,
+    snap: SimHudSnapshot,
+    platform: ShellPlatformAdapter,
+    actions: GameOverModalActions,
+    timeMs: number,
+  ) => void;
   // Optional WeChat social / monetization hooks (zero wx imports in rush-shell)
   canShowLeaderboard?: boolean;
   openLeaderboard?: (w: number, h: number, dpr: number, selfScore: number, shareTicket?: string) => void;

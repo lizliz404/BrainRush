@@ -39,7 +39,6 @@ import {
   resetStateToDefaults,
   restoreStateFromExport,
 } from './persistence';
-import { renderGameOverModal } from './renderGameOver';
 import { renderGameplayView } from './renderGameplay';
 import { renderMenuView } from './renderMenu';
 import { buildShellSharePayload, executeShareDuel, finalizeRunOutcome } from './runLifecycle';
@@ -135,6 +134,7 @@ export class RushShellController {
     opts?: { rival?: RivalChallenge | null; drill?: MistakeRecord[]; subject?: SubjectMode; isRematch?: boolean },
   ): Promise<void> {
     this.platform.audio.unlock();
+    this.platform.prepareGameOverOverlay?.();
     const targetSubject = opts?.rival?.subjectMode ?? opts?.subject ?? this.state.subjectMode;
     this.state.subjectMode = targetSubject;
     const needsWord =
@@ -230,7 +230,7 @@ export class RushShellController {
   }
 
   public goMenu(): void {
-    this.platform.audio.stopBgm();
+    this.platform.audio.startBgm('menu');
     this.state.gameState = GameState.MENU;
     this.state.surpassBannerActive = false;
     this.platform.closeLeaderboard?.();
@@ -287,19 +287,14 @@ export class RushShellController {
       } else {
         hit.onTap();
       }
-      return;
-    }
-
-    if (this.state.gameState === GameState.MENU && !this.state.dockOpen && !this.state.tuningOpen && !this.state.rankModalOpen) {
+    } else if (this.state.gameState === GameState.MENU && !this.state.dockOpen && !this.state.tuningOpen && !this.state.rankModalOpen) {
       this.state.menuCheerUntil = this.platform.nowMs() + 620;
       this.platform.vibrate?.('light');
-      return;
-    }
-
-    if (this.state.gameState === GameState.PLAYING) {
+    } else if (this.state.gameState === GameState.PLAYING) {
       this.pointerDownInPlay = true;
       touchPlayTap(x, y, this.state, this.sim, (evs) => this.handleSimEvents(evs));
     }
+    this.syncBgmToScreen();
   }
 
   public handlePointerMove(x: number, y: number, pointerType: 'touch' | 'mouse' = 'mouse'): void {
@@ -336,6 +331,7 @@ export class RushShellController {
   }
 
   public handleKeyDown(code: string, isRepeat = false): void {
+    this.platform.audio.unlock();
     dispatchShellKeyDown(code, isRepeat, this.state, this.sim, {
       onSelectSubject: (s) => this.selectSubject(s),
       onStartQuick60: () => void this.startRun(PlayMode.QUICK_60),
@@ -354,16 +350,27 @@ export class RushShellController {
       },
       onSimEvents: (evs) => this.handleSimEvents(evs),
     });
+    this.syncBgmToScreen();
   }
 
   public handleKeyUp(code: string): void {
     dispatchShellKeyUp(code, this.sim);
   }
 
+  private syncBgmToScreen(): void {
+    if (this.platform.audio.isMuted()) return;
+    if (this.state.gameState === GameState.MENU) {
+      this.platform.audio.startBgm('menu');
+    } else if (this.state.gameState === GameState.PLAYING || this.state.gameState === GameState.PAUSED) {
+      this.platform.audio.startBgm('game');
+    }
+  }
+
   private toggleMute(): void {
     const next = !this.platform.audio.isMuted();
     this.platform.audio.setMuted(next);
     this.platform.storage.setItem(this.platform.storageKeys.muted, next ? '1' : '0');
+    if (!next) this.syncBgmToScreen();
   }
 
   private toggleLang(): void {
@@ -499,7 +506,7 @@ export class RushShellController {
         const snap = this.sim.getHudSnapshot();
         const rank = computeRunRank(snap.score, snap.accuracy);
         const beatRival = this.state.activeRivalRun ? snap.score > this.state.activeRivalRun.targetScore : false;
-        renderGameOverModal(ctx, this.registry, this.state, snap, this.platform, {
+        this.platform.renderGameOverOverlay?.(ctx, this.registry, this.state, snap, this.platform, {
           onPlayAgain: () => this.restartCurrentRun(true),
           onShareDuel: () => {
             const payload = buildShellSharePayload(this.state, this.platform, snap.runSeed, snap.score, snap.accuracy, snap.bestStreak, rank.grade);

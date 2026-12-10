@@ -112,10 +112,10 @@ function makeRewardedAd(options: { closeResult?: { isEnded?: boolean }; loadErro
 }
 
 function makeAudioContextMock() {
-  const stats = { resumes: 0, suspends: 0, oscillators: 0 };
-  const makeParam = () => ({
+  const stats = { resumes: 0, suspends: 0, oscillators: 0, frequencies: [] as number[] };
+  const makeParam = (onSet?: (value: number) => void) => ({
     value: 0,
-    setValueAtTime(value: number) { this.value = value; },
+    setValueAtTime(value: number) { this.value = value; onSet?.(value); },
     linearRampToValueAtTime(value: number) { this.value = value; },
     exponentialRampToValueAtTime(value: number) { this.value = value; },
     cancelScheduledValues() {},
@@ -136,7 +136,7 @@ function makeAudioContextMock() {
       return {
         ...makeNode(),
         type: 'triangle',
-        frequency: makeParam(),
+        frequency: makeParam((value) => stats.frequencies.push(value)),
         onended: null as null | (() => void),
         start() {},
         stop() {},
@@ -357,9 +357,10 @@ console.log('✓ adGate distinguishes completed, closed_early, and no_fill with 
 }
 
 // 2. Test compiled dist/game.js (Zero-DOM runtime boot, Rival ?ch= launch, no GameClub native chrome, Share, Cloud score!)
-function runCompiledGame(launchQuery: Record<string, string>) {
+function runCompiledGame(launchQuery: Record<string, string>, options: { withAudio?: boolean } = {}) {
   const gameCode = readFileSync(resolve('wechat-minigame/dist/game.js'), 'utf8');
   const { ctx, texts, textRuns } = makeMockCtx();
+  const audioMock = makeAudioContextMock();
   const mainCanvas = { width: 0, height: 0, getContext: () => ctx };
   const sharedCanvas = { width: 320, height: 44, getContext: () => ctx };
 
@@ -384,6 +385,7 @@ function runCompiledGame(launchQuery: Record<string, string>) {
         setImmediate(() => img.onload?.());
         return img;
       },
+      ...(options.withAudio ? { createWebAudioContext: () => audioMock.ctx } : {}),
       getWindowInfo: () => ({
         windowWidth: 390,
         windowHeight: 844,
@@ -483,6 +485,7 @@ function runCompiledGame(launchQuery: Record<string, string>) {
     gameClubButtons,
     shareMenuCalled,
     sharedPayload,
+    audioMock,
     rafCb: () => {
       assert.ok(rafCb, 'game.js must schedule requestAnimationFrame');
       return rafCb;
@@ -490,6 +493,10 @@ function runCompiledGame(launchQuery: Record<string, string>) {
     step(ts: number) {
       assert.ok(rafCb, 'game.js must schedule requestAnimationFrame');
       rafCb(ts);
+    },
+    pressKey(code: string) {
+      assert.ok(onKeyDownCb, 'PC keyboard handler must be registered');
+      onKeyDownCb({ code });
     },
     pressSpace() {
       assert.ok(onKeyDownCb, 'PC keyboard handler must be registered');
@@ -566,6 +573,45 @@ function runCompiledGame(launchQuery: Record<string, string>) {
   const devilAfter = latest('地狱');
   assert.equal(devilAfter?.fillStyle, '#38BDF8', 'touch dragging must move difficulty to 地狱');
   console.log('✓ invalid challenge fallback, self-explanatory menu copy, and touch-drag roller difficulty verified');
+}
+
+{
+  const game = runCompiledGame({}, { withAudio: true });
+  const frequencies = game.audioMock.stats.frequencies;
+  const closeTo = (actual: number | undefined, expected: number) =>
+    actual !== undefined && Math.abs(actual - expected) < 0.01;
+  const menuPadHz = 261.6255653005986;
+  const gamePadHz = 220;
+  const latest = (text: string) => game.textRuns.filter((run) => run.text === text).slice(-1)[0];
+
+  game.step(100);
+  assert.equal(frequencies.length, 0, 'menu BGM must never autoplay before a user gesture');
+
+  game.tap(20, 600);
+  assert.ok(frequencies.length > 0, 'first menu gesture must unlock and start menu BGM');
+  assert.ok(closeTo(frequencies[0], menuPadHz), 'first gesture must start the menu BGM recipe');
+
+  const menuNoteCount = frequencies.length;
+  game.pressSpace();
+  assert.ok(frequencies.length > menuNoteCount, 'starting a run must switch BGM');
+  assert.ok(closeTo(frequencies[menuNoteCount], gamePadHz), 'starting a run must switch to the game BGM recipe');
+
+  game.pressKey('Escape');
+  game.step(150);
+  const menuButton = latest('返回主页');
+  assert.ok(menuButton, 'pause overlay must render a menu exit control');
+  const gameNoteCount = frequencies.length;
+  game.tap(menuButton.x, menuButton.y);
+  assert.ok(frequencies.length > gameNoteCount, 'returning to menu must restart music');
+  assert.ok(closeTo(frequencies[gameNoteCount], menuPadHz), 'returning to menu must switch back to the menu BGM recipe');
+
+  game.pressKey('KeyM');
+  const mutedNoteCount = frequencies.length;
+  game.pressKey('KeyM');
+  assert.ok(frequencies.length > mutedNoteCount, 'unmuting on menu must resume music');
+  assert.ok(closeTo(frequencies[mutedNoteCount], menuPadHz), 'unmuting on menu must resume the menu BGM recipe');
+  game.pressKey('KeyM');
+  console.log('✓ menu BGM starts only after gesture, switches menu/game, and resumes correctly after unmute');
 }
 
 console.log('WeChat Mini-Game smoke tests passed.');
