@@ -1,0 +1,113 @@
+{
+  "390": {
+    "open": true,
+    "page": true,
+    "display": "block",
+    "tocPos": "static",
+    "tocOpen": false,
+    "summaryH": 40,
+    "tabs": 0,
+    "qr": 0,
+    "hOverflow": false
+  },
+  "390-jump": {
+    "active": "#br-info-feedback",
+    "tocOpen": false,
+    "top": 306
+  },
+  "390-offline": {
+    "state": "error",
+    "msg": "暂时连不上反馈接口，请稍后重试。"
+  },
+  "390-sent": {
+    "state": "ok",
+    "msg": "已收到，感谢！",
+    "cleared": true
+  },
+  "390-bottom": {
+    "top": 479,
+    "max": 478,
+    "active": "#br-info-find"
+  },
+  "1280": {
+    "open": true,
+    "box": [
+      983,
+      746
+    ],
+    "bg": "rgb(15, 23, 42)",
+    "tocPos": "sticky",
+    "tocOpen": true,
+    "tocW": 184,
+    "active": "#br-info-about",
+    "hOverflow": false
+  },
+  "spy1280": [
+    {
+      "y": 0,
+      "a": "#br-info-about"
+    },
+    {
+      "y": 200,
+      "a": "#br-info-data"
+    },
+    {
+      "y": 380,
+      "a": "#br-info-feedback"
+    },
+    {
+      "y": 520,
+      "a": "#br-info-find"
+    }
+  ],
+  "1280-bottom": {
+    "max": 521,
+    "active": "#br-info-find"
+  },
+  "data": {
+    "head": "数据",
+    "buttons": [
+      "导出 JSON 备份",
+      "重置全部数据"
+    ]
+  },
+  "mistakes": {
+    "head": "错题本",
+    "tabs": 2
+  },
+  "en": {
+    "title": "About",
+    "sections": [
+      "What this is",
+      "How to play",
+      "Data & privacy",
+      "Feedback",
+      "Where to find me"
+    ]
+  },
+  "spy390": [
+    [
+      0,
+      "#br-info-about"
+    ],
+    [
+      19,
+      "#br-info-play"
+    ],
+    [
+      119,
+      "#br-info-data"
+    ],
+    [
+      379,
+      "#br-info-feedback"
+    ],
+    [
+      479,
+      "#br-info-find"
+    ]
+  ],
+  "errs": [
+    "console: MetaMask encountered an error setting the global Ethereum provider - this is likely due to another Ethereum wallet extension also setting the global Ethereum provider: TypeError: Cannot assign to read only property 'ethereum' of object '#<Window>'"
+  ]
+}
