@@ -321,7 +321,7 @@ export const games: GameEntry[] = [
   {
     slug: 'rush',
     name: 'Brain Rush',
-    zhName: '头脑冲刺',
+    zhName: '速算狂飙',
     cardTitle: 'Brain Rush',
     cardImage: '/cards/rush.webp',
     image: `${siteUrl}/rush/brain-rush-social.png`,
@@ -338,7 +338,7 @@ export const games: GameEntry[] = [
     premiseEn:
       'Brain Rush turns short arithmetic and vocabulary drills into a falling-answer arcade round. It works as a quick mental math speed test, a Daily Challenge sprint (benchmarking 30+ steady, 50+ fast, 70+ elite in 60 seconds), and a Zetamac alternative for instant browser play without an account.',
     premiseZh:
-      'Brain Rush 把短时间的口算和词汇练习变成下落答案的街机回合。它可以是快速心算速度测试，也可以是每天几分钟的算术训练；不需要账号，成绩与错题只存在本机。',
+      '速算狂飙把短时间的口算和词汇练习变成下落答案的街机回合。它可以是快速心算速度测试，也可以是每天几分钟的算术训练；不需要账号，成绩与错题只存在本机。',
     mechanics: [
       {
         en: 'Catch correct falling answers and dodge wrong ones before they hit the ground.',
