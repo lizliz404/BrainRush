@@ -1,0 +1,106 @@
+{
+  "format": "brainrush-word-context-validation/v1",
+  "artifact": "src/data/word-context-pilot.generated.json",
+  "artifactId": "word-context-pilot-500",
+  "revision": "tatoeba-23e7ad6997c7-cefrj-b0dd3c635f1c",
+  "checksum": "d5e789970ebae8cfa116bb00b0ca9a8018245d0430fc5a3c99d5914601f3b414",
+  "deterministicChecksumAlgorithm": "sha256 over canonical JSON with checksum field removed; object keys sorted recursively",
+  "sizes": {
+    "rawBytes": 201157,
+    "gzipBytes": 86334,
+    "rawKiB": 196.44,
+    "gzipKiB": 84.31
+  },
+  "budgetComparison": {
+    "webInitialRawBudgetBytes": 133120,
+    "webInitialRawBudgetNote": "BrainRush enforces 130 KB raw initial JS+CSS. This artifact is not runtime-integrated; if used later it must be lazy-loaded or split, not put in the initial bundle.",
+    "wechatDistRawBudgetBytes": 358400,
+    "wechatDistRawBudgetNote": "wechat-minigame verifies total dist below 350 KB raw. Gzip is informational there because Mini-Game package size is file-content based, not HTTP-transfer based. This boolean only means the pilot alone is below the cap; it does not imply the pilot fits alongside the existing dist bundle.",
+    "pilotRawWithinWebInitialBudget": false,
+    "pilotRawWithinWechatTotalBudget": true
+  },
+  "coverage": {
+    "pepEntries": 3002,
+    "singleWordEntries": 2361,
+    "phraseEntries": 641,
+    "entriesWithCoverage": 2670,
+    "singleWordEntriesWithCoverage": 2220,
+    "phraseEntriesWithCoverage": 450,
+    "singleWordCoverageRate": 0.9403,
+    "phraseCoverageRate": 0.702,
+    "selectedEntries": 500,
+    "selectedSingleWordEntries": 450,
+    "selectedPhraseEntries": 50,
+    "selectedSentences": 1000,
+    "uniqueTatoebaPairsInArtifact": 1000,
+    "sharedSentenceRowsInArtifact": 0,
+    "selectedEntriesWithoutSentences": 0
+  },
+  "filtering": {
+    "linkRows": 78334,
+    "missingEnglishRows": 173,
+    "missingChineseRows": 26,
+    "duplicateEnglishSentencesRejected": 5289,
+    "blankRowsRejected": 0,
+    "rejectionReasons": {
+      "too-few-tokens": 6398,
+      "length-en": 1118,
+      "sensitive-topic-zh": 786,
+      "too-many-tokens": 1522,
+      "sensitive-topic-en": 999,
+      "repetitive-en": 3,
+      "length-zh": 66,
+      "han-in-en": 9,
+      "no-han-zh": 3
+    },
+    "usableUniqueEnglishSentences": 63211,
+    "sentencesWithAnyPepMatch": 63191,
+    "candidateMatches": 372226
+  },
+  "traditionalChinese": {
+    "scriptStatusCounts": {
+      "simplified": 42884,
+      "traditional": 33549,
+      "mixed": 853
+    },
+    "traditionalConversionChangedRows": 34383,
+    "traditionalCharactersDetected": 105040,
+    "simplifiedCharactersDetected": 112113,
+    "note": "Counts cover accepted Chinese rows before English dedupe/token gates; selected-row flags are authoritative for the artifact. Detection uses opencc-js conversion deltas at build time. Mixed/ambiguous cases are flags for review, not proof of incorrectness."
+  },
+  "projections": {
+    "fullPackCap1": {
+      "entries": 2670,
+      "sentences": 2670,
+      "rawBytes": 644533,
+      "gzipBytes": 277798
+    },
+    "fullPackCap2": {
+      "entries": 2670,
+      "sentences": 5150,
+      "rawBytes": 1051336,
+      "gzipBytes": 442951
+    },
+    "fullPackCap3": {
+      "entries": 2670,
+      "sentences": 7514,
+      "rawBytes": 1437253,
+      "gzipBytes": 595411
+    }
+  },
+  "licensing": {
+    "tatoeba": "CC BY 2.0 FR; attribution and license notice required when artifact or derivative cloze content is distributed.",
+    "cefrj": "Research/commercial use permitted with citation; copyright Tono Laboratory at TUFS.",
+    "openccJs": "MIT AND Apache-2.0; build-time conversion dependency only, not shipped as a runtime dependency by this artifact pipeline."
+  },
+  "remainingDataQualityRisks": [
+    "No sentence has been manually approved; flags identify review candidates only.",
+    "Translation adequacy and age appropriateness are not semantically verified.",
+    "Polysemous words and phrases can match the wrong sense; machine flags do not detect cases such as idiomatic versus literal phrase usage.",
+    "English morphology matching is rule-based and can produce inflected rather than lemma-exact cloze answers.",
+    "Some Tatoeba sentences reuse names or dialogue contexts; proper-noun flags reduce ranking but do not eliminate them.",
+    "Sentence difficulty is not modeled beyond length/noise heuristics; a simple target word can appear in a syntactically hard context.",
+    "Selection order uses the existing PEP pack level as a curriculum proxy; it is not independent evidence of lexical difficulty.",
+    "Global dedup normally prevents sentence reuse across entries; any scarcity-driven exception is explicitly marked with the shared-sentence review flag."
+  ]
+}
