@@ -10,19 +10,24 @@ export interface ShellCopy {
   tagline: string;
   bestLabel: (n: number) => string;
   mathBtn: string;
-  mathSample: string;
   wordBtn: string;
-  wordSample: string;
+  subjectSection: string;
+  modeSection: string;
+  modeHint: string;
+  difficultySection: string;
   sprint60: string;
-  dailyIssue: (n: number) => string;
+  sprint60Sub: string;
+  dailyMode: string;
+  dailyModeSub: (n: number) => string;
   dailyStreak: (n: number) => string;
   classicMode: string;
+  classicModeSub: string;
+  difficultyLives: (n: number) => string;
   heroesTab: string;
   worldsTab: string;
   customizeBtn: string;
   tuneBtn: string;
   mistakesBtn: (n: number) => string;
-  dataBtn: string;
   feedbackBtn: string;
   rankBtn: string;
   soundOn: string;
@@ -107,26 +112,30 @@ export interface ShellCopy {
   close: string;
   undo: string;
   dataCleared: string;
-  dataExported: string;
 }
 
 const EN_COPY: ShellCopy = {
   tagline: 'Solve fast. Catch faster.',
   bestLabel: (n) => `Best ${n}`,
   mathBtn: 'Math',
-  mathSample: '12 × 7 = ?',
   wordBtn: 'Word',
-  wordSample: 'swift · 敏捷',
+  subjectSection: 'Practice',
+  modeSection: 'Mode',
+  modeHint: 'tap to start',
+  difficultySection: 'Difficulty',
   sprint60: '60s Sprint',
-  dailyIssue: (n) => `Daily #${n}`,
+  sprint60Sub: 'fast round',
+  dailyMode: 'Daily Set',
+  dailyModeSub: (n) => `set #${n}`,
   dailyStreak: (n) => `${n}d streak`,
   classicMode: 'Classic',
+  classicModeSub: 'untimed',
+  difficultyLives: (n) => `${n} ${n === 1 ? 'life' : 'lives'}`,
   heroesTab: 'Heroes',
   worldsTab: 'Worlds',
   customizeBtn: 'Style',
   tuneBtn: 'Tune',
   mistakesBtn: (n) => (n > 0 ? `Mistakes (${n})` : 'Mistakes'),
-  dataBtn: 'Data',
   feedbackBtn: 'Info',
   rankBtn: 'Friends',
   soundOn: 'SFX',
@@ -211,26 +220,30 @@ const EN_COPY: ShellCopy = {
   close: 'Close',
   undo: 'Undo',
   dataCleared: 'Local data reset.',
-  dataExported: 'Local data exported.',
 };
 
 const ZH_COPY: ShellCopy = {
   tagline: '算得快，接得更爽',
   bestLabel: (n) => `最高 ${n} 题`,
   mathBtn: '口算',
-  mathSample: '12 × 7 = ?',
   wordBtn: '单词',
-  wordSample: 'swift · 敏捷',
-  sprint60: '60 秒极速冲刺',
-  dailyIssue: (n) => `每日第 ${n} 期`,
+  subjectSection: '练什么',
+  modeSection: '怎么玩',
+  modeHint: '点一下直接开局',
+  difficultySection: '难度',
+  sprint60: '60 秒冲刺',
+  sprint60Sub: '限时快冲',
+  dailyMode: '每日同题',
+  dailyModeSub: (n) => `第 ${n} 期`,
   dailyStreak: (n) => `连签 ${n} 天`,
   classicMode: '经典闯关',
+  classicModeSub: '不限时',
+  difficultyLives: (n) => `${n} 条命`,
   heroesTab: '像素角色',
   worldsTab: '场景皮肤',
   customizeBtn: '换装',
   tuneBtn: '设置',
   mistakesBtn: (n) => (n > 0 ? `错题(${n})` : '错题本'),
-  dataBtn: '数据',
   feedbackBtn: '关于',
   rankBtn: '好友榜',
   soundOn: '音效',
@@ -315,7 +328,6 @@ const ZH_COPY: ShellCopy = {
   close: '关闭',
   undo: '撤销',
   dataCleared: '本机数据已重置',
-  dataExported: '本机数据已导出',
 };
 
 export function getShellCopy(lang: ShellLang): ShellCopy {

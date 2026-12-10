@@ -59,9 +59,9 @@ export class RushShellController {
   private pointerDownInPlay = false;
   private drillQueue: MistakeRecord[] = [];
   private activeShareTicket: string | undefined;
-  private lastMenuVisible: boolean | null = null;
   private undoSnapshot: ShellDataExport | null = null;
   private wordLoadSeq = 0;
+  private activeDragHitId: string | null = null;
 
   constructor(
     private readonly platform: ShellPlatformAdapter,
@@ -187,7 +187,6 @@ export class RushShellController {
     );
 
     this.state.gameState = GameState.PLAYING;
-    this.syncMenuVisibility();
     this.platform.audio.startBgm('game');
     this.platform.setScreenReaderStatus?.(`${mode} ${targetSubject} started`);
     if (opts?.isRematch) {
@@ -233,18 +232,6 @@ export class RushShellController {
     this.state.gameState = GameState.MENU;
     this.state.surpassBannerActive = false;
     this.platform.closeLeaderboard?.();
-    this.syncMenuVisibility();
-  }
-
-  private syncMenuVisibility(): void {
-    const visible =
-      this.state.gameState === GameState.MENU &&
-      !this.state.rankModalOpen &&
-      !this.state.tuningOpen;
-    if (this.lastMenuVisible !== visible) {
-      this.lastMenuVisible = visible;
-      this.platform.onMenuVisibilityChange?.(visible);
-    }
   }
 
   private handleSimEvents(events: SimEvent[]): void {
@@ -273,7 +260,6 @@ export class RushShellController {
         this.state.gameState = GameState.GAME_OVER;
         this.state.endReason = ev.reason;
         this.state.gameOverAtMs = this.platform.nowMs();
-        this.syncMenuVisibility();
         finalizeRunOutcome(this.state, this.sim.getHudSnapshot(), this.platform, (t, ms) => this.showToast(t, ms));
       }
     }
@@ -291,7 +277,12 @@ export class RushShellController {
     const hit = this.registry.findAt(x, y);
     if (hit) {
       this.state.pressedHitId = hit.id;
-      hit.onTap();
+      if (hit.onPress) {
+        hit.onPress(x, y);
+        if (hit.onDrag) this.activeDragHitId = hit.id;
+      } else {
+        hit.onTap();
+      }
       return;
     }
 
@@ -308,6 +299,14 @@ export class RushShellController {
   }
 
   public handlePointerMove(x: number, y: number, pointerType: 'touch' | 'mouse' = 'mouse'): void {
+    if (this.activeDragHitId) {
+      const dragHit = this.registry.findById(this.activeDragHitId);
+      if (dragHit?.onDrag) {
+        dragHit.onDrag(x, y);
+        return;
+      }
+      this.activeDragHitId = null;
+    }
     if (pointerType === 'mouse') {
       const hit = this.registry.findAt(x, y);
       const nextId = hit && hit.id !== 'tuning-card' ? hit.id : null;
@@ -322,6 +321,7 @@ export class RushShellController {
   }
 
   public handlePointerUp(): void {
+    this.activeDragHitId = null;
     this.pointerDownInPlay = false;
     this.state.pressedHitId = null;
   }
@@ -342,7 +342,6 @@ export class RushShellController {
         this.state.tuningOpen = false;
         this.state.rankModalOpen = false;
         this.platform.closeLeaderboard?.();
-        this.syncMenuVisibility();
       },
       onSimEvents: (evs) => this.handleSimEvents(evs),
     });
@@ -430,7 +429,6 @@ export class RushShellController {
     applyDprTransform(ctx, this.state.viewport.dpr);
 
     if (this.state.gameState === GameState.MENU) {
-      this.syncMenuVisibility();
       renderMenuView(ctx, this.registry, this.state, this.platform, {
         onSelectSubject: (s) => this.selectSubject(s),
         onStartMode: (m) => void this.startRun(m),
@@ -448,20 +446,17 @@ export class RushShellController {
         onOpenTuning: () => {
           this.platform.prepareTuningOverlay?.();
           this.state.tuningOpen = true;
-          this.syncMenuVisibility();
         },
         onOpenNativeModal: (kind) => this.platform.openNativeModal?.(kind),
         onOpenRankModal: () => {
           this.state.rankModalOpen = true;
           this.state.surpassBannerActive = false;
-          this.syncMenuVisibility();
           const overall = Math.max(this.state.bestScores[SubjectMode.MATH], this.state.bestScores[SubjectMode.WORD]);
           this.platform.openLeaderboard?.(Math.round(Math.min(330, this.state.viewport.width - 40)), 330, this.state.viewport.dpr, overall, this.activeShareTicket);
         },
         onCloseRankModal: () => {
           this.state.rankModalOpen = false;
           this.platform.closeLeaderboard?.();
-          this.syncMenuVisibility();
         },
         onShareGroupRank: () => {
           const overall = Math.max(this.state.bestScores[SubjectMode.MATH], this.state.bestScores[SubjectMode.WORD]);
@@ -475,7 +470,7 @@ export class RushShellController {
           onChangeTuning: (next) => { this.state.tuning = next; this.platform.storage.setItem(this.platform.storageKeys.tuning, JSON.stringify(next)); },
           onChangeWordTuning: (next) => { this.state.wordTuning = next; this.platform.storage.setItem(this.platform.storageKeys.wordTuning, JSON.stringify(next)); },
           onChangeFeelTuning: (next) => { this.state.feelTuning = next; this.platform.storage.setItem(this.platform.storageKeys.feelTuning, JSON.stringify(next)); },
-          onClose: () => { this.state.tuningOpen = false; this.syncMenuVisibility(); },
+          onClose: () => { this.state.tuningOpen = false; },
         });
       }
     } else {

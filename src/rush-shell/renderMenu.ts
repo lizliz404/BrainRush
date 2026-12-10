@@ -4,15 +4,17 @@ import {
   DISPLAY_FONT,
   drawArcadeButton,
   drawPanel,
+  fitFontPx,
   HitRegistry,
   SANS_FONT,
 } from '../canvas-kit/primitives';
+import { drawCanvasIcon, type CanvasIconName } from '../canvas-kit/icons';
 import { CharacterId, DIFFICULTY_CONFIG } from '../game/constants';
 import { getDailyIssueNumber } from '../game/progression';
 import { renderMenuBackdrop } from '../game/renderer';
-import { getArenaTheme } from '../game/themes';
+import { ArenaTheme, getArenaTheme } from '../game/themes';
 import { getLocalDateSeed } from '../../utils/random';
-import { getShellCopy } from './copy';
+import { getShellCopy, ShellCopy } from './copy';
 import { renderHeroWorldDock, renderRankModal } from './renderDock';
 import type { ShellPlatformAdapter, ShellViewState } from './types';
 
@@ -34,6 +36,220 @@ export interface MenuRenderActions {
   onOpenRankModal: () => void;
   onCloseRankModal: () => void;
   onShareGroupRank: () => void;
+}
+
+function drawSectionHeading(
+  ctx: Canvas2DLike,
+  label: string,
+  hint: string | null,
+  x: number,
+  centerY: number,
+  w: number,
+  theme: ArenaTheme,
+): void {
+  ctx.fillStyle = theme.uiMuted;
+  ctx.font = `600 11px ${SANS_FONT}`;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(label, x, centerY);
+  if (hint) {
+    ctx.globalAlpha = 0.78;
+    ctx.font = `500 10px ${SANS_FONT}`;
+    ctx.textAlign = 'right';
+    ctx.fillText(hint, x + w, centerY);
+    ctx.globalAlpha = 1;
+  }
+}
+
+function drawSubjectToggle(
+  ctx: Canvas2DLike,
+  registry: HitRegistry,
+  state: ShellViewState,
+  copy: ShellCopy,
+  theme: ArenaTheme,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  actions: Pick<MenuRenderActions, 'onSelectSubject'>,
+): void {
+  drawPanel(ctx, x, y, w, h, {
+    fill: theme.uiSurfaceBg,
+    border: theme.uiSurfaceBorder,
+    lineWidth: 1,
+    radius: 14,
+  });
+  const pad = 4;
+  const segW = (w - pad * 2) / 2;
+  const subjects = [SubjectMode.MATH, SubjectMode.WORD];
+  subjects.forEach((subject, idx) => {
+    const active = state.subjectMode === subject;
+    const id = subject === SubjectMode.MATH ? 'sub-math' : 'sub-word';
+    const sx = x + pad + idx * segW;
+    const sy = y + pad;
+    const sh = h - pad * 2;
+    if (active) {
+      drawPanel(ctx, sx, sy, segW, sh, {
+        fill: `${theme.accent}2E`,
+        border: theme.accent,
+        lineWidth: 1.3,
+        radius: 11,
+      });
+    } else if (state.hoverHitId === id) {
+      drawPanel(ctx, sx, sy, segW, sh, {
+        fill: 'rgba(255,255,255,0.045)',
+        radius: 11,
+      });
+    }
+
+    const rawLabel = subject === SubjectMode.MATH ? copy.mathBtn : copy.wordBtn;
+    const label = subject === SubjectMode.WORD && state.loadingWordPack ? copy.loadingWord : rawLabel;
+    const color = active ? theme.accent : theme.uiMuted;
+    const icon = subject === SubjectMode.MATH ? 'math' : 'word';
+    const iconSize = 18;
+    const maxTextW = Math.max(24, segW - iconSize - 20);
+    const fontSize = fitFontPx(ctx, label, SANS_FONT, maxTextW, 14, 10, 700);
+    ctx.font = `700 ${fontSize}px ${SANS_FONT}`;
+    const textW = Math.min(maxTextW, ctx.measureText(label).width);
+    const totalW = iconSize + 7 + textW;
+    const startX = sx + Math.max(7, (segW - totalW) / 2);
+    drawCanvasIcon(ctx, icon, startX, sy + (sh - iconSize) / 2, iconSize, color);
+    ctx.fillStyle = color;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, startX + iconSize + 7, sy + sh / 2 + 0.5, maxTextW);
+
+    registry.add({ id, x: sx, y: sy, w: segW, h: sh, onTap: () => actions.onSelectSubject(subject) });
+  });
+}
+
+function drawModeGroup(
+  ctx: Canvas2DLike,
+  registry: HitRegistry,
+  state: ShellViewState,
+  copy: ShellCopy,
+  theme: ArenaTheme,
+  dailyNum: number,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  actions: Pick<MenuRenderActions, 'onStartMode'>,
+): void {
+  drawPanel(ctx, x, y, w, h, {
+    fill: theme.uiSurfaceBg,
+    border: theme.uiSurfaceBorder,
+    lineWidth: 1,
+    radius: 14,
+  });
+  const pad = 5;
+  const gap = 5;
+  const tileW = (w - pad * 2 - gap * 2) / 3;
+  const tileH = h - pad * 2;
+  const modes: Array<[string, PlayMode, CanvasIconName, string, string, string]> = [
+    ['start-60', PlayMode.QUICK_60, 'timer', copy.sprint60, copy.sprint60Sub, theme.accent],
+    ['start-daily', PlayMode.DAILY_60, 'daily', copy.dailyMode, copy.dailyModeSub(dailyNum), theme.gold],
+    ['start-classic', PlayMode.CLASSIC, 'flag', copy.classicMode, copy.classicModeSub, theme.uiMuted],
+  ];
+
+  modes.forEach(([id, mode, icon, label, sub, color], idx) => {
+    const tx = x + pad + idx * (tileW + gap);
+    const ty = y + pad;
+    const hovered = state.hoverHitId === id;
+    const pressed = state.pressedHitId === id;
+    drawPanel(ctx, tx, ty + (pressed ? 1 : 0), tileW, tileH, {
+      fill: idx === 0 ? `${theme.accent}18` : theme.uiPanelBg,
+      border: idx === 0 || hovered ? theme.accent : theme.uiSurfaceBorder,
+      lineWidth: idx === 0 ? 1.4 : 1,
+      radius: 11,
+    });
+
+    const compact = tileH < 72;
+    const iconSize = compact ? 15 : 17;
+    const iconY = ty + (compact ? 7 : 9);
+    drawCanvasIcon(ctx, icon, tx + (tileW - iconSize) / 2, iconY, iconSize, color);
+
+    const labelY = ty + tileH * (compact ? 0.56 : 0.58);
+    ctx.fillStyle = idx === 0 ? theme.accent : theme.uiText;
+    ctx.font = `700 ${compact ? 12 : 13}px ${SANS_FONT}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, tx + tileW / 2, labelY, tileW - 10);
+
+    const subY = ty + tileH * (compact ? 0.82 : 0.8);
+    ctx.fillStyle = theme.uiMuted;
+    ctx.font = `500 ${compact ? 9 : 10}px ${SANS_FONT}`;
+    ctx.fillText(sub, tx + tileW / 2, subY, tileW - 8);
+
+    registry.add({ id, x: tx, y: ty, w: tileW, h: tileH, onTap: () => actions.onStartMode(mode) });
+  });
+}
+
+function drawDifficultySlider(
+  ctx: Canvas2DLike,
+  registry: HitRegistry,
+  state: ShellViewState,
+  theme: ArenaTheme,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  onSelectDifficulty: (d: Difficulty) => void,
+): void {
+  const diffs = [Difficulty.EASY, Difficulty.NORMAL, Difficulty.HARD, Difficulty.DEVIL];
+  const activeIndex = Math.max(0, diffs.indexOf(state.difficulty));
+  const pad = 4;
+  const innerW = w - pad * 2;
+  const segW = innerW / diffs.length;
+  const pressed = state.pressedHitId === 'diff-slider';
+  const hovered = state.hoverHitId === 'diff-slider';
+
+  drawPanel(ctx, x, y, w, h, {
+    fill: theme.uiSurfaceBg,
+    border: hovered || pressed ? theme.accent : theme.uiSurfaceBorder,
+    lineWidth: pressed ? 1.5 : 1,
+    radius: 13,
+  });
+
+  ctx.save();
+  ctx.strokeStyle = theme.uiSurfaceBorder;
+  ctx.lineWidth = 1;
+  for (let i = 1; i < diffs.length; i += 1) {
+    const sx = x + pad + segW * i;
+    ctx.beginPath();
+    ctx.moveTo(sx, y + 9);
+    ctx.lineTo(sx, y + h - 9);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  const activeX = x + pad + activeIndex * segW;
+  drawPanel(ctx, activeX + 1, y + pad, segW - 2, h - pad * 2, {
+    fill: `${theme.accent}2E`,
+    border: theme.accent,
+    lineWidth: 1.2,
+    radius: 10,
+  });
+
+  diffs.forEach((d, idx) => {
+    const active = idx === activeIndex;
+    const cx = x + pad + segW * idx + segW / 2;
+    ctx.fillStyle = active ? theme.accent : theme.uiMuted;
+    ctx.font = `700 ${h < 44 ? 10 : 11}px ${SANS_FONT}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(DIFFICULTY_CONFIG[d].label[state.lang], cx, y + h / 2 - 1, segW - 7);
+  });
+
+  const selectAtX = (px: number) => {
+    const ratio = Math.max(0, Math.min(0.9999, (px - x - pad) / innerW));
+    const idx = Math.max(0, Math.min(diffs.length - 1, Math.floor(ratio * diffs.length)));
+    onSelectDifficulty(diffs[idx]);
+  };
+  registry.add({
+    id: 'diff-slider', x, y, w, h,
+    onTap: () => {}, onPress: (px) => selectAtX(px), onDrag: (px) => selectAtX(px),
+  });
 }
 
 export function renderMenuView(
@@ -64,169 +280,106 @@ export function renderMenuView(
   });
 
   // 1. Minimal top utility bar (calm, breathable spacing; zero Hub chrome overlap)
+  const isWechat = platform.platform === 'wechat';
+  const audioMuted = platform.audio.isMuted();
   const barY = vp.safeTop + (isWide ? 10 : 8);
-  if (platform.platform === 'wechat') {
-    let lx = 84;
-    if (platform.canShowLeaderboard) {
-      drawArcadeButton(ctx, registry, {
-        id: 'top-rank',
-        x: lx,
-        y: barY,
-        w: 62,
-        h: 30,
-        label: copy.rankBtn,
-        fill: theme.uiPanelBg,
-        textColor: theme.gold,
-        border: theme.gold,
-        radius: 9,
-        fontSize: 12,
-        hovered: isHovered('top-rank'),
-        pressed: isPressed('top-rank'),
-        onTap: actions.onOpenRankModal,
-      });
-      lx += 68;
-    }
+  const smallIconButton = (id: string, x: number, icon: CanvasIconName, color: string, onTap: () => void) => {
+    const pressed = isPressed(id);
     drawArcadeButton(ctx, registry, {
-      id: 'top-mute',
-      x: lx,
-      y: barY,
-      w: 48,
-      h: 30,
-      label: platform.audio.isMuted() ? copy.soundOff : copy.soundOn,
+      id, x, y: barY, w: 36, h: 32, label: '',
       fill: theme.uiPanelBg,
-      textColor: theme.uiText,
+      textColor: color,
       border: theme.uiPanelBorder,
-      radius: 9,
-      fontSize: 12,
-      hovered: isHovered('top-mute'),
-      pressed: isPressed('top-mute'),
-      onTap: actions.onToggleMute,
+      radius: 10,
+      hovered: isHovered(id),
+      pressed,
+      onTap,
     });
-    lx += 54;
-    if (lx + 48 < vp.capsuleLeft - 4) {
-      drawArcadeButton(ctx, registry, {
-        id: 'top-tune',
-        x: lx,
-        y: barY,
-        w: 48,
-        h: 30,
-        label: copy.tuneBtn,
+    drawCanvasIcon(ctx, icon, x + 9, barY + 7 + (pressed ? 1 : 0), 18, color);
+  };
+  if (isWechat) {
+    let lx = 14;
+    if (platform.canShowLeaderboard) {
+      const rankPressed = isPressed('top-rank');
+      const rankShift = rankPressed ? 1 : 0;
+      drawPanel(ctx, lx, barY + rankShift, 84, 32, {
         fill: theme.uiPanelBg,
-        textColor: theme.uiText,
         border: theme.uiPanelBorder,
-        radius: 9,
-        fontSize: 12,
-        hovered: isHovered('top-tune'),
-        pressed: isPressed('top-tune'),
-        onTap: actions.onOpenTuning,
+        lineWidth: 1.2,
+        radius: 10,
       });
+      if (isHovered('top-rank') && !rankPressed) {
+        drawPanel(ctx, lx, barY + rankShift, 84, 32, { fill: 'rgba(255,255,255,0.06)', radius: 10 });
+      }
+      drawCanvasIcon(ctx, 'rank', lx + 10, barY + rankShift + 8.5, 15, theme.gold);
+      ctx.fillStyle = theme.gold;
+      ctx.font = `700 12px ${SANS_FONT}`;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(copy.rankBtn, lx + 31, barY + rankShift + 16.5, 45);
+      registry.add({ id: 'top-rank', x: lx, y: barY, w: 84, h: 32, onTap: actions.onOpenRankModal });
+      lx += 92;
     }
+    smallIconButton('top-mute', lx, audioMuted ? 'speaker-off' : 'speaker-on', audioMuted ? theme.uiMuted : theme.uiText, actions.onToggleMute);
+    lx += 44;
+    smallIconButton('top-tune', lx, 'tune', theme.uiMuted, actions.onOpenTuning);
   } else {
     const pad = isWide ? 20 : 14;
     const totalMistakes =
       state.mistakeBook[SubjectMode.MATH].length + state.mistakeBook[SubjectMode.WORD].length;
-    let lx = pad;
-    const tuneW = isWide ? 62 : 52;
-    drawArcadeButton(ctx, registry, {
-      id: 'top-tune',
-      x: lx,
-      y: barY,
-      w: tuneW,
-      h: 32,
-      label: copy.tuneBtn,
+    const topButton = (
+      id: string,
+      x: number,
+      w: number,
+      label: string,
+      onTap: () => void,
+      opts: Partial<{ fill: string; textColor: string; border: string }> = {},
+    ) => drawArcadeButton(ctx, registry, {
+      id, x, y: barY, w, h: 32, label,
       fill: theme.uiPanelBg,
       textColor: theme.uiText,
       border: theme.uiPanelBorder,
       radius: 10,
       fontSize: 12,
-      hovered: isHovered('top-tune'),
-      pressed: isPressed('top-tune'),
-      onTap: actions.onOpenTuning,
+      hovered: isHovered(id),
+      pressed: isPressed(id),
+      onTap,
+      ...opts,
     });
+    let lx = pad;
+    const tuneW = isWide ? 62 : 52;
+    topButton('top-tune', lx, tuneW, copy.tuneBtn, actions.onOpenTuning);
     lx += tuneW + 8;
 
     const mW = isWide ? 94 : totalMistakes > 0 ? 74 : 62;
-    drawArcadeButton(ctx, registry, {
-      id: 'top-mistakes',
-      x: lx,
-      y: barY,
-      w: mW,
-      h: 32,
-      label: copy.mistakesBtn(totalMistakes),
+    topButton('top-mistakes', lx, mW, copy.mistakesBtn(totalMistakes), () => actions.onOpenNativeModal('mistakes'), {
       fill: totalMistakes > 0 ? `${theme.gold}28` : theme.uiPanelBg,
       textColor: totalMistakes > 0 ? theme.gold : theme.uiText,
       border: totalMistakes > 0 ? theme.gold : theme.uiPanelBorder,
-      radius: 10,
-      fontSize: 12,
-      hovered: isHovered('top-mistakes'),
-      pressed: isPressed('top-mistakes'),
-      onTap: () => actions.onOpenNativeModal('mistakes'),
     });
 
     let rx = vp.width - pad;
     const infoW = isWide ? 56 : 48;
     rx -= infoW;
-    drawArcadeButton(ctx, registry, {
-      id: 'top-feedback',
-      x: rx,
-      y: barY,
-      w: infoW,
-      h: 32,
-      label: copy.feedbackBtn,
-      fill: theme.uiPanelBg,
+    topButton('top-feedback', rx, infoW, copy.feedbackBtn, () => actions.onOpenNativeModal('feedback'), {
       textColor: theme.uiMuted,
-      border: theme.uiPanelBorder,
-      radius: 10,
-      fontSize: 12,
-      hovered: isHovered('top-feedback'),
-      pressed: isPressed('top-feedback'),
-      onTap: () => actions.onOpenNativeModal('feedback'),
     });
     rx -= 8;
 
     if (platform.allowLangToggle) {
       rx -= 46;
-      drawArcadeButton(ctx, registry, {
-        id: 'top-lang',
-        x: rx,
-        y: barY,
-        w: 46,
-        h: 32,
-        label: copy.langToggle,
-        fill: theme.uiPanelBg,
-        textColor: theme.accent,
-        border: theme.uiPanelBorder,
-        radius: 10,
-        fontSize: 12,
-        hovered: isHovered('top-lang'),
-        pressed: isPressed('top-lang'),
-        onTap: actions.onToggleLang,
-      });
+      topButton('top-lang', rx, 46, copy.langToggle, actions.onToggleLang, { textColor: theme.accent });
       rx -= 8;
     }
 
-    rx -= 48;
-    drawArcadeButton(ctx, registry, {
-      id: 'top-mute',
-      x: rx,
-      y: barY,
-      w: 48,
-      h: 32,
-      label: platform.audio.isMuted() ? copy.soundOff : copy.soundOn,
-      fill: theme.uiPanelBg,
-      textColor: theme.uiText,
-      border: theme.uiPanelBorder,
-      radius: 10,
-      fontSize: 12,
-      hovered: isHovered('top-mute'),
-      pressed: isPressed('top-mute'),
-      onTap: actions.onToggleMute,
-    });
+    rx -= 36;
+    smallIconButton('top-mute', rx, audioMuted ? 'speaker-off' : 'speaker-on', audioMuted ? theme.uiMuted : theme.uiText, actions.onToggleMute);
   }
 
   // 2. Brand Title & Single-line Stat (zero subtitle clutter on mobile)
-  const topY = isWide ? 56 : vp.capsuleBottom + 24;
-  const titleSize = isWide ? 36 : 30;
+  const utilityBottom = barY + 32;
+  const topY = isWide ? 56 : utilityBottom + (isWechat ? 16 : 12);
+  const titleSize = isWide ? 36 : 28;
   ctx.fillStyle = theme.uiText;
   ctx.font = `700 ${titleSize}px ${lang === 'en' ? DISPLAY_FONT : SANS_FONT}`;
   ctx.textAlign = 'center';
@@ -240,12 +393,27 @@ export function renderMenuView(
     ? `${copy.tagline} · ${copy.bestLabel(state.bestScores[state.subjectMode])}${streakNote}`
     : `${copy.bestLabel(state.bestScores[state.subjectMode])}${streakNote}`;
   ctx.fillStyle = theme.uiMuted;
-  ctx.font = `500 ${isWide ? 13 : 13}px ${SANS_FONT}`;
-  ctx.fillText(statLine, vp.width / 2, topY + (isWide ? 44 : 40), vp.width - 32);
+  ctx.font = `500 13px ${SANS_FONT}`;
+  ctx.fillText(statLine, vp.width / 2, topY + (isWide ? 44 : 36), vp.width - 32);
 
-  const panelW = isWide ? Math.min(440, vp.width - 48) : Math.min(344, vp.width - 28);
+  const panelW = isWide ? Math.min(440, vp.width - 48) : Math.min(356, vp.width - 28);
   const panelX = (vp.width - panelW) / 2;
-  let cursorY = topY + (isWide ? 74 : 70);
+  const compactCard = Boolean(state.rivalChallenge) || vp.height < 700;
+  const padIn = compactCard ? 14 : 16;
+  const sectionH = compactCard ? 18 : 20;
+  const sectionGap = compactCard ? 10 : 14;
+  const subH = compactCard ? 42 : 50;
+  const modeH = compactCard ? 64 : 84;
+  const diffH = compactCard ? 42 : 46;
+  const cardH = padIn + sectionH + subH + sectionGap + sectionH + modeH + sectionGap + sectionH + diffH + padIn;
+  const naturalCardY = topY + (isWide ? 74 : 72);
+  const floorY = vp.height > vp.width ? vp.height * 0.635 : vp.height * 0.775;
+  const characterClearance = vp.height > vp.width ? 70 : 82;
+  const controlBottom = floorY - characterClearance;
+  const lowerShift = state.rivalChallenge || isWide
+    ? 0
+    : Math.max(0, Math.min(54, controlBottom - cardH - naturalCardY));
+  let cursorY = naturalCardY + lowerShift;
 
   // 3. Incoming ?ch= Rival Duel Banner
   if (state.rivalChallenge) {
@@ -297,13 +465,7 @@ export function renderMenuView(
     cursorY += 78;
   }
 
-  // 4. Clean Main Command Card (calm hierarchy, generous padding, zero sample-text noise)
-  const padIn = 14;
-  const subH = 38;
-  const sprintH = 52;
-  const modeH = 40;
-  const diffH = 28;
-  const cardH = padIn + subH + 12 + sprintH + 12 + modeH + 12 + diffH + padIn;
+  // 4. Clean Main Command Card (grouped sections, generous padding, zero sample-text noise)
   drawPanel(ctx, panelX, cursorY, panelW, cardH, {
     fill: theme.uiPanelBg,
     border: theme.uiPanelBorder,
@@ -311,115 +473,30 @@ export function renderMenuView(
     radius: 18,
   });
 
-  const halfW = (panelW - padIn * 2 - 8) / 2;
-  const subY = cursorY + padIn;
-  drawArcadeButton(ctx, registry, {
-    id: 'sub-math',
-    x: panelX + padIn,
-    y: subY,
-    w: halfW,
-    h: subH,
-    label: copy.mathBtn,
-    fill: state.subjectMode === SubjectMode.MATH ? `${theme.accent}2E` : theme.uiSurfaceBg,
-    textColor: state.subjectMode === SubjectMode.MATH ? theme.accent : theme.uiMuted,
-    border: state.subjectMode === SubjectMode.MATH ? theme.accent : theme.uiSurfaceBorder,
-    radius: 11,
-    fontSize: 14,
-    hovered: isHovered('sub-math'),
-    pressed: isPressed('sub-math'),
-    onTap: () => actions.onSelectSubject(SubjectMode.MATH),
-  });
-  drawArcadeButton(ctx, registry, {
-    id: 'sub-word',
-    x: panelX + padIn + halfW + 8,
-    y: subY,
-    w: halfW,
-    h: subH,
-    label: state.loadingWordPack ? copy.loadingWord : copy.wordBtn,
-    fill: state.subjectMode === SubjectMode.WORD ? `${theme.accent}2E` : theme.uiSurfaceBg,
-    textColor: state.subjectMode === SubjectMode.WORD ? theme.accent : theme.uiMuted,
-    border: state.subjectMode === SubjectMode.WORD ? theme.accent : theme.uiSurfaceBorder,
-    radius: 11,
-    fontSize: 14,
-    hovered: isHovered('sub-word'),
-    pressed: isPressed('sub-word'),
-    onTap: () => actions.onSelectSubject(SubjectMode.WORD),
-  });
+  const innerX = panelX + padIn;
+  const innerW = panelW - padIn * 2;
+  let innerY = cursorY + padIn;
+  drawSectionHeading(ctx, copy.subjectSection, null, innerX, innerY + 5, innerW, theme);
+  const subY = innerY + sectionH;
+  drawSubjectToggle(ctx, registry, state, copy, theme, innerX, subY, innerW, subH, actions);
 
-  const sprintY = subY + subH + 12;
-  drawArcadeButton(ctx, registry, {
-    id: 'start-60',
-    x: panelX + padIn,
-    y: sprintY,
-    w: panelW - padIn * 2,
-    h: sprintH,
-    label: copy.sprint60,
-    kbdHint: showKbd ? 'Space' : undefined,
-    fill: theme.accent,
-    textColor: theme.accentText,
-    depthColor: theme.accentDeep,
-    radius: 13,
-    fontSize: 17,
-    hovered: isHovered('start-60'),
-    pressed: isPressed('start-60'),
-    onTap: () => actions.onStartMode(PlayMode.QUICK_60),
-  });
+  innerY = subY + subH + sectionGap;
+  drawSectionHeading(ctx, copy.modeSection, showKbd ? 'Space' : copy.modeHint, innerX, innerY + 5, innerW, theme);
+  const modeY = innerY + sectionH;
+  drawModeGroup(ctx, registry, state, copy, theme, dailyNum, innerX, modeY, innerW, modeH, actions);
 
-  const modeY = sprintY + sprintH + 12;
-  drawArcadeButton(ctx, registry, {
-    id: 'start-daily',
-    x: panelX + padIn,
-    y: modeY,
-    w: halfW,
-    h: modeH,
-    label: copy.dailyIssue(dailyNum),
-    fill: theme.gold,
-    textColor: '#1A1204',
-    depthColor: theme.goldDeep,
-    radius: 11,
-    fontSize: 13,
-    hovered: isHovered('start-daily'),
-    pressed: isPressed('start-daily'),
-    onTap: () => actions.onStartMode(PlayMode.DAILY_60),
-  });
-  drawArcadeButton(ctx, registry, {
-    id: 'start-classic',
-    x: panelX + padIn + halfW + 8,
-    y: modeY,
-    w: halfW,
-    h: modeH,
-    label: copy.classicMode,
-    fill: theme.uiSurfaceBg,
-    textColor: theme.uiText,
-    border: theme.uiSurfaceBorder,
-    radius: 11,
-    fontSize: 13,
-    hovered: isHovered('start-classic'),
-    pressed: isPressed('start-classic'),
-    onTap: () => actions.onStartMode(PlayMode.CLASSIC),
-  });
-
-  const diffY = modeY + modeH + 12;
-  const diffs = [Difficulty.EASY, Difficulty.NORMAL, Difficulty.HARD, Difficulty.DEVIL];
-  const diffW = (panelW - padIn * 2 - 18) / 4;
-  diffs.forEach((d, idx) => {
-    const active = state.difficulty === d;
-    drawArcadeButton(ctx, registry, {
-      id: `diff-${d}`,
-      x: panelX + padIn + idx * (diffW + 6),
-      y: diffY,
-      w: diffW,
-      h: diffH,
-      label: DIFFICULTY_CONFIG[d].label[lang],
-      fill: active ? `${theme.accent}2E` : 'transparent',
-      textColor: active ? theme.accent : theme.uiMuted,
-      border: active ? theme.accent : theme.uiSurfaceBorder,
-      radius: 8,
-      fontSize: 12,
-      hovered: isHovered(`diff-${d}`),
-      onTap: () => actions.onSelectDifficulty(d),
-    });
-  });
+  innerY = modeY + modeH + sectionGap;
+  drawSectionHeading(
+    ctx,
+    copy.difficultySection,
+    copy.difficultyLives(DIFFICULTY_CONFIG[state.difficulty].lives),
+    innerX,
+    innerY + 5,
+    innerW,
+    theme,
+  );
+  const diffY = innerY + sectionH;
+  drawDifficultySlider(ctx, registry, state, theme, innerX, diffY, innerW, diffH, actions.onSelectDifficulty);
 
   // 5. Collapsible Bottom Heroes / Worlds Pixel Dock (compact bar by default; drawer on tap)
   renderHeroWorldDock(ctx, registry, state, panelW, isWide, actions, timeMs);

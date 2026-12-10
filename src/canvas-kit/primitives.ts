@@ -52,6 +52,8 @@ export interface HitRect {
   w: number;
   h: number;
   onTap: () => void;
+  onPress?: (x: number, y: number) => void;
+  onDrag?: (x: number, y: number) => void;
 }
 
 export class HitRegistry {
@@ -71,6 +73,13 @@ export class HitRegistry {
       if (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) {
         return r;
       }
+    }
+    return null;
+  }
+
+  public findById(id: string): HitRect | null {
+    for (let i = this.rects.length - 1; i >= 0; i -= 1) {
+      if (this.rects[i].id === id) return this.rects[i];
     }
     return null;
   }

@@ -2,7 +2,6 @@ import type { RivalChallenge, SubjectMode } from '../../types';
 import { encodeChallengeParam, KeyValueStorage, parseChallengeParam } from '../../src/game/progression';
 import {
   fnv1a32,
-  GameClubManager,
   RewardedAdGate,
   Telemetry,
   type AdGateOutcome,
@@ -31,7 +30,6 @@ export class WxChannelManager {
   private readonly pid: string;
   private readonly telemetry: Telemetry;
   private readonly adGate: RewardedAdGate;
-  private readonly gameClub: GameClubManager;
   private latestSharePayload: { title: string; imageUrl: string; query: string };
   private addedToMyMiniProgram = false;
   private rescueOfferedThisRun = false;
@@ -59,13 +57,6 @@ export class WxChannelManager {
       cooldownMs: 30000,
       perRunCap: 1,
     });
-    this.gameClub = new GameClubManager(kitWx, {
-      text: '游戏圈',
-      width: 64,
-      height: 28,
-      margin: 10,
-    });
-
     this.latestSharePayload = {
       title: `${this.appTitle} · 60秒口算极速PK，你能冲到多少分？`,
       imageUrl: SHARE_IMAGE_5X4,
@@ -291,11 +282,6 @@ export class WxChannelManager {
     }
   }
 
-  public setGameClubVisible(visible: boolean): void {
-    if (visible) this.gameClub.showForMenu();
-    else this.gameClub.hideForGameplay();
-  }
-
   public shouldShowAddToFavoritesHint(completedRuns: number): boolean {
     if (this.addedToMyMiniProgram) return false;
     if (completedRuns < 2) return false;
@@ -329,7 +315,6 @@ export class WxChannelManager {
   }
 
   public destroy(): void {
-    this.gameClub.destroy();
     this.adGate.destroy();
   }
 }

@@ -10,6 +10,7 @@ import { deterministicSample } from '../src/wechat-kit/runtime/index.js';
 
 function makeMockCtx() {
   const texts: string[] = [];
+  const textRuns: Array<{ text: string; x: number; y: number; fillStyle: unknown }> = [];
   const ctx: Record<string, unknown> = {
     fillStyle: '',
     strokeStyle: '',
@@ -35,8 +36,9 @@ function makeMockCtx() {
     fillRect() {},
     strokeRect() {},
     clearRect() {},
-    fillText(t: string) {
+    fillText(t: string, x = 0, y = 0) {
       texts.push(String(t));
+      textRuns.push({ text: String(t), x: Number(x), y: Number(y), fillStyle: ctx.fillStyle });
     },
     strokeText() {},
     measureText(t: string) {
@@ -55,7 +57,7 @@ function makeMockCtx() {
       return { addColorStop() {} };
     },
   };
-  return { ctx, texts };
+  return { ctx, texts, textRuns };
 }
 
 function makeStorageWx(initial: Record<string, string> = {}) {
@@ -336,10 +338,10 @@ console.log('✓ adGate distinguishes completed, closed_early, and no_fill with 
   console.log('✓ WeChat OpenDataContext (Friend / Group / Surpass Next Friend) verified');
 }
 
-// 2. Test compiled dist/game.js (Zero-DOM runtime boot, Rival ?ch= launch, GameClub lifecycle, Share, Cloud score!)
+// 2. Test compiled dist/game.js (Zero-DOM runtime boot, Rival ?ch= launch, no GameClub native chrome, Share, Cloud score!)
 function runCompiledGame(launchQuery: Record<string, string>) {
   const gameCode = readFileSync(resolve('wechat-minigame/dist/game.js'), 'utf8');
-  const { ctx, texts } = makeMockCtx();
+  const { ctx, texts, textRuns } = makeMockCtx();
   const mainCanvas = { width: 0, height: 0, getContext: () => ctx };
   const sharedCanvas = { width: 320, height: 44, getContext: () => ctx };
 
@@ -352,6 +354,8 @@ function runCompiledGame(launchQuery: Record<string, string>) {
   let sharedPayload: Record<string, unknown> | null = null;
   let rafCb: ((ts: number) => void) | null = null;
   let onTouchStartCb: ((e: unknown) => void) | null = null;
+  let onTouchMoveCb: ((e: unknown) => void) | null = null;
+  let onTouchEndCb: (() => void) | null = null;
   let onKeyDownCb: ((e: { code?: string }) => void) | null = null;
 
   const sandbox = {
@@ -387,8 +391,12 @@ function runCompiledGame(launchQuery: Record<string, string>) {
       onTouchStart: (cb: (e: unknown) => void) => {
         onTouchStartCb = cb;
       },
-      onTouchMove: () => {},
-      onTouchEnd: () => {},
+      onTouchMove: (cb: (e: unknown) => void) => {
+        onTouchMoveCb = cb;
+      },
+      onTouchEnd: (cb: () => void) => {
+        onTouchEndCb = cb;
+      },
       onKeyDown: (cb: (e: { code?: string }) => void) => {
         onKeyDownCb = cb;
       },
@@ -452,6 +460,7 @@ function runCompiledGame(launchQuery: Record<string, string>) {
   vm.runInNewContext(gameCode, sandbox);
   return {
     texts,
+    textRuns,
     reportedEvents,
     gameClubButtons,
     shareMenuCalled,
@@ -472,6 +481,12 @@ function runCompiledGame(launchQuery: Record<string, string>) {
       assert.ok(onTouchStartCb, 'touch handler must be registered');
       onTouchStartCb({ changedTouches: [{ identifier: 1, clientX: x, clientY: y }], touches: [] });
     },
+    drag(x1: number, y1: number, x2: number, y2: number) {
+      assert.ok(onTouchStartCb && onTouchMoveCb && onTouchEndCb, 'touch drag handlers must be registered');
+      onTouchStartCb({ changedTouches: [{ identifier: 1, clientX: x1, clientY: y1 }], touches: [{ identifier: 1, clientX: x1, clientY: y1 }] });
+      onTouchMoveCb({ changedTouches: [{ identifier: 1, clientX: x2, clientY: y2 }], touches: [{ identifier: 1, clientX: x2, clientY: y2 }] });
+      onTouchEndCb();
+    },
   };
 }
 
@@ -480,13 +495,9 @@ function runCompiledGame(launchQuery: Record<string, string>) {
   assert.ok(game.shareMenuCalled, 'game.js must enable WeChat share menu');
   assert.equal(game.sharedPayload?.imageUrl, 'assets/share-5x4.png', 'Share card must use 5:4 image');
 
-  // Tick 1: Menu frame (should show Chinese title, Rival Challenge banner, and GameClub button!)
+  // Tick 1: Menu frame (Chinese title + Rival Challenge banner, with no GameClub native button)
   game.step(100);
-  assert.equal(game.gameClubButtons[0]?.shown, true, 'GameClub button must be visible on Menu');
-  const clubStyle = game.gameClubButtons[0]?.options.style as Record<string, number>;
-  assert.equal(clubStyle.left, 10);
-  assert.equal(clubStyle.top, 54);
-  assert.ok(clubStyle.left + clubStyle.width <= 276, 'GameClub must stay left of the WeChat capsule');
+  assert.equal(game.gameClubButtons.length, 0, 'GameClub button must never be created');
   assert.ok(game.texts.includes('速算狂飙'), 'Menu must render registered Chinese title 速算狂飙');
   assert.ok(
     game.texts.some((t) => t.includes('好友同题挑战 · 目标 28 题')),
@@ -495,11 +506,11 @@ function runCompiledGame(launchQuery: Record<string, string>) {
   assert.ok(game.reportedEvents.includes('wx_open'));
   assert.ok(game.reportedEvents.includes('challenge_in'));
 
-  // Start run via PC keyboard Space -> GameClub must hide immediately during gameplay!
+  // Start run via PC keyboard Space; no GameClub control should appear in gameplay either
   game.pressSpace();
   game.step(116);
   game.step(133);
-  assert.equal(game.gameClubButtons[0]?.shown, false, 'GameClub button must auto-hide during active gameplay');
+  assert.equal(game.gameClubButtons.length, 0, 'GameClub button must never be created during gameplay');
   assert.ok(game.reportedEvents.includes('first_run_start'));
   assert.ok(game.reportedEvents.includes('run_start'));
   assert.ok(game.reportedEvents.includes('challenge_accept'));
@@ -509,7 +520,7 @@ function runCompiledGame(launchQuery: Record<string, string>) {
   game.tap(195, 420);
   game.step(150);
 
-  console.log('✓ WeChat Mini-Game runtime boot, Rival ?ch= launch, GameClub lifecycle, PC keys & touch verified');
+  console.log('✓ WeChat Mini-Game runtime boot, Rival ?ch= launch, GameClub-free chrome, PC keys & touch verified');
 }
 
 {
@@ -522,7 +533,21 @@ function runCompiledGame(launchQuery: Record<string, string>) {
     false,
     'Invalid challenge query must fall back to normal menu without a rival banner',
   );
-  console.log('✓ invalid challenge query falls back cleanly and reports challenge_out');
+  assert.ok(game.texts.includes('怎么玩'), 'menu must explain the play-mode section');
+  assert.ok(game.texts.includes('每日同题'), 'daily mode must use a self-explanatory label');
+  assert.equal(game.texts.some((t) => /^每日第\s*\d+\s*期$/.test(t)), false, 'daily issue number must not be the primary label');
+  assert.ok(game.texts.includes('难度'), 'menu must label the difficulty section');
+
+  const latest = (text: string) => game.textRuns.filter((run) => run.text === text).slice(-1)[0];
+  const normal = latest('普通');
+  const devilBefore = latest('地狱');
+  assert.ok(normal && devilBefore, 'difficulty segmented control must render labels');
+  assert.notEqual(devilBefore.fillStyle, '#38BDF8', '地狱 must not start active');
+  game.drag(normal.x, normal.y, devilBefore.x, devilBefore.y);
+  game.step(116);
+  const devilAfter = latest('地狱');
+  assert.equal(devilAfter?.fillStyle, '#38BDF8', 'touch dragging must move difficulty to 地狱');
+  console.log('✓ invalid challenge fallback, self-explanatory menu copy, and touch-drag difficulty verified');
 }
 
 console.log('WeChat Mini-Game smoke tests passed.');

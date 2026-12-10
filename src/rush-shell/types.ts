@@ -121,7 +121,6 @@ export interface ShellPlatformAdapter {
   setScreenReaderStatus?: (text: string) => void;
   onLangChange?: (lang: ShellLang) => void;
   onWorldChange?: (worldId: WorldId) => void;
-  onMenuVisibilityChange?: (visible: boolean) => void;
   onCursorChange?: (pointer: boolean) => void;
   renderTuningOverlay?: (
     ctx: Canvas2DLike,
