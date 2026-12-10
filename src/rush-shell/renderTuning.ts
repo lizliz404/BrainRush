@@ -108,29 +108,9 @@ export function renderTuningModal(
           allowNegative: false,
         },
       },
-      {
-        id: 'rem',
-        label: copy.presetRemainder,
-        value: {
-          operationFocus: OperationFocus.MUL_DIV,
-          numberRange: NumberRangeMode.WITHIN_20,
-          allowRemainder: true,
-          allowNegative: false,
-        },
-      },
-      {
-        id: 'neg',
-        label: copy.presetSigned,
-        value: {
-          operationFocus: OperationFocus.ADD_SUB,
-          numberRange: NumberRangeMode.ABOVE_50,
-          allowRemainder: false,
-          allowNegative: true,
-        },
-      },
     ];
     drawRowLabel(copy.presets);
-    const pw = (innerW - 20) / 5;
+    const pw = (innerW - 10) / 3;
     presets.forEach((p, idx) => {
       const act =
         state.tuning.operationFocus === p.value.operationFocus &&

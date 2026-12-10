@@ -107,9 +107,7 @@ export function renderGameplayView(
   const scoreStr =
     snap.streak >= 3
       ? `${snap.score} 🔥×${snap.streak}`
-      : lang === 'zh'
-        ? `${snap.score} 题`
-        : `${snap.score}`;
+      : String(snap.score);
   ctx.fillText(scoreStr, edgePad + 40 + scorePillW / 2, hudY + 16.5, scorePillW - 10);
 
   // 3. Top-Right HUD (capsule-safe on WeChat; timer + pause only)
@@ -192,20 +190,10 @@ export function renderGameplayView(
   ctx.textBaseline = 'middle';
   ctx.fillText(qText, vp.width / 2, pY + pH / 2 - (isTimed ? 1 : 0), pW - 20);
 
-  // 5. Live Rival Ghost Pace Strip (mistakes go cleanly to GameOver & Mistake Book, no mid-run reveal pill)
-  if (state.activeRivalRun && isTimed) {
-    const subStripY = pY + pH + 12;
-    const elapsed = Math.max(0, Math.min(1, (60000 - snap.timeLeftMs) / 60000));
-    const ghost = Math.floor(state.activeRivalRun.targetScore * elapsed);
-    const delta = snap.score - ghost;
-    ctx.fillStyle = delta >= 0 ? theme.emerald : theme.coral;
-    ctx.font = `700 12px ${SANS_FONT}`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    const paceLabel =
-      delta > 0 ? copy.rivalAhead(delta) : delta < 0 ? copy.rivalBehind(delta) : copy.rivalTied;
-    ctx.fillText(paceLabel, vp.width / 2, subStripY);
-  }
+  // 5. No live rival pace strip. A ghost score computed from the challenge target
+  // and elapsed time tells a player nothing they can act on mid-run: the rival is
+  // not on screen, cannot be checked, and the result is already stated once on the
+  // game-over card. The challenge link itself says "same questions" in plain words.
 
   // 6. Bottom Cue Band — the only text allowed below the play field.
   // Keyboard desktops only, one short line: this is the only place the lane and slam keys
@@ -229,7 +217,7 @@ export function renderGameplayView(
     registry.clear();
     drawModalScrim(ctx, vp.width, vp.height, 0.62);
     const mw = Math.min(300, vp.width - 40);
-    const mh = 228;
+    const mh = 208;
     const mx = (vp.width - mw) / 2;
     const my = (vp.height - mh) / 2;
 
@@ -244,16 +232,12 @@ export function renderGameplayView(
     ctx.font = `700 22px ${SANS_FONT}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'top';
-    ctx.fillText(copy.pausedTitle, vp.width / 2, my + 18);
-
-    ctx.fillStyle = theme.uiMuted;
-    ctx.font = `600 12px ${SANS_FONT}`;
-    ctx.fillText(copy.pausedSub, vp.width / 2, my + 48, mw - 28);
+    ctx.fillText(copy.pausedTitle, vp.width / 2, my + 24);
 
     drawArcadeButton(ctx, registry, {
       id: 'pause-resume',
       x: mx + 18,
-      y: my + 78,
+      y: my + 64,
       w: mw - 36,
       h: 44,
       label: copy.resume,
@@ -270,7 +254,7 @@ export function renderGameplayView(
     drawArcadeButton(ctx, registry, {
       id: 'pause-restart',
       x: mx + 18,
-      y: my + 132,
+      y: my + 118,
       w: mw - 36,
       h: 38,
       label: copy.restart,
@@ -286,7 +270,7 @@ export function renderGameplayView(
     drawArcadeButton(ctx, registry, {
       id: 'pause-menu',
       x: mx + 18,
-      y: my + 178,
+      y: my + 164,
       w: mw - 36,
       h: 34,
       label: copy.mainMenu,

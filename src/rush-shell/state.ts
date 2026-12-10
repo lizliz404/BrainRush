@@ -122,7 +122,6 @@ export class RushShellController {
     if (!ch) return;
     this.state.rivalChallenge = ch;
     this.selectSubject(ch.subjectMode);
-    this.showToast(getShellCopy(this.state.lang).rivalReceivedToast(ch.targetScore), 2800);
     this.platform.telemetry('br_invite_open', {
       subject: ch.subjectMode,
       target_score: ch.targetScore,
@@ -563,8 +562,13 @@ export class RushShellController {
 
     if (this.state.toast && now < this.state.toast.untilMs) {
       const theme = getArenaTheme(this.state.progress.selectedWorld);
+      // The menu keeps a dock at the bottom edge; a toast drawn at the default
+      // height would sit on top of it. Lift the toast above whatever the dock
+      // currently occupies so the hint never covers a persistent control.
+      const dockLift =
+        this.state.gameState === GameState.MENU ? (this.state.dockOpen ? 200 : 54) : 0;
       drawToastBanner(
-        ctx, this.state.viewport.width, this.state.viewport.height, this.state.viewport.safeBottom,
+        ctx, this.state.viewport.width, this.state.viewport.height - dockLift, this.state.viewport.safeBottom,
         this.state.toast.text, theme.gold,
         this.state.toast.canUndo ? { label: getShellCopy(this.state.lang).undo, onTap: () => this.undoClearData(), registry: this.registry } : undefined,
       );
