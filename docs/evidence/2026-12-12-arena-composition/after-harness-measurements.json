@@ -1,0 +1,291 @@
+{
+  "390x844-wide3-4": {
+    "lanes": 4,
+    "edgeGapPx": 12.0,
+    "tiles": [
+      {
+        "label": "垃圾箱",
+        "layout": {
+          "widthMode": "wide",
+          "maxLines": 3
+        },
+        "top": 151.8,
+        "bottom": 218.8,
+        "left": 18,
+        "right": 97.5
+      },
+      {
+        "label": "用于祈使句以鼓励某人做某事",
+        "layout": {
+          "widthMode": "wide",
+          "maxLines": 3
+        },
+        "top": 161.2,
+        "bottom": 228.1,
+        "left": 109.5,
+        "right": 189.0
+      },
+      {
+        "label": "英国广播公司",
+        "layout": {
+          "widthMode": "wide",
+          "maxLines": 3
+        },
+        "top": 157.7,
+        "bottom": 224.7,
+        "left": 201.0,
+        "right": 280.5
+      },
+      {
+        "label": "听英文歌曲",
+        "layout": {
+          "widthMode": "wide",
+          "maxLines": 3
+        },
+        "top": 164.3,
+        "bottom": 231.3,
+        "left": 292.5,
+        "right": 372
+      }
+    ]
+  },
+  "390x844-wide2-4": {
+    "lanes": 3,
+    "edgeGapPx": 12.0,
+    "tiles": [
+      {
+        "label": "listening to music",
+        "layout": {
+          "widthMode": "wide",
+          "maxLines": 2
+        },
+        "top": 156.7,
+        "bottom": 231.9,
+        "left": 18.0,
+        "right": 128.0
+      },
+      {
+        "label": "environment",
+        "layout": {
+          "widthMode": "wide",
+          "maxLines": 2
+        },
+        "top": 164.3,
+        "bottom": 239.5,
+        "left": 140,
+        "right": 250.0
+      },
+      {
+        "label": "refrigerator",
+        "layout": {
+          "widthMode": "wide",
+          "maxLines": 2
+        },
+        "top": 158.5,
+        "bottom": 233.7,
+        "left": 262,
+        "right": 372
+      }
+    ]
+  },
+  "390x844-compact-4": {
+    "lanes": 4,
+    "edgeGapPx": 12.81,
+    "tiles": [
+      {
+        "label": "报纸",
+        "layout": {
+          "widthMode": "compact",
+          "maxLines": 1
+        },
+        "top": 164.8,
+        "bottom": 218.8,
+        "left": 18.4,
+        "right": 97.1
+      },
+      {
+        "label": "一定",
+        "layout": {
+          "widthMode": "compact",
+          "maxLines": 1
+        },
+        "top": 174.1,
+        "bottom": 228.1,
+        "left": 109.9,
+        "right": 188.6
+      },
+      {
+        "label": "电报",
+        "layout": {
+          "widthMode": "compact",
+          "maxLines": 1
+        },
+        "top": 170.7,
+        "bottom": 224.7,
+        "left": 201.4,
+        "right": 280.1
+      },
+      {
+        "label": "晨报",
+        "layout": {
+          "widthMode": "compact",
+          "maxLines": 1
+        },
+        "top": 177.3,
+        "bottom": 231.3,
+        "left": 292.9,
+        "right": 371.6
+      }
+    ]
+  },
+  "390x540-wide3-4": {
+    "lanes": 4,
+    "edgeGapPx": 12.0,
+    "tiles": [
+      {
+        "label": "垃圾箱",
+        "layout": {
+          "widthMode": "wide",
+          "maxLines": 3
+        },
+        "top": 126.1,
+        "bottom": 193.1,
+        "left": 18,
+        "right": 97.5
+      },
+      {
+        "label": "用于祈使句以鼓励某人做某事",
+        "layout": {
+          "widthMode": "wide",
+          "maxLines": 3
+        },
+        "top": 132.1,
+        "bottom": 199.1,
+        "left": 109.5,
+        "right": 189.0
+      },
+      {
+        "label": "英国广播公司",
+        "layout": {
+          "widthMode": "wide",
+          "maxLines": 3
+        },
+        "top": 129.9,
+        "bottom": 196.9,
+        "left": 201.0,
+        "right": 280.5
+      },
+      {
+        "label": "听英文歌曲",
+        "layout": {
+          "widthMode": "wide",
+          "maxLines": 3
+        },
+        "top": 134.1,
+        "bottom": 201.1,
+        "left": 292.5,
+        "right": 372
+      }
+    ]
+  },
+  "1280x800-wide3-4": {
+    "lanes": 4,
+    "edgeGapPx": 12,
+    "tiles": [
+      {
+        "label": "垃圾箱",
+        "layout": {
+          "widthMode": "wide",
+          "maxLines": 3
+        },
+        "top": 126.2,
+        "bottom": 227.9,
+        "left": 216,
+        "right": 419
+      },
+      {
+        "label": "用于祈使句以鼓励某人做某事",
+        "layout": {
+          "widthMode": "wide",
+          "maxLines": 3
+        },
+        "top": 135.1,
+        "bottom": 236.8,
+        "left": 431,
+        "right": 634
+      },
+      {
+        "label": "英国广播公司",
+        "layout": {
+          "widthMode": "wide",
+          "maxLines": 3
+        },
+        "top": 131.8,
+        "bottom": 233.5,
+        "left": 646,
+        "right": 849
+      },
+      {
+        "label": "听英文歌曲",
+        "layout": {
+          "widthMode": "wide",
+          "maxLines": 3
+        },
+        "top": 138.1,
+        "bottom": 239.7,
+        "left": 861,
+        "right": 1064
+      }
+    ]
+  },
+  "1280x800-wide1-4": {
+    "lanes": 4,
+    "edgeGapPx": 12,
+    "tiles": [
+      {
+        "label": "refrigerator",
+        "layout": {
+          "widthMode": "wide",
+          "maxLines": 1
+        },
+        "top": 129.8,
+        "bottom": 211.8,
+        "left": 216,
+        "right": 419
+      },
+      {
+        "label": "newspaper",
+        "layout": {
+          "widthMode": "wide",
+          "maxLines": 1
+        },
+        "top": 138.7,
+        "bottom": 220.7,
+        "left": 431,
+        "right": 634
+      },
+      {
+        "label": "dustbin",
+        "layout": {
+          "widthMode": "wide",
+          "maxLines": 1
+        },
+        "top": 135.4,
+        "bottom": 217.4,
+        "left": 646,
+        "right": 849
+      },
+      {
+        "label": "environment",
+        "layout": {
+          "widthMode": "wide",
+          "maxLines": 1
+        },
+        "top": 141.7,
+        "bottom": 223.7,
+        "left": 861,
+        "right": 1064
+      }
+    ]
+  }
+}

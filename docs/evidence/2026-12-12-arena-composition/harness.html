@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Brain Rush arena composition harness</title>
+    <link rel="stylesheet" href="/play/rush/src/fonts.css" />
+    <style>
+      html, body { margin: 0; background: #07111f; overflow: hidden; }
+      canvas { display: block; }
+    </style>
+  </head>
+  <body>
+    <canvas id="harness"></canvas>
+    <script>window.addEventListener('error', (e) => { document.title = 'ERR: ' + (e.message || e.error); document.body.dataset.error = String(e.message || e.error); });</script>
+    <script type="module">
+      import { DEFAULT_AVATAR, DEFAULT_FEEL_TUNING, DEFAULT_TUNING, DEFAULT_WORD_TUNING } from '/play/rush/src/game/constants.ts';
+      import { renderGameplayView } from '/play/rush/src/rush-shell/renderGameplay.ts';
+      import { computeArenaMetrics, resolveAnswerTileBounds, RushSimulation } from '/play/rush/src/game/simulation.ts';
+      import { getArenaTheme } from '/play/rush/src/game/themes.ts';
+      import { HitRegistry } from '/play/rush/src/canvas-kit/primitives.ts';
+
+      const params = new URLSearchParams(location.search);
+      const width = Number(params.get('w') || 390);
+      const height = Number(params.get('h') || 844);
+      const scenario = params.get('scenario') || 'wide3-4';
+      const freeze = params.get('freeze') !== '0';
+      const yOverride = params.get('y');
+      const touch = params.get('touch') === '1';
+      const runs = Number(params.get('runs') || 0);
+
+      const scenarios = {
+        // widest + tallest real shapes: wide container, 3 wrapped lines
+        'wide3-4': {
+          text: '用于祈使句以鼓励某人做某事',
+          answer: '用于祈使句以鼓励某人做某事',
+          options: ['用于祈使句以鼓励某人做某事', '英国广播公司', '听英文歌曲', '垃圾箱'],
+        },
+        'wide3-3': {
+          text: '用于祈使句以鼓励某人做某事',
+          answer: '用于祈使句以鼓励某人做某事',
+          options: ['用于祈使句以鼓励某人做某事', '英国广播公司', '听英文歌曲'],
+        },
+        'wide3-2': {
+          text: '用于祈使句以鼓励某人做某事',
+          answer: '用于祈使句以鼓励某人做某事',
+          options: ['用于祈使句以鼓励某人做某事', '英国广播公司'],
+        },
+        'wide2-4': {
+          text: '听音乐',
+          answer: 'listening to music',
+          options: ['listening to music', 'refrigerator', 'environment', 'dustbin'],
+        },
+        'wide1-4': {
+          text: '报纸',
+          answer: 'newspaper',
+          options: ['newspaper', 'dustbin', 'environment', 'refrigerator'],
+        },
+        'compact-4': {
+          text: '报纸',
+          answer: '一定',
+          options: ['一定', '电报', '晨报', '报纸'],
+        },
+      };
+
+      const question = scenarios[scenario];
+      if (!question) throw new Error(`unknown scenario ${scenario}`);
+
+      const sim = new RushSimulation(
+        {
+          difficulty: 'NORMAL',
+          playMode: 'QUICK_60',
+          subjectMode: 'WORD',
+          tuning: DEFAULT_TUNING,
+          wordTuning: DEFAULT_WORD_TUNING,
+          feelTuning: { ...DEFAULT_FEEL_TUNING, blockLoad: 'high' },
+          initialLives: 3,
+          seedOverride: 'arena-composition',
+          wordProvider: {
+            generateWordQuestionWithTuning: () => ({ ...question, options: [...question.options] }),
+            generateWordDistractorsForMistake: () => ({ ...question, options: [...question.options] }),
+          },
+        },
+        width,
+        height,
+      );
+
+      if (freeze) for (const block of sim.blocks) block.speed = 0;
+      if (yOverride !== null) for (const block of sim.blocks) block.y = Number(yOverride);
+
+      const canvas = document.getElementById('harness');
+      canvas.width = width;
+      canvas.height = height;
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${height}px`;
+      const ctx = canvas.getContext('2d');
+
+      const vp = {
+        width,
+        height,
+        dpr: 1,
+        safeTop: 8,
+        safeBottom: 8,
+        capsuleBottom: 42,
+        capsuleLeft: width - 12,
+        isDesktop: width >= 760 && width > height,
+        isTouch: touch,
+      };
+      const state = {
+        viewport: vp,
+        lang: 'en',
+        gameState: 'PLAYING',
+        subjectMode: 'WORD',
+        playMode: 'QUICK_60',
+        difficulty: 'NORMAL',
+        avatar: DEFAULT_AVATAR,
+        progress: { selectedWorld: 'cosmic', completedTimedRuns: runs },
+        activeRivalRun: null,
+        hoverHitId: null,
+        inputDevice: touch ? 'touch' : 'pointer',
+        gameOverAtMs: 0,
+      };
+      const platform = {
+        platform: 'web',
+        appTitle: () => 'Brain Rush',
+        allowLangToggle: true,
+        initialLang: 'en',
+        audio: { isMuted: () => true },
+        nowMs: () => performance.now(),
+      };
+
+      const registry = new HitRegistry();
+      const draw = (timeMs) => {
+        ctx.clearRect(0, 0, width, height);
+        renderGameplayView(ctx, registry, state, sim, platform, {
+          onExit: () => {}, onTogglePause: () => {}, onResume: () => {}, onRestart: () => {}, onToggleMute: () => {},
+        }, timeMs);
+      };
+
+      let raf = 0;
+      const loop = (t) => { draw(t); raf = requestAnimationFrame(loop); };
+      raf = requestAnimationFrame(loop);
+
+      window.__arenaHarness = {
+        ready: true,
+        scenario,
+        width,
+        height,
+        laneCount: sim.laneCount,
+        metrics: computeArenaMetrics(width, height, sim.laneCount),
+        theme: getArenaTheme('cosmic'),
+        tiles: () => sim.blocks.map((block) => {
+          const b = resolveAnswerTileBounds(block, computeArenaMetrics(width, height, sim.laneCount), width);
+          return {
+            label: block.value,
+            lane: block.laneIndex,
+            layout: block.tileLayout ?? null,
+            topPx: (b.topPct / 100) * height,
+            bottomPx: (b.bottomPct / 100) * height,
+            leftPx: ((block.x - b.widthPct / 2) / 100) * width,
+            rightPx: ((block.x + b.widthPct / 2) / 100) * width,
+          };
+        }),
+        stop: () => cancelAnimationFrame(raf),
+      };
+    </script>
+  </body>
+</html>

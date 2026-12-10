@@ -12,6 +12,7 @@ import {
 } from '../canvas-kit/primitives';
 import { renderArena } from '../game/renderer';
 import type { RushSimulation } from '../game/simulation';
+import { resolveArenaBands } from '../game/simulation';
 import { getArenaTheme } from '../game/themes';
 import { getShellCopy } from './copy';
 import type { ShellPlatformAdapter, ShellViewState } from './types';
@@ -38,6 +39,15 @@ export function renderGameplayView(
   const showLaneKeys = !vp.isTouch && state.inputDevice !== 'touch';
   const isWide = vp.width >= 760 && vp.width > vp.height;
 
+  // One band contract drives every piece of chrome below; the arena renderer clips the
+  // tile layer to the same bands, so geometry cannot drift between them.
+  const insets = {
+    safeTop: vp.safeTop,
+    safeBottom: vp.safeBottom,
+    capsuleBottom: vp.capsuleBottom,
+  };
+  const bands = resolveArenaBands(vp.width, vp.height, insets);
+
   // 1. Live 60fps Arena Canvas (smooth 3s settle fade after GameOver so hit FX never freeze)
   let impactFade = 1;
   if (state.gameState === GameState.GAME_OVER && state.gameOverAtMs > 0) {
@@ -57,13 +67,14 @@ export function renderGameplayView(
     showLaneKeys,
     timeMs,
     impactFade,
+    insets,
   });
 
   const snap = sim.getHudSnapshot();
   const isTimed = state.playMode === PlayMode.QUICK_60 || state.playMode === PlayMode.DAILY_60;
   const isDrill = state.playMode === PlayMode.MISTAKE_DRILL;
-  const hudY = vp.safeTop + 4;
-  const edgePad = isWide ? 20 : 12;
+  const hudY = bands.hudTop;
+  const edgePad = bands.contentInset;
 
   // 2. Top-Left HUD: Back + Score / Fever Pill
   drawArcadeButton(ctx, registry, {
@@ -145,10 +156,10 @@ export function renderGameplayView(
   ctx.fillText(statusText, rx + timerW / 2, hudY + 16.5, timerW - 8);
 
   // 4. Center Question Prompt Board (clears top bar cleanly + clipped 60s progress bar)
-  const pW = isWide ? Math.min(360, vp.width - 380) : Math.min(296, vp.width - 28);
+  const pW = isWide ? Math.min(360, vp.width - 380) : Math.min(296, vp.width - bands.contentInset * 2);
   const pX = (vp.width - pW) / 2;
-  const pY = isWide ? hudY : vp.capsuleBottom + 4;
-  const pH = isWide ? 48 : 44;
+  const pH = bands.questionBottom - bands.questionTop;
+  const pY = bands.questionTop;
 
   drawRoundRect(ctx, pX, pY, pW, pH, 13);
   ctx.fillStyle = theme.promptBg;
@@ -183,20 +194,21 @@ export function renderGameplayView(
   // and elapsed time tells a player nothing they can act on mid-run: the rival is
   // not on screen, cannot be checked, and the result is already stated once on the
   // game-over card. The challenge link itself says "same questions" in plain words.
-  // 6. Keyboard hint: real desktop keyboards only, one short line. A phone
-  // viewport never sees it, even when the browser mis-reports touch support.
-  // Touch *capability* is not touch *usage*: a touchscreen laptop with a
-  // keyboard still gets the hint until a finger actually touches the screen.
-  const showHint = vp.isDesktop && state.inputDevice !== 'touch';
-  if (state.gameState === GameState.PLAYING && showHint) {
+
+  // 6. Bottom Cue Band — the only text allowed below the play field.
+  // Keyboard desktops only, one short line: this is the only place the lane and slam keys
+  // are taught. A phone viewport never sees it, even when the browser mis-reports touch
+  // support, and a touch session gets no mid-run prose because "tap a tile" is self-evident.
+  const showCue = state.gameState === GameState.PLAYING && showLaneKeys && vp.isDesktop;
+  if (showCue) {
     const hintText = state.inputDevice === 'wasd' ? copy.hintWasd : copy.hintArrows;
     ctx.save();
-    ctx.globalAlpha = 0.62;
+    ctx.globalAlpha = 0.4;
     ctx.fillStyle = theme.uiMuted;
-    ctx.font = `600 11px ${SANS_FONT}`;
+    ctx.font = `600 10px ${SANS_FONT}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'bottom';
-    ctx.fillText(hintText, vp.width / 2, vp.height - vp.safeBottom - 6, vp.width - 24);
+    ctx.fillText(hintText, vp.width / 2, bands.cueBaseline, vp.width - bands.contentInset * 2);
     ctx.restore();
   }
 
