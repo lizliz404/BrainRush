@@ -43,6 +43,10 @@
   --color-back-bg-hover: rgba(15, 23, 42, 0.92);
   --color-back-border: rgba(248, 250, 252, 0.22);
   --color-back-ink: #f8fafc;
+  --color-pocket-paper: #efece5;
+  --color-pocket-ink: #1e2926;
+  --color-pocket-teal: #147d78;
+  --color-pocket-orange: #e8643c;
   --font-display: "Silkscreen", "JetBrains Mono Variable", "PingFang SC", "Noto Sans CJK SC", ui-monospace, monospace;
   --font-sans: "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Noto Sans SC", "HarmonyOS Sans SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono Variable", "PingFang SC", "Noto Sans CJK SC", ui-monospace, monospace;
@@ -282,96 +286,80 @@ body.is-game-page {
 }
 
 .game-frame {
+  position: relative;
+  z-index: 1;
   width: 100%;
   height: 100%;
   border: 0;
   display: block;
 }
 
+.game-stage[data-game-slug="pocket"] {
+  background: var(--color-pocket-paper);
+}
+
 .game-boot {
   position: absolute;
   inset: 0;
-  z-index: 2;
+  z-index: 0;
   display: grid;
   place-items: center;
   padding: 24px;
-  background: var(--color-stage);
-  color: var(--color-ink);
-  opacity: 1;
-  visibility: visible;
-  transition: opacity 240ms ease, visibility 0s linear 240ms;
-}
-
-.game-stage.is-frame-ready .game-boot {
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
+  background: var(--color-pocket-paper);
+  color: var(--color-pocket-ink);
 }
 
 .game-boot-inner {
   display: grid;
   justify-items: center;
-  gap: 11px;
-  width: min(320px, calc(100vw - 72px));
-  padding: 28px 30px 26px;
-  background: var(--color-surface);
-  border: 1px solid rgba(148, 163, 184, 0.28);
-  border-radius: var(--radius-card);
-  box-shadow: 0 6px 0 rgba(0, 0, 0, 0.2);
-  text-align: center;
-}
-
-.game-boot-logo {
-  width: 36px;
-  height: 36px;
-  border-radius: 9px;
-}
-
-.game-boot-kicker {
-  margin: 0;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  font-weight: 650;
-  letter-spacing: 0.14em;
-  line-height: 1.3;
-  color: var(--color-accent);
-  text-transform: uppercase;
+  gap: 17px;
+  transform: translateY(-1vh);
 }
 
 .game-boot-title {
   margin: 0;
-  font-family: var(--font-display);
-  font-size: clamp(14px, 2.4vw, 20px);
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  line-height: 1.45;
-  text-wrap: balance;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 760;
+  letter-spacing: 0.16em;
+  line-height: 1;
 }
 
-.game-boot-meter {
-  width: min(220px, 54vw);
-  height: 3px;
-  margin-top: 4px;
-  overflow: hidden;
-  background: rgba(148, 163, 184, 0.22);
-  border-radius: var(--radius-pill);
+.game-boot-title span {
+  color: var(--color-pocket-orange);
 }
 
-.game-boot-meter span {
-  display: block;
-  width: 38%;
-  height: 100%;
-  background: var(--color-accent);
-  border-radius: inherit;
-  animation: boot-meter 1.1s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+.game-boot-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 8px);
+  gap: 6px;
 }
 
-@keyframes boot-meter {
-  0% {
-    transform: translateX(-105%);
-  }
+.game-boot-grid span {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: rgba(30, 41, 38, 0.24);
+  animation: pocket-boot-scan 1.45s cubic-bezier(0.45, 0, 0.35, 1) infinite;
+}
+
+@keyframes pocket-boot-scan {
+  0%,
   100% {
-    transform: translateX(270%);
+    opacity: 0.5;
+    transform: scale(0.78);
+    background: rgba(30, 41, 38, 0.22);
+  }
+  12%,
+  24% {
+    opacity: 1;
+    transform: scale(1);
+    background: var(--color-pocket-teal);
+  }
+  38% {
+    opacity: 0.5;
+    transform: scale(0.78);
+    background: rgba(30, 41, 38, 0.22);
   }
 }
 
@@ -767,8 +755,7 @@ body.is-game-page {
 
 @media (prefers-reduced-motion: reduce) {
   .game-card,
-  .game-thumb img,
-  .game-boot {
+  .game-thumb img {
     transition: none;
   }
 
@@ -777,8 +764,9 @@ body.is-game-page {
     transform: none;
   }
 
-  .game-boot-meter span {
-    width: 100%;
+  .game-boot-grid span {
+    opacity: 0.72;
+    transform: none;
     animation: none;
   }
 }
