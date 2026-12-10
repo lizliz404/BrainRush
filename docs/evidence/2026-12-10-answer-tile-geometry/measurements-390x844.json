@@ -1,0 +1,1442 @@
+{
+  "capturedAtUtc": "2026-12-10T15:49:39.822Z",
+  "viewport": {
+    "width": 390,
+    "height": 844,
+    "deviceScaleFactor": 1,
+    "mobile": true
+  },
+  "baseline": {
+    "commit": "6bcbfc0",
+    "scenarios": {
+      "en": {
+        "ready": true,
+        "scenario": "en",
+        "width": 390,
+        "height": 844,
+        "labels": [
+          "listening to music",
+          "refrigerator",
+          "environment",
+          "dustbin"
+        ],
+        "arena": {
+          "laneCount": 4,
+          "baseTileWidthPx": 78.81899999999999,
+          "baseTileHeightPx": 53.99999999999999,
+          "laneWidthPx": 91.64999999999998,
+          "runwayWidthPx": 366.5999999999999
+        },
+        "layouts": [
+          {
+            "label": "listening to music",
+            "laneIndex": 0,
+            "laneCount": 4,
+            "tileWidthPx": 78.81899999999999,
+            "tileHeightPx": 53.99999999999999,
+            "tileTopPx": 229.568,
+            "tileBottomPx": 283.568,
+            "fontPx": 12,
+            "lines": [
+              "listening to music"
+            ],
+            "measuredTextWidthPx": 103.99273681640625,
+            "effectiveTextWidthPx": 103.99273681640625,
+            "maxTextWidthPx": 66.20795999999999,
+            "textScaleX": 1,
+            "insideBounds": false,
+            "insideTextSafeArea": false,
+            "layoutMode": "one-line-fixed-tile"
+          },
+          {
+            "label": "refrigerator",
+            "laneIndex": 1,
+            "laneCount": 4,
+            "tileWidthPx": 78.81899999999999,
+            "tileHeightPx": 53.99999999999999,
+            "tileTopPx": 261.64,
+            "tileBottomPx": 315.64,
+            "fontPx": 12,
+            "lines": [
+              "refrigerator"
+            ],
+            "measuredTextWidthPx": 68.54452514648438,
+            "effectiveTextWidthPx": 68.54452514648438,
+            "maxTextWidthPx": 66.20795999999999,
+            "textScaleX": 1,
+            "insideBounds": true,
+            "insideTextSafeArea": true,
+            "layoutMode": "one-line-fixed-tile"
+          },
+          {
+            "label": "environment",
+            "laneIndex": 2,
+            "laneCount": 4,
+            "tileWidthPx": 78.81899999999999,
+            "tileHeightPx": 53.99999999999999,
+            "tileTopPx": 293.712,
+            "tileBottomPx": 347.712,
+            "fontPx": 12,
+            "lines": [
+              "environment"
+            ],
+            "measuredTextWidthPx": 76.80052185058594,
+            "effectiveTextWidthPx": 76.80052185058594,
+            "maxTextWidthPx": 66.20795999999999,
+            "textScaleX": 1,
+            "insideBounds": true,
+            "insideTextSafeArea": false,
+            "layoutMode": "one-line-fixed-tile"
+          },
+          {
+            "label": "dustbin",
+            "laneIndex": 3,
+            "laneCount": 4,
+            "tileWidthPx": 78.81899999999999,
+            "tileHeightPx": 53.99999999999999,
+            "tileTopPx": 325.784,
+            "tileBottomPx": 379.784,
+            "fontPx": 17,
+            "lines": [
+              "dustbin"
+            ],
+            "measuredTextWidthPx": 63.9708251953125,
+            "effectiveTextWidthPx": 63.9708251953125,
+            "maxTextWidthPx": 66.20795999999999,
+            "textScaleX": 1,
+            "insideBounds": true,
+            "insideTextSafeArea": true,
+            "layoutMode": "one-line-fixed-tile"
+          }
+        ],
+        "errors": [],
+        "consoleErrors": [],
+        "screenshot": "docs/evidence/2026-12-10-answer-tile-geometry/before-en-390x844.png"
+      },
+      "zh": {
+        "ready": true,
+        "scenario": "zh",
+        "width": 390,
+        "height": 844,
+        "labels": [
+          "英国广播公司",
+          "听英文歌曲",
+          "垃圾箱",
+          "从那时起"
+        ],
+        "arena": {
+          "laneCount": 4,
+          "baseTileWidthPx": 78.81899999999999,
+          "baseTileHeightPx": 53.99999999999999,
+          "laneWidthPx": 91.64999999999998,
+          "runwayWidthPx": 366.5999999999999
+        },
+        "layouts": [
+          {
+            "label": "英国广播公司",
+            "laneIndex": 0,
+            "laneCount": 4,
+            "tileWidthPx": 78.81899999999999,
+            "tileHeightPx": 53.99999999999999,
+            "tileTopPx": 229.568,
+            "tileBottomPx": 283.568,
+            "fontPx": 12,
+            "lines": [
+              "英国广播公司"
+            ],
+            "measuredTextWidthPx": 72.00054931640625,
+            "effectiveTextWidthPx": 72.00054931640625,
+            "maxTextWidthPx": 66.20795999999999,
+            "textScaleX": 1,
+            "insideBounds": true,
+            "insideTextSafeArea": false,
+            "layoutMode": "one-line-fixed-tile"
+          },
+          {
+            "label": "听英文歌曲",
+            "laneIndex": 1,
+            "laneCount": 4,
+            "tileWidthPx": 78.81899999999999,
+            "tileHeightPx": 53.99999999999999,
+            "tileTopPx": 261.64,
+            "tileBottomPx": 315.64,
+            "fontPx": 13,
+            "lines": [
+              "听英文歌曲"
+            ],
+            "measuredTextWidthPx": 65.00007629394531,
+            "effectiveTextWidthPx": 65.00007629394531,
+            "maxTextWidthPx": 66.20795999999999,
+            "textScaleX": 1,
+            "insideBounds": true,
+            "insideTextSafeArea": true,
+            "layoutMode": "one-line-fixed-tile"
+          },
+          {
+            "label": "垃圾箱",
+            "laneIndex": 2,
+            "laneCount": 4,
+            "tileWidthPx": 78.81899999999999,
+            "tileHeightPx": 53.99999999999999,
+            "tileTopPx": 293.712,
+            "tileBottomPx": 347.712,
+            "fontPx": 22,
+            "lines": [
+              "垃圾箱"
+            ],
+            "measuredTextWidthPx": 66.00022888183594,
+            "effectiveTextWidthPx": 66.00022888183594,
+            "maxTextWidthPx": 66.20795999999999,
+            "textScaleX": 1,
+            "insideBounds": true,
+            "insideTextSafeArea": true,
+            "layoutMode": "one-line-fixed-tile"
+          },
+          {
+            "label": "从那时起",
+            "laneIndex": 3,
+            "laneCount": 4,
+            "tileWidthPx": 78.81899999999999,
+            "tileHeightPx": 53.99999999999999,
+            "tileTopPx": 325.784,
+            "tileBottomPx": 379.784,
+            "fontPx": 16,
+            "lines": [
+              "从那时起"
+            ],
+            "measuredTextWidthPx": 64.0001220703125,
+            "effectiveTextWidthPx": 64.0001220703125,
+            "maxTextWidthPx": 66.20795999999999,
+            "textScaleX": 1,
+            "insideBounds": true,
+            "insideTextSafeArea": true,
+            "layoutMode": "one-line-fixed-tile"
+          }
+        ],
+        "errors": [],
+        "consoleErrors": [],
+        "screenshot": "docs/evidence/2026-12-10-answer-tile-geometry/before-zh-390x844.png"
+      },
+      "en-pack": {
+        "ready": true,
+        "scenario": "en-pack",
+        "width": 390,
+        "height": 844,
+        "labels": [
+          "English-speaking",
+          "selfimprovement",
+          "communication",
+          "mouth-to-mouth"
+        ],
+        "arena": {
+          "laneCount": 4,
+          "baseTileWidthPx": 78.81899999999999,
+          "baseTileHeightPx": 53.99999999999999,
+          "laneWidthPx": 91.64999999999998,
+          "runwayWidthPx": 366.5999999999999
+        },
+        "layouts": [
+          {
+            "label": "English-speaking",
+            "laneIndex": 0,
+            "laneCount": 4,
+            "tileWidthPx": 78.81899999999999,
+            "tileHeightPx": 53.99999999999999,
+            "tileTopPx": 229.568,
+            "tileBottomPx": 283.568,
+            "fontPx": 12,
+            "lines": [
+              "English-speaking"
+            ],
+            "measuredTextWidthPx": 101.04071044921875,
+            "effectiveTextWidthPx": 101.04071044921875,
+            "maxTextWidthPx": 66.20795999999999,
+            "textScaleX": 1,
+            "insideBounds": false,
+            "insideTextSafeArea": false,
+            "layoutMode": "one-line-fixed-tile"
+          },
+          {
+            "label": "selfimprovement",
+            "laneIndex": 1,
+            "laneCount": 4,
+            "tileWidthPx": 78.81899999999999,
+            "tileHeightPx": 53.99999999999999,
+            "tileTopPx": 261.64,
+            "tileBottomPx": 315.64,
+            "fontPx": 12,
+            "lines": [
+              "selfimprovement"
+            ],
+            "measuredTextWidthPx": 101.66473388671875,
+            "effectiveTextWidthPx": 101.66473388671875,
+            "maxTextWidthPx": 66.20795999999999,
+            "textScaleX": 1,
+            "insideBounds": false,
+            "insideTextSafeArea": false,
+            "layoutMode": "one-line-fixed-tile"
+          },
+          {
+            "label": "communication",
+            "laneIndex": 2,
+            "laneCount": 4,
+            "tileWidthPx": 78.81899999999999,
+            "tileHeightPx": 53.99999999999999,
+            "tileTopPx": 293.712,
+            "tileBottomPx": 347.712,
+            "fontPx": 12,
+            "lines": [
+              "communication"
+            ],
+            "measuredTextWidthPx": 92.544677734375,
+            "effectiveTextWidthPx": 92.544677734375,
+            "maxTextWidthPx": 66.20795999999999,
+            "textScaleX": 1,
+            "insideBounds": false,
+            "insideTextSafeArea": false,
+            "layoutMode": "one-line-fixed-tile"
+          },
+          {
+            "label": "mouth-to-mouth",
+            "laneIndex": 3,
+            "laneCount": 4,
+            "tileWidthPx": 78.81899999999999,
+            "tileHeightPx": 53.99999999999999,
+            "tileTopPx": 325.784,
+            "tileBottomPx": 379.784,
+            "fontPx": 12,
+            "lines": [
+              "mouth-to-mouth"
+            ],
+            "measuredTextWidthPx": 99.85272216796875,
+            "effectiveTextWidthPx": 99.85272216796875,
+            "maxTextWidthPx": 66.20795999999999,
+            "textScaleX": 1,
+            "insideBounds": false,
+            "insideTextSafeArea": false,
+            "layoutMode": "one-line-fixed-tile"
+          }
+        ],
+        "errors": [],
+        "consoleErrors": [],
+        "screenshot": "docs/evidence/2026-12-10-answer-tile-geometry/before-en-pack-390x844.png"
+      },
+      "en-long": {
+        "ready": true,
+        "scenario": "en-long",
+        "width": 390,
+        "height": 844,
+        "labels": [
+          "communication",
+          "congratulation",
+          "pronunciation",
+          "neighbourhood"
+        ],
+        "arena": {
+          "laneCount": 4,
+          "baseTileWidthPx": 78.81899999999999,
+          "baseTileHeightPx": 53.99999999999999,
+          "laneWidthPx": 91.64999999999998,
+          "runwayWidthPx": 366.5999999999999
+        },
+        "layouts": [
+          {
+            "label": "communication",
+            "laneIndex": 0,
+            "laneCount": 4,
+            "tileWidthPx": 78.81899999999999,
+            "tileHeightPx": 53.99999999999999,
+            "tileTopPx": 229.568,
+            "tileBottomPx": 283.568,
+            "fontPx": 12,
+            "lines": [
+              "communication"
+            ],
+            "measuredTextWidthPx": 92.544677734375,
+            "effectiveTextWidthPx": 92.544677734375,
+            "maxTextWidthPx": 66.20795999999999,
+            "textScaleX": 1,
+            "insideBounds": false,
+            "insideTextSafeArea": false,
+            "layoutMode": "one-line-fixed-tile"
+          },
+          {
+            "label": "congratulation",
+            "laneIndex": 1,
+            "laneCount": 4,
+            "tileWidthPx": 78.81899999999999,
+            "tileHeightPx": 53.99999999999999,
+            "tileTopPx": 261.64,
+            "tileBottomPx": 315.64,
+            "fontPx": 12,
+            "lines": [
+              "congratulation"
+            ],
+            "measuredTextWidthPx": 87.30064392089844,
+            "effectiveTextWidthPx": 87.30064392089844,
+            "maxTextWidthPx": 66.20795999999999,
+            "textScaleX": 1,
+            "insideBounds": false,
+            "insideTextSafeArea": false,
+            "layoutMode": "one-line-fixed-tile"
+          },
+          {
+            "label": "pronunciation",
+            "laneIndex": 2,
+            "laneCount": 4,
+            "tileWidthPx": 78.81899999999999,
+            "tileHeightPx": 53.99999999999999,
+            "tileTopPx": 293.712,
+            "tileBottomPx": 347.712,
+            "fontPx": 12,
+            "lines": [
+              "pronunciation"
+            ],
+            "measuredTextWidthPx": 84.09660339355469,
+            "effectiveTextWidthPx": 84.09660339355469,
+            "maxTextWidthPx": 66.20795999999999,
+            "textScaleX": 1,
+            "insideBounds": false,
+            "insideTextSafeArea": false,
+            "layoutMode": "one-line-fixed-tile"
+          },
+          {
+            "label": "neighbourhood",
+            "laneIndex": 3,
+            "laneCount": 4,
+            "tileWidthPx": 78.81899999999999,
+            "tileHeightPx": 53.99999999999999,
+            "tileTopPx": 325.784,
+            "tileBottomPx": 379.784,
+            "fontPx": 12,
+            "lines": [
+              "neighbourhood"
+            ],
+            "measuredTextWidthPx": 91.70465087890625,
+            "effectiveTextWidthPx": 91.70465087890625,
+            "maxTextWidthPx": 66.20795999999999,
+            "textScaleX": 1,
+            "insideBounds": false,
+            "insideTextSafeArea": false,
+            "layoutMode": "one-line-fixed-tile"
+          }
+        ],
+        "errors": [],
+        "consoleErrors": [],
+        "screenshot": "docs/evidence/2026-12-10-answer-tile-geometry/before-en-long-390x844.png"
+      },
+      "zh-long": {
+        "ready": true,
+        "scenario": "zh-long",
+        "width": 390,
+        "height": 844,
+        "labels": [
+          "用于祈使句以鼓励某人做某事",
+          "英国广播公司",
+          "听英文歌曲",
+          "垃圾箱"
+        ],
+        "arena": {
+          "laneCount": 4,
+          "baseTileWidthPx": 78.81899999999999,
+          "baseTileHeightPx": 53.99999999999999,
+          "laneWidthPx": 91.64999999999998,
+          "runwayWidthPx": 366.5999999999999
+        },
+        "layouts": [
+          {
+            "label": "用于祈使句以鼓励某人做某事",
+            "laneIndex": 0,
+            "laneCount": 4,
+            "tileWidthPx": 78.81899999999999,
+            "tileHeightPx": 53.99999999999999,
+            "tileTopPx": 229.568,
+            "tileBottomPx": 283.568,
+            "fontPx": 12,
+            "lines": [
+              "用于祈使句以鼓励某人做某事"
+            ],
+            "measuredTextWidthPx": 156.00119018554688,
+            "effectiveTextWidthPx": 156.00119018554688,
+            "maxTextWidthPx": 66.20795999999999,
+            "textScaleX": 1,
+            "insideBounds": false,
+            "insideTextSafeArea": false,
+            "layoutMode": "one-line-fixed-tile"
+          },
+          {
+            "label": "英国广播公司",
+            "laneIndex": 1,
+            "laneCount": 4,
+            "tileWidthPx": 78.81899999999999,
+            "tileHeightPx": 53.99999999999999,
+            "tileTopPx": 261.64,
+            "tileBottomPx": 315.64,
+            "fontPx": 12,
+            "lines": [
+              "英国广播公司"
+            ],
+            "measuredTextWidthPx": 72.00054931640625,
+            "effectiveTextWidthPx": 72.00054931640625,
+            "maxTextWidthPx": 66.20795999999999,
+            "textScaleX": 1,
+            "insideBounds": true,
+            "insideTextSafeArea": false,
+            "layoutMode": "one-line-fixed-tile"
+          },
+          {
+            "label": "听英文歌曲",
+            "laneIndex": 2,
+            "laneCount": 4,
+            "tileWidthPx": 78.81899999999999,
+            "tileHeightPx": 53.99999999999999,
+            "tileTopPx": 293.712,
+            "tileBottomPx": 347.712,
+            "fontPx": 13,
+            "lines": [
+              "听英文歌曲"
+            ],
+            "measuredTextWidthPx": 65.00007629394531,
+            "effectiveTextWidthPx": 65.00007629394531,
+            "maxTextWidthPx": 66.20795999999999,
+            "textScaleX": 1,
+            "insideBounds": true,
+            "insideTextSafeArea": true,
+            "layoutMode": "one-line-fixed-tile"
+          },
+          {
+            "label": "垃圾箱",
+            "laneIndex": 3,
+            "laneCount": 4,
+            "tileWidthPx": 78.81899999999999,
+            "tileHeightPx": 53.99999999999999,
+            "tileTopPx": 325.784,
+            "tileBottomPx": 379.784,
+            "fontPx": 22,
+            "lines": [
+              "垃圾箱"
+            ],
+            "measuredTextWidthPx": 66.00022888183594,
+            "effectiveTextWidthPx": 66.00022888183594,
+            "maxTextWidthPx": 66.20795999999999,
+            "textScaleX": 1,
+            "insideBounds": true,
+            "insideTextSafeArea": true,
+            "layoutMode": "one-line-fixed-tile"
+          }
+        ],
+        "errors": [],
+        "consoleErrors": [],
+        "screenshot": "docs/evidence/2026-12-10-answer-tile-geometry/before-zh-long-390x844.png"
+      }
+    },
+    "note": "Pre-change capture at commit 6bcbfc0, where the widen-and-split wave left twelve English labels at 11px on a 390px phone."
+  },
+  "after": {
+    "commit": "1a44de7c54872b95656c8e2b3d94c787fad397f8",
+    "scenarios": {
+      "en": {
+        "ready": true,
+        "scenario": "en",
+        "width": 390,
+        "height": 844,
+        "labels": [
+          "listening to music",
+          "refrigerator",
+          "environment"
+        ],
+        "arena": {
+          "laneCount": 3,
+          "laneCap": 3,
+          "widthMode": "wide",
+          "maxLines": 2,
+          "baseTileWidthPx": 105.09199999999998,
+          "baseTileHeightPx": 67.25887999999999,
+          "laneWidthPx": 122.19999999999997,
+          "runwayWidthPx": 366.5999999999999
+        },
+        "layouts": [
+          {
+            "label": "listening to music",
+            "laneIndex": 0,
+            "laneCount": 3,
+            "tileWidthPx": 117.19999999999999,
+            "tileHeightPx": 75.32994559999999,
+            "tileTopPx": 221.49693439999996,
+            "tileBottomPx": 296.82687999999996,
+            "fontPx": 25,
+            "lines": [
+              "listening",
+              "to music"
+            ],
+            "measuredTextWidthPx": 106.4254150390625,
+            "effectiveTextWidthPx": 106.4254150390625,
+            "maxTextWidthPx": 109.19999999999999,
+            "textScaleX": 1,
+            "insideBounds": true,
+            "insideTextSafeArea": true,
+            "layoutMode": "two-line"
+          },
+          {
+            "label": "refrigerator",
+            "laneIndex": 1,
+            "laneCount": 3,
+            "tileWidthPx": 117.19999999999999,
+            "tileHeightPx": 75.32994559999999,
+            "tileTopPx": 253.5689344,
+            "tileBottomPx": 328.89887999999996,
+            "fontPx": 19,
+            "lines": [
+              "refrigerator"
+            ],
+            "measuredTextWidthPx": 108.52835083007812,
+            "effectiveTextWidthPx": 108.52835083007812,
+            "maxTextWidthPx": 109.19999999999999,
+            "textScaleX": 1,
+            "insideBounds": true,
+            "insideTextSafeArea": true,
+            "layoutMode": "one-line"
+          },
+          {
+            "label": "environment",
+            "laneIndex": 2,
+            "laneCount": 3,
+            "tileWidthPx": 117.19999999999999,
+            "tileHeightPx": 75.32994559999999,
+            "tileTopPx": 285.6409344,
+            "tileBottomPx": 360.97087999999997,
+            "fontPx": 17,
+            "lines": [
+              "environment"
+            ],
+            "measuredTextWidthPx": 108.79974365234375,
+            "effectiveTextWidthPx": 108.79974365234375,
+            "maxTextWidthPx": 109.19999999999999,
+            "textScaleX": 1,
+            "insideBounds": true,
+            "insideTextSafeArea": true,
+            "layoutMode": "one-line"
+          }
+        ],
+        "errors": [],
+        "consoleErrors": []
+      },
+      "zh": {
+        "ready": true,
+        "scenario": "zh",
+        "width": 390,
+        "height": 844,
+        "labels": [
+          "英国广播公司",
+          "听英文歌曲",
+          "垃圾箱",
+          "从那时起"
+        ],
+        "arena": {
+          "laneCount": 4,
+          "laneCap": 5,
+          "widthMode": "wide",
+          "maxLines": 2,
+          "baseTileWidthPx": 78.81899999999999,
+          "baseTileHeightPx": 53.99999999999999,
+          "laneWidthPx": 91.64999999999998,
+          "runwayWidthPx": 366.5999999999999
+        },
+        "layouts": [
+          {
+            "label": "英国广播公司",
+            "laneIndex": 0,
+            "laneCount": 4,
+            "tileWidthPx": 86.64999999999999,
+            "tileHeightPx": 60.48,
+            "tileTopPx": 223.08799999999997,
+            "tileBottomPx": 283.568,
+            "fontPx": 22,
+            "lines": [
+              "英国广",
+              "播公司"
+            ],
+            "measuredTextWidthPx": 66.00022888183594,
+            "effectiveTextWidthPx": 66.00022888183594,
+            "maxTextWidthPx": 78.64999999999999,
+            "textScaleX": 1,
+            "insideBounds": true,
+            "insideTextSafeArea": true,
+            "layoutMode": "two-line"
+          },
+          {
+            "label": "听英文歌曲",
+            "laneIndex": 1,
+            "laneCount": 4,
+            "tileWidthPx": 86.64999999999999,
+            "tileHeightPx": 60.48,
+            "tileTopPx": 255.16,
+            "tileBottomPx": 315.64,
+            "fontPx": 22,
+            "lines": [
+              "听英",
+              "文歌曲"
+            ],
+            "measuredTextWidthPx": 66.00022888183594,
+            "effectiveTextWidthPx": 66.00022888183594,
+            "maxTextWidthPx": 78.64999999999999,
+            "textScaleX": 1,
+            "insideBounds": true,
+            "insideTextSafeArea": true,
+            "layoutMode": "two-line"
+          },
+          {
+            "label": "垃圾箱",
+            "laneIndex": 2,
+            "laneCount": 4,
+            "tileWidthPx": 86.64999999999999,
+            "tileHeightPx": 60.48,
+            "tileTopPx": 287.23199999999997,
+            "tileBottomPx": 347.712,
+            "fontPx": 23,
+            "lines": [
+              "垃圾箱"
+            ],
+            "measuredTextWidthPx": 69,
+            "effectiveTextWidthPx": 69,
+            "maxTextWidthPx": 78.64999999999999,
+            "textScaleX": 1,
+            "insideBounds": true,
+            "insideTextSafeArea": true,
+            "layoutMode": "one-line"
+          },
+          {
+            "label": "从那时起",
+            "laneIndex": 3,
+            "laneCount": 4,
+            "tileWidthPx": 86.64999999999999,
+            "tileHeightPx": 60.48,
+            "tileTopPx": 319.30400000000003,
+            "tileBottomPx": 379.784,
+            "fontPx": 22,
+            "lines": [
+              "从那",
+              "时起"
+            ],
+            "measuredTextWidthPx": 44.000152587890625,
+            "effectiveTextWidthPx": 44.000152587890625,
+            "maxTextWidthPx": 78.64999999999999,
+            "textScaleX": 1,
+            "insideBounds": true,
+            "insideTextSafeArea": true,
+            "layoutMode": "two-line"
+          }
+        ],
+        "errors": [],
+        "consoleErrors": []
+      },
+      "en-pack": {
+        "ready": true,
+        "scenario": "en-pack",
+        "width": 390,
+        "height": 844,
+        "labels": [
+          "English-speaking",
+          "selfimprovement"
+        ],
+        "arena": {
+          "laneCount": 2,
+          "laneCap": 2,
+          "widthMode": "wide",
+          "maxLines": 2,
+          "baseTileWidthPx": 105.30000000000001,
+          "baseTileHeightPx": 67.39200000000001,
+          "laneWidthPx": 183.29999999999995,
+          "runwayWidthPx": 366.5999999999999
+        },
+        "layouts": [
+          {
+            "label": "English-speaking",
+            "laneIndex": 0,
+            "laneCount": 2,
+            "tileWidthPx": 147.42,
+            "tileHeightPx": 75.47904000000001,
+            "tileTopPx": 221.48096,
+            "tileBottomPx": 296.96000000000004,
+            "fontPx": 29,
+            "lines": [
+              "English-",
+              "speaking"
+            ],
+            "measuredTextWidthPx": 128.84718322753906,
+            "effectiveTextWidthPx": 128.84718322753906,
+            "maxTextWidthPx": 139.42,
+            "textScaleX": 1,
+            "insideBounds": true,
+            "insideTextSafeArea": true,
+            "layoutMode": "two-line"
+          },
+          {
+            "label": "selfimprovement",
+            "laneIndex": 1,
+            "laneCount": 2,
+            "tileWidthPx": 147.42,
+            "tileHeightPx": 75.47904000000001,
+            "tileTopPx": 253.55296000000004,
+            "tileBottomPx": 329.03200000000004,
+            "fontPx": 16,
+            "lines": [
+              "selfimprovement"
+            ],
+            "measuredTextWidthPx": 135.55224609375,
+            "effectiveTextWidthPx": 135.55224609375,
+            "maxTextWidthPx": 139.42,
+            "textScaleX": 1,
+            "insideBounds": true,
+            "insideTextSafeArea": true,
+            "layoutMode": "one-line"
+          }
+        ],
+        "errors": [],
+        "consoleErrors": []
+      },
+      "en-long": {
+        "ready": true,
+        "scenario": "en-long",
+        "width": 390,
+        "height": 844,
+        "labels": [
+          "communication",
+          "congratulation",
+          "pronunciation"
+        ],
+        "arena": {
+          "laneCount": 3,
+          "laneCap": 3,
+          "widthMode": "wide",
+          "maxLines": 1,
+          "baseTileWidthPx": 105.09199999999998,
+          "baseTileHeightPx": 67.25887999999999,
+          "laneWidthPx": 122.19999999999997,
+          "runwayWidthPx": 366.5999999999999
+        },
+        "layouts": [
+          {
+            "label": "communication",
+            "laneIndex": 0,
+            "laneCount": 3,
+            "tileWidthPx": 117.19999999999999,
+            "tileHeightPx": 67.25887999999999,
+            "tileTopPx": 229.56799999999998,
+            "tileBottomPx": 296.82687999999996,
+            "fontPx": 14,
+            "lines": [
+              "communication"
+            ],
+            "measuredTextWidthPx": 107.96757507324219,
+            "effectiveTextWidthPx": 107.96757507324219,
+            "maxTextWidthPx": 109.19999999999999,
+            "textScaleX": 1,
+            "insideBounds": true,
+            "insideTextSafeArea": true,
+            "layoutMode": "one-line"
+          },
+          {
+            "label": "congratulation",
+            "laneIndex": 1,
+            "laneCount": 3,
+            "tileWidthPx": 117.19999999999999,
+            "tileHeightPx": 67.25887999999999,
+            "tileTopPx": 261.64,
+            "tileBottomPx": 328.89887999999996,
+            "fontPx": 15,
+            "lines": [
+              "congratulation"
+            ],
+            "measuredTextWidthPx": 109.12577819824219,
+            "effectiveTextWidthPx": 109.12577819824219,
+            "maxTextWidthPx": 109.19999999999999,
+            "textScaleX": 1,
+            "insideBounds": true,
+            "insideTextSafeArea": true,
+            "layoutMode": "one-line"
+          },
+          {
+            "label": "pronunciation",
+            "laneIndex": 2,
+            "laneCount": 3,
+            "tileWidthPx": 117.19999999999999,
+            "tileHeightPx": 67.25887999999999,
+            "tileTopPx": 293.712,
+            "tileBottomPx": 360.97087999999997,
+            "fontPx": 15,
+            "lines": [
+              "pronunciation"
+            ],
+            "measuredTextWidthPx": 105.1207275390625,
+            "effectiveTextWidthPx": 105.1207275390625,
+            "maxTextWidthPx": 109.19999999999999,
+            "textScaleX": 1,
+            "insideBounds": true,
+            "insideTextSafeArea": true,
+            "layoutMode": "one-line"
+          }
+        ],
+        "errors": [],
+        "consoleErrors": []
+      },
+      "zh-long": {
+        "ready": true,
+        "scenario": "zh-long",
+        "width": 390,
+        "height": 844,
+        "labels": [
+          "用于祈使句以鼓励某人做某事",
+          "英国广播公司",
+          "听英文歌曲",
+          "垃圾箱"
+        ],
+        "arena": {
+          "laneCount": 4,
+          "laneCap": 5,
+          "widthMode": "wide",
+          "maxLines": 3,
+          "baseTileWidthPx": 78.81899999999999,
+          "baseTileHeightPx": 53.99999999999999,
+          "laneWidthPx": 91.64999999999998,
+          "runwayWidthPx": 366.5999999999999
+        },
+        "layouts": [
+          {
+            "label": "用于祈使句以鼓励某人做某事",
+            "laneIndex": 0,
+            "laneCount": 4,
+            "tileWidthPx": 86.64999999999999,
+            "tileHeightPx": 66.95999999999998,
+            "tileTopPx": 216.60799999999998,
+            "tileBottomPx": 283.568,
+            "fontPx": 15,
+            "lines": [
+              "用于祈使",
+              "句以鼓励",
+              "某人做某事"
+            ],
+            "measuredTextWidthPx": 75.00053405761719,
+            "effectiveTextWidthPx": 75.00053405761719,
+            "maxTextWidthPx": 78.64999999999999,
+            "textScaleX": 1,
+            "insideBounds": true,
+            "insideTextSafeArea": true,
+            "layoutMode": "three-line"
+          },
+          {
+            "label": "英国广播公司",
+            "laneIndex": 1,
+            "laneCount": 4,
+            "tileWidthPx": 86.64999999999999,
+            "tileHeightPx": 66.95999999999998,
+            "tileTopPx": 248.68,
+            "tileBottomPx": 315.64,
+            "fontPx": 23,
+            "lines": [
+              "英国广",
+              "播公司"
+            ],
+            "measuredTextWidthPx": 69,
+            "effectiveTextWidthPx": 69,
+            "maxTextWidthPx": 78.64999999999999,
+            "textScaleX": 1,
+            "insideBounds": true,
+            "insideTextSafeArea": true,
+            "layoutMode": "two-line"
+          },
+          {
+            "label": "听英文歌曲",
+            "laneIndex": 2,
+            "laneCount": 4,
+            "tileWidthPx": 86.64999999999999,
+            "tileHeightPx": 66.95999999999998,
+            "tileTopPx": 280.75199999999995,
+            "tileBottomPx": 347.712,
+            "fontPx": 23,
+            "lines": [
+              "听英",
+              "文歌曲"
+            ],
+            "measuredTextWidthPx": 69,
+            "effectiveTextWidthPx": 69,
+            "maxTextWidthPx": 78.64999999999999,
+            "textScaleX": 1,
+            "insideBounds": true,
+            "insideTextSafeArea": true,
+            "layoutMode": "two-line"
+          },
+          {
+            "label": "垃圾箱",
+            "laneIndex": 3,
+            "laneCount": 4,
+            "tileWidthPx": 86.64999999999999,
+            "tileHeightPx": 66.95999999999998,
+            "tileTopPx": 312.824,
+            "tileBottomPx": 379.784,
+            "fontPx": 23,
+            "lines": [
+              "垃圾箱"
+            ],
+            "measuredTextWidthPx": 69,
+            "effectiveTextWidthPx": 69,
+            "maxTextWidthPx": 78.64999999999999,
+            "textScaleX": 1,
+            "insideBounds": true,
+            "insideTextSafeArea": true,
+            "layoutMode": "one-line"
+          }
+        ],
+        "errors": [],
+        "consoleErrors": []
+      },
+      "en-development": {
+        "ready": true,
+        "scenario": "en-development",
+        "width": 390,
+        "height": 844,
+        "labels": [
+          "development",
+          "growth",
+          "change"
+        ],
+        "arena": {
+          "laneCount": 3,
+          "laneCap": 3,
+          "widthMode": "wide",
+          "maxLines": 1,
+          "baseTileWidthPx": 105.09199999999998,
+          "baseTileHeightPx": 67.25887999999999,
+          "laneWidthPx": 122.19999999999997,
+          "runwayWidthPx": 366.5999999999999
+        },
+        "layouts": [
+          {
+            "label": "development",
+            "laneIndex": 0,
+            "laneCount": 3,
+            "tileWidthPx": 117.19999999999999,
+            "tileHeightPx": 67.25887999999999,
+            "tileTopPx": 229.56799999999998,
+            "tileBottomPx": 296.82687999999996,
+            "fontPx": 16,
+            "lines": [
+              "development"
+            ],
+            "measuredTextWidthPx": 104.99220275878906,
+            "effectiveTextWidthPx": 104.99220275878906,
+            "maxTextWidthPx": 109.19999999999999,
+            "textScaleX": 1,
+            "insideBounds": true,
+            "insideTextSafeArea": true,
+            "layoutMode": "one-line"
+          },
+          {
+            "label": "growth",
+            "laneIndex": 1,
+            "laneCount": 3,
+            "tileWidthPx": 117.19999999999999,
+            "tileHeightPx": 67.25887999999999,
+            "tileTopPx": 261.64,
+            "tileBottomPx": 328.89887999999996,
+            "fontPx": 29,
+            "lines": [
+              "growth"
+            ],
+            "measuredTextWidthPx": 103.32713317871094,
+            "effectiveTextWidthPx": 103.32713317871094,
+            "maxTextWidthPx": 109.19999999999999,
+            "textScaleX": 1,
+            "insideBounds": true,
+            "insideTextSafeArea": true,
+            "layoutMode": "one-line"
+          },
+          {
+            "label": "change",
+            "laneIndex": 2,
+            "laneCount": 3,
+            "tileWidthPx": 117.19999999999999,
+            "tileHeightPx": 67.25887999999999,
+            "tileTopPx": 293.712,
+            "tileBottomPx": 360.97087999999997,
+            "fontPx": 29,
+            "lines": [
+              "change"
+            ],
+            "measuredTextWidthPx": 103.18215942382812,
+            "effectiveTextWidthPx": 103.18215942382812,
+            "maxTextWidthPx": 109.19999999999999,
+            "textScaleX": 1,
+            "insideBounds": true,
+            "insideTextSafeArea": true,
+            "layoutMode": "one-line"
+          }
+        ],
+        "errors": [],
+        "consoleErrors": []
+      },
+      "en-independence": {
+        "ready": true,
+        "scenario": "en-independence",
+        "width": 390,
+        "height": 844,
+        "labels": [
+          "independence",
+          "freedom",
+          "liberty"
+        ],
+        "arena": {
+          "laneCount": 3,
+          "laneCap": 3,
+          "widthMode": "wide",
+          "maxLines": 1,
+          "baseTileWidthPx": 105.09199999999998,
+          "baseTileHeightPx": 67.25887999999999,
+          "laneWidthPx": 122.19999999999997,
+          "runwayWidthPx": 366.5999999999999
+        },
+        "layouts": [
+          {
+            "label": "independence",
+            "laneIndex": 0,
+            "laneCount": 3,
+            "tileWidthPx": 117.19999999999999,
+            "tileHeightPx": 67.25887999999999,
+            "tileTopPx": 229.56799999999998,
+            "tileBottomPx": 296.82687999999996,
+            "fontPx": 15,
+            "lines": [
+              "independence"
+            ],
+            "measuredTextWidthPx": 104.70071411132812,
+            "effectiveTextWidthPx": 104.70071411132812,
+            "maxTextWidthPx": 109.19999999999999,
+            "textScaleX": 1,
+            "insideBounds": true,
+            "insideTextSafeArea": true,
+            "layoutMode": "one-line"
+          },
+          {
+            "label": "freedom",
+            "laneIndex": 1,
+            "laneCount": 3,
+            "tileWidthPx": 117.19999999999999,
+            "tileHeightPx": 67.25887999999999,
+            "tileTopPx": 261.64,
+            "tileBottomPx": 328.89887999999996,
+            "fontPx": 26,
+            "lines": [
+              "freedom"
+            ],
+            "measuredTextWidthPx": 108.99212646484375,
+            "effectiveTextWidthPx": 108.99212646484375,
+            "maxTextWidthPx": 109.19999999999999,
+            "textScaleX": 1,
+            "insideBounds": true,
+            "insideTextSafeArea": true,
+            "layoutMode": "one-line"
+          },
+          {
+            "label": "liberty",
+            "laneIndex": 2,
+            "laneCount": 3,
+            "tileWidthPx": 117.19999999999999,
+            "tileHeightPx": 67.25887999999999,
+            "tileTopPx": 293.712,
+            "tileBottomPx": 360.97087999999997,
+            "fontPx": 29,
+            "lines": [
+              "liberty"
+            ],
+            "measuredTextWidthPx": 94.97512817382812,
+            "effectiveTextWidthPx": 94.97512817382812,
+            "maxTextWidthPx": 109.19999999999999,
+            "textScaleX": 1,
+            "insideBounds": true,
+            "insideTextSafeArea": true,
+            "layoutMode": "one-line"
+          }
+        ],
+        "errors": [],
+        "consoleErrors": []
+      },
+      "en-stomachache": {
+        "ready": true,
+        "scenario": "en-stomachache",
+        "width": 390,
+        "height": 844,
+        "labels": [
+          "stomachache",
+          "headache",
+          "toothache"
+        ],
+        "arena": {
+          "laneCount": 3,
+          "laneCap": 3,
+          "widthMode": "wide",
+          "maxLines": 1,
+          "baseTileWidthPx": 105.09199999999998,
+          "baseTileHeightPx": 67.25887999999999,
+          "laneWidthPx": 122.19999999999997,
+          "runwayWidthPx": 366.5999999999999
+        },
+        "layouts": [
+          {
+            "label": "stomachache",
+            "laneIndex": 0,
+            "laneCount": 3,
+            "tileWidthPx": 117.19999999999999,
+            "tileHeightPx": 67.25887999999999,
+            "tileTopPx": 229.56799999999998,
+            "tileBottomPx": 296.82687999999996,
+            "fontPx": 16,
+            "lines": [
+              "stomachache"
+            ],
+            "measuredTextWidthPx": 104.97622680664062,
+            "effectiveTextWidthPx": 104.97622680664062,
+            "maxTextWidthPx": 109.19999999999999,
+            "textScaleX": 1,
+            "insideBounds": true,
+            "insideTextSafeArea": true,
+            "layoutMode": "one-line"
+          },
+          {
+            "label": "headache",
+            "laneIndex": 1,
+            "laneCount": 3,
+            "tileWidthPx": 117.19999999999999,
+            "tileHeightPx": 67.25887999999999,
+            "tileTopPx": 261.64,
+            "tileBottomPx": 328.89887999999996,
+            "fontPx": 22,
+            "lines": [
+              "headache"
+            ],
+            "measuredTextWidthPx": 105.18235778808594,
+            "effectiveTextWidthPx": 105.18235778808594,
+            "maxTextWidthPx": 109.19999999999999,
+            "textScaleX": 1,
+            "insideBounds": true,
+            "insideTextSafeArea": true,
+            "layoutMode": "one-line"
+          },
+          {
+            "label": "toothache",
+            "laneIndex": 2,
+            "laneCount": 3,
+            "tileWidthPx": 117.19999999999999,
+            "tileHeightPx": 67.25887999999999,
+            "tileTopPx": 293.712,
+            "tileBottomPx": 360.97087999999997,
+            "fontPx": 21,
+            "lines": [
+              "toothache"
+            ],
+            "measuredTextWidthPx": 105.54554748535156,
+            "effectiveTextWidthPx": 105.54554748535156,
+            "maxTextWidthPx": 109.19999999999999,
+            "textScaleX": 1,
+            "insideBounds": true,
+            "insideTextSafeArea": true,
+            "layoutMode": "one-line"
+          }
+        ],
+        "errors": [],
+        "consoleErrors": []
+      },
+      "en-have-a-stomachache": {
+        "ready": true,
+        "scenario": "en-have-a-stomachache",
+        "width": 390,
+        "height": 844,
+        "labels": [
+          "have a stomachache",
+          "have a headache",
+          "have a fever"
+        ],
+        "arena": {
+          "laneCount": 3,
+          "laneCap": 3,
+          "widthMode": "wide",
+          "maxLines": 2,
+          "baseTileWidthPx": 105.09199999999998,
+          "baseTileHeightPx": 67.25887999999999,
+          "laneWidthPx": 122.19999999999997,
+          "runwayWidthPx": 366.5999999999999
+        },
+        "layouts": [
+          {
+            "label": "have a stomachache",
+            "laneIndex": 0,
+            "laneCount": 3,
+            "tileWidthPx": 117.19999999999999,
+            "tileHeightPx": 75.32994559999999,
+            "tileTopPx": 221.49693439999996,
+            "tileBottomPx": 296.82687999999996,
+            "fontPx": 16,
+            "lines": [
+              "have a",
+              "stomachache"
+            ],
+            "measuredTextWidthPx": 104.97622680664062,
+            "effectiveTextWidthPx": 104.97622680664062,
+            "maxTextWidthPx": 109.19999999999999,
+            "textScaleX": 1,
+            "insideBounds": true,
+            "insideTextSafeArea": true,
+            "layoutMode": "two-line"
+          },
+          {
+            "label": "have a headache",
+            "laneIndex": 1,
+            "laneCount": 3,
+            "tileWidthPx": 117.19999999999999,
+            "tileHeightPx": 75.32994559999999,
+            "tileTopPx": 253.5689344,
+            "tileBottomPx": 328.89887999999996,
+            "fontPx": 22,
+            "lines": [
+              "have a",
+              "headache"
+            ],
+            "measuredTextWidthPx": 105.18235778808594,
+            "effectiveTextWidthPx": 105.18235778808594,
+            "maxTextWidthPx": 109.19999999999999,
+            "textScaleX": 1,
+            "insideBounds": true,
+            "insideTextSafeArea": true,
+            "layoutMode": "two-line"
+          },
+          {
+            "label": "have a fever",
+            "laneIndex": 2,
+            "laneCount": 3,
+            "tileWidthPx": 117.19999999999999,
+            "tileHeightPx": 75.32994559999999,
+            "tileTopPx": 285.6409344,
+            "tileBottomPx": 360.97087999999997,
+            "fontPx": 29,
+            "lines": [
+              "have a",
+              "fever"
+            ],
+            "measuredTextWidthPx": 92.74214172363281,
+            "effectiveTextWidthPx": 92.74214172363281,
+            "maxTextWidthPx": 109.19999999999999,
+            "textScaleX": 1,
+            "insideBounds": true,
+            "insideTextSafeArea": true,
+            "layoutMode": "two-line"
+          }
+        ],
+        "errors": [],
+        "consoleErrors": []
+      }
+    }
+  },
+  "readability": {
+    "floorPx": 12,
+    "planFontPx": 13,
+    "englishMinimumFontPx": 13,
+    "chineseMinimumFontPx": 15,
+    "englishLaneCounts": {
+      "2": 1,
+      "3": 113,
+      "4": 2888
+    },
+    "labelsBelowFloor": [],
+    "source": "production-label-scan-390x844.json"
+  },
+  "longLabelLaneReduction": {
+    "why": "Readability beats option count: these waves now spawn with three lanes so the label keeps a legible size instead of shrinking to 11px in four lanes.",
+    "labels": [
+      {
+        "label": "development",
+        "before": {
+          "laneCount": 4,
+          "fontPx": 11,
+          "lines": [
+            "development"
+          ],
+          "tileWidthPx": 86.65
+        },
+        "after": {
+          "laneCount": 3,
+          "fontPx": 16,
+          "lines": [
+            "development"
+          ],
+          "tileWidthPx": 117.2
+        },
+        "screenshotBefore": "before-en-development-390x844.png",
+        "screenshotAfter": "after-en-development-390x844.png"
+      },
+      {
+        "label": "independence",
+        "before": {
+          "laneCount": 4,
+          "fontPx": 11,
+          "lines": [
+            "independence"
+          ],
+          "tileWidthPx": 86.65
+        },
+        "after": {
+          "laneCount": 3,
+          "fontPx": 15,
+          "lines": [
+            "independence"
+          ],
+          "tileWidthPx": 117.2
+        },
+        "screenshotBefore": "before-en-independence-390x844.png",
+        "screenshotAfter": "after-en-independence-390x844.png"
+      },
+      {
+        "label": "stomachache",
+        "before": {
+          "laneCount": 4,
+          "fontPx": 11,
+          "lines": [
+            "stomachache"
+          ],
+          "tileWidthPx": 86.65
+        },
+        "after": {
+          "laneCount": 3,
+          "fontPx": 16,
+          "lines": [
+            "stomachache"
+          ],
+          "tileWidthPx": 117.2
+        },
+        "screenshotBefore": "before-en-stomachache-390x844.png",
+        "screenshotAfter": "after-en-stomachache-390x844.png"
+      },
+      {
+        "label": "have a stomachache",
+        "before": {
+          "laneCount": 4,
+          "fontPx": 11,
+          "lines": [
+            "have a",
+            "stomachache"
+          ],
+          "tileWidthPx": 86.65
+        },
+        "after": {
+          "laneCount": 3,
+          "fontPx": 16,
+          "lines": [
+            "have a",
+            "stomachache"
+          ],
+          "tileWidthPx": 117.2
+        },
+        "screenshotBefore": "before-en-have-a-stomachache-390x844.png",
+        "screenshotAfter": "after-en-have-a-stomachache-390x844.png"
+      }
+    ]
+  }
+}

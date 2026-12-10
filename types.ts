@@ -132,6 +132,11 @@ export interface ClozeItem {
   difficulty: Difficulty;
 }
 
+export interface AnswerContainerLayout {
+  widthMode: 'compact' | 'wide';
+  maxLines: 1 | 2 | 3;
+}
+
 export interface BlockEntity {
   id: string;
   waveId: number;
@@ -143,6 +148,7 @@ export interface BlockEntity {
   value: string;
   isCorrect: boolean;
   speed: number;
+  tileLayout?: AnswerContainerLayout;
 }
 
 export interface PlayerEntity {
