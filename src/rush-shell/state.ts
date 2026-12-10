@@ -274,7 +274,8 @@ export class RushShellController {
     if (pointerType === 'touch') {
       this.state.inputDevice = 'touch';
       this.state.viewport = { ...this.state.viewport, isTouch: true };
-    } else if (this.state.inputDevice === 'touch' && !this.state.viewport.isTouch) {
+    } else if (this.state.inputDevice === 'touch') {
+      // A mouse event is proof of a mouse, even on a touch-capable laptop.
       this.state.inputDevice = 'pointer';
     }
 
@@ -499,7 +500,6 @@ export class RushShellController {
         onTogglePause: () => (this.state.gameState === GameState.PAUSED ? this.resume() : this.pause()),
         onResume: () => this.resume(),
         onRestart: () => this.restartCurrentRun(false),
-        onToggleMute: () => this.toggleMute(),
       }, ts);
 
       if (this.state.gameState === GameState.GAME_OVER) {

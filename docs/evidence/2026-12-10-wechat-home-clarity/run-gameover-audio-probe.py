@@ -23,7 +23,7 @@ taps are real compositor input, and the run length is whatever the shipped game
 does when nobody taps. This exists because screenshots alone cannot show which
 BGM mode is running or whether audio was constructed before a gesture.
 
-Coordinates: the 60s mode card centre (160, 300) and the gameplay back arrow
+Coordinates: the 60s mode tile centre (85, 277) and the gameplay back arrow
 centre (29, 28) are layout constants of the home menu and the gameplay HUD.
 """
 
@@ -116,7 +116,7 @@ shot("02-menu-bgm")
 #    centre. Nothing is tapped afterwards, so the sprint ends on its own clock.
 eclick(287, 30)
 wait(0.6)
-eclick(98, 315)
+eclick(85, 277)
 wait(1.5)
 mark("playing-1.5s")
 print("[bgm chains]", bgm(), flush=True)

@@ -11,10 +11,8 @@ import {
 } from '../canvas-kit/primitives';
 import { drawCanvasIcon, type CanvasIconName } from '../canvas-kit/icons';
 import { CharacterId, DIFFICULTY_CONFIG } from '../game/constants';
-import { getDailyIssueNumber } from '../game/progression';
 import { renderMenuBackdrop } from '../game/renderer';
 import { ArenaTheme, getArenaTheme } from '../game/themes';
-import { getLocalDateSeed } from '../../utils/random';
 import { getShellCopy, ShellCopy } from './copy';
 import { renderHeroWorldDock } from './renderDock';
 import type { ShellPlatformAdapter, ShellViewState } from './types';
@@ -37,29 +35,6 @@ export interface MenuRenderActions {
   onOpenRankModal: () => void;
   onCloseRankModal: () => void;
   onShareGroupRank: () => void;
-}
-
-function drawSectionHeading(
-  ctx: Canvas2DLike,
-  label: string,
-  hint: string | null,
-  x: number,
-  centerY: number,
-  w: number,
-  theme: ArenaTheme,
-): void {
-  ctx.fillStyle = theme.uiMuted;
-  ctx.font = `600 11px ${SANS_FONT}`;
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(label, x, centerY);
-  if (hint) {
-    ctx.globalAlpha = 0.78;
-    ctx.font = `500 10px ${SANS_FONT}`;
-    ctx.textAlign = 'right';
-    ctx.fillText(hint, x + w, centerY);
-    ctx.globalAlpha = 1;
-  }
 }
 
 function drawSubjectToggle(
@@ -130,7 +105,6 @@ function drawModeGroup(
   state: ShellViewState,
   copy: ShellCopy,
   theme: ArenaTheme,
-  dailyNum: number,
   x: number,
   y: number,
   w: number,
@@ -147,13 +121,13 @@ function drawModeGroup(
   const gap = 5;
   const tileW = (w - pad * 2 - gap * 2) / 3;
   const tileH = h - pad * 2;
-  const modes: Array<[string, PlayMode, CanvasIconName, string, string, string]> = [
-    ['start-60', PlayMode.QUICK_60, 'timer', copy.sprint60, copy.sprint60Sub, theme.accent],
-    ['start-daily', PlayMode.DAILY_60, 'daily', copy.dailyMode, copy.dailyModeSub(dailyNum), theme.gold],
-    ['start-classic', PlayMode.CLASSIC, 'flag', copy.classicMode, copy.classicModeSub, theme.uiMuted],
+  const modes: Array<[string, PlayMode, CanvasIconName, string, string]> = [
+    ['start-60', PlayMode.QUICK_60, 'timer', copy.sprint60, theme.accent],
+    ['start-daily', PlayMode.DAILY_60, 'daily', copy.dailyMode, theme.gold],
+    ['start-classic', PlayMode.CLASSIC, 'flag', copy.classicMode, theme.uiMuted],
   ];
 
-  modes.forEach(([id, mode, icon, label, sub, color], idx) => {
+  modes.forEach(([id, mode, icon, label, color], idx) => {
     const tx = x + pad + idx * (tileW + gap);
     const ty = y + pad;
     const hovered = state.hoverHitId === id;
@@ -165,22 +139,20 @@ function drawModeGroup(
       radius: 11,
     });
 
-    const compact = tileH < 72;
-    const iconSize = compact ? 15 : 17;
-    const iconY = ty + (compact ? 7 : 9);
-    drawCanvasIcon(ctx, icon, tx + (tileW - iconSize) / 2, iconY, iconSize, color);
+    // Icon above one label, centred as a pair: the tile states the choice and
+    // nothing else. The old 9px sub-copy was unreadable at 390px.
+    const compact = tileH < 64;
+    const iconSize = compact ? 16 : 18;
+    const labelPx = compact ? 12 : 13;
+    const stackH = iconSize + 12 + labelPx;
+    const stackTop = ty + Math.max(6, (tileH - stackH) / 2);
+    drawCanvasIcon(ctx, icon, tx + (tileW - iconSize) / 2, stackTop, iconSize, color);
 
-    const labelY = ty + tileH * (compact ? 0.56 : 0.58);
     ctx.fillStyle = idx === 0 ? theme.accent : theme.uiText;
-    ctx.font = `700 ${compact ? 12 : 13}px ${SANS_FONT}`;
+    ctx.font = `700 ${labelPx}px ${SANS_FONT}`;
     ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(label, tx + tileW / 2, labelY, tileW - 10);
-
-    const subY = ty + tileH * (compact ? 0.82 : 0.8);
-    ctx.fillStyle = theme.uiMuted;
-    ctx.font = `500 ${compact ? 9 : 10}px ${SANS_FONT}`;
-    ctx.fillText(sub, tx + tileW / 2, subY, tileW - 8);
+    ctx.textBaseline = 'top';
+    ctx.fillText(label, tx + tileW / 2, stackTop + iconSize + 10, tileW - 10);
 
     registry.add({ id, x: tx, y: ty, w: tileW, h: tileH, onTap: () => actions.onStartMode(mode) });
   });
@@ -230,13 +202,29 @@ function drawDifficultyRoller(
     const dist = Math.abs(idx - position);
     const labelX = centerX + (idx - position) * spacing;
     const active = idx === selectedIndex;
-    ctx.globalAlpha = Math.max(0.16, 1 - dist * 0.42);
+    // Neighbours fade out with distance and the far end of the roller is not
+    // drawn at all: a half-cut label at the clip edge reads as a rendering bug
+    // rather than as "there is one more level to the right".
+    const fade = 1 - dist * 0.62;
+    if (fade <= 0.02) return;
+    ctx.globalAlpha = Math.min(1, fade);
     ctx.fillStyle = active ? theme.accent : theme.uiMuted;
     ctx.font = `700 ${active ? (h < 44 ? 11 : 13) : 10}px ${SANS_FONT}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(DIFFICULTY_CONFIG[d].label[state.lang], labelX, centerY - 1, windowW - 14);
   });
+  // A one-glyph nudge on each side, only when a neighbour exists: the far end
+  // of the roller is not drawn (a cut label reads as a bug), so this keeps the
+  // hidden levels discoverable without adding a caption.
+  ctx.fillStyle = theme.uiMuted;
+  ctx.font = `600 14px ${SANS_FONT}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.globalAlpha = 0.55;
+  if (selectedIndex > 0) ctx.fillText('‹', x + 9, centerY);
+  if (selectedIndex < maxIndex) ctx.fillText('›', x + w - 9, centerY);
+  ctx.globalAlpha = 1;
   ctx.restore();
 
   ctx.save();
@@ -409,7 +397,6 @@ export function renderMenuView(
   ctx.textBaseline = 'top';
   ctx.fillText(platform.appTitle(lang), vp.width / 2, topY, vp.width - 32);
 
-  const dailyNum = getDailyIssueNumber(getLocalDateSeed());
   const streakNote =
     state.progress.dailyStreak > 0 ? ` · ${copy.dailyStreak(state.progress.dailyStreak)}` : '';
   const statLine = isWide
@@ -423,12 +410,12 @@ export function renderMenuView(
   const panelX = (vp.width - panelW) / 2;
   const compactCard = Boolean(state.rivalChallenge) || vp.height < 700;
   const padIn = compactCard ? 12 : 18;
-  const sectionH = compactCard ? 18 : 20;
-  const sectionGap = compactCard ? 8 : 16;
-  const subH = compactCard ? 42 : 52;
-  const modeH = compactCard ? 64 : 88;
-  const diffH = compactCard ? 42 : 50;
-  const cardH = padIn + sectionH + subH + sectionGap + sectionH + modeH + sectionGap + sectionH + diffH + padIn;
+  const sectionGap = compactCard ? 12 : 20;
+  const subH = compactCard ? 46 : 56;
+  const modeH = compactCard ? 62 : 76;
+  const hintH = 16;
+  const diffH = compactCard ? 44 : 50;
+  const cardH = padIn + subH + sectionGap + modeH + sectionGap + hintH + 8 + diffH + padIn;
   const naturalCardY = topY + (isWide ? 74 : 76);
   let cursorY = naturalCardY;
 
@@ -490,29 +477,24 @@ export function renderMenuView(
     radius: 18,
   });
 
+  // No section labels: three grouped controls state their own choice. The one
+  // gray line left on the card is the lives count, because lives are the
+  // difference between difficulties and you cannot see them after you start.
   const innerX = panelX + padIn;
   const innerW = panelW - padIn * 2;
-  let innerY = cursorY + padIn;
-  drawSectionHeading(ctx, copy.subjectSection, null, innerX, innerY + 5, innerW, theme);
-  const subY = innerY + sectionH;
+  const subY = cursorY + padIn;
   drawSubjectToggle(ctx, registry, state, copy, theme, innerX, subY, innerW, subH, actions);
 
-  innerY = subY + subH + sectionGap;
-  drawSectionHeading(ctx, copy.modeSection, null, innerX, innerY + 5, innerW, theme);
-  const modeY = innerY + sectionH;
-  drawModeGroup(ctx, registry, state, copy, theme, dailyNum, innerX, modeY, innerW, modeH, actions);
+  const modeY = subY + subH + sectionGap;
+  drawModeGroup(ctx, registry, state, copy, theme, innerX, modeY, innerW, modeH, actions);
 
-  innerY = modeY + modeH + sectionGap;
-  drawSectionHeading(
-    ctx,
-    copy.difficultySection,
-    copy.difficultyLives(DIFFICULTY_CONFIG[state.difficulty].lives),
-    innerX,
-    innerY + 5,
-    innerW,
-    theme,
-  );
-  const diffY = innerY + sectionH;
+  const hintY = modeY + modeH + sectionGap;
+  ctx.fillStyle = theme.uiMuted;
+  ctx.font = `500 12px ${SANS_FONT}`;
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(copy.difficultyLives(DIFFICULTY_CONFIG[state.difficulty].lives), innerX + innerW, hintY + hintH / 2);
+  const diffY = hintY + hintH + 8;
   drawDifficultyRoller(ctx, registry, state, theme, innerX, diffY, innerW, diffH, actions.onSelectDifficulty);
 
   // 5. Collapsible Bottom Heroes / Worlds Pixel Dock (compact bar by default; drawer on tap)

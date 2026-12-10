@@ -21,7 +21,6 @@ export interface GameplayRenderActions {
   onTogglePause: () => void;
   onResume: () => void;
   onRestart: () => void;
-  onToggleMute: () => void;
 }
 
 export function renderGameplayView(
@@ -102,7 +101,7 @@ export function renderGameplayView(
         : `${snap.score}`;
   ctx.fillText(scoreStr, edgePad + 40 + scorePillW / 2, hudY + 16.5, scorePillW - 10);
 
-  // 3. Top-Right HUD (capsule-safe on WeChat; sound + pause on Web)
+  // 3. Top-Right HUD (capsule-safe on WeChat; timer + pause only)
   const rightEdge =
     platform.platform === 'wechat'
       ? Math.min(vp.capsuleLeft - 8, vp.width - edgePad)
@@ -126,26 +125,6 @@ export function renderGameplayView(
     onTap: actions.onTogglePause,
   });
   rx -= 6;
-
-  if (platform.platform === 'web') {
-    rx -= 46;
-    drawArcadeButton(ctx, registry, {
-      id: 'hud-mute',
-      x: rx,
-      y: hudY,
-      w: 46,
-      h: 32,
-      label: platform.audio.isMuted() ? copy.soundOff : copy.soundOn,
-      fill: theme.uiPanelBg,
-      textColor: theme.uiMuted,
-      border: theme.uiPanelBorder,
-      radius: 9,
-      fontSize: 11,
-      hovered: state.hoverHitId === 'hud-mute',
-      onTap: actions.onToggleMute,
-    });
-    rx -= 6;
-  }
 
   const timerW = 74;
   rx -= timerW;
@@ -217,13 +196,13 @@ export function renderGameplayView(
     ctx.fillText(paceLabel, vp.width / 2, subStripY);
   }
 
-  // 6. Adaptive Bottom Controls Hint (subtle whisper on Web & desktop WeChat)
-  if (state.gameState === GameState.PLAYING) {
-    const hintText = showLaneKeys
-      ? state.inputDevice === 'wasd'
-        ? copy.hintWasd
-        : copy.hintArrows
-      : copy.hintTouch;
+  // 6. Keyboard hint: real desktop keyboards only, one short line. A phone
+  // viewport never sees it, even when the browser mis-reports touch support.
+  // Touch *capability* is not touch *usage*: a touchscreen laptop with a
+  // keyboard still gets the hint until a finger actually touches the screen.
+  const showHint = vp.isDesktop && state.inputDevice !== 'touch';
+  if (state.gameState === GameState.PLAYING && showHint) {
+    const hintText = state.inputDevice === 'wasd' ? copy.hintWasd : copy.hintArrows;
     ctx.save();
     ctx.globalAlpha = 0.62;
     ctx.fillStyle = theme.uiMuted;

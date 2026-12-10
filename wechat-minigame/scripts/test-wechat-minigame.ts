@@ -558,20 +558,32 @@ function runCompiledGame(launchQuery: Record<string, string>, options: { withAud
     false,
     'Invalid challenge query must fall back to normal menu without a rival banner',
   );
-  assert.ok(game.texts.includes('怎么玩'), 'menu must explain the play-mode section');
+  assert.ok(game.texts.includes('60 秒冲刺'), 'mode tiles must state their own choice without a section label');
   assert.ok(game.texts.includes('每日挑战'), 'daily mode must use a self-explanatory label');
-  assert.equal(game.texts.some((t) => /^每日第\s*\d+\s*期$/.test(t)), false, 'daily issue number must not be the primary label');
-  assert.ok(game.texts.includes('难度'), 'menu must label the difficulty section');
+  assert.ok(game.texts.includes('经典闯关'), 'classic mode must use a self-explanatory label');
+  assert.equal(
+    game.texts.some((t) => ['练什么', '怎么玩', '难度'].includes(t)),
+    false,
+    'home card must not carry section explainer labels',
+  );
+  assert.equal(
+    game.texts.some((t) => /第\s*\d+\s*期/.test(t)),
+    false,
+    'daily issue number is not needed to choose a mode and must not sit under the tiles',
+  );
+  assert.ok(game.texts.includes('3 条命'), 'difficulty keeps exactly one 12px gray line: the lives count');
 
   const latest = (text: string) => game.textRuns.filter((run) => run.text === text).slice(-1)[0];
   const normal = latest('普通');
-  const devilBefore = latest('地狱');
-  assert.ok(normal && devilBefore, 'difficulty roller must render labels');
-  assert.notEqual(devilBefore.fillStyle, '#38BDF8', '地狱 must not start active');
+  assert.ok(normal, 'difficulty roller must render the active label');
+  assert.ok(latest('困难'), 'neighbour difficulties stay visible');
+  assert.equal(latest('地狱'), undefined, 'a difficulty the clip would cut is not drawn at all');
+  assert.ok(game.texts.includes('›'), 'roller must signal that one more difficulty sits to the right');
   game.drag(normal.x, normal.y, normal.x - 150, normal.y);
   game.step(116);
   const devilAfter = latest('地狱');
   assert.equal(devilAfter?.fillStyle, '#38BDF8', 'touch dragging must move difficulty to 地狱');
+  assert.ok(latest('1 条命'), 'difficulty keeps one gray line and it follows the selection');
   console.log('✓ invalid challenge fallback, self-explanatory menu copy, and touch-drag roller difficulty verified');
 }
 
