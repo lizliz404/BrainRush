@@ -1,3 +1,5 @@
+import type { MathSkillTag as CoreMathSkillTag } from './services/question-engine/math-model';
+
 export enum GameState {
   MENU = 'MENU',
   PLAYING = 'PLAYING',
@@ -49,15 +51,7 @@ export type MoveSpeedSetting = 'slow' | 'normal' | 'fast';
 export type BlockLoadSetting = 'low' | 'normal' | 'high';
 export type WorldId = 'cosmic' | 'espresso' | 'paper' | 'neon';
 
-export type MathSkillTag =
-  | 'op:add_sub'
-  | 'op:mul_div'
-  | 'skill:carry'
-  | 'skill:borrow'
-  | 'skill:complement100'
-  | 'skill:table_6_9'
-  | 'skill:remainder'
-  | 'skill:signed';
+export type MathSkillTag = CoreMathSkillTag;
 
 export type WordSkillTag =
   | 'word:en2zh'

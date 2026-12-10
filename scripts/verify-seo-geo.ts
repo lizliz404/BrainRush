@@ -7,7 +7,7 @@ const distDir = path.join(root, 'dist');
 
 const failures: string[] = [];
 const receipts: string[] = [];
-const visibleCounts: Record<string, number> = {};
+const machineReadableCounts: Record<string, number> = {};
 
 function fail(message: string) {
   failures.push(message);
@@ -144,7 +144,7 @@ async function exists(absolutePath: string): Promise<boolean> {
 async function verifyCanonicalPage(
   file: string,
   expectedCanonical: string,
-  minimumVisibleChars: number,
+  minimumMachineReadableChars: number,
   options: { gameSlug?: GameSlug } = {},
 ): Promise<number> {
   const { gameSlug } = options;
@@ -156,7 +156,7 @@ async function verifyCanonicalPage(
     return 0;
   }
 
-  const jsVisibleHtml = stripNoscript(html);
+  const machineReadableHtml = stripNoscript(html);
 
   const noscriptBlocks = [...html.matchAll(/<noscript\b[^>]*>([\s\S]*?)<\/noscript>/gi)];
   for (const block of noscriptBlocks) {
@@ -170,11 +170,11 @@ async function verifyCanonicalPage(
     }
   }
 
-  const visibleCount = visibleText(jsVisibleHtml).length;
-  if (visibleCount <= minimumVisibleChars) {
-    fail(`${file}: only ${visibleCount} JS-visible characters, expected more than ${minimumVisibleChars}`);
+  const machineReadableCount = visibleText(machineReadableHtml).length;
+  if (machineReadableCount <= minimumMachineReadableChars) {
+    fail(`${file}: only ${machineReadableCount} machine-readable characters, expected more than ${minimumMachineReadableChars}`);
   }
-  pass(`${file}: ${visibleCount} JS-visible characters (excluding <noscript>)`);
+  pass(`${file}: ${machineReadableCount} machine-readable characters in HTML source (excluding <noscript>)`);
 
   const metaDescription = metaDescriptionOf(html);
   if (!metaDescription || metaDescription.length < 110 || metaDescription.length > 150) {
@@ -201,9 +201,9 @@ async function verifyCanonicalPage(
     fail(`${file}: og:url is ${ogUrl ?? 'missing'}, expected ${expectedCanonical}`);
   }
 
-  const h1s = h1Texts(jsVisibleHtml);
+  const h1s = h1Texts(machineReadableHtml);
   if (h1s.length !== 1 || !h1s[0]) {
-    fail(`${file}: expected exactly one JS-visible H1, found ${h1s.length}`);
+    fail(`${file}: expected exactly one machine-readable H1, found ${h1s.length}`);
   }
 
   if (/hreflang=/i.test(html) || html.includes('/flappy/zh/') || html.includes('/holopinch/zh/')) {
@@ -234,6 +234,10 @@ async function verifyCanonicalPage(
       }
     }
 
+    if (/zero\s+ads,\s*zero\s+login/i.test(html)) {
+      fail(`${file}: contains retired top-bar marketing tagline`);
+    }
+
     const imagePreloads = html.match(/<link\b[^>]*rel=["']preload["'][^>]*as=["']image["'][^>]*>/gi) ?? [];
     if (imagePreloads.length > 2) {
       fail(`${file}: hoists ${imagePreloads.length} eager image preloads (max 2: icon + LCP card)`);
@@ -241,7 +245,7 @@ async function verifyCanonicalPage(
 
     const MAX_CARD_IMAGE_BYTES = 120 * 1024;
     for (const game of games) {
-      if (!jsVisibleHtml.includes(`src="${game.cardImage}"`)) {
+      if (!machineReadableHtml.includes(`src="${game.cardImage}"`)) {
         fail(`${file}: missing card artwork ${game.cardImage}`);
       } else {
         const assetFullPath = path.join(distDir, game.cardImage.replace(/^\//, ''));
@@ -318,19 +322,30 @@ async function verifyCanonicalPage(
       fail(`${file}: must start with full-bleed .game-stage with zero top chrome bar`);
     }
 
-    if (!/<main\b[^>]*id=["']guide["'][^>]*>/i.test(jsVisibleHtml)) {
-      fail(`${file}: missing JS-visible <main id="guide"> in normal document flow`);
+    const guideTag = machineReadableHtml.match(/<main\b[^>]*id=["']guide["'][^>]*>/i)?.[0];
+    if (!guideTag) {
+      fail(`${file}: missing machine-readable <main id="guide">`);
+    } else {
+      if (!/\bhidden(?:\s*=|\s|>)/i.test(guideTag)) {
+        fail(`${file}: #guide must carry the hidden attribute so humans never enter SEO copy`);
+      }
+      if (!/aria-hidden=["']true["']/i.test(guideTag)) {
+        fail(`${file}: #guide must be aria-hidden because it is machine-only copy`);
+      }
+      if (!/class=["'][^"']*\bmachine-only\b[^"']*["']/i.test(guideTag)) {
+        fail(`${file}: #guide must use the explicit machine-only class`);
+      }
     }
 
     for (const otherSlug of gameSlugs.filter((slug) => slug !== gameSlug)) {
-      if (!jsVisibleHtml.includes(`href="/${otherSlug}/"`)) {
-        fail(`${file}: missing JS-visible cross-link to /${otherSlug}/`);
+      if (!machineReadableHtml.includes(`href="/${otherSlug}/"`)) {
+        fail(`${file}: missing machine-readable cross-link to /${otherSlug}/`);
       }
     }
-    pass(`${file}: pure full-bleed stage (zero overlay chrome) with JS-visible below-the-fold #guide & cross-links`);
+    pass(`${file}: pure full-bleed stage with non-human machine-only #guide & cross-links`);
   }
 
-  return visibleCount;
+  return machineReadableCount;
 }
 
 async function verifySitemap(): Promise<number> {
@@ -421,12 +436,18 @@ async function verifyRushRuntime() {
 async function verifyHubCssAndIcons() {
   const hubCss = await readFile(path.join(root, 'src', 'hub', 'hub.css'), 'utf8');
   const gamePageRules = [...hubCss.matchAll(/([^{}]*is-game-page[^{}]*)\{([^}]*)\}/gi)];
-  for (const [, selector, body] of gamePageRules) {
-    if (/\boverflow(?:-y)?\s*:\s*hidden\b/i.test(body)) {
-      fail(`src/hub/hub.css: rule "${selector.trim()}" sets overflow: hidden, which clips #guide`);
-    }
+  const locksGamePageScroll = gamePageRules.some(([, selector, body]) =>
+    /html:has\(body\.is-game-page\)/i.test(selector)
+    && /body\.is-game-page/i.test(selector)
+    && /\boverflow\s*:\s*hidden\b/i.test(body),
+  );
+  if (!locksGamePageScroll) {
+    fail('src/hub/hub.css: html/body.is-game-page must lock overflow so machine-only copy can never become a scrollable human guide');
   }
-  pass('src/hub/hub.css: no overflow: hidden clipping on html/body.is-game-page');
+  if (!/\.machine-only(?:\s*,|\s*\{)[\s\S]*?display\s*:\s*none\s*!important/i.test(hubCss)) {
+    fail('src/hub/hub.css: missing .machine-only display:none !important guard');
+  }
+  pass('src/hub/hub.css: game pages lock human scroll and hide machine-only copy');
 
   for (const iconFile of ['favicon.ico', 'apple-touch-icon.png']) {
     const full = path.join(distDir, iconFile);
@@ -438,6 +459,21 @@ async function verifyHubCssAndIcons() {
     }
   }
   pass('dist/favicon.ico and dist/apple-touch-icon.png present');
+
+  for (const fontFile of [
+    'fonts/silkscreen-latin-700-normal.woff2',
+    'fonts/jetbrains-mono-latin-wght-normal.woff2',
+    'fonts/zcool-huangyou-ui.woff2',
+  ]) {
+    const full = path.join(distDir, fontFile);
+    try {
+      const info = await stat(full);
+      if (info.size === 0) fail(`dist/${fontFile}: file is empty`);
+    } catch {
+      fail(`dist/${fontFile}: missing`);
+    }
+  }
+  pass('dist font assets for Silkscreen, JetBrains Mono Variable, and ZCOOL display are present');
 
   try {
     const notFoundHtml = await readDist('404.html');
@@ -583,9 +619,9 @@ if (liveFlagIndex >= 0) {
 }
 
 // The hub is intentionally card-led and concise; long per-card gray descriptions are not required visible copy.
-visibleCounts['/'] = await verifyCanonicalPage('index.html', `${siteUrl}/`, 200);
+machineReadableCounts['/'] = await verifyCanonicalPage('index.html', `${siteUrl}/`, 200);
 for (const slug of gameSlugs) {
-  visibleCounts[`/${slug}/`] = await verifyCanonicalPage(
+  machineReadableCounts[`/${slug}/`] = await verifyCanonicalPage(
     `${slug}/index.html`,
     `${siteUrl}${canonicalPath(slug)}`,
     800,
@@ -600,9 +636,9 @@ await verifyNoLegacyOutput();
 
 console.log('\nSEO/GEO verification receipts');
 for (const receipt of receipts) console.log(`✓ ${receipt}`);
-console.log('\nVisible character counts');
-for (const [route, count] of Object.entries(visibleCounts)) {
-  console.log(`VISIBLE_COUNT ${route} ${count}`);
+console.log('\nMachine-readable character counts');
+for (const [route, count] of Object.entries(machineReadableCounts)) {
+  console.log(`MACHINE_READABLE_COUNT ${route} ${count}`);
 }
 
 if (failures.length > 0) {

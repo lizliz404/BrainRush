@@ -29,7 +29,7 @@ export function HomePage() {
               <span>BrainRush</span>
             </a>
           </h1>
-          <p className="hub-tagline">Zero ads, zero login — seven instant browser games by Liz</p>
+          <p className="hub-tagline">Arcade / 07</p>
         </header>
 
         <main className="hub-main">

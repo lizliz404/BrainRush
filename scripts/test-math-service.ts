@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict';
 import { Difficulty, GameTuning, MathSkillTag, NumberRangeMode, OperationFocus, Question, WavePhase } from '../types';
-import { generateQuestion, getMathDifficultyShape, MathQuestionOptions } from '../services/mathService';
+import {
+  generateMathDistractorsForMistake,
+  generateQuestion,
+  getMathDifficultyShape,
+  MathQuestionOptions,
+  toLegacyMathQuestion,
+} from '../services/mathService';
+import { analyzeMathQuestion, computeMathCost, generateMathQuestion } from '../services/question-engine';
 import { MATH_SKILL_TAGS } from '../src/game/mastery';
 import { createSeededRng } from '../utils/random';
 
@@ -123,8 +130,9 @@ const assertQuestionInvariants = (
   score: number,
   tuning: GameTuning,
   extra?: MathQuestionOptions,
+  random: () => number = Math.random,
 ): Question => {
-  const question = generateQuestion(score, difficulty, tuning, Math.random, extra);
+  const question = generateQuestion(score, difficulty, tuning, random, extra);
   const uniqueOptions = new Set(question.options);
 
   assert.equal(question.options.length, expectedOptionCount[difficulty], `${difficulty} should expose stable option count`);
@@ -220,14 +228,209 @@ for (const skillFocus of MATH_SKILL_TAGS) {
   // Verify procedural inverse missing-operand algebra appears on pattern-spike waves and solves cleanly
   let inverseCount = 0;
   for (let i = 0; i < 60; i += 1) {
-    const q = assertQuestionInvariants(Difficulty.NORMAL, 12, balanced, {
-      skillFocus: i % 2 === 0 ? 'skill:table_6_9' : 'skill:carry',
-      wavePhase: 'pattern-spike',
-    });
+    const q = assertQuestionInvariants(
+      Difficulty.NORMAL,
+      12,
+      balanced,
+      {
+        skillFocus: i % 2 === 0 ? 'skill:table_6_9' : 'skill:carry',
+        wavePhase: 'pattern-spike',
+      },
+      createSeededRng(`inverse-spike-probe-${i}`),
+    );
     if (/\? = -?\d+$/.test(q.text) || /^\? \+ /.test(q.text)) inverseCount += 1;
   }
   assert.ok(inverseCount >= 5, `Expected missing-operand inverse algebra templates on spike waves, got ${inverseCount}`);
   process.stdout.write(`✓ Procedural inverse missing-operand algebra verified (${inverseCount}/60 spike waves)\n`);
+}
+
+
+{
+  const above50Tuning: GameTuning = {
+    operationFocus: OperationFocus.MUL_DIV,
+    numberRange: NumberRangeMode.ABOVE_50,
+    allowRemainder: false,
+    allowNegative: false,
+  };
+  const exact = generateQuestion(12, Difficulty.NORMAL, above50Tuning, createSeededRng('regression-mul-45'), {
+    skillFocus: 'op:mul_div',
+    wavePhase: 'ramp',
+  });
+  assert.equal(exact.text, '7 × 11 = ?');
+  assert.equal(exact.answer, '77');
+
+  const rng = createSeededRng('above50-no-degenerate-regression');
+  let multiplicationCount = 0;
+  for (let i = 0; i < 2000; i += 1) {
+    const q = generateQuestion(12, Difficulty.NORMAL, above50Tuning, rng, {
+      skillFocus: 'op:mul_div',
+      wavePhase: 'ramp',
+    });
+    if (!q.text.includes('×')) continue;
+    multiplicationCount += 1;
+    assert.ok(!/(^1 ×|× 1 = \?$)/.test(q.text), `Degenerate multiplication fallback returned: ${q.text}`);
+    const match = q.text.match(/^(\d+) × (\d+) = \?$/);
+    assert.ok(match, `Unexpected multiplication prompt: ${q.text}`);
+    assert.ok(Number(match[1]) * Number(match[2]) >= 50, `ABOVE_50 multiplication fell below 50: ${q.text}`);
+  }
+  assert.ok(multiplicationCount > 1000, `Expected broad multiplication coverage, got ${multiplicationCount}`);
+  process.stdout.write(`✓ ABOVE_50 multiplication fallback regression fixed (${multiplicationCount}/2000 multiplication probes)\n`);
+}
+
+{
+  const drill = generateMathDistractorsForMistake('3 ÷ 2 = ?', '1……1', 5, createSeededRng('audit-baseline-remainder-drill'));
+  assert.deepEqual(drill.options, ['0……1', '4……1', '3……1', '2……1', '1……1']);
+  for (const option of drill.options) {
+    const match = option.match(/^(\d+)……(\d+)$/);
+    assert.ok(match, `Malformed remainder-drill option: ${option}`);
+    assert.ok(Number(match[2]) > 0 && Number(match[2]) < 2, `Invalid remainder in option: ${option}`);
+  }
+
+  const swapDrill = generateMathDistractorsForMistake('23 ÷ 5 = ?', '4……3', 5, createSeededRng('regression-remainder-swap'));
+  assert.ok(swapDrill.options.includes('3……4'), 'Remainder drill should include the quotient/remainder swap misconception');
+  for (const option of swapDrill.options) {
+    const match = option.match(/^(\d+)……(\d+)$/);
+    assert.ok(match, `Malformed remainder-drill option: ${option}`);
+    assert.ok(Number(match[2]) > 0 && Number(match[2]) < 5, `Invalid remainder in option: ${option}`);
+  }
+  process.stdout.write('✓ Remainder-drill malformed filler regression fixed\n');
+}
+
+{
+  const balanced = tuningCases[0].tuning;
+  const shape = getMathDifficultyShape(12, Difficulty.NORMAL);
+  const core = analyzeMathQuestion(
+    generateMathQuestion({
+      score: 12,
+      difficultyBand: Difficulty.NORMAL,
+      baseDifficulty: shape.baseDifficulty,
+      optionCount: shape.optionCount,
+      tuning: balanced,
+      random: createSeededRng('core-contract-check'),
+      skillFocus: 'skill:carry',
+      inverseAlgebraEligible: true,
+    }),
+  );
+
+  assert.ok(core.id.startsWith('math|'), `Expected stable structured math ID, got ${core.id}`);
+  assert.ok(core.kind === 'math.arithmetic' || core.kind === 'math.missing-operand');
+  assert.equal(core.correctOptionId, 'correct');
+  assert.equal(core.options.filter((option) => option.role === 'correct').length, 1);
+  assert.ok(core.options.every((option) => option.role === 'correct' || Boolean(option.trap)), 'Every distractor must carry a trap role');
+  assert.equal(core.skills.attribution, 'explicit');
+  assert.equal(core.provenance.source, 'generated-math');
+  assert.equal(core.provenance.revision, 'math-generator-v1');
+  assert.equal(core.generator.name, 'brainrush-question-engine/math');
+  assert.equal(core.generator.version, 1);
+  assert.ok(core.math.cost.total > 0, 'Structural cost must be attached');
+  assert.equal(Object.prototype.hasOwnProperty.call(core, 'wavePhase'), false, 'Core question must not contain game wave state');
+
+  const legacy = toLegacyMathQuestion(core, 'pattern-spike');
+  const correctOption = core.options.find((option) => option.id === core.correctOptionId)!;
+  assert.equal(legacy.text, core.prompt.text);
+  assert.equal(legacy.answer, correctOption.text);
+  assert.deepEqual(legacy.options, core.options.map((option) => option.text));
+  assert.equal(legacy.skillTag, core.skills.primary);
+  assert.equal(legacy.wavePhase, 'pattern-spike');
+
+  let inverse: typeof core | null = null;
+  for (let i = 0; i < 80; i += 1) {
+    const candidate = analyzeMathQuestion(
+      generateMathQuestion({
+        score: 12,
+        difficultyBand: Difficulty.NORMAL,
+        baseDifficulty: shape.baseDifficulty,
+        optionCount: shape.optionCount,
+        tuning: balanced,
+        random: createSeededRng(`core-inverse-contract-${i}`),
+        skillFocus: i % 2 === 0 ? 'skill:carry' : 'skill:table_6_9',
+        inverseAlgebraEligible: true,
+      }),
+    );
+    if (candidate.kind === 'math.missing-operand') {
+      inverse = candidate;
+      break;
+    }
+  }
+  assert.ok(inverse, 'Expected deterministic inverse sample for structural contract check');
+  assert.notEqual(inverse.math.unknown, 'result');
+  assert.ok(inverse.prompt.text.includes('?'));
+  assert.ok(inverse.math.cost.inverseLoad > 0, 'Missing-operand inversion must carry inverse reasoning cost');
+
+  const noCarry = computeMathCost({
+    operation: 'add',
+    left: 41,
+    right: 32,
+    answer: { type: 'integer', value: 73 },
+    unknown: 'result',
+  });
+  const carry = computeMathCost({
+    operation: 'add',
+    left: 47,
+    right: 38,
+    answer: { type: 'integer', value: 85 },
+    unknown: 'result',
+  });
+  const borrow = computeMathCost({
+    operation: 'subtract',
+    left: 52,
+    right: 17,
+    answer: { type: 'integer', value: 35 },
+    unknown: 'result',
+  });
+  const easyTable = computeMathCost({
+    operation: 'multiply',
+    left: 2,
+    right: 3,
+    answer: { type: 'integer', value: 6 },
+    unknown: 'result',
+  });
+  const hardTable = computeMathCost({
+    operation: 'multiply',
+    left: 7,
+    right: 8,
+    answer: { type: 'integer', value: 56 },
+    unknown: 'result',
+  });
+  const direct = computeMathCost({
+    operation: 'multiply',
+    left: 7,
+    right: 8,
+    answer: { type: 'integer', value: 56 },
+    unknown: 'result',
+  });
+  const inverted = computeMathCost({
+    operation: 'multiply',
+    left: 7,
+    right: 8,
+    answer: { type: 'integer', value: 8 },
+    unknown: 'right',
+  });
+  assert.equal(noCarry.carryLoad, 0);
+  assert.ok(carry.carryLoad > 0, '47 + 38 must expose carry cost');
+  assert.ok(borrow.borrowLoad > 0, '52 - 17 must expose borrow cost');
+  assert.ok(hardTable.tableLoad > easyTable.tableLoad, '7 × 8 must cost more table familiarity than 2 × 3');
+  assert.ok(inverted.total > direct.total, 'Missing-operand inversion must cost more than direct recall');
+
+  const digitSwapCase = analyzeMathQuestion(
+    generateMathQuestion({
+      score: 12,
+      difficultyBand: Difficulty.NORMAL,
+      baseDifficulty: shape.baseDifficulty,
+      optionCount: shape.optionCount,
+      tuning: balanced,
+      random: createSeededRng('digit-case-11'),
+      skillFocus: 'skill:carry',
+      inverseAlgebraEligible: false,
+    }),
+  );
+  assert.equal(digitSwapCase.prompt.text, '28 + 28 = ?');
+  const digitSwap = digitSwapCase.options.find((option) => option.trap?.kind === 'digit-swap');
+  const forgotCarry = digitSwapCase.options.find((option) => option.trap?.kind === 'forgot-carry');
+  assert.equal(digitSwap?.text, '65');
+  assert.equal(forgotCarry?.text, '46');
+
+  process.stdout.write('✓ Neutral question-core contract, explicit skills, structural cost, and misconception distractors verified\n');
 }
 
 console.log('Math question generation invariants (including skillFocus & wavePhase) passed.');

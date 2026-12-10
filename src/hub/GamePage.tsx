@@ -60,11 +60,28 @@ export function GamePage({ game }: GamePageProps) {
           loading="eager"
           data-game-frame
         />
+        {game.slug === 'pocket' ? (
+          <div className="game-boot" aria-hidden="true">
+            <div className="game-boot-inner">
+              <p className="game-boot-title">
+                GRID-<span>7</span>
+              </p>
+              <div className="game-boot-grid">
+                {Array.from({ length: 49 }, (_, index) => (
+                  <span
+                    key={index}
+                    style={{ animationDelay: `${((index % 7) + Math.floor(index / 7)) * -42}ms` }}
+                  />
+                ))}
+              </div>
+            </div>
+          </div>
+        ) : null}
       </section>
 
       <script dangerouslySetInnerHTML={{ __html: gameBootScript() }} />
 
-      <main className="guide-shell" id="guide">
+      <main className="guide-shell machine-only" id="guide" hidden aria-hidden="true">
           <nav className="guide-crumb" aria-label="Breadcrumb">
             <a href="/">BrainRush</a>
             <span aria-hidden="true">/</span>

@@ -1,0 +1,530 @@
+{
+  "generatedAt": "2026-12-10T11:47:20.051Z",
+  "note": "Local same-machine harness. Baseline serves the static nested iframe parent; direct serves the edge-composed Worker document. Child iframe times are converted onto the parent navigation clock using performance.timeOrigin.",
+  "direct": {
+    "headers": {
+      "status": 200,
+      "contentType": "text/html; charset=utf-8",
+      "cacheControl": "public, max-age=0, must-revalidate",
+      "contentSecurityPolicy": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob: https://www.googletagmanager.com https://static.cloudflareinsights.com 'sha256-W2ktP/cMBwRXTqN5TWv8GAPmAAqXox/cqu7cyp6tEzA=' 'sha256-6d+qXWcgNGu1TGzeL1YLPrPIEqYSdB1ApTwE13Fzz2I=' 'sha256-gjZeiJjLMFIVogj+HFqigupxmaBx8sRkzydwCBS3phU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.google-analytics.com https://*.googletagmanager.com https://stats.g.doubleclick.net; font-src 'self' data:; connect-src 'self' data: blob: https://cloudflareinsights.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://stats.g.doubleclick.net; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'self'",
+      "xFrameOptions": "SAMEORIGIN",
+      "xRobotsTag": null,
+      "permissionsPolicy": "camera=(), microphone=()"
+    },
+    "waterfall": {
+      "timeOrigin": 1796903240127.5,
+      "navigation": {
+        "responseEnd": 4,
+        "domContentLoaded": 47,
+        "load": 2777
+      },
+      "iframeCount": 0,
+      "playDocumentRequests": [],
+      "pocketRequests": [
+        {
+          "name": "http://127.0.0.1:4177/play/pocket/assets/index-D11xPPD2.js",
+          "type": "script",
+          "start": 10,
+          "end": 18,
+          "duration": 9,
+          "transferSize": 30223
+        },
+        {
+          "name": "http://127.0.0.1:4177/play/pocket/assets/device-BFBRiTnc.js",
+          "type": "script",
+          "start": 74,
+          "end": 80,
+          "duration": 6,
+          "transferSize": 748798
+        },
+        {
+          "name": "http://127.0.0.1:4177/play/pocket/assets/console.glb",
+          "type": "fetch",
+          "start": 139,
+          "end": 142,
+          "duration": 3,
+          "transferSize": 299312
+        }
+      ],
+      "resources": [
+        {
+          "name": "https://www.googletagmanager.com/gtag/js?id=G-TXVLTJJ878",
+          "type": "script",
+          "start": 9,
+          "end": 339,
+          "duration": 329,
+          "transferSize": 0
+        },
+        {
+          "name": "http://127.0.0.1:4177/play/pocket/assets/index-D11xPPD2.js",
+          "type": "script",
+          "start": 10,
+          "end": 18,
+          "duration": 9,
+          "transferSize": 30223
+        },
+        {
+          "name": "http://127.0.0.1:4177/fonts/silkscreen-latin-700-normal.woff2",
+          "type": "link",
+          "start": 10,
+          "end": 19,
+          "duration": 9,
+          "transferSize": 7824
+        },
+        {
+          "name": "http://127.0.0.1:4177/fonts/jetbrains-mono-latin-wght-normal.woff2",
+          "type": "link",
+          "start": 10,
+          "end": 19,
+          "duration": 9,
+          "transferSize": 40704
+        },
+        {
+          "name": "http://127.0.0.1:4177/play/pocket/assets/device-BFBRiTnc.js",
+          "type": "script",
+          "start": 74,
+          "end": 80,
+          "duration": 6,
+          "transferSize": 748798
+        },
+        {
+          "name": "http://127.0.0.1:4177/play/pocket/assets/console.glb",
+          "type": "fetch",
+          "start": 139,
+          "end": 142,
+          "duration": 3,
+          "transferSize": 299312
+        },
+        {
+          "name": "https://www.google-analytics.com/g/collect?v=2&tid=G-TXVLTJJ878&gtm=45je6c81v9251458510za208zd9251458510xf1&_p=1796903240139&gcd=13l3l3l3l1l1&npa=0&dma=0&ecid=1881017374&_eu=AAAAAEA&cid=1364202825.1796903243&frm=0&pscdl=noapi&rcb=11&sr=1440x900&uaa=x86&uab=64&uafvl=Chromium%3B155.0.8059.84%7CNot(A%253ABrand%3B24.0.0.0&uam=&uamb=0&uap=Linux&uapv=&uaw=0&ul=en-us&_s=1&tag_exp=115938466~115938468~120213116~120385423~124706729~124706737&sid=1796903242&sct=1&seg=0&dl=http%3A%2F%2F127.0.0.1%2Fpocket%2F&dt=GRID-7%20%C2%B7%20Pocket%20Shell%20%E2%80%94%20Tactile%20Number-Chain%20Puzzle%20(Free%20Browser)&en=page_view&_fv=1&_nsi=1&_ss=1&_ee=1&tfd=2775",
+          "type": "fetch",
+          "start": 2776,
+          "end": 2977,
+          "duration": 201,
+          "transferSize": 0
+        },
+        {
+          "name": "https://stats.g.doubleclick.net/g/collect?v=2&tid=G-TXVLTJJ878&cid=1364202825.1796903243&gtm=45je6c81v9251458510za208zd9251458510xf1&rcb=11&aip=1&dma=0&gcd=13l3l3l3l1l1&npa=0&frm=0&tag_exp=115938466~115938468~120213116~120385423~124706729~124706737",
+          "type": "beacon",
+          "start": 2776,
+          "end": 2979,
+          "duration": 203,
+          "transferSize": 0
+        },
+        {
+          "name": "http://127.0.0.1:4177/brain-rush-icon.svg",
+          "type": "other",
+          "start": 4209,
+          "end": 4211,
+          "duration": 2,
+          "transferSize": 3324
+        }
+      ],
+      "pocketPerf": {
+        "nav": 20,
+        "main_start": 20,
+        "cartridge_constructed": 46,
+        "lcd_live": 47,
+        "lcd_first_paint": 73,
+        "shell_import_start": 73,
+        "shell_imported": 96,
+        "device_constructed": 109,
+        "model_loaded": 269,
+        "start_called": 269,
+        "before_shadow": 269,
+        "after_shadow": 269,
+        "before_main_render": 269,
+        "after_main_render": 1049,
+        "first_draw": 1049,
+        "first_frame_ready": 1049,
+        "shell_reveal_start": 1092,
+        "boot_removed": 3425,
+        "shadow_bake_start": 7550,
+        "shadow_bake_end": 7551
+      },
+      "shellReady": true
+    }
+  },
+  "baseline": {
+    "waterfall": {
+      "parentTimeOrigin": 1796903267718.5,
+      "childTimeOrigin": 1796903267731.5,
+      "childOffsetFromParentMs": 13,
+      "navigation": {
+        "responseEnd": 2,
+        "domContentLoaded": 16,
+        "load": 0
+      },
+      "iframeCount": 1,
+      "playDocumentRequests": [
+        {
+          "name": "http://127.0.0.1:4178/play/pocket/",
+          "type": "iframe",
+          "start": 14,
+          "end": 21,
+          "duration": 7,
+          "transferSize": 16406
+        }
+      ],
+      "resources": [
+        {
+          "name": "https://www.googletagmanager.com/gtag/js?id=G-TXVLTJJ878",
+          "type": "script",
+          "start": 8,
+          "end": 292,
+          "duration": 284,
+          "transferSize": 0
+        },
+        {
+          "name": "http://127.0.0.1:4178/fonts/silkscreen-latin-700-normal.woff2",
+          "type": "link",
+          "start": 8,
+          "end": 11,
+          "duration": 3,
+          "transferSize": 7824
+        },
+        {
+          "name": "http://127.0.0.1:4178/fonts/jetbrains-mono-latin-wght-normal.woff2",
+          "type": "link",
+          "start": 8,
+          "end": 11,
+          "duration": 3,
+          "transferSize": 40704
+        },
+        {
+          "name": "http://127.0.0.1:4178/play/pocket/",
+          "type": "iframe",
+          "start": 14,
+          "end": 21,
+          "duration": 7,
+          "transferSize": 16406
+        },
+        {
+          "name": "https://www.google-analytics.com/g/collect?v=2&tid=G-TXVLTJJ878&gtm=45je6c81v9251458510za208zd9251458510xf1&_p=1796903267730&gcd=13l3l3l3l1l1&npa=0&dma=0&ecid=1559622336&_eu=AAAAAEA&cid=1812377134.1796903270&frm=0&pscdl=noapi&rcb=18&sr=1440x900&uaa=x86&uab=64&uafvl=Chromium%3B155.0.8059.84%7CNot(A%253ABrand%3B24.0.0.0&uam=&uamb=0&uap=Linux&uapv=&uaw=0&ul=en-us&_s=1&tag_exp=115616986~115938466~115938469~120213116~120385422~124664541~124706729~124706737~124896444&sid=1796903269&sct=1&seg=0&dl=http%3A%2F%2F127.0.0.1%2Fpocket%2F&dt=GRID-7%20%C2%B7%20Pocket%20Shell%20%E2%80%94%20Tactile%20Number-Chain%20Puzzle%20(Free%20Browser)&en=page_view&_fv=1&_nsi=1&_ss=1&_ee=1&tfd=1811",
+          "type": "fetch",
+          "start": 1811,
+          "end": 2038,
+          "duration": 227,
+          "transferSize": 0
+        },
+        {
+          "name": "https://stats.g.doubleclick.net/g/collect?v=2&tid=G-TXVLTJJ878&cid=1812377134.1796903270&gtm=45je6c81v9251458510za208zd9251458510xf1&rcb=18&aip=1&dma=0&gcd=13l3l3l3l1l1&npa=0&frm=0&tag_exp=115616986~115938466~115938469~120213116~120385422~124664541~124706729~124706737~124896444",
+          "type": "beacon",
+          "start": 1812,
+          "end": 2011,
+          "duration": 199,
+          "transferSize": 0
+        }
+      ],
+      "child": {
+        "href": "http://127.0.0.1:4178/play/pocket/",
+        "resources": [
+          {
+            "name": "https://brainrush.run/.webmcp/bridge.js",
+            "type": "script",
+            "start": 27,
+            "end": 3487,
+            "duration": 3460,
+            "transferSize": 0,
+            "childLocalStart": 14
+          },
+          {
+            "name": "http://127.0.0.1:4178/play/pocket/assets/index-D11xPPD2.js",
+            "type": "script",
+            "start": 27,
+            "end": 33,
+            "duration": 6,
+            "transferSize": 30223,
+            "childLocalStart": 14
+          },
+          {
+            "name": "http://127.0.0.1:4178/play/pocket/assets/device-BFBRiTnc.js",
+            "type": "script",
+            "start": 91,
+            "end": 95,
+            "duration": 5,
+            "transferSize": 748798,
+            "childLocalStart": 78
+          },
+          {
+            "name": "http://127.0.0.1:4178/play/pocket/assets/console.glb",
+            "type": "fetch",
+            "start": 166,
+            "end": 169,
+            "duration": 3,
+            "transferSize": 299312,
+            "childLocalStart": 153
+          }
+        ],
+        "pocketPerf": {
+          "nav": 62,
+          "main_start": 62,
+          "cartridge_constructed": 75,
+          "lcd_live": 76,
+          "lcd_first_paint": 90,
+          "shell_import_start": 90,
+          "shell_imported": 114,
+          "device_constructed": 132,
+          "model_loaded": 341,
+          "start_called": 341,
+          "before_shadow": 342,
+          "after_shadow": 342,
+          "before_main_render": 342,
+          "after_main_render": 1744,
+          "first_draw": 1744,
+          "first_frame_ready": 1745,
+          "shell_reveal_start": 1816,
+          "boot_removed": 4304
+        },
+        "pocketPerfChildLocal": {
+          "nav": 49,
+          "main_start": 49,
+          "cartridge_constructed": 62,
+          "lcd_live": 63,
+          "lcd_first_paint": 77,
+          "shell_import_start": 77,
+          "shell_imported": 101,
+          "device_constructed": 119,
+          "model_loaded": 328,
+          "start_called": 328,
+          "before_shadow": 329,
+          "after_shadow": 329,
+          "before_main_render": 329,
+          "after_main_render": 1731,
+          "first_draw": 1731,
+          "first_frame_ready": 1732,
+          "shell_reveal_start": 1803,
+          "boot_removed": 4291
+        },
+        "shellReady": true
+      }
+    }
+  },
+  "humanSurface": {
+    "desktopInitial": {
+      "scrollX": 0,
+      "scrollY": 0,
+      "innerWidth": 1440,
+      "innerHeight": 900,
+      "clientWidth": 1440,
+      "clientHeight": 900,
+      "scrollWidth": 1440,
+      "scrollHeight": 900,
+      "bodyScrollWidth": 1440,
+      "bodyScrollHeight": 900,
+      "overflowX": "hidden",
+      "overflowY": "hidden",
+      "iframeCount": 0,
+      "machineGuide": {
+        "present": true,
+        "hiddenAttr": true,
+        "ariaHidden": "true",
+        "machineOnlyClass": true,
+        "computedDisplay": "none",
+        "checkVisibility": false,
+        "rect": {
+          "width": 0,
+          "height": 0
+        }
+      },
+      "machineCopyInSource": true,
+      "visibleTextLength": 0,
+      "visibleTextSample": "",
+      "visibleGuideText": false
+    },
+    "desktopAfterAggressiveScroll": {
+      "scrollX": 0,
+      "scrollY": 0,
+      "innerWidth": 1440,
+      "innerHeight": 900,
+      "clientWidth": 1440,
+      "clientHeight": 900,
+      "scrollWidth": 1440,
+      "scrollHeight": 900,
+      "bodyScrollWidth": 1440,
+      "bodyScrollHeight": 900,
+      "overflowX": "hidden",
+      "overflowY": "hidden",
+      "iframeCount": 0,
+      "machineGuide": {
+        "present": true,
+        "hiddenAttr": true,
+        "ariaHidden": "true",
+        "machineOnlyClass": true,
+        "computedDisplay": "none",
+        "checkVisibility": false,
+        "rect": {
+          "width": 0,
+          "height": 0
+        }
+      },
+      "machineCopyInSource": true,
+      "visibleTextLength": 0,
+      "visibleTextSample": "",
+      "visibleGuideText": false
+    },
+    "baselineDesktopScrollHeight": {
+      "scrollHeight": 900,
+      "clientHeight": 900,
+      "iframeCount": 1,
+      "machineGuidePresent": true,
+      "machineGuideDisplay": "none"
+    },
+    "mobileInitial": {
+      "scrollX": 0,
+      "scrollY": 0,
+      "innerWidth": 390,
+      "innerHeight": 844,
+      "clientWidth": 390,
+      "clientHeight": 844,
+      "scrollWidth": 390,
+      "scrollHeight": 844,
+      "bodyScrollWidth": 390,
+      "bodyScrollHeight": 844,
+      "overflowX": "hidden",
+      "overflowY": "hidden",
+      "iframeCount": 0,
+      "machineGuide": {
+        "present": true,
+        "hiddenAttr": true,
+        "ariaHidden": "true",
+        "machineOnlyClass": true,
+        "computedDisplay": "none",
+        "checkVisibility": false,
+        "rect": {
+          "width": 0,
+          "height": 0
+        }
+      },
+      "machineCopyInSource": true,
+      "visibleTextLength": 0,
+      "visibleTextSample": "",
+      "visibleGuideText": false
+    },
+    "mobileAfterAggressiveScroll": {
+      "scrollX": 0,
+      "scrollY": 0,
+      "innerWidth": 390,
+      "innerHeight": 844,
+      "clientWidth": 390,
+      "clientHeight": 844,
+      "scrollWidth": 390,
+      "scrollHeight": 844,
+      "bodyScrollWidth": 390,
+      "bodyScrollHeight": 844,
+      "overflowX": "hidden",
+      "overflowY": "hidden",
+      "iframeCount": 0,
+      "machineGuide": {
+        "present": true,
+        "hiddenAttr": true,
+        "ariaHidden": "true",
+        "machineOnlyClass": true,
+        "computedDisplay": "none",
+        "checkVisibility": false,
+        "rect": {
+          "width": 0,
+          "height": 0
+        }
+      },
+      "machineCopyInSource": true,
+      "visibleTextLength": 0,
+      "visibleTextSample": "",
+      "visibleGuideText": false
+    }
+  },
+  "compatibility": {
+    "playPocket": {
+      "status": 200,
+      "headers": {
+        "xRobotsTag": "noindex, follow",
+        "xFrameOptions": "SAMEORIGIN",
+        "contentSecurityPolicy": null
+      },
+      "shellReady": true,
+      "liveLcdPresentDuringBootPath": true,
+      "iframeCount": 0
+    }
+  },
+  "input": {
+    "desktopKeyboard": {
+      "before": "inspect",
+      "after": "playing",
+      "key": "ArrowDown"
+    },
+    "mobileTouch": {
+      "target": {
+        "x": 289,
+        "y": 497
+      },
+      "before": "inspect",
+      "after": "playing"
+    }
+  },
+  "consoleEvents": [
+    {
+      "page": "desktop-direct",
+      "level": "warning",
+      "text": "[.WebGL-0x295c00b89400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+    },
+    {
+      "page": "desktop-direct",
+      "level": "warning",
+      "text": "[.WebGL-0x295c00b89400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+    },
+    {
+      "page": "desktop-direct",
+      "level": "warning",
+      "text": "[.WebGL-0x295c00b89400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+    },
+    {
+      "page": "desktop-direct",
+      "level": "warning",
+      "text": "[.WebGL-0x295c00b89400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+    }
+  ],
+  "visualProofs": {
+    "liveLcdBootDesktop": {
+      "file": "live-lcd-boot-desktop.webp",
+      "capture": "fixed-time capture 500ms after navigation with 8x CPU throttling, used because the unthrottled local shell handoff is faster than headless screenshot scheduling",
+      "humanReviewedContents": "GRID-7 boot card with live LCD menu and \u201cCARTRIDGE LIVE \u00b7 ASSEMBLING SHELL\u201d status; no guide or marketing copy visible"
+    },
+    "desktopInitialPureGame": {
+      "file": "desktop-initial-pure-game.webp"
+    },
+    "desktopAfterAggressiveScroll": {
+      "file": "desktop-after-aggressive-scroll.webp"
+    },
+    "mobileInitialPureGame": {
+      "file": "mobile-initial-pure-game.webp"
+    },
+    "mobileAfterAggressiveScroll": {
+      "file": "mobile-after-aggressive-scroll.webp"
+    },
+    "playPocketEmbeddableRuntime": {
+      "file": "play-pocket-embeddable-runtime.webp"
+    }
+  },
+  "harnessLimitations": [
+    "The local child-file harness serves the production child HTML/assets but does not reproduce every production child response header; header normalization for /play/pocket/ is covered in scripts/test-worker-router.ts.",
+    "The localhost waterfall proves document ordering and request elimination. It is not a production network-time prediction; the supplied production capture already showed the nested child document finishing about 578ms after the parent document."
+  ],
+  "documentBytes": {
+    "directComposedPocketHtml": {
+      "raw": 43067,
+      "gzip6": 11869
+    },
+    "nestedStaticParentHtml": {
+      "raw": 31912,
+      "gzip6": 9430
+    },
+    "nestedChildHtml": {
+      "raw": 16106,
+      "gzip6": 3821
+    },
+    "nestedTwoDocumentGzipTotal": 13251,
+    "directGzipDeltaVsParentAlone": 2439,
+    "directGzipDeltaVsTwoDocuments": -1382,
+    "interpretation": "the first document carries about 2.4 KB gzip more, while total HTML bytes across the boot path are about 1.4 KB gzip lower and the serial child-document round trip is removed"
+  }
+}
