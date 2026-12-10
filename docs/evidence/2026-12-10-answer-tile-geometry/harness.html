@@ -31,7 +31,7 @@
       import { Difficulty, PlayMode, SubjectMode } from '/play/rush/types.ts';
       import { DEFAULT_AVATAR, DEFAULT_FEEL_TUNING, DEFAULT_TUNING, DEFAULT_WORD_TUNING } from '/play/rush/src/game/constants.ts';
       import { layoutAnswerTileText, renderArena } from '/play/rush/src/game/renderer.ts';
-      import { computeArenaMetrics, planAnswerContainerLayout, resolveAnswerTileBounds, RushSimulation } from '/play/rush/src/game/simulation.ts';
+      import { computeArenaMetrics, answerLaneTextCapacityUnits, planAnswerContainerLayout, resolveAnswerTileBounds, RushSimulation } from '/play/rush/src/game/simulation.ts';
 
       const width = 390;
       const height = 844;
@@ -70,6 +70,30 @@
           options: ['用于祈使句以鼓励某人做某事', '英国广播公司', '听英文歌曲', '垃圾箱'],
           ys: [27.2, 31.0, 34.8, 38.6],
         },
+        'en-development': {
+          text: '发展',
+          answer: 'development',
+          options: ['development', 'growth', 'change', 'progress'],
+          ys: [27.2, 31.0, 34.8, 38.6],
+        },
+        'en-independence': {
+          text: '独立',
+          answer: 'independence',
+          options: ['independence', 'freedom', 'liberty', 'choice'],
+          ys: [27.2, 31.0, 34.8, 38.6],
+        },
+        'en-stomachache': {
+          text: '胃痛',
+          answer: 'stomachache',
+          options: ['stomachache', 'headache', 'toothache', 'medicine'],
+          ys: [27.2, 31.0, 34.8, 38.6],
+        },
+        'en-have-a-stomachache': {
+          text: '胃痛',
+          answer: 'have a stomachache',
+          options: ['have a stomachache', 'have a headache', 'have a fever', 'have a cold'],
+          ys: [27.2, 31.0, 34.8, 38.6],
+        },
       };
       const spec = scenarios[scenario] || scenarios.en;
       const question = { text: spec.text, answer: spec.answer, options: spec.options };
@@ -91,8 +115,25 @@
       }, width, height);
 
       sim.currentQuestion = question;
-      const containerPlan = planAnswerContainerLayout(spec.options, false);
-      const laneCount = Math.min(4, containerPlan.laneCap, spec.options.length);
+      // Mirror production spawn: take the largest lane count whose lanes keep every visible
+      // label at the planned readability font size.
+      const uncappedLaneCount = Math.min(4, spec.options.length);
+      let laneCount = 2;
+      let containerPlan = planAnswerContainerLayout(spec.options.slice(0, 2), false);
+      for (let count = uncappedLaneCount; count >= 2; count -= 1) {
+        const plan = planAnswerContainerLayout(spec.options.slice(0, count), false);
+        const capacityUnits = answerLaneTextCapacityUnits(
+          count,
+          width,
+          height,
+          plan.layout.widthMode === 'wide',
+        );
+        if (capacityUnits >= plan.requiredUnits) {
+          laneCount = count;
+          containerPlan = plan;
+          break;
+        }
+      }
       const visibleOptions = spec.options.slice(0, laneCount);
       sim.laneCount = laneCount;
       const metrics = computeArenaMetrics(width, height, laneCount);
