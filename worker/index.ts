@@ -294,6 +294,215 @@ function normalizeStorefrontAssetResponse(response: Response): Response {
   });
 }
 
+const POCKET_PUBLIC_PREFIX = '/pocket';
+const POCKET_PLAY_BASE = '/play/pocket/';
+
+const POCKET_DIRECT_CSS = `
+body.is-game-page .game-stage[data-game-slug="pocket"] > #stage,
+body.is-game-page .game-stage[data-game-slug="pocket"] > #boot {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+`;
+
+type PocketRuntimeParts = {
+  resourceHtml: string;
+  styleHtml: string;
+  bodyHtml: string;
+};
+
+function tagAttribute(tag: string, name: string): string | null {
+  const match = tag.match(new RegExp(`\\b${name}\\s*=\\s*["']([^"']*)["']`, 'i'));
+  return match?.[1] ?? null;
+}
+
+function isRelativeRuntimeUrl(value: string): boolean {
+  return !/^[a-z][a-z0-9+.-]*:/i.test(value) && !value.startsWith('//') && !value.startsWith('/');
+}
+
+function isPocketModuleScript(tag: string): boolean {
+  const type = tagAttribute(tag, 'type')?.toLowerCase();
+  if (type !== 'module') return false;
+  const src = tagAttribute(tag, 'src');
+  return src !== null && isRelativeRuntimeUrl(src);
+}
+
+function isPocketResourceHint(tag: string): boolean {
+  const rel = new Set((tagAttribute(tag, 'rel') ?? '').toLowerCase().split(/\s+/).filter(Boolean));
+  if (!['preload', 'modulepreload', 'prefetch', 'stylesheet'].some((kind) => rel.has(kind))) return false;
+  const href = tagAttribute(tag, 'href');
+  return href !== null && isRelativeRuntimeUrl(href);
+}
+
+function extractPocketRuntimeParts(childHtml: string): PocketRuntimeParts | null {
+  const headOpen = childHtml.indexOf('<head');
+  const headClose = childHtml.indexOf('</head>');
+  const bodyOpen = childHtml.indexOf('<body');
+  const bodyClose = childHtml.lastIndexOf('</body>');
+  if (headOpen < 0 || headClose < 0 || bodyOpen < 0 || bodyClose < 0) return null;
+
+  const headOpenEnd = childHtml.indexOf('>', headOpen);
+  const bodyOpenEnd = childHtml.indexOf('>', bodyOpen);
+  if (headOpenEnd < 0 || headOpenEnd > headClose || bodyOpenEnd < 0 || bodyOpenEnd > bodyClose) return null;
+
+  const childHead = childHtml.slice(headOpenEnd + 1, headClose);
+  const styleTags = childHead.match(/<style\b[^>]*>[\s\S]*?<\/style\s*>/gi) ?? [];
+  const scriptTags = childHead.match(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi) ?? [];
+  const linkTags = childHead.match(/<link\b[^>]*>/gi) ?? [];
+  const moduleScripts = scriptTags.filter(isPocketModuleScript);
+  const resourceHints = linkTags.filter(isPocketResourceHint);
+  if (moduleScripts.length !== 1) return null;
+
+  const bodyHtml = childHtml.slice(bodyOpenEnd + 1, bodyClose).trim();
+  if (!/id=["']stage["']/.test(bodyHtml) || !/id=["']boot["']/.test(bodyHtml)) return null;
+
+  return {
+    resourceHtml: [...resourceHints, ...moduleScripts].join('\n'),
+    styleHtml: styleTags.join('\n'),
+    bodyHtml,
+  };
+}
+
+function composePocketDirectDocument(parentHtml: string, childHtml: string): string | null {
+  const runtime = extractPocketRuntimeParts(childHtml);
+  if (!runtime) return null;
+
+  const headOpen = parentHtml.indexOf('<head');
+  const headClose = parentHtml.indexOf('</head>');
+  if (headOpen < 0 || headClose < 0) return null;
+  const headOpenEnd = parentHtml.indexOf('>', headOpen);
+  if (headOpenEnd < 0 || headOpenEnd > headClose) return null;
+
+  const parentStyleStart = parentHtml.indexOf('<style', headOpenEnd);
+  if (parentStyleStart < 0 || parentStyleStart > headClose) return null;
+
+  const bodyStart = parentHtml.indexOf('<body', headClose);
+  const stageMarker = parentHtml.indexOf('data-game-slug="pocket"', bodyStart);
+  if (bodyStart < 0 || stageMarker < 0) return null;
+  const stageStart = parentHtml.lastIndexOf('<section', stageMarker);
+  const stageOpenEnd = parentHtml.indexOf('>', stageMarker);
+  const stageClose = parentHtml.indexOf('</section>', stageOpenEnd);
+  if (stageStart < 0 || stageOpenEnd < 0 || stageClose < 0) return null;
+
+  const stageOpenTag = parentHtml.slice(stageStart, stageOpenEnd + 1);
+  if (!stageOpenTag.includes('game-stage')) return null;
+
+  const earlyHeadInsert = parentHtml.indexOf('<title', headOpenEnd);
+  if (earlyHeadInsert < 0 || earlyHeadInsert > parentStyleStart) return null;
+
+  return [
+    parentHtml.slice(0, earlyHeadInsert),
+    `<base href="${POCKET_PLAY_BASE}">`,
+    runtime.resourceHtml,
+    parentHtml.slice(earlyHeadInsert, parentStyleStart),
+    runtime.styleHtml,
+    parentHtml.slice(parentStyleStart, headClose),
+    `<style>${POCKET_DIRECT_CSS}</style>`,
+    parentHtml.slice(headClose, stageOpenEnd + 1),
+    '\n',
+    runtime.bodyHtml,
+    '\n',
+    parentHtml.slice(stageClose),
+  ].join('\n');
+}
+
+function responseWithTransformedHtml(response: Response, html: string): Response {
+  const headers = new Headers(response.headers);
+  headers.delete('Content-Length');
+  headers.delete('Content-Encoding');
+  headers.delete('ETag');
+  return new Response(html, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
+
+async function sha256Base64(value: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
+  const bytes = new Uint8Array(digest);
+  let binary = '';
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary);
+}
+
+async function inlineScriptHashes(html: string): Promise<string[]> {
+  const hashes: string[] = [];
+  const seen = new Set<string>();
+  for (const match of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)) {
+    const attributes = match[1];
+    const source = match[2];
+    if (/\bsrc\s*=/i.test(attributes) || !source.trim() || seen.has(source)) continue;
+    seen.add(source);
+    hashes.push(`'sha256-${await sha256Base64(source)}'`);
+  }
+  return hashes;
+}
+
+async function pocketDirectCsp(html: string): Promise<string> {
+  const hashes = await inlineScriptHashes(html);
+  return [
+    "default-src 'self'",
+    `script-src 'self' 'wasm-unsafe-eval' blob: https://www.googletagmanager.com https://static.cloudflareinsights.com ${hashes.join(' ')}`.trim(),
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob: https://*.google-analytics.com https://*.googletagmanager.com https://stats.g.doubleclick.net",
+    "font-src 'self' data:",
+    "connect-src 'self' data: blob: https://cloudflareinsights.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://stats.g.doubleclick.net",
+    "media-src 'self' blob:",
+    "worker-src 'self' blob:",
+    "manifest-src 'self'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'none'",
+    "frame-ancestors 'self'",
+  ].join('; ');
+}
+
+async function fetchPocketDirectDocument(request: Request, env: Env): Promise<Response> {
+  const child = CHILD_BY_SLUG.get('pocket');
+  if (!child) return fetchAssetWithReal404(request, env);
+
+  const [parentResult, childResult] = await Promise.allSettled([
+    env.ASSETS.fetch(request),
+    fetchChildService(request, env, POCKET_PUBLIC_PREFIX, child.binding, child.redirectHosts),
+  ]);
+
+  if (parentResult.status === 'rejected') throw parentResult.reason;
+  const parentResponse = parentResult.value;
+  const useParentFallback = (response: Response, html?: string) =>
+    normalizePublicResponse(html === undefined ? response : responseWithTransformedHtml(response, html), '/pocket/');
+
+  if (parentResponse.status !== 200 || !(parentResponse.headers.get('Content-Type') ?? '').toLowerCase().includes('text/html')) {
+    return useParentFallback(parentResponse);
+  }
+  if (childResult.status === 'rejected') return useParentFallback(parentResponse);
+
+  const childResponse = childResult.value;
+  if (childResponse.status !== 200 || !(childResponse.headers.get('Content-Type') ?? '').toLowerCase().includes('text/html')) {
+    return useParentFallback(parentResponse);
+  }
+
+  const [parentHtml, childHtml] = await Promise.all([parentResponse.text(), childResponse.text()]);
+  const composedHtml = composePocketDirectDocument(parentHtml, childHtml);
+  if (!composedHtml) return useParentFallback(parentResponse, parentHtml);
+
+  const headers = new Headers(parentResponse.headers);
+  headers.delete('Content-Length');
+  headers.delete('Content-Encoding');
+  headers.delete('ETag');
+  headers.set('Content-Security-Policy', await pocketDirectCsp(composedHtml));
+  return normalizePublicResponse(
+    new Response(composedHtml, {
+      status: parentResponse.status,
+      statusText: parentResponse.statusText,
+      headers,
+    }),
+    '/pocket/',
+  );
+}
+
 async function fetchChildService(
   request: Request,
   env: Env,
@@ -470,6 +679,10 @@ export async function handleRequest(request: Request, env: Env): Promise<Respons
     if (child) {
       return fetchPlayService(request, env, child);
     }
+  }
+
+  if (url.pathname === '/pocket/' && request.method === 'GET') {
+    return fetchPocketDirectDocument(request, env);
   }
 
   const storefrontAsset = storefrontAssetMatch(url.pathname);
