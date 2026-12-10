@@ -1,0 +1,567 @@
+{
+  "baseUrl": "http://127.0.0.1:4899",
+  "checkedAt": "2026-12-10T10:51:06.727Z",
+  "results": [
+    {
+      "profile": "mobile",
+      "slug": "flappy",
+      "pass": true,
+      "before": {
+        "scrollY": 0,
+        "scrollTop": 0,
+        "scrollHeight": 844,
+        "clientHeight": 844,
+        "innerHeight": 844,
+        "guideExists": true,
+        "guideHiddenAttr": true,
+        "guideAriaHidden": "true",
+        "guideDisplay": "none",
+        "guideVisibility": "visible",
+        "guideRect": {
+          "width": 0,
+          "height": 0
+        },
+        "htmlOverflow": "hidden",
+        "bodyOverflow": "hidden",
+        "stageRect": {
+          "width": 390,
+          "height": 844,
+          "top": 0
+        }
+      },
+      "after": {
+        "scrollY": 0,
+        "scrollTop": 0,
+        "scrollHeight": 844,
+        "clientHeight": 844,
+        "guideDisplay": "none",
+        "guideRect": {
+          "width": 0,
+          "height": 0
+        },
+        "visibleGuideTextInViewport": false
+      }
+    },
+    {
+      "profile": "mobile",
+      "slug": "afterbell",
+      "pass": true,
+      "before": {
+        "scrollY": 0,
+        "scrollTop": 0,
+        "scrollHeight": 844,
+        "clientHeight": 844,
+        "innerHeight": 844,
+        "guideExists": true,
+        "guideHiddenAttr": true,
+        "guideAriaHidden": "true",
+        "guideDisplay": "none",
+        "guideVisibility": "visible",
+        "guideRect": {
+          "width": 0,
+          "height": 0
+        },
+        "htmlOverflow": "hidden",
+        "bodyOverflow": "hidden",
+        "stageRect": {
+          "width": 390,
+          "height": 844,
+          "top": 0
+        }
+      },
+      "after": {
+        "scrollY": 0,
+        "scrollTop": 0,
+        "scrollHeight": 844,
+        "clientHeight": 844,
+        "guideDisplay": "none",
+        "guideRect": {
+          "width": 0,
+          "height": 0
+        },
+        "visibleGuideTextInViewport": false
+      }
+    },
+    {
+      "profile": "mobile",
+      "slug": "rewire",
+      "pass": true,
+      "before": {
+        "scrollY": 0,
+        "scrollTop": 0,
+        "scrollHeight": 844,
+        "clientHeight": 844,
+        "innerHeight": 844,
+        "guideExists": true,
+        "guideHiddenAttr": true,
+        "guideAriaHidden": "true",
+        "guideDisplay": "none",
+        "guideVisibility": "visible",
+        "guideRect": {
+          "width": 0,
+          "height": 0
+        },
+        "htmlOverflow": "hidden",
+        "bodyOverflow": "hidden",
+        "stageRect": {
+          "width": 390,
+          "height": 844,
+          "top": 0
+        }
+      },
+      "after": {
+        "scrollY": 0,
+        "scrollTop": 0,
+        "scrollHeight": 844,
+        "clientHeight": 844,
+        "guideDisplay": "none",
+        "guideRect": {
+          "width": 0,
+          "height": 0
+        },
+        "visibleGuideTextInViewport": false
+      }
+    },
+    {
+      "profile": "mobile",
+      "slug": "rush",
+      "pass": true,
+      "before": {
+        "scrollY": 0,
+        "scrollTop": 0,
+        "scrollHeight": 844,
+        "clientHeight": 844,
+        "innerHeight": 844,
+        "guideExists": true,
+        "guideHiddenAttr": true,
+        "guideAriaHidden": "true",
+        "guideDisplay": "none",
+        "guideVisibility": "visible",
+        "guideRect": {
+          "width": 0,
+          "height": 0
+        },
+        "htmlOverflow": "hidden",
+        "bodyOverflow": "hidden",
+        "stageRect": {
+          "width": 390,
+          "height": 844,
+          "top": 0
+        }
+      },
+      "after": {
+        "scrollY": 0,
+        "scrollTop": 0,
+        "scrollHeight": 844,
+        "clientHeight": 844,
+        "guideDisplay": "none",
+        "guideRect": {
+          "width": 0,
+          "height": 0
+        },
+        "visibleGuideTextInViewport": false
+      }
+    },
+    {
+      "profile": "mobile",
+      "slug": "holopinch",
+      "pass": true,
+      "before": {
+        "scrollY": 0,
+        "scrollTop": 0,
+        "scrollHeight": 844,
+        "clientHeight": 844,
+        "innerHeight": 844,
+        "guideExists": true,
+        "guideHiddenAttr": true,
+        "guideAriaHidden": "true",
+        "guideDisplay": "none",
+        "guideVisibility": "visible",
+        "guideRect": {
+          "width": 0,
+          "height": 0
+        },
+        "htmlOverflow": "hidden",
+        "bodyOverflow": "hidden",
+        "stageRect": {
+          "width": 390,
+          "height": 844,
+          "top": 0
+        }
+      },
+      "after": {
+        "scrollY": 0,
+        "scrollTop": 0,
+        "scrollHeight": 844,
+        "clientHeight": 844,
+        "guideDisplay": "none",
+        "guideRect": {
+          "width": 0,
+          "height": 0
+        },
+        "visibleGuideTextInViewport": false
+      }
+    },
+    {
+      "profile": "mobile",
+      "slug": "trauma",
+      "pass": true,
+      "before": {
+        "scrollY": 0,
+        "scrollTop": 0,
+        "scrollHeight": 844,
+        "clientHeight": 844,
+        "innerHeight": 844,
+        "guideExists": true,
+        "guideHiddenAttr": true,
+        "guideAriaHidden": "true",
+        "guideDisplay": "none",
+        "guideVisibility": "visible",
+        "guideRect": {
+          "width": 0,
+          "height": 0
+        },
+        "htmlOverflow": "hidden",
+        "bodyOverflow": "hidden",
+        "stageRect": {
+          "width": 390,
+          "height": 844,
+          "top": 0
+        }
+      },
+      "after": {
+        "scrollY": 0,
+        "scrollTop": 0,
+        "scrollHeight": 844,
+        "clientHeight": 844,
+        "guideDisplay": "none",
+        "guideRect": {
+          "width": 0,
+          "height": 0
+        },
+        "visibleGuideTextInViewport": false
+      }
+    },
+    {
+      "profile": "mobile",
+      "slug": "pocket",
+      "pass": true,
+      "before": {
+        "scrollY": 0,
+        "scrollTop": 0,
+        "scrollHeight": 844,
+        "clientHeight": 844,
+        "innerHeight": 844,
+        "guideExists": true,
+        "guideHiddenAttr": true,
+        "guideAriaHidden": "true",
+        "guideDisplay": "none",
+        "guideVisibility": "visible",
+        "guideRect": {
+          "width": 0,
+          "height": 0
+        },
+        "htmlOverflow": "hidden",
+        "bodyOverflow": "hidden",
+        "stageRect": {
+          "width": 390,
+          "height": 844,
+          "top": 0
+        }
+      },
+      "after": {
+        "scrollY": 0,
+        "scrollTop": 0,
+        "scrollHeight": 844,
+        "clientHeight": 844,
+        "guideDisplay": "none",
+        "guideRect": {
+          "width": 0,
+          "height": 0
+        },
+        "visibleGuideTextInViewport": false
+      }
+    },
+    {
+      "profile": "desktop",
+      "slug": "flappy",
+      "pass": true,
+      "before": {
+        "scrollY": 0,
+        "scrollTop": 0,
+        "scrollHeight": 720,
+        "clientHeight": 720,
+        "innerHeight": 720,
+        "guideExists": true,
+        "guideHiddenAttr": true,
+        "guideAriaHidden": "true",
+        "guideDisplay": "none",
+        "guideVisibility": "visible",
+        "guideRect": {
+          "width": 0,
+          "height": 0
+        },
+        "htmlOverflow": "hidden",
+        "bodyOverflow": "hidden",
+        "stageRect": {
+          "width": 1280,
+          "height": 720,
+          "top": 0
+        }
+      },
+      "after": {
+        "scrollY": 0,
+        "scrollTop": 0,
+        "scrollHeight": 720,
+        "clientHeight": 720,
+        "guideDisplay": "none",
+        "guideRect": {
+          "width": 0,
+          "height": 0
+        },
+        "visibleGuideTextInViewport": false
+      }
+    },
+    {
+      "profile": "desktop",
+      "slug": "afterbell",
+      "pass": true,
+      "before": {
+        "scrollY": 0,
+        "scrollTop": 0,
+        "scrollHeight": 720,
+        "clientHeight": 720,
+        "innerHeight": 720,
+        "guideExists": true,
+        "guideHiddenAttr": true,
+        "guideAriaHidden": "true",
+        "guideDisplay": "none",
+        "guideVisibility": "visible",
+        "guideRect": {
+          "width": 0,
+          "height": 0
+        },
+        "htmlOverflow": "hidden",
+        "bodyOverflow": "hidden",
+        "stageRect": {
+          "width": 1280,
+          "height": 720,
+          "top": 0
+        }
+      },
+      "after": {
+        "scrollY": 0,
+        "scrollTop": 0,
+        "scrollHeight": 720,
+        "clientHeight": 720,
+        "guideDisplay": "none",
+        "guideRect": {
+          "width": 0,
+          "height": 0
+        },
+        "visibleGuideTextInViewport": false
+      }
+    },
+    {
+      "profile": "desktop",
+      "slug": "rewire",
+      "pass": true,
+      "before": {
+        "scrollY": 0,
+        "scrollTop": 0,
+        "scrollHeight": 720,
+        "clientHeight": 720,
+        "innerHeight": 720,
+        "guideExists": true,
+        "guideHiddenAttr": true,
+        "guideAriaHidden": "true",
+        "guideDisplay": "none",
+        "guideVisibility": "visible",
+        "guideRect": {
+          "width": 0,
+          "height": 0
+        },
+        "htmlOverflow": "hidden",
+        "bodyOverflow": "hidden",
+        "stageRect": {
+          "width": 1280,
+          "height": 720,
+          "top": 0
+        }
+      },
+      "after": {
+        "scrollY": 0,
+        "scrollTop": 0,
+        "scrollHeight": 720,
+        "clientHeight": 720,
+        "guideDisplay": "none",
+        "guideRect": {
+          "width": 0,
+          "height": 0
+        },
+        "visibleGuideTextInViewport": false
+      }
+    },
+    {
+      "profile": "desktop",
+      "slug": "rush",
+      "pass": true,
+      "before": {
+        "scrollY": 0,
+        "scrollTop": 0,
+        "scrollHeight": 720,
+        "clientHeight": 720,
+        "innerHeight": 720,
+        "guideExists": true,
+        "guideHiddenAttr": true,
+        "guideAriaHidden": "true",
+        "guideDisplay": "none",
+        "guideVisibility": "visible",
+        "guideRect": {
+          "width": 0,
+          "height": 0
+        },
+        "htmlOverflow": "hidden",
+        "bodyOverflow": "hidden",
+        "stageRect": {
+          "width": 1280,
+          "height": 720,
+          "top": 0
+        }
+      },
+      "after": {
+        "scrollY": 0,
+        "scrollTop": 0,
+        "scrollHeight": 720,
+        "clientHeight": 720,
+        "guideDisplay": "none",
+        "guideRect": {
+          "width": 0,
+          "height": 0
+        },
+        "visibleGuideTextInViewport": false
+      }
+    },
+    {
+      "profile": "desktop",
+      "slug": "holopinch",
+      "pass": true,
+      "before": {
+        "scrollY": 0,
+        "scrollTop": 0,
+        "scrollHeight": 720,
+        "clientHeight": 720,
+        "innerHeight": 720,
+        "guideExists": true,
+        "guideHiddenAttr": true,
+        "guideAriaHidden": "true",
+        "guideDisplay": "none",
+        "guideVisibility": "visible",
+        "guideRect": {
+          "width": 0,
+          "height": 0
+        },
+        "htmlOverflow": "hidden",
+        "bodyOverflow": "hidden",
+        "stageRect": {
+          "width": 1280,
+          "height": 720,
+          "top": 0
+        }
+      },
+      "after": {
+        "scrollY": 0,
+        "scrollTop": 0,
+        "scrollHeight": 720,
+        "clientHeight": 720,
+        "guideDisplay": "none",
+        "guideRect": {
+          "width": 0,
+          "height": 0
+        },
+        "visibleGuideTextInViewport": false
+      }
+    },
+    {
+      "profile": "desktop",
+      "slug": "trauma",
+      "pass": true,
+      "before": {
+        "scrollY": 0,
+        "scrollTop": 0,
+        "scrollHeight": 720,
+        "clientHeight": 720,
+        "innerHeight": 720,
+        "guideExists": true,
+        "guideHiddenAttr": true,
+        "guideAriaHidden": "true",
+        "guideDisplay": "none",
+        "guideVisibility": "visible",
+        "guideRect": {
+          "width": 0,
+          "height": 0
+        },
+        "htmlOverflow": "hidden",
+        "bodyOverflow": "hidden",
+        "stageRect": {
+          "width": 1280,
+          "height": 720,
+          "top": 0
+        }
+      },
+      "after": {
+        "scrollY": 0,
+        "scrollTop": 0,
+        "scrollHeight": 720,
+        "clientHeight": 720,
+        "guideDisplay": "none",
+        "guideRect": {
+          "width": 0,
+          "height": 0
+        },
+        "visibleGuideTextInViewport": false
+      }
+    },
+    {
+      "profile": "desktop",
+      "slug": "pocket",
+      "pass": true,
+      "before": {
+        "scrollY": 0,
+        "scrollTop": 0,
+        "scrollHeight": 720,
+        "clientHeight": 720,
+        "innerHeight": 720,
+        "guideExists": true,
+        "guideHiddenAttr": true,
+        "guideAriaHidden": "true",
+        "guideDisplay": "none",
+        "guideVisibility": "visible",
+        "guideRect": {
+          "width": 0,
+          "height": 0
+        },
+        "htmlOverflow": "hidden",
+        "bodyOverflow": "hidden",
+        "stageRect": {
+          "width": 1280,
+          "height": 720,
+          "top": 0
+        }
+      },
+      "after": {
+        "scrollY": 0,
+        "scrollTop": 0,
+        "scrollHeight": 720,
+        "clientHeight": 720,
+        "guideDisplay": "none",
+        "guideRect": {
+          "width": 0,
+          "height": 0
+        },
+        "visibleGuideTextInViewport": false
+      }
+    }
+  ],
+  "allPassed": true
+}
