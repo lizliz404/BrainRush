@@ -234,6 +234,10 @@ async function verifyCanonicalPage(
       }
     }
 
+    if (/zero\s+ads,\s*zero\s+login/i.test(html)) {
+      fail(`${file}: contains retired top-bar marketing tagline`);
+    }
+
     const imagePreloads = html.match(/<link\b[^>]*rel=["']preload["'][^>]*as=["']image["'][^>]*>/gi) ?? [];
     if (imagePreloads.length > 2) {
       fail(`${file}: hoists ${imagePreloads.length} eager image preloads (max 2: icon + LCP card)`);
@@ -438,6 +442,21 @@ async function verifyHubCssAndIcons() {
     }
   }
   pass('dist/favicon.ico and dist/apple-touch-icon.png present');
+
+  for (const fontFile of [
+    'fonts/silkscreen-latin-700-normal.woff2',
+    'fonts/jetbrains-mono-latin-wght-normal.woff2',
+    'fonts/zcool-huangyou-ui.woff2',
+  ]) {
+    const full = path.join(distDir, fontFile);
+    try {
+      const info = await stat(full);
+      if (info.size === 0) fail(`dist/${fontFile}: file is empty`);
+    } catch {
+      fail(`dist/${fontFile}: missing`);
+    }
+  }
+  pass('dist font assets for Silkscreen, JetBrains Mono Variable, and ZCOOL display are present');
 
   try {
     const notFoundHtml = await readDist('404.html');

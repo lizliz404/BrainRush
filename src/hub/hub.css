@@ -1,23 +1,53 @@
 /* Hallmark · pre-emit critique: P5 H5 E5 S5 R5 V5 */
-/* Hallmark · genre: editorial · theme: warm-paper-showcase */
+/* Hallmark · genre: arcade · theme: brainrush-dark-arcade */
+
+@font-face {
+  font-family: "Silkscreen";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 700;
+  src: url("/fonts/silkscreen-latin-700-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "JetBrains Mono Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 800;
+  src: url("/fonts/jetbrains-mono-latin-wght-normal.woff2") format("woff2-variations");
+}
+
+@font-face {
+  font-family: "ZCOOL QingKe HuangYou";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 800;
+  src: url("/fonts/zcool-huangyou-ui.woff2") format("woff2");
+  unicode-range: U+2000-206F, U+3000-303F, U+4E00-9FFF, U+FF00-FFEF;
+}
 
 :root {
-  --color-paper: #f7f5f0;
-  --color-surface: #ffffff;
-  --color-ink: #141413;
-  --color-ink-muted: #63615c;
-  --color-ink-subtle: #8a8780;
-  --color-border: rgba(20, 20, 19, 0.09);
-  --color-border-hover: rgba(20, 20, 19, 0.24);
-  --color-shadow-hover: rgba(20, 20, 19, 0.08);
-  --color-stage: #0e0f11;
-  --color-back-bg: rgba(20, 20, 19, 0.56);
-  --color-back-bg-hover: rgba(20, 20, 19, 0.82);
-  --color-back-border: rgba(255, 255, 255, 0.22);
-  --color-back-ink: #ffffff;
-  --font-sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  --radius-card: 10px;
+  color-scheme: dark;
+  --color-paper: #070b18;
+  --color-surface: #0f172a;
+  --color-surface-raised: #162033;
+  --color-ink: #f8fafc;
+  --color-ink-muted: #94a3b8;
+  --color-ink-subtle: #64748b;
+  --color-accent: #38bdf8;
+  --color-border: rgba(148, 163, 184, 0.22);
+  --color-border-hover: rgba(56, 189, 248, 0.62);
+  --color-shadow-hover: rgba(0, 0, 0, 0.3);
+  --color-stage: #070b18;
+  --color-back-bg: rgba(15, 23, 42, 0.72);
+  --color-back-bg-hover: rgba(15, 23, 42, 0.92);
+  --color-back-border: rgba(248, 250, 252, 0.22);
+  --color-back-ink: #f8fafc;
+  --font-display: "Silkscreen", "JetBrains Mono Variable", "PingFang SC", "Noto Sans CJK SC", ui-monospace, monospace;
+  --font-sans: "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Noto Sans SC", "HarmonyOS Sans SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono Variable", "PingFang SC", "Noto Sans CJK SC", ui-monospace, monospace;
+  --font-zh-display: "ZCOOL QingKe HuangYou", "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", sans-serif;
+  --radius-card: 8px;
   --radius-pill: 999px;
   --hub-max: 1080px;
   --guide-max: 960px;
@@ -60,7 +90,7 @@ a {
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-ink);
+  outline: 2px solid var(--color-accent);
   outline-offset: 2px;
 }
 
@@ -80,42 +110,47 @@ a {
   align-items: baseline;
   justify-content: space-between;
   gap: 16px;
-  padding: 14px 0 11px;
+  padding: 17px 0 13px;
   border-bottom: 1px solid var(--color-border);
 }
 
 .hub-brand {
   margin: 0;
-  font-size: 16px;
-  font-weight: 650;
-  letter-spacing: -0.02em;
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
   line-height: 1.2;
 }
 
 .hub-brand a {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 9px;
   text-decoration: none;
   white-space: nowrap;
 }
 
 .hub-brand img {
-  width: 20px;
-  height: 20px;
-  border-radius: 5px;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
 }
 
 .hub-tagline {
   margin: 0;
-  font-size: 13px;
-  color: var(--color-ink-muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.12em;
   line-height: 1.3;
+  color: var(--color-accent);
+  text-transform: uppercase;
 }
 
 .hub-main {
   flex: 1 0 auto;
-  padding: 14px 0 12px;
+  padding: 18px 0 14px;
 }
 
 .hub-grid {
@@ -149,7 +184,7 @@ a {
   width: 100%;
   aspect-ratio: 1200 / 630;
   overflow: hidden;
-  background: var(--color-paper);
+  background: #090f1d;
   border-bottom: 1px solid var(--color-border);
 }
 
@@ -157,10 +192,15 @@ a {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  transition: transform 220ms ease;
+}
+
+.game-card:hover .game-thumb img {
+  transform: scale(1.025);
 }
 
 .game-body {
-  padding: 11px 14px 12px;
+  padding: 12px 14px 13px;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -169,10 +209,11 @@ a {
 
 .game-title {
   margin: 0;
-  font-size: 15px;
-  font-weight: 600;
-  letter-spacing: -0.015em;
-  line-height: 1.3;
+  font-family: var(--font-display);
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.45;
   color: var(--color-ink);
 }
 
@@ -227,14 +268,6 @@ html:has(body.is-game-page),
 body.is-game-page {
   color-scheme: dark;
   background: var(--color-stage);
-  --color-paper: #0e0f11;
-  --color-surface: #151822;
-  --color-ink: #eceef4;
-  --color-ink-muted: #a1a8b8;
-  --color-ink-subtle: #788096;
-  --color-border: rgba(255, 255, 255, 0.09);
-  --color-border-hover: rgba(255, 255, 255, 0.24);
-  --color-shadow-hover: rgba(0, 0, 0, 0.35);
   color: var(--color-ink);
 }
 
@@ -253,6 +286,93 @@ body.is-game-page {
   height: 100%;
   border: 0;
   display: block;
+}
+
+.game-boot {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: var(--color-stage);
+  color: var(--color-ink);
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 240ms ease, visibility 0s linear 240ms;
+}
+
+.game-stage.is-frame-ready .game-boot {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.game-boot-inner {
+  display: grid;
+  justify-items: center;
+  gap: 11px;
+  width: min(320px, calc(100vw - 72px));
+  padding: 28px 30px 26px;
+  background: var(--color-surface);
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  border-radius: var(--radius-card);
+  box-shadow: 0 6px 0 rgba(0, 0, 0, 0.2);
+  text-align: center;
+}
+
+.game-boot-logo {
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+}
+
+.game-boot-kicker {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: 0.14em;
+  line-height: 1.3;
+  color: var(--color-accent);
+  text-transform: uppercase;
+}
+
+.game-boot-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(14px, 2.4vw, 20px);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.45;
+  text-wrap: balance;
+}
+
+.game-boot-meter {
+  width: min(220px, 54vw);
+  height: 3px;
+  margin-top: 4px;
+  overflow: hidden;
+  background: rgba(148, 163, 184, 0.22);
+  border-radius: var(--radius-pill);
+}
+
+.game-boot-meter span {
+  display: block;
+  width: 38%;
+  height: 100%;
+  background: var(--color-accent);
+  border-radius: inherit;
+  animation: boot-meter 1.1s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+@keyframes boot-meter {
+  0% {
+    transform: translateX(-105%);
+  }
+  100% {
+    transform: translateX(270%);
+  }
 }
 
 .guide-shell {
@@ -289,17 +409,21 @@ body.is-game-page {
 
 .guide-hero h1 {
   margin: 0 0 12px;
-  font-size: clamp(24px, 3vw, 32px);
-  font-weight: 650;
-  letter-spacing: -0.025em;
-  line-height: 1.2;
+  font-family: var(--font-display);
+  font-size: clamp(22px, 2.7vw, 30px);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 1.38;
+  text-wrap: balance;
 }
 
 .guide-h1-zh {
   display: block;
-  margin-top: 6px;
-  font-size: 0.72em;
+  margin-top: 8px;
+  font-family: var(--font-zh-display);
+  font-size: 0.76em;
   font-weight: 500;
+  letter-spacing: 0.04em;
   color: var(--color-ink-muted);
 }
 
@@ -553,10 +677,12 @@ body.is-game-page {
 
 .not-found-main h1 {
   margin: 0 0 10px;
-  font-size: 28px;
-  font-weight: 650;
-  letter-spacing: -0.02em;
-  line-height: 1.2;
+  font-family: var(--font-display);
+  font-size: 25px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 1.38;
+  text-wrap: balance;
 }
 
 .not-found-main p {
@@ -640,11 +766,19 @@ body.is-game-page {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .game-card {
+  .game-card,
+  .game-thumb img,
+  .game-boot {
     transition: none;
   }
 
-  .game-card:hover {
+  .game-card:hover,
+  .game-card:hover .game-thumb img {
     transform: none;
+  }
+
+  .game-boot-meter span {
+    width: 100%;
+    animation: none;
   }
 }

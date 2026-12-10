@@ -13,15 +13,57 @@ function gameBootScript(): string {
   return `(() => {
   const frame = document.querySelector('[data-game-frame]');
   if (!frame) return;
+  const stage = frame.closest('.game-stage');
+  const markFrameReady = () => {
+    if (stage) stage.classList.add('is-frame-ready');
+  };
   if (window.location.search) {
     const src = frame.getAttribute('src') || '';
     frame.src = src + (src.includes('?') ? '&' : '?') + window.location.search.slice(1);
   }
-  frame.addEventListener('load', () => {
+  let loadHandled = false;
+  const handleFrameLoad = () => {
+    if (loadHandled) return;
+    loadHandled = true;
     if (window.matchMedia('(pointer: fine)').matches) {
       try { frame.focus({ preventScroll: true }); } catch (_) { frame.focus(); }
     }
-  });
+    if (!stage || stage.getAttribute('data-game-slug') !== 'pocket') {
+      window.setTimeout(markFrameReady, 180);
+      return;
+    }
+    const startedAt = performance.now();
+    const pollPocketBoot = () => {
+      let childReady = false;
+      try {
+        const doc = frame.contentDocument;
+        const boot = doc && doc.querySelector('#boot');
+        const stageCanvas = doc && doc.querySelector('#stage');
+        childReady = Boolean(doc && (
+          doc.querySelector('#stage.ready') ||
+          (!boot && stageCanvas) ||
+          (boot && boot.classList.contains('done'))
+        ));
+      } catch (_) {}
+      if (childReady) {
+        window.setTimeout(markFrameReady, 260);
+        return;
+      }
+      if (performance.now() - startedAt > 9000) {
+        markFrameReady();
+        return;
+      }
+      window.setTimeout(pollPocketBoot, 120);
+    };
+    pollPocketBoot();
+  };
+  frame.addEventListener('load', handleFrameLoad);
+  try {
+    const doc = frame.contentDocument;
+    if (doc && doc.URL !== 'about:blank' && doc.readyState === 'complete') {
+      handleFrameLoad();
+    }
+  } catch (_) {}
   const scrollKeys = new Set([' ', 'Spacebar', 'ArrowDown', 'ArrowUp', 'PageDown', 'PageUp']);
   window.addEventListener('keydown', (event) => {
     if (window.scrollY !== 0) return;
@@ -60,6 +102,16 @@ export function GamePage({ game }: GamePageProps) {
           loading="eager"
           data-game-frame
         />
+        <div className="game-boot" role="status" aria-label={`Loading ${game.cardTitle}`}>
+          <div className="game-boot-inner">
+            <img className="game-boot-logo" src="/brain-rush-icon.svg" alt="" width={34} height={34} />
+            <p className="game-boot-kicker">BrainRush Arcade</p>
+            <p className="game-boot-title">{game.cardTitle}</p>
+            <div className="game-boot-meter" aria-hidden="true">
+              <span />
+            </div>
+          </div>
+        </div>
       </section>
 
       <script dangerouslySetInnerHTML={{ __html: gameBootScript() }} />
