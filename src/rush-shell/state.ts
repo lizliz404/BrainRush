@@ -533,6 +533,9 @@ export class RushShellController {
                 this.state.gameOverAtMs = 0;
                 this.sim.rescueGrant(1, 15000, this.state.viewport.width, this.state.viewport.height);
                 this.state.gameState = GameState.PLAYING;
+                // The game-over event stopped BGM; a rescued run is live again,
+                // so put the game track back instead of reviving in silence.
+                this.syncBgmToScreen();
               }
             });
           },

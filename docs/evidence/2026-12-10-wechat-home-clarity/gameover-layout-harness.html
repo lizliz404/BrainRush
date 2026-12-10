@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Brain Rush game-over layout harness</title>
+    <!--
+      Layout harness, not state evidence: it renders the *densest* game-over
+      state (rival banner + surpass banner + unlock row + revenge drill +
+      rescue ad + all three footer cards) so the panel height and the text fits
+      can be checked at 390x844 without farming real unlocks.
+      Same renderer, same registry, same canvas primitives as the game.
+    -->
+    <style>
+      html, body { margin: 0; background: #070b18; }
+    </style>
+  </head>
+  <body>
+    <canvas id="stage" width="780" height="1688" style="display:block;width:390px;height:844px"></canvas>
+    <script type="module">
+      import { initWebSpriteAtlas } from '/play/rush/src/game/webSpriteInit.ts';
+      import { renderGameOverModal } from '/play/rush/src/rush-shell/renderGameOver.ts';
+      import { HitRegistry } from '/play/rush/src/canvas-kit/primitives.ts';
+      import { GameState, PlayMode } from '/play/rush/types.ts';
+
+      initWebSpriteAtlas();
+
+      const VARIANT = new URLSearchParams(location.search).get('variant') || 'dense';
+      const canvas = document.getElementById('stage');
+      const ctx = canvas.getContext('2d');
+      const viewport = {
+        width: 390, height: 844, dpr: 2, safeTop: 44, safeBottom: 34,
+        capsuleBottom: 80, capsuleLeft: 286, isDesktop: false, isTouch: true,
+      };
+      const surpass = document.createElement('canvas');
+      surpass.width = 600;
+      surpass.height = 88;
+      const sctx = surpass.getContext('2d');
+      sctx.fillStyle = '#1b2a4a';
+      sctx.fillRect(0, 0, 600, 88);
+      sctx.fillStyle = '#8fe3c8';
+      sctx.font = '700 34px system-ui';
+      sctx.textAlign = 'center';
+      sctx.fillText('超越好友 · 3 人', 300, 56);
+
+      const state = {
+        lang: 'zh',
+        viewport,
+        playMode: PlayMode.QUICK_60,
+        inputDevice: 'touch',
+        gameState: GameState.GAME_OVER,
+        endReason: 'time',
+        subjectMode: 'MATH',
+        difficulty: 'NORMAL',
+        avatar: 'ninja',
+        progress: { selectedWorld: 'cosmic' },
+        bestScores: { MATH: 42, WORD: 18 },
+        isNewRecord: VARIANT === 'dense',
+        rescueUsedThisRun: false,
+        sessionMistakes: new Array(16).fill(0).map((_, i) => ({ id: `m${i}` })),
+        activeRivalRun: VARIANT === 'dense' ? { targetScore: 28, seed: 'rival' } : null,
+        newlyUnlockedWorlds: VARIANT === 'dense' ? ['espresso'] : [],
+        newlyUnlockedChars: VARIANT === 'dense' ? ['robot'] : [],
+        equippedUnlockKeys: {},
+        surpassBannerActive: VARIANT === 'dense',
+        gameOverAtMs: 0,
+        hoverHitId: null,
+        pressedHitId: null,
+      };
+      const snap = { score: 37, accuracy: 92, bestStreak: 6, runSeed: 'harness' };
+      const platform = {
+        nowMs: () => Date.now(),
+        saveScoreCard: () => {},
+        canOfferRescueAd: () => true,
+        getSharedOverlayCanvas: () => surpass,
+      };
+      const registry = new HitRegistry();
+      const actions = {
+        onPlayAgain: () => {},
+        onShareDuel: () => {},
+        onSaveCard: () => {},
+        onPracticeMistakes: () => {},
+        onEquipWorld: () => {},
+        onEquipChar: () => {},
+        onRescueAd: () => {},
+        onMainMenu: () => {},
+      };
+      // Same transform the game applies each frame (canvas is a 2x backing store).
+      const draw = () => {
+        ctx.setTransform(viewport.dpr, 0, 0, viewport.dpr, 0, 0);
+        renderGameOverModal(ctx, registry, state, snap, platform, actions, performance.now());
+      };
+      draw();
+      // The sprite atlas loads asynchronously; the game redraws every frame, so
+      // one more pass after it settles shows the real character.
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      draw();
+
+      const ids = ['go-revenge', 'go-rescue-ad', 'go-play-again', 'go-share', 'go-save-card', 'go-menu',
+        'equip-world:espresso', 'equip-char:robot'];
+      window.__layout = {
+        variant: VARIANT,
+        hits: ids.map((id) => registry.findById(id)).filter(Boolean)
+          .map((h) => ({ id: h.id, x: h.x, y: h.y, w: h.w, h: h.h, bottom: Math.round(h.y + h.h) })),
+      };
+    </script>
+  </body>
+</html>
