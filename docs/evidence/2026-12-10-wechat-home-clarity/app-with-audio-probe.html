@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Brain Rush game-over + audio probe harness</title>
+    <!--
+      Same boot as index.html (bootWebRush) with one addition: audio-probe.js
+      runs as a module BEFORE the app entry, so an AudioContext constructed
+      during boot would still be counted. Module scripts execute in document
+      order, so the probe is installed before bootWebRush runs.
+
+      index.html itself is not modified (owned by the structural lazy-split
+      worker) and CDP Page.addScriptToEvaluateOnNewDocument did not execute in
+      this browser session, so this page is the smallest honest substitute.
+    -->
+    <script type="module" src="./audio-probe.js"></script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/index.tsx"></script>
+  </body>
+</html>

@@ -58,10 +58,12 @@ export class RushShellController {
   private pointerDownInPlay = false;
   private drillQueue: MistakeRecord[] = [];
   private activeShareTicket: string | undefined;
-  private lastMenuVisible: boolean | null = null;
   private undoSnapshot: ShellDataExport | null = null;
   private wordLoadSeq = 0;
   private readonly screens: DeferredScreens;
+  private activeDragHitId: string | null = null;
+  private lastPointerX = 0;
+  private lastPointerY = 0;
 
   constructor(
     private readonly platform: ShellPlatformAdapter,
@@ -81,7 +83,7 @@ export class RushShellController {
       dockTab: 'heroes', dockOpen: false, tuningOpen: false, rankModalOpen: false, surpassBannerActive: false,
       rescueUsedThisRun: false, isNewRecord: false, endReason: 'time', gameOverAtMs: 0, menuCheerUntil: 0,
       inputDevice: initialViewport.isTouch ? 'touch' : 'pointer',
-      hoverHitId: null, pressedHitId: null, toast: null, loadingWordPack: false,
+      hoverHitId: null, pressedHitId: null, difficultyDrag: null, toast: null, loadingWordPack: false,
     };
     this.sim = new RushSimulation({
       difficulty: this.state.difficulty, playMode: this.state.playMode, subjectMode: this.state.subjectMode,
@@ -201,7 +203,6 @@ export class RushShellController {
     );
 
     this.state.gameState = GameState.PLAYING;
-    this.syncMenuVisibility();
     this.platform.audio.startBgm('game');
     this.platform.setScreenReaderStatus?.(`${mode} ${targetSubject} started`);
     if (opts?.isRematch) {
@@ -243,22 +244,10 @@ export class RushShellController {
   }
 
   public goMenu(): void {
-    this.platform.audio.stopBgm();
+    this.platform.audio.startBgm('menu');
     this.state.gameState = GameState.MENU;
     this.state.surpassBannerActive = false;
     this.platform.closeLeaderboard?.();
-    this.syncMenuVisibility();
-  }
-
-  private syncMenuVisibility(): void {
-    const visible =
-      this.state.gameState === GameState.MENU &&
-      !this.state.rankModalOpen &&
-      !this.state.tuningOpen;
-    if (this.lastMenuVisible !== visible) {
-      this.lastMenuVisible = visible;
-      this.platform.onMenuVisibilityChange?.(visible);
-    }
   }
 
   private handleSimEvents(events: SimEvent[]): void {
@@ -287,41 +276,52 @@ export class RushShellController {
         this.state.gameState = GameState.GAME_OVER;
         this.state.endReason = ev.reason;
         this.state.gameOverAtMs = this.platform.nowMs();
-        this.syncMenuVisibility();
         finalizeRunOutcome(this.state, this.sim.getHudSnapshot(), this.platform, (t, ms) => this.showToast(t, ms));
       }
     }
   }
 
   public handlePointerDown(x: number, y: number, pointerType: 'touch' | 'mouse' = 'mouse'): void {
+    this.lastPointerX = x;
+    this.lastPointerY = y;
     this.platform.audio.unlock();
     if (pointerType === 'touch') {
       this.state.inputDevice = 'touch';
       this.state.viewport = { ...this.state.viewport, isTouch: true };
-    } else if (this.state.inputDevice === 'touch' && !this.state.viewport.isTouch) {
+    } else if (this.state.inputDevice === 'touch') {
+      // A mouse event is proof of a mouse, even on a touch-capable laptop.
       this.state.inputDevice = 'pointer';
     }
 
     const hit = this.registry.findAt(x, y);
     if (hit) {
       this.state.pressedHitId = hit.id;
-      hit.onTap();
-      return;
-    }
-
-    if (this.state.gameState === GameState.MENU && !this.state.dockOpen && !this.state.tuningOpen && !this.state.rankModalOpen) {
+      if (hit.onPress) {
+        hit.onPress(x, y);
+        if (hit.onDrag) this.activeDragHitId = hit.id;
+      } else {
+        hit.onTap();
+      }
+    } else if (this.state.gameState === GameState.MENU && !this.state.dockOpen && !this.state.tuningOpen && !this.state.rankModalOpen) {
       this.state.menuCheerUntil = this.platform.nowMs() + 620;
       this.platform.vibrate?.('light');
-      return;
-    }
-
-    if (this.state.gameState === GameState.PLAYING) {
+    } else if (this.state.gameState === GameState.PLAYING) {
       this.pointerDownInPlay = true;
       touchPlayTap(x, y, this.state, this.sim, (evs) => this.handleSimEvents(evs));
     }
+    this.syncBgmToScreen();
   }
 
   public handlePointerMove(x: number, y: number, pointerType: 'touch' | 'mouse' = 'mouse'): void {
+    this.lastPointerX = x;
+    this.lastPointerY = y;
+    if (this.activeDragHitId) {
+      const dragHit = this.registry.findById(this.activeDragHitId);
+      if (dragHit?.onDrag) {
+        dragHit.onDrag(x, y);
+        return;
+      }
+    }
     if (pointerType === 'mouse') {
       const hit = this.registry.findAt(x, y);
       const nextId = hit && hit.id !== 'tuning-card' ? hit.id : null;
@@ -336,11 +336,16 @@ export class RushShellController {
   }
 
   public handlePointerUp(): void {
+    if (this.activeDragHitId) {
+      this.registry.findById(this.activeDragHitId)?.onRelease?.(this.lastPointerX, this.lastPointerY);
+    }
+    this.activeDragHitId = null;
     this.pointerDownInPlay = false;
     this.state.pressedHitId = null;
   }
 
   public handleKeyDown(code: string, isRepeat = false): void {
+    this.platform.audio.unlock();
     dispatchShellKeyDown(code, isRepeat, this.state, this.sim, {
       onSelectSubject: (s) => this.selectSubject(s),
       onStartQuick60: () => void this.startRun(PlayMode.QUICK_60),
@@ -356,20 +361,30 @@ export class RushShellController {
         this.state.tuningOpen = false;
         this.state.rankModalOpen = false;
         this.platform.closeLeaderboard?.();
-        this.syncMenuVisibility();
       },
       onSimEvents: (evs) => this.handleSimEvents(evs),
     });
+    this.syncBgmToScreen();
   }
 
   public handleKeyUp(code: string): void {
     dispatchShellKeyUp(code, this.sim);
   }
 
+  private syncBgmToScreen(): void {
+    if (this.platform.audio.isMuted()) return;
+    if (this.state.gameState === GameState.MENU) {
+      this.platform.audio.startBgm('menu');
+    } else if (this.state.gameState === GameState.PLAYING || this.state.gameState === GameState.PAUSED) {
+      this.platform.audio.startBgm('game');
+    }
+  }
+
   private toggleMute(): void {
     const next = !this.platform.audio.isMuted();
     this.platform.audio.setMuted(next);
     this.platform.storage.setItem(this.platform.storageKeys.muted, next ? '1' : '0');
+    if (!next) this.syncBgmToScreen();
   }
 
   private toggleLang(): void {
@@ -444,7 +459,6 @@ export class RushShellController {
     applyDprTransform(ctx, this.state.viewport.dpr);
 
     if (this.state.gameState === GameState.MENU) {
-      this.syncMenuVisibility();
       renderMenuView(ctx, this.registry, this.state, this.platform, {
         onSelectSubject: (s) => this.selectSubject(s),
         onStartMode: (m) => void this.startRun(m),
@@ -462,13 +476,11 @@ export class RushShellController {
         onOpenTuning: () => {
           this.platform.prepareTuningOverlay?.();
           this.state.tuningOpen = true;
-          this.syncMenuVisibility();
         },
         onOpenNativeModal: (kind) => this.platform.openNativeModal?.(kind),
         onOpenRankModal: () => {
           this.state.rankModalOpen = true;
           this.state.surpassBannerActive = false;
-          this.syncMenuVisibility();
           this.screens.preloadDock();
           const overall = Math.max(this.state.bestScores[SubjectMode.MATH], this.state.bestScores[SubjectMode.WORD]);
           this.platform.openLeaderboard?.(Math.round(Math.min(330, this.state.viewport.width - 40)), 330, this.state.viewport.dpr, overall, this.activeShareTicket);
@@ -476,7 +488,6 @@ export class RushShellController {
         onCloseRankModal: () => {
           this.state.rankModalOpen = false;
           this.platform.closeLeaderboard?.();
-          this.syncMenuVisibility();
         },
         onShareGroupRank: () => {
           const overall = Math.max(this.state.bestScores[SubjectMode.MATH], this.state.bestScores[SubjectMode.WORD]);
@@ -490,7 +501,7 @@ export class RushShellController {
           onChangeTuning: (next) => { this.state.tuning = next; this.platform.storage.setItem(this.platform.storageKeys.tuning, JSON.stringify(next)); },
           onChangeWordTuning: (next) => { this.state.wordTuning = next; this.platform.storage.setItem(this.platform.storageKeys.wordTuning, JSON.stringify(next)); },
           onChangeFeelTuning: (next) => { this.state.feelTuning = next; this.platform.storage.setItem(this.platform.storageKeys.feelTuning, JSON.stringify(next)); },
-          onClose: () => { this.state.tuningOpen = false; this.syncMenuVisibility(); },
+          onClose: () => { this.state.tuningOpen = false; },
         });
       }
     } else {
@@ -506,7 +517,6 @@ export class RushShellController {
         onTogglePause: () => (this.state.gameState === GameState.PAUSED ? this.resume() : this.pause()),
         onResume: () => this.resume(),
         onRestart: () => this.restartCurrentRun(false),
-        onToggleMute: () => this.toggleMute(),
       }, ts);
 
       if (this.state.gameState === GameState.GAME_OVER) {
@@ -540,6 +550,9 @@ export class RushShellController {
                 this.state.gameOverAtMs = 0;
                 this.sim.rescueGrant(1, 15000, this.state.viewport.width, this.state.viewport.height);
                 this.state.gameState = GameState.PLAYING;
+                // The game-over event stopped BGM; a rescued run is live again,
+                // so put the game track back instead of reviving in silence.
+                this.syncBgmToScreen();
               }
             });
           },

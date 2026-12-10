@@ -1,0 +1,420 @@
+{
+  "label": "before",
+  "url": "http://127.0.0.1:3000/play/rush/docs/evidence/2026-12-10-wechat-home-clarity/app-with-audio-probe.html",
+  "view [w,h]": [
+    390,
+    844
+  ],
+  "marks": [
+    {
+      "label": "boot-no-gesture",
+      "t": 4034,
+      "ctxCount": 0,
+      "ctxState": null,
+      "oscTotal": 0,
+      "oscLast1000ms": 0,
+      "oscLast4000ms": 0,
+      "bgmChains": [],
+      "bgmMode": null,
+      "bgmEvents": []
+    },
+    {
+      "label": "menu-after-gesture",
+      "t": 5475,
+      "ctxCount": 1,
+      "ctxState": "running",
+      "oscTotal": 9,
+      "oscLast1000ms": 0,
+      "oscLast4000ms": 9,
+      "bgmChains": [
+        {
+          "t": 4164,
+          "hz": 1350,
+          "mode": "menu"
+        }
+      ],
+      "bgmMode": "menu",
+      "bgmEvents": []
+    },
+    {
+      "label": "playing-1.5s",
+      "t": 7699,
+      "ctxCount": 1,
+      "ctxState": "running",
+      "oscTotal": 45,
+      "oscLast1000ms": 13,
+      "oscLast4000ms": 45,
+      "bgmChains": [
+        {
+          "t": 4164,
+          "hz": 1350,
+          "mode": "menu"
+        },
+        {
+          "t": 6193,
+          "hz": 1900,
+          "mode": "game"
+        }
+      ],
+      "bgmMode": "game",
+      "bgmEvents": []
+    },
+    {
+      "label": "run-started",
+      "t": 7793,
+      "ctxCount": 1,
+      "ctxState": "running",
+      "oscTotal": 45,
+      "oscLast1000ms": 13,
+      "oscLast4000ms": 45,
+      "bgmChains": [
+        {
+          "t": 4164,
+          "hz": 1350,
+          "mode": "menu"
+        },
+        {
+          "t": 6193,
+          "hz": 1900,
+          "mode": "game"
+        }
+      ],
+      "bgmMode": "game",
+      "bgmEvents": []
+    },
+    {
+      "label": "gameover-idle-1.4s",
+      "t": 71698,
+      "ctxCount": 1,
+      "ctxState": "running",
+      "oscTotal": 461,
+      "oscLast1000ms": 0,
+      "oscLast4000ms": 0,
+      "bgmChains": [
+        {
+          "t": 4164,
+          "hz": 1350,
+          "mode": "menu"
+        },
+        {
+          "t": 6193,
+          "hz": 1900,
+          "mode": "game"
+        }
+      ],
+      "bgmMode": "game",
+      "bgmEvents": []
+    },
+    {
+      "label": "playagain-1.5s",
+      "t": 73295,
+      "ctxCount": 1,
+      "ctxState": "running",
+      "oscTotal": 474,
+      "oscLast1000ms": 13,
+      "oscLast4000ms": 13,
+      "bgmChains": [
+        {
+          "t": 4164,
+          "hz": 1350,
+          "mode": "menu"
+        },
+        {
+          "t": 6193,
+          "hz": 1900,
+          "mode": "game"
+        },
+        {
+          "t": 71792,
+          "hz": 1900,
+          "mode": "game"
+        }
+      ],
+      "bgmMode": "game",
+      "bgmEvents": []
+    },
+    {
+      "label": "menu-bgm-restored",
+      "t": 75006,
+      "ctxCount": 1,
+      "ctxState": "running",
+      "oscTotal": 492,
+      "oscLast1000ms": 9,
+      "oscLast4000ms": 31,
+      "bgmChains": [
+        {
+          "t": 4164,
+          "hz": 1350,
+          "mode": "menu"
+        },
+        {
+          "t": 6193,
+          "hz": 1900,
+          "mode": "game"
+        },
+        {
+          "t": 71792,
+          "hz": 1900,
+          "mode": "game"
+        },
+        {
+          "t": 73297,
+          "hz": 1350,
+          "mode": "menu"
+        }
+      ],
+      "bgmMode": "menu",
+      "bgmEvents": []
+    }
+  ],
+  "bgmChains": [
+    "menu@0.0s",
+    "game@2.0s",
+    "game@67.6s",
+    "menu@69.1s"
+  ],
+  "snapshot": {
+    "marks": [
+      {
+        "label": "boot-no-gesture",
+        "t": 4034,
+        "ctxCount": 0,
+        "ctxState": null,
+        "oscTotal": 0,
+        "oscLast1000ms": 0,
+        "oscLast4000ms": 0,
+        "bgmChains": [],
+        "bgmMode": null,
+        "bgmEvents": []
+      },
+      {
+        "label": "menu-after-gesture",
+        "t": 5475,
+        "ctxCount": 1,
+        "ctxState": "running",
+        "oscTotal": 9,
+        "oscLast1000ms": 0,
+        "oscLast4000ms": 9,
+        "bgmChains": [
+          {
+            "t": 4164,
+            "hz": 1350,
+            "mode": "menu"
+          }
+        ],
+        "bgmMode": "menu",
+        "bgmEvents": []
+      },
+      {
+        "label": "playing-1.5s",
+        "t": 7699,
+        "ctxCount": 1,
+        "ctxState": "running",
+        "oscTotal": 45,
+        "oscLast1000ms": 13,
+        "oscLast4000ms": 45,
+        "bgmChains": [
+          {
+            "t": 4164,
+            "hz": 1350,
+            "mode": "menu"
+          },
+          {
+            "t": 6193,
+            "hz": 1900,
+            "mode": "game"
+          }
+        ],
+        "bgmMode": "game",
+        "bgmEvents": []
+      },
+      {
+        "label": "run-started",
+        "t": 7793,
+        "ctxCount": 1,
+        "ctxState": "running",
+        "oscTotal": 45,
+        "oscLast1000ms": 13,
+        "oscLast4000ms": 45,
+        "bgmChains": [
+          {
+            "t": 4164,
+            "hz": 1350,
+            "mode": "menu"
+          },
+          {
+            "t": 6193,
+            "hz": 1900,
+            "mode": "game"
+          }
+        ],
+        "bgmMode": "game",
+        "bgmEvents": []
+      },
+      {
+        "label": "gameover-idle-1.4s",
+        "t": 71698,
+        "ctxCount": 1,
+        "ctxState": "running",
+        "oscTotal": 461,
+        "oscLast1000ms": 0,
+        "oscLast4000ms": 0,
+        "bgmChains": [
+          {
+            "t": 4164,
+            "hz": 1350,
+            "mode": "menu"
+          },
+          {
+            "t": 6193,
+            "hz": 1900,
+            "mode": "game"
+          }
+        ],
+        "bgmMode": "game",
+        "bgmEvents": []
+      },
+      {
+        "label": "playagain-1.5s",
+        "t": 73295,
+        "ctxCount": 1,
+        "ctxState": "running",
+        "oscTotal": 474,
+        "oscLast1000ms": 13,
+        "oscLast4000ms": 13,
+        "bgmChains": [
+          {
+            "t": 4164,
+            "hz": 1350,
+            "mode": "menu"
+          },
+          {
+            "t": 6193,
+            "hz": 1900,
+            "mode": "game"
+          },
+          {
+            "t": 71792,
+            "hz": 1900,
+            "mode": "game"
+          }
+        ],
+        "bgmMode": "game",
+        "bgmEvents": []
+      },
+      {
+        "label": "menu-bgm-restored",
+        "t": 75006,
+        "ctxCount": 1,
+        "ctxState": "running",
+        "oscTotal": 492,
+        "oscLast1000ms": 9,
+        "oscLast4000ms": 31,
+        "bgmChains": [
+          {
+            "t": 4164,
+            "hz": 1350,
+            "mode": "menu"
+          },
+          {
+            "t": 6193,
+            "hz": 1900,
+            "mode": "game"
+          },
+          {
+            "t": 71792,
+            "hz": 1900,
+            "mode": "game"
+          },
+          {
+            "t": 73297,
+            "hz": 1350,
+            "mode": "menu"
+          }
+        ],
+        "bgmMode": "menu",
+        "bgmEvents": []
+      }
+    ],
+    "events": [],
+    "ctxCount": 1,
+    "ctxStates": [
+      {
+        "t": 4163,
+        "state": "running"
+      },
+      {
+        "t": 4172,
+        "state": "running"
+      }
+    ],
+    "bgmChains": [
+      {
+        "t": 4164,
+        "hz": 1350,
+        "mode": "menu"
+      },
+      {
+        "t": 6193,
+        "hz": 1900,
+        "mode": "game"
+      },
+      {
+        "t": 71792,
+        "hz": 1900,
+        "mode": "game"
+      },
+      {
+        "t": 73297,
+        "hz": 1350,
+        "mode": "menu"
+      }
+    ],
+    "oscTotal": 492,
+    "oscBySecond": {
+      "4": 9,
+      "5": 9,
+      "6": 27,
+      "8": 14,
+      "9": 2,
+      "11": 14,
+      "12": 2,
+      "13": 14,
+      "15": 15,
+      "17": 14,
+      "18": 2,
+      "19": 14,
+      "21": 16,
+      "23": 13,
+      "25": 2,
+      "26": 14,
+      "28": 14,
+      "29": 2,
+      "30": 14,
+      "32": 15,
+      "34": 14,
+      "35": 2,
+      "36": 14,
+      "39": 16,
+      "41": 15,
+      "43": 14,
+      "44": 2,
+      "45": 14,
+      "47": 16,
+      "49": 13,
+      "51": 16,
+      "53": 2,
+      "54": 14,
+      "56": 16,
+      "58": 13,
+      "60": 16,
+      "62": 14,
+      "63": 2,
+      "64": 14,
+      "66": 8,
+      "72": 13,
+      "73": 9,
+      "74": 9
+    }
+  }
+}

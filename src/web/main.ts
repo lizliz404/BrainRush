@@ -180,7 +180,7 @@ export function bootWebRush(): { destroy: () => void } {
 
   const platform: ShellPlatformAdapter = {
     platform: 'web',
-    appTitle: (lang) => (lang === 'zh' ? '头脑冲刺' : 'Brain Rush'),
+    appTitle: (lang) => (lang === 'zh' ? '速算狂飙' : 'Brain Rush'),
     allowLangToggle: true,
     initialLang: loadInitialLanguage(),
     storage: createWebStorage(),

@@ -16,7 +16,7 @@ import type { Canvas2DLike, HitRegistry } from '../canvas-kit/primitives';
 import type { ProceduralAudioCore } from '../canvas-kit/audioCore';
 import type { CharacterId } from '../game/constants';
 import type { KeyValueStorage, PlayerProgress } from '../game/progression';
-import type { WordQuestionProvider } from '../game/simulation';
+import type { SimHudSnapshot, WordQuestionProvider } from '../game/simulation';
 
 /**
  * Screens that no menu frame draws are kept out of the initial bundle.
@@ -67,6 +67,17 @@ export type ShellTelemetry = (
   event: ShellTelemetryEvent,
   params?: Record<string, string | number | boolean>,
 ) => void;
+
+export interface GameOverModalActions {
+  onPlayAgain: () => void;
+  onShareDuel: () => void;
+  onSaveCard: () => void;
+  onPracticeMistakes: () => void;
+  onEquipWorld: (wid: WorldId) => void;
+  onEquipChar: (cid: CharacterId) => void;
+  onRescueAd: () => void;
+  onMainMenu: () => void;
+}
 
 export interface ShellSharePayload {
   subjectMode: SubjectMode;
@@ -142,7 +153,6 @@ export interface ShellPlatformAdapter {
   setScreenReaderStatus?: (text: string) => void;
   onLangChange?: (lang: ShellLang) => void;
   onWorldChange?: (worldId: WorldId) => void;
-  onMenuVisibilityChange?: (visible: boolean) => void;
   onCursorChange?: (pointer: boolean) => void;
   renderTuningOverlay?: (
     ctx: Canvas2DLike,
@@ -153,6 +163,16 @@ export interface ShellPlatformAdapter {
       onChangeWordTuning: (next: WordTuning) => void;
       onChangeFeelTuning: (next: GameFeelTuning) => void;
       onClose: () => void;
+    },
+  ) => void;
+  renderRankOverlay?: (
+    ctx: Canvas2DLike,
+    registry: HitRegistry,
+    state: ShellViewState,
+    platform: ShellPlatformAdapter,
+    actions: {
+      onCloseRankModal: () => void;
+      onShareGroupRank: () => void;
     },
   ) => void;
   prepareTuningOverlay?: () => void;
@@ -209,6 +229,7 @@ export interface ShellViewState {
   inputDevice: ShellInputDevice;
   hoverHitId: string | null;
   pressedHitId: string | null;
+  difficultyDrag: { startX: number; startIndex: number; position: number } | null;
   toast: ShellToast | null;
   loadingWordPack: boolean;
 }

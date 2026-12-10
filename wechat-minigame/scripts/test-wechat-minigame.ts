@@ -11,6 +11,7 @@ import { verifyAudioStructure } from '../../scripts/verify-audio-structure';
 
 function makeMockCtx() {
   const texts: string[] = [];
+  const textRuns: Array<{ text: string; x: number; y: number; fillStyle: unknown }> = [];
   const ctx: Record<string, unknown> = {
     fillStyle: '',
     strokeStyle: '',
@@ -36,8 +37,9 @@ function makeMockCtx() {
     fillRect() {},
     strokeRect() {},
     clearRect() {},
-    fillText(t: string) {
+    fillText(t: string, x = 0, y = 0) {
       texts.push(String(t));
+      textRuns.push({ text: String(t), x: Number(x), y: Number(y), fillStyle: ctx.fillStyle });
     },
     strokeText() {},
     measureText(t: string) {
@@ -56,7 +58,7 @@ function makeMockCtx() {
       return { addColorStop() {} };
     },
   };
-  return { ctx, texts };
+  return { ctx, texts, textRuns };
 }
 
 function makeStorageWx(initial: Record<string, string> = {}) {
@@ -110,10 +112,10 @@ function makeRewardedAd(options: { closeResult?: { isEnded?: boolean }; loadErro
 }
 
 function makeAudioContextMock() {
-  const stats = { resumes: 0, suspends: 0, oscillators: 0 };
-  const makeParam = () => ({
+  const stats = { resumes: 0, suspends: 0, oscillators: 0, frequencies: [] as number[] };
+  const makeParam = (onSet?: (value: number) => void) => ({
     value: 0,
-    setValueAtTime(value: number) { this.value = value; },
+    setValueAtTime(value: number) { this.value = value; onSet?.(value); },
     linearRampToValueAtTime(value: number) { this.value = value; },
     exponentialRampToValueAtTime(value: number) { this.value = value; },
     cancelScheduledValues() {},
@@ -134,7 +136,7 @@ function makeAudioContextMock() {
       return {
         ...makeNode(),
         type: 'triangle',
-        frequency: makeParam(),
+        frequency: makeParam((value) => stats.frequencies.push(value)),
         onended: null as null | (() => void),
         start() {},
         stop() {},
@@ -354,10 +356,11 @@ console.log('✓ adGate distinguishes completed, closed_early, and no_fill with 
   console.log('✓ WeChat OpenDataContext (Friend / Group / Surpass Next Friend) verified');
 }
 
-// 2. Test compiled dist/game.js (Zero-DOM runtime boot, Rival ?ch= launch, GameClub lifecycle, Share, Cloud score!)
-function runCompiledGame(launchQuery: Record<string, string>) {
+// 2. Test compiled dist/game.js (Zero-DOM runtime boot, Rival ?ch= launch, no GameClub native chrome, Share, Cloud score!)
+function runCompiledGame(launchQuery: Record<string, string>, options: { withAudio?: boolean } = {}) {
   const gameCode = readFileSync(resolve('wechat-minigame/dist/game.js'), 'utf8');
-  const { ctx, texts } = makeMockCtx();
+  const { ctx, texts, textRuns } = makeMockCtx();
+  const audioMock = makeAudioContextMock();
   const mainCanvas = { width: 0, height: 0, getContext: () => ctx };
   const sharedCanvas = { width: 320, height: 44, getContext: () => ctx };
 
@@ -370,6 +373,8 @@ function runCompiledGame(launchQuery: Record<string, string>) {
   let sharedPayload: Record<string, unknown> | null = null;
   let rafCb: ((ts: number) => void) | null = null;
   let onTouchStartCb: ((e: unknown) => void) | null = null;
+  let onTouchMoveCb: ((e: unknown) => void) | null = null;
+  let onTouchEndCb: (() => void) | null = null;
   let onKeyDownCb: ((e: { code?: string }) => void) | null = null;
 
   const sandbox = {
@@ -380,6 +385,7 @@ function runCompiledGame(launchQuery: Record<string, string>) {
         setImmediate(() => img.onload?.());
         return img;
       },
+      ...(options.withAudio ? { createWebAudioContext: () => audioMock.ctx } : {}),
       getWindowInfo: () => ({
         windowWidth: 390,
         windowHeight: 844,
@@ -405,8 +411,12 @@ function runCompiledGame(launchQuery: Record<string, string>) {
       onTouchStart: (cb: (e: unknown) => void) => {
         onTouchStartCb = cb;
       },
-      onTouchMove: () => {},
-      onTouchEnd: () => {},
+      onTouchMove: (cb: (e: unknown) => void) => {
+        onTouchMoveCb = cb;
+      },
+      onTouchEnd: (cb: () => void) => {
+        onTouchEndCb = cb;
+      },
       onKeyDown: (cb: (e: { code?: string }) => void) => {
         onKeyDownCb = cb;
       },
@@ -470,10 +480,12 @@ function runCompiledGame(launchQuery: Record<string, string>) {
   vm.runInNewContext(gameCode, sandbox);
   return {
     texts,
+    textRuns,
     reportedEvents,
     gameClubButtons,
     shareMenuCalled,
     sharedPayload,
+    audioMock,
     rafCb: () => {
       assert.ok(rafCb, 'game.js must schedule requestAnimationFrame');
       return rafCb;
@@ -481,6 +493,10 @@ function runCompiledGame(launchQuery: Record<string, string>) {
     step(ts: number) {
       assert.ok(rafCb, 'game.js must schedule requestAnimationFrame');
       rafCb(ts);
+    },
+    pressKey(code: string) {
+      assert.ok(onKeyDownCb, 'PC keyboard handler must be registered');
+      onKeyDownCb({ code });
     },
     pressSpace() {
       assert.ok(onKeyDownCb, 'PC keyboard handler must be registered');
@@ -490,6 +506,12 @@ function runCompiledGame(launchQuery: Record<string, string>) {
       assert.ok(onTouchStartCb, 'touch handler must be registered');
       onTouchStartCb({ changedTouches: [{ identifier: 1, clientX: x, clientY: y }], touches: [] });
     },
+    drag(x1: number, y1: number, x2: number, y2: number) {
+      assert.ok(onTouchStartCb && onTouchMoveCb && onTouchEndCb, 'touch drag handlers must be registered');
+      onTouchStartCb({ changedTouches: [{ identifier: 1, clientX: x1, clientY: y1 }], touches: [{ identifier: 1, clientX: x1, clientY: y1 }] });
+      onTouchMoveCb({ changedTouches: [{ identifier: 1, clientX: x2, clientY: y2 }], touches: [{ identifier: 1, clientX: x2, clientY: y2 }] });
+      onTouchEndCb();
+    },
   };
 }
 
@@ -498,13 +520,9 @@ function runCompiledGame(launchQuery: Record<string, string>) {
   assert.ok(game.shareMenuCalled, 'game.js must enable WeChat share menu');
   assert.equal(game.sharedPayload?.imageUrl, 'assets/share-5x4.png', 'Share card must use 5:4 image');
 
-  // Tick 1: Menu frame (should show Chinese title, Rival Challenge banner, and GameClub button!)
+  // Tick 1: Menu frame (Chinese title + Rival Challenge banner, with no GameClub native button)
   game.step(100);
-  assert.equal(game.gameClubButtons[0]?.shown, true, 'GameClub button must be visible on Menu');
-  const clubStyle = game.gameClubButtons[0]?.options.style as Record<string, number>;
-  assert.equal(clubStyle.left, 10);
-  assert.equal(clubStyle.top, 54);
-  assert.ok(clubStyle.left + clubStyle.width <= 276, 'GameClub must stay left of the WeChat capsule');
+  assert.equal(game.gameClubButtons.length, 0, 'GameClub button must never be created');
   assert.ok(game.texts.includes('速算狂飙'), 'Menu must render registered Chinese title 速算狂飙');
   assert.ok(
     game.texts.some((t) => t.includes('好友同题挑战 · 目标 28 题')),
@@ -513,11 +531,11 @@ function runCompiledGame(launchQuery: Record<string, string>) {
   assert.ok(game.reportedEvents.includes('wx_open'));
   assert.ok(game.reportedEvents.includes('challenge_in'));
 
-  // Start run via PC keyboard Space -> GameClub must hide immediately during gameplay!
+  // Start run via PC keyboard Space; no GameClub control should appear in gameplay either
   game.pressSpace();
   game.step(116);
   game.step(133);
-  assert.equal(game.gameClubButtons[0]?.shown, false, 'GameClub button must auto-hide during active gameplay');
+  assert.equal(game.gameClubButtons.length, 0, 'GameClub button must never be created during gameplay');
   assert.ok(game.reportedEvents.includes('first_run_start'));
   assert.ok(game.reportedEvents.includes('run_start'));
   assert.ok(game.reportedEvents.includes('challenge_accept'));
@@ -527,7 +545,7 @@ function runCompiledGame(launchQuery: Record<string, string>) {
   game.tap(195, 420);
   game.step(150);
 
-  console.log('✓ WeChat Mini-Game runtime boot, Rival ?ch= launch, GameClub lifecycle, PC keys & touch verified');
+  console.log('✓ WeChat Mini-Game runtime boot, Rival ?ch= launch, GameClub-free chrome, PC keys & touch verified');
 }
 
 {
@@ -540,7 +558,72 @@ function runCompiledGame(launchQuery: Record<string, string>) {
     false,
     'Invalid challenge query must fall back to normal menu without a rival banner',
   );
-  console.log('✓ invalid challenge query falls back cleanly and reports challenge_out');
+  assert.ok(game.texts.includes('60 秒冲刺'), 'mode tiles must state their own choice without a section label');
+  assert.ok(game.texts.includes('每日挑战'), 'daily mode must use a self-explanatory label');
+  assert.ok(game.texts.includes('经典闯关'), 'classic mode must use a self-explanatory label');
+  assert.equal(
+    game.texts.some((t) => ['练什么', '怎么玩', '难度'].includes(t)),
+    false,
+    'home card must not carry section explainer labels',
+  );
+  assert.equal(
+    game.texts.some((t) => /第\s*\d+\s*期/.test(t)),
+    false,
+    'daily issue number is not needed to choose a mode and must not sit under the tiles',
+  );
+  assert.ok(game.texts.includes('3 条命'), 'difficulty keeps exactly one 12px gray line: the lives count');
+
+  const latest = (text: string) => game.textRuns.filter((run) => run.text === text).slice(-1)[0];
+  const normal = latest('普通');
+  assert.ok(normal, 'difficulty roller must render the active label');
+  assert.ok(latest('困难'), 'neighbour difficulties stay visible');
+  assert.equal(latest('地狱'), undefined, 'a difficulty the clip would cut is not drawn at all');
+  assert.ok(game.texts.includes('›'), 'roller must signal that one more difficulty sits to the right');
+  game.drag(normal.x, normal.y, normal.x - 150, normal.y);
+  game.step(116);
+  const devilAfter = latest('地狱');
+  assert.equal(devilAfter?.fillStyle, '#38BDF8', 'touch dragging must move difficulty to 地狱');
+  assert.ok(latest('1 条命'), 'difficulty keeps one gray line and it follows the selection');
+  console.log('✓ invalid challenge fallback, self-explanatory menu copy, and touch-drag roller difficulty verified');
+}
+
+{
+  const game = runCompiledGame({}, { withAudio: true });
+  const frequencies = game.audioMock.stats.frequencies;
+  const closeTo = (actual: number | undefined, expected: number) =>
+    actual !== undefined && Math.abs(actual - expected) < 0.01;
+  const menuPadHz = 261.6255653005986;
+  const gamePadHz = 220;
+  const latest = (text: string) => game.textRuns.filter((run) => run.text === text).slice(-1)[0];
+
+  game.step(100);
+  assert.equal(frequencies.length, 0, 'menu BGM must never autoplay before a user gesture');
+
+  game.tap(20, 600);
+  assert.ok(frequencies.length > 0, 'first menu gesture must unlock and start menu BGM');
+  assert.ok(closeTo(frequencies[0], menuPadHz), 'first gesture must start the menu BGM recipe');
+
+  const menuNoteCount = frequencies.length;
+  game.pressSpace();
+  assert.ok(frequencies.length > menuNoteCount, 'starting a run must switch BGM');
+  assert.ok(closeTo(frequencies[menuNoteCount], gamePadHz), 'starting a run must switch to the game BGM recipe');
+
+  game.pressKey('Escape');
+  game.step(150);
+  const menuButton = latest('返回主页');
+  assert.ok(menuButton, 'pause overlay must render a menu exit control');
+  const gameNoteCount = frequencies.length;
+  game.tap(menuButton.x, menuButton.y);
+  assert.ok(frequencies.length > gameNoteCount, 'returning to menu must restart music');
+  assert.ok(closeTo(frequencies[gameNoteCount], menuPadHz), 'returning to menu must switch back to the menu BGM recipe');
+
+  game.pressKey('KeyM');
+  const mutedNoteCount = frequencies.length;
+  game.pressKey('KeyM');
+  assert.ok(frequencies.length > mutedNoteCount, 'unmuting on menu must resume music');
+  assert.ok(closeTo(frequencies[mutedNoteCount], menuPadHz), 'unmuting on menu must resume the menu BGM recipe');
+  game.pressKey('KeyM');
+  console.log('✓ menu BGM starts only after gesture, switches menu/game, and resumes correctly after unmute');
 }
 
 console.log('WeChat Mini-Game smoke tests passed.');

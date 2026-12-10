@@ -1,7 +1,7 @@
 /**
  * Thin Zero-DOM WeChat Mini-Game Adapter (<200 LOC).
  * Mounts the single unified Canvas shell (src/rush-shell/) with WeChat channel APIs,
- * OpenDataContext leaderboard/surpass bar, GameClub auto-hide, Rewarded Ad rescue,
+ * OpenDataContext leaderboard/surpass bar, Rewarded Ad rescue,
  * PC keyboard + touch input, single-SOT PEP word pack, and strict CN release compliance.
  */
 
@@ -118,7 +118,6 @@ export function bootWechatMiniGame(): { destroy: () => void } {
       channel.shareRivalDuel(p);
       return 'shared';
     },
-    onMenuVisibilityChange: (visible) => channel.setGameClubVisible(visible),
     renderTuningOverlay: renderTuningModal,
     canShowLeaderboard: true,
     openLeaderboard: (w, h, dpr, selfScore, shareTicket) => {

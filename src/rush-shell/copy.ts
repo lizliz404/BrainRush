@@ -10,23 +10,19 @@ export interface ShellCopy {
   tagline: string;
   bestLabel: (n: number) => string;
   mathBtn: string;
-  mathSample: string;
   wordBtn: string;
-  wordSample: string;
   sprint60: string;
-  dailyIssue: (n: number) => string;
+  dailyMode: string;
   dailyStreak: (n: number) => string;
   classicMode: string;
+  difficultyLives: (n: number) => string;
   heroesTab: string;
   worldsTab: string;
   customizeBtn: string;
   tuneBtn: string;
   mistakesBtn: (n: number) => string;
-  dataBtn: string;
   feedbackBtn: string;
   rankBtn: string;
-  soundOn: string;
-  soundOff: string;
   langToggle: string;
   rivalBannerTitle: string;
   rivalBannerSub: (score: number, acc: number) => string;
@@ -42,7 +38,6 @@ export interface ShellCopy {
   loadingWord: string;
   hintWasd: string;
   hintArrows: string;
-  hintTouch: string;
   pausedTitle: string;
   pausedSub: string;
   resume: string;
@@ -107,30 +102,25 @@ export interface ShellCopy {
   close: string;
   undo: string;
   dataCleared: string;
-  dataExported: string;
 }
 
 const EN_COPY: ShellCopy = {
   tagline: 'Solve fast. Catch faster.',
-  bestLabel: (n) => `Best ${n}`,
+  bestLabel: (n) => `Best: ${n} solved`,
   mathBtn: 'Math',
-  mathSample: '12 × 7 = ?',
   wordBtn: 'Word',
-  wordSample: 'swift · 敏捷',
   sprint60: '60s Sprint',
-  dailyIssue: (n) => `Daily #${n}`,
+  dailyMode: 'Daily Challenge',
   dailyStreak: (n) => `${n}d streak`,
   classicMode: 'Classic',
+  difficultyLives: (n) => `${n} ${n === 1 ? 'life' : 'lives'}`,
   heroesTab: 'Heroes',
   worldsTab: 'Worlds',
   customizeBtn: 'Style',
   tuneBtn: 'Tune',
   mistakesBtn: (n) => (n > 0 ? `Mistakes (${n})` : 'Mistakes'),
-  dataBtn: 'Data',
   feedbackBtn: 'Info',
   rankBtn: 'Friends',
-  soundOn: 'SFX',
-  soundOff: 'Mute',
   langToggle: '中文',
   rivalBannerTitle: 'Rival Duel',
   rivalBannerSub: (s, a) => `Target ${s} solved (${a}%) · same seed`,
@@ -144,9 +134,8 @@ const EN_COPY: ShellCopy = {
   unlockToast: (req, p, t) => `Goal: ${req} (${p}/${t})`,
   rivalReceivedToast: (s) => `Rival challenge loaded: beat ${s}!`,
   loadingWord: 'Loading word deck…',
-  hintWasd: 'A / D move  ·  Space / S slam  ·  1–5 lane',
-  hintArrows: '← / → move  ·  Space / ↓ slam  ·  1–5 lane',
-  hintTouch: 'Slide or tap any tile to catch',
+  hintWasd: 'A / D move · Space slam',
+  hintArrows: '← / → move · Space slam',
   pausedTitle: 'Paused',
   pausedSub: 'Tiles are frozen right where you left them.',
   resume: 'Resume',
@@ -211,30 +200,25 @@ const EN_COPY: ShellCopy = {
   close: 'Close',
   undo: 'Undo',
   dataCleared: 'Local data reset.',
-  dataExported: 'Local data exported.',
 };
 
 const ZH_COPY: ShellCopy = {
   tagline: '算得快，接得更爽',
-  bestLabel: (n) => `最高 ${n} 题`,
+  bestLabel: (n) => `最高纪录：答对 ${n} 题`,
   mathBtn: '口算',
-  mathSample: '12 × 7 = ?',
   wordBtn: '单词',
-  wordSample: 'swift · 敏捷',
-  sprint60: '60 秒极速冲刺',
-  dailyIssue: (n) => `每日第 ${n} 期`,
+  sprint60: '60 秒冲刺',
+  dailyMode: '每日挑战',
   dailyStreak: (n) => `连签 ${n} 天`,
   classicMode: '经典闯关',
+  difficultyLives: (n) => `${n} 条命`,
   heroesTab: '像素角色',
   worldsTab: '场景皮肤',
   customizeBtn: '换装',
   tuneBtn: '设置',
   mistakesBtn: (n) => (n > 0 ? `错题(${n})` : '错题本'),
-  dataBtn: '数据',
   feedbackBtn: '关于',
   rankBtn: '好友榜',
-  soundOn: '音效',
-  soundOff: '静音',
   langToggle: 'EN',
   rivalBannerTitle: '好友同题挑战',
   rivalBannerSub: (s, a) => `目标 ${s} 题 (${a}%) · 同套题PK`,
@@ -248,9 +232,8 @@ const ZH_COPY: ShellCopy = {
   unlockToast: (req, p, t) => `解锁条件：${req} (${p}/${t})`,
   rivalReceivedToast: (s) => `收到好友同题挑战：目标 ${s} 题！`,
   loadingWord: '正在加载词库…',
-  hintWasd: 'A / D 移动  ·  空格 / S 速降  ·  1–5 选道',
-  hintArrows: '← / → 移动  ·  空格 / ↓ 速降  ·  1–5 选道',
-  hintTouch: '滑动或点击方块直接接住',
+  hintWasd: 'A / D 移动 · 空格速降',
+  hintArrows: '← / → 移动 · 空格速降',
   pausedTitle: '已暂停',
   pausedSub: '方块已定格在当前位置',
   resume: '继续冲刺',
@@ -315,7 +298,6 @@ const ZH_COPY: ShellCopy = {
   close: '关闭',
   undo: '撤销',
   dataCleared: '本机数据已重置',
-  dataExported: '本机数据已导出',
 };
 
 export function getShellCopy(lang: ShellLang): ShellCopy {
