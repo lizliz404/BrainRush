@@ -93,6 +93,34 @@ export function computeArtifactChecksum(artifact: Record<string, unknown>): stri
   return sha256Text(canonicalJson(copy));
 }
 
+export function parseCsvLine(line: string): string[] {
+  const out: string[] = [];
+  let current = '';
+  let quoted = false;
+  for (let i = 0; i < line.length; i += 1) {
+    const ch = line[i];
+    if (quoted) {
+      if (ch === '"' && line[i + 1] === '"') {
+        current += '"';
+        i += 1;
+      } else if (ch === '"') {
+        quoted = false;
+      } else {
+        current += ch;
+      }
+    } else if (ch === ',') {
+      out.push(current);
+      current = '';
+    } else if (ch === '"') {
+      quoted = true;
+    } else {
+      current += ch;
+    }
+  }
+  out.push(current);
+  return out;
+}
+
 const TOKEN_RE = /(?:[a-zA-Z]+\.)+[a-zA-Z]+(?:['’][a-zA-Z]+)?\.?|[a-zA-Z]+(?:['’][a-zA-Z]+)*(?:-[a-zA-Z]+(?:['’][a-zA-Z]+)*)*|\d+(?:[.,]\d+)*/g;
 
 export function tokenizeEnglish(text: string): EnglishToken[] {
