@@ -1,0 +1,293 @@
+/* The Info page reuses the modal dialog as a full reading surface: one scroll,
+   sticky contents on the left, sections on the right, one column under 700px. */
+
+/* The small modals inherit a translucent theme panel; a reading surface needs
+   an opaque page, so it owns its background instead of --br-panel. */
+.br-dialog.br-dialog--page {
+  --br-info-bg: #0f172a;
+  background: var(--br-info-bg);
+  width: min(980px, calc(100vw - 32px));
+  height: min(880px, calc(100dvh - 56px));
+  max-height: none;
+  overflow: hidden;
+}
+
+.br-info {
+  background: var(--br-info-bg);
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100%;
+  min-height: 0;
+  font-family: var(--br-sans);
+}
+
+.br-info-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px 10px 22px;
+  border-bottom: 1px solid var(--br-border);
+}
+
+.br-info-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.br-info-close {
+  appearance: none;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--br-muted);
+  font: 400 22px/1 var(--br-sans);
+  cursor: pointer;
+}
+
+.br-info-close:hover {
+  border-color: var(--br-border);
+  background: var(--br-surface);
+  color: var(--br-text);
+}
+
+.br-info-layout {
+  display: grid;
+  grid-template-columns: 184px minmax(0, 1fr);
+  gap: 40px;
+  /* Centre the reading block in wide dialogs; the scrollbar stays at the dialog edge. */
+  padding: 24px max(32px, calc((100% - 838px) / 2)) 64px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-behavior: smooth;
+}
+
+/* The page itself is the modal's landing focus, not a control. */
+.br-info:focus {
+  outline: none;
+}
+
+.br-info :focus-visible {
+  outline: 2px solid var(--br-accent);
+  outline-offset: 3px;
+}
+
+.br-info-toc {
+  position: sticky;
+  top: 16px;
+  align-self: start;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.br-info-toc summary {
+  padding-bottom: 8px;
+  color: var(--br-muted);
+  cursor: pointer;
+}
+
+.br-info-toc ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-left: 1px solid var(--br-border);
+}
+
+.br-info-toc a {
+  display: block;
+  margin-left: -1px;
+  padding: 7px 12px;
+  border-left: 2px solid transparent;
+  color: var(--br-muted);
+  text-decoration: none;
+}
+
+.br-info-toc a:hover {
+  color: var(--br-text);
+}
+
+.br-info-toc a[aria-current] {
+  border-color: var(--br-accent);
+  color: var(--br-text);
+  font-weight: 700;
+}
+
+.br-info-body {
+  min-width: 0;
+  max-width: 62ch;
+}
+
+.br-info-section {
+  margin: 0;
+  padding: 28px 0 32px;
+  border-top: 1px solid var(--br-border);
+}
+
+.br-info-section:first-child {
+  margin-top: 28px;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.br-info-section h2 {
+  margin: 0 0 14px;
+  font-size: 20px;
+  line-height: 1.35;
+  font-weight: 700;
+  scroll-margin-top: 12px;
+}
+
+.br-info-section p {
+  margin: 0;
+  max-width: 60ch;
+  font-size: 15px;
+  line-height: 1.75;
+  color: var(--br-text);
+}
+
+.br-info-lede {
+  color: var(--br-muted) !important;
+}
+
+.br-info-list {
+  margin: 0;
+  padding-left: 1.15em;
+  font-size: 15px;
+  line-height: 1.75;
+}
+
+.br-info-list li + li {
+  margin-top: 6px;
+}
+
+.br-info-action {
+  margin-top: 16px;
+  min-height: 40px;
+  padding-inline: 18px;
+  font-size: 13px;
+}
+
+.br-info-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 16px;
+  max-width: 52ch;
+}
+
+.br-info-form .br-btn {
+  align-self: flex-start;
+  min-height: 40px;
+  padding-inline: 18px;
+  font-size: 13px;
+}
+
+.br-info-status {
+  margin: 0 !important;
+  font-size: 12px !important;
+  line-height: 1.5 !important;
+  min-height: 1.5em;
+  color: var(--br-muted);
+}
+
+.br-info-status[data-state='ok'] {
+  color: var(--br-emerald);
+}
+
+.br-info-status[data-state='error'] {
+  color: var(--br-coral);
+}
+
+.br-info-links {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 15px;
+  line-height: 1.7;
+}
+
+.br-info-links li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  padding: 6px 0;
+}
+
+.br-info-links a {
+  color: var(--br-accent);
+  text-underline-offset: 3px;
+}
+
+.br-info-note {
+  color: var(--br-muted);
+  font-size: 13px;
+}
+
+@media (max-width: 900px) {
+  .br-info-layout {
+    grid-template-columns: 152px minmax(0, 1fr);
+    gap: 28px;
+    padding-inline: 24px;
+  }
+}
+
+@media (max-width: 700px) {
+  .br-dialog.br-dialog--page {
+    inset: 0;
+    width: 100vw;
+    max-width: none;
+    height: 100dvh;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .br-info-bar {
+    padding-left: 16px;
+  }
+
+  .br-info-layout {
+    display: block;
+    padding: 0 16px 48px;
+  }
+
+  .br-info-toc {
+    position: static;
+    margin-bottom: 4px;
+    padding-top: 8px;
+    font-size: 14px;
+  }
+
+  .br-info-toc summary {
+    padding: 9px 0;
+  }
+
+  .br-info-toc a {
+    padding: 10px 12px;
+  }
+
+  .br-info-section:first-child {
+    margin-top: 16px;
+  }
+
+  .br-info-section {
+    padding: 24px 0 28px;
+  }
+
+  .br-info-section h2 {
+    font-size: 19px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .br-info-layout {
+    scroll-behavior: auto;
+  }
+}
