@@ -5,6 +5,7 @@ import {
   drawArcadeButton,
   drawModalScrim,
   drawPanel,
+  drawRoundRect,
   HitRegistry,
   MONO_FONT,
   SANS_FONT,
@@ -107,6 +108,11 @@ export function renderGameOverModal(
           sinceGameOverMs < 3000 &&
           snap.score > 0 &&
           (state.isNewRecord || beatRival || snap.accuracy >= 85);
+        // The celebration pose draws sparks past the sprite box; keep them in
+        // the tile so the header stays a quiet badge.
+        ctx.save();
+        drawRoundRect(ctx, innerX, top, 54, 54, 13);
+        ctx.clip();
         drawStudioCharacter(ctx as unknown as CanvasRenderingContext2D, {
           x: innerX + 27,
           y: top + 46,
@@ -116,6 +122,7 @@ export function renderGameOverModal(
           timeMs,
           showShadow: false,
         });
+        ctx.restore();
 
         const textX = innerX + 68;
         const textW = innerW - 68 - 68;

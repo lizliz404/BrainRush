@@ -9,7 +9,8 @@ driven once per label and the audio state is read from counters.
 | --- | --- |
 | `before-gameover-390x844.webp` | panel before this change (four filled blocks stacked) |
 | `after-gameover-390x844.webp` | panel after this change, from the same scripted run |
-| `after-gameover-dense-390x844.webp` | densest reachable state (rival + surpass + 2 unlocks + revenge + rescue + 3 footer cards) |
+| `after-gameover-dense-390x844.webp` | densest state (rival + surpass + 2 unlocks + revenge + rescue + 3 footer cards) |
+| `after-gameover-wechat-390x844.webp` | WeChat footer (no score-card saver, 2 cards), same renderer |
 | `before-audio-lifecycle.json`, `after-audio-lifecycle.json` | per-state marks, BGM chains, oscillator times |
 | `app-with-audio-probe.html` | boots the same `bootWebRush()` as `index.html`, one script earlier |
 | `audio-probe.js` | counts AudioContexts and oscillators, fingerprints BGM mode |

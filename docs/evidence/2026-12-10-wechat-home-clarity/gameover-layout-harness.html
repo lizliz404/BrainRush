@@ -68,9 +68,10 @@
         pressedHitId: null,
       };
       const snap = { score: 37, accuracy: 92, bestStreak: 6, runSeed: 'harness' };
+      // WeChat has no score-card saver, so it renders the two-button footer.
       const platform = {
         nowMs: () => Date.now(),
-        saveScoreCard: () => {},
+        saveScoreCard: VARIANT === 'wechat' ? undefined : () => {},
         canOfferRescueAd: () => true,
         getSharedOverlayCanvas: () => surpass,
       };
@@ -87,6 +88,8 @@
       };
       // Same transform the game applies each frame (canvas is a 2x backing store).
       const draw = () => {
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
         ctx.setTransform(viewport.dpr, 0, 0, viewport.dpr, 0, 0);
         renderGameOverModal(ctx, registry, state, snap, platform, actions, performance.now());
       };
