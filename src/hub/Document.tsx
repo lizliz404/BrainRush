@@ -41,8 +41,10 @@ export function Document({
         <title>{title}</title>
         <meta name="description" content={description} />
         <meta name="robots" content={robots} />
-        <meta name="theme-color" content={bodyClass === 'is-game-page' ? '#0e0f11' : '#f7f5f0'} />
+        <meta name="theme-color" content="#070b18" />
         {canonical ? <link rel="canonical" href={canonical} /> : null}
+        <link rel="preload" href="/fonts/silkscreen-latin-700-normal.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+        <link rel="preload" href="/fonts/jetbrains-mono-latin-wght-normal.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
         <link rel="icon" href="/favicon.ico" sizes="32x32" />
         <link rel="icon" href="/brain-rush-icon.svg" type="image/svg+xml" />
         <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
