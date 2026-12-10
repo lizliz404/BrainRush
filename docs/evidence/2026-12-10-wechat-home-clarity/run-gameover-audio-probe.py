@@ -112,10 +112,13 @@ mark("menu-after-gesture")
 print("[bgm chains]", bgm(), flush=True)
 shot("02-menu-bgm")
 
-# 2. Chinese copy (WeChat audience), then start the 60s sprint from the card
-#    centre. Nothing is tapped afterwards, so the sprint ends on its own clock.
-eclick(287, 30)
-wait(0.6)
+# 2. Chinese copy for the WeChat audience (only if the profile is not already
+#    zh: the toggle shows the *other* language, so a blind click flips it the
+#    wrong way). Then start the 60s sprint from the tile centre; nothing is
+#    tapped afterwards, so the sprint ends on its own clock.
+if ejs("localStorage.getItem('brainRushLang')") != "zh":
+    eclick(287, 30)
+    wait(0.6)
 eclick(85, 277)
 wait(1.5)
 mark("playing-1.5s")

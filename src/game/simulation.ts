@@ -1,4 +1,5 @@
 import {
+  AnswerContainerLayout,
   BlockEntity,
   Difficulty,
   GameFeelTuning,
@@ -182,6 +183,215 @@ export const computeArenaMetrics = (w: number, h: number, laneCount: number): Ar
     playerHalfPct,
     playerFeetYPct,
     playerHeadYPct,
+  };
+};
+
+export const ANSWER_TILE_LANE_GAP_PX = 5;
+export const ANSWER_TILE_TEXT_INSET_PX = 8;
+/** Mobile readability floor for regular answer labels. Nothing may render below this. */
+export const ANSWER_TILE_MIN_FONT_PX = 12;
+/**
+ * Lane planning budgets lane width at one pixel above the readability floor. That ~8%
+ * headroom absorbs canvas font-stack differences (bold weight, CJK fallbacks) so real
+ * measurement never has to shrink a production label below the floor.
+ */
+export const ANSWER_TILE_PLAN_FONT_PX = ANSWER_TILE_MIN_FONT_PX + 1;
+
+export interface AnswerContainerPlan {
+  layout: AnswerContainerLayout;
+  /**
+   * Conservative, viewport-independent lane cap. The viewport-aware gate is
+   * `answerLaneTextCapacityUnits`, which spawn applies before committing to a lane count.
+   */
+  laneCap: number;
+  requiredUnits: number;
+}
+
+export const normalizeAnswerLabelText = (label: string): string => {
+  const normalized = label.trim().replace(/\s+/g, ' ');
+  return normalized || label;
+};
+
+export const answerTextVisualUnits = (label: string): number => {
+  let units = 0;
+  for (const ch of label) {
+    const code = ch.charCodeAt(0);
+    if (code >= 0x2e80) units += 1;
+    else if (/\s/.test(ch)) units += 0.25;
+    else if (ch === '-') units += 0.37;
+    else if (ch === "'" || ch === '’') units += 0.33;
+    else if (ch >= 'a' && ch <= 'z') {
+      if ('ilj'.includes(ch)) units += 0.31;
+      else if ('frt'.includes(ch)) units += 0.44;
+      else if ('mw'.includes(ch)) units += 0.91;
+      else units += 0.6;
+    } else if (ch === 'M' || ch === 'W') units += 0.9;
+    else if (ch >= 'A' && ch <= 'Z') units += 0.68;
+    else units += 0.6;
+  }
+  return units;
+};
+
+const splitHyphenatedAnswerParts = (text: string): string[] => text.match(/[^-]+-?/g) ?? [text];
+
+export const answerBreakParts = (
+  label: string,
+): { parts: string[]; joiner: ' ' | '' } | null => {
+  const clean = normalizeAnswerLabelText(label);
+  const words = clean.split(' ');
+  if (words.length > 1) return { parts: words, joiner: ' ' };
+  const hyphenated = splitHyphenatedAnswerParts(clean);
+  if (hyphenated.length > 1) return { parts: hyphenated, joiner: '' };
+  if (!/[\u2e80-\u9fff]/u.test(clean)) return null;
+  const chars = Array.from(clean);
+  return chars.length > 1 ? { parts: chars, joiner: '' } : null;
+};
+
+export const hasNaturalAnswerBreak = (label: string): boolean => answerBreakParts(label) !== null;
+
+export const splitAnswerPartsBalanced = (
+  parts: string[],
+  joiner: ' ' | '',
+  lineCount: number,
+): string[] | null => {
+  const count = Math.min(lineCount, parts.length);
+  if (count <= 1) return [parts.join(joiner)];
+  const partitions: string[][][] = [];
+  if (count === 2) {
+    for (let first = 1; first < parts.length; first += 1) {
+      partitions.push([parts.slice(0, first), parts.slice(first)]);
+    }
+  } else {
+    for (let first = 1; first < parts.length - 1; first += 1) {
+      for (let second = first + 1; second < parts.length; second += 1) {
+        partitions.push([parts.slice(0, first), parts.slice(first, second), parts.slice(second)]);
+      }
+    }
+  }
+
+  let best: string[][] | null = null;
+  let bestScore = Infinity;
+  for (const partition of partitions) {
+    const widths = partition.map((line) => answerTextVisualUnits(line.join(joiner)));
+    const widest = Math.max(...widths);
+    const average = widths.reduce((sum, width) => sum + width, 0) / widths.length;
+    const imbalance = widths.reduce((sum, width) => sum + Math.abs(width - average), 0);
+    const score = widest * 100 + imbalance;
+    if (score < bestScore) {
+      bestScore = score;
+      best = partition;
+    }
+  }
+  return best ? best.map((line) => line.join(joiner)) : null;
+};
+
+export const splitAnswerLabelLines = (label: string, lineCount: number): string[] | null => {
+  const breakParts = answerBreakParts(label);
+  if (!breakParts || breakParts.parts.length < 2) return null;
+  return splitAnswerPartsBalanced(breakParts.parts, breakParts.joiner, lineCount);
+};
+
+const ANSWER_TWO_LINE_UNITS = 5.4;
+const ANSWER_THREE_LINE_UNITS = 12;
+const ANSWER_WIDE_UNITS = 4.8;
+const ANSWER_THREE_LANE_UNITS = 5.6;
+const ANSWER_TWO_LANE_UNITS = 8.1;
+
+const plannedAnswerLineCount = (label: string): 1 | 2 | 3 => {
+  if (!hasNaturalAnswerBreak(label)) return 1;
+  const units = answerTextVisualUnits(normalizeAnswerLabelText(label));
+  return units >= ANSWER_THREE_LINE_UNITS ? 3 : units >= ANSWER_TWO_LINE_UNITS ? 2 : 1;
+};
+
+const widestPlannedAnswerLineUnits = (label: string, lineCount: 1 | 2 | 3): number => {
+  const clean = normalizeAnswerLabelText(label);
+  const breakParts = answerBreakParts(clean);
+  if (!breakParts) return answerTextVisualUnits(clean);
+  const lines = splitAnswerPartsBalanced(breakParts.parts, breakParts.joiner, lineCount);
+  return lines
+    ? Math.max(...lines.map(answerTextVisualUnits))
+    : answerTextVisualUnits(clean);
+};
+
+/**
+ * Chooses the wave container (tile width class, line count) and the lane cap that keeps
+ * every visible label legible at `ANSWER_TILE_PLAN_FONT_PX` on the narrowest lane count
+ * the wave would spawn with. Readability outranks option count: a wide label costs lanes.
+ */
+export const planAnswerContainerLayout = (labels: string[], isMath: boolean): AnswerContainerPlan => {
+  if (isMath || labels.length === 0) {
+    return { layout: { widthMode: 'compact', maxLines: 1 }, laneCap: 5, requiredUnits: 0 };
+  }
+  let maxLines: 1 | 2 | 3 = 1;
+  let widestRequiredUnits = 0;
+  for (const label of labels) {
+    const lineCount = plannedAnswerLineCount(label);
+    maxLines = Math.max(maxLines, lineCount) as 1 | 2 | 3;
+    widestRequiredUnits = Math.max(
+      widestRequiredUnits,
+      widestPlannedAnswerLineUnits(label, lineCount),
+    );
+  }
+  return {
+    layout: {
+      widthMode: widestRequiredUnits > ANSWER_WIDE_UNITS ? 'wide' : 'compact',
+      maxLines,
+    },
+    laneCap:
+      widestRequiredUnits > ANSWER_TWO_LANE_UNITS
+        ? 2
+        : widestRequiredUnits > ANSWER_THREE_LANE_UNITS
+          ? 3
+          : 5,
+    requiredUnits: widestRequiredUnits,
+  };
+};
+
+export interface AnswerTileBoundsPct {
+  widthPct: number;
+  heightPct: number;
+  topPct: number;
+  bottomPct: number;
+}
+
+const resolveWideAnswerWidthPct = (metrics: ArenaMetrics, viewportW: number): number => {
+  const laneGapPct = (ANSWER_TILE_LANE_GAP_PX / Math.max(320, viewportW)) * 100;
+  return Math.max(
+    metrics.blockWidthPct,
+    Math.min(metrics.blockWidthPct * 1.4, metrics.laneWidthPct - laneGapPct),
+  );
+};
+
+export const answerLaneTextCapacityUnits = (
+  laneCount: number,
+  viewportW: number,
+  viewportH: number,
+  wide: boolean,
+): number => {
+  const metrics = computeArenaMetrics(viewportW, viewportH, laneCount);
+  const widthPct = wide ? resolveWideAnswerWidthPct(metrics, viewportW) : metrics.blockWidthPct;
+  return Math.max(
+    1,
+    ((widthPct / 100) * viewportW - ANSWER_TILE_TEXT_INSET_PX) / ANSWER_TILE_PLAN_FONT_PX,
+  );
+};
+
+export const resolveAnswerTileBounds = (
+  block: BlockEntity,
+  metrics: ArenaMetrics,
+  viewportW: number,
+): AnswerTileBoundsPct => {
+  const laneSafeWidthPct = resolveWideAnswerWidthPct(metrics, viewportW);
+  const widthPct = block.tileLayout?.widthMode === 'wide' ? laneSafeWidthPct : metrics.blockWidthPct;
+  const maxLines = block.tileLayout?.maxLines ?? 1;
+  const heightRatio = maxLines === 3 ? 1.24 : maxLines === 2 ? 1.12 : 1;
+  const heightPct = metrics.blockHeightPct * heightRatio;
+  const bottomPct = block.y + metrics.blockHeightPct;
+  return {
+    widthPct,
+    heightPct,
+    topPct: bottomPct - heightPct,
+    bottomPct,
   };
 };
 
@@ -558,13 +768,32 @@ export class RushSimulation {
     this.slamActive = false;
 
     const isPortrait = viewportH > viewportW;
+    const isMath = this.config.subjectMode === SubjectMode.MATH;
     const rawCount = pickAnswerBlockCount(this.config.feelTuning.blockLoad, this.rng);
     const maxAllowed = Math.min(isPortrait ? 4 : 5, q.options.length);
-    const blockCount = Math.max(2, Math.min(rawCount, maxAllowed));
+    const wrongOptions = q.options.filter((opt) => opt !== q.answer);
+    const uncappedCount = Math.max(2, Math.min(rawCount, maxAllowed));
+    let blockCount = 2;
+    let containerPlan = planAnswerContainerLayout(isMath ? [] : [q.answer], isMath);
+    for (let count = uncappedCount; count >= 2; count -= 1) {
+      const visibleLabels = [q.answer, ...wrongOptions.slice(0, count - 1)];
+      const plan = planAnswerContainerLayout(isMath ? [] : visibleLabels, isMath);
+      const capacityUnits = answerLaneTextCapacityUnits(
+        count,
+        viewportW,
+        viewportH,
+        plan.layout.widthMode === 'wide',
+      );
+      if (capacityUnits >= plan.requiredUnits) {
+        blockCount = count;
+        containerPlan = plan;
+        break;
+      }
+    }
     this.laneCount = blockCount;
 
-    const wrongOptions = q.options.filter((opt) => opt !== q.answer);
     const chosenOptions = shuffleArray([q.answer, ...wrongOptions.slice(0, blockCount - 1)], this.rng);
+    const tileLayout = isMath ? undefined : containerPlan.layout;
 
     const metrics = computeArenaMetrics(viewportW, viewportH, blockCount);
     const dropSpeed = this.getBaseDropSpeedPctPerSec();
@@ -586,6 +815,7 @@ export class RushSimulation {
         isCorrect: val === q.answer,
         speed: dropSpeed,
         laneIndex: idx,
+        ...(tileLayout ? { tileLayout } : {}),
       };
     });
 
@@ -637,12 +867,14 @@ export class RushSimulation {
     if (this.ended) return;
     const metrics = computeArenaMetrics(viewportW, viewportH, this.laneCount);
 
-    const tappedBlock = this.blocks.find(
-      (b) =>
-        Math.abs(xPct - b.x) <= metrics.blockWidthPct * 0.62 &&
-        yPct >= b.y - 3 &&
-        yPct <= b.y + metrics.blockHeightPct + 5,
-    );
+    const tappedBlock = this.blocks.find((b) => {
+      const bounds = resolveAnswerTileBounds(b, metrics, viewportW);
+      return (
+        Math.abs(xPct - b.x) <= bounds.widthPct * 0.62 &&
+        yPct >= bounds.topPct - 3 &&
+        yPct <= bounds.bottomPct + 5
+      );
+    });
 
     if (tappedBlock) {
       const alreadyAligned = Math.abs(this.playerX - tappedBlock.x) <= metrics.laneWidthPct * 0.45;
@@ -832,10 +1064,10 @@ export class RushSimulation {
       const b = this.blocks[i];
       b.y += b.speed * slamSpeedBoost * dtSec;
 
-      const blockBottom = b.y + metrics.blockHeightPct;
-      const verticalOverlap = blockBottom >= hitTopY && b.y <= hitBottomY;
+      const tileBounds = resolveAnswerTileBounds(b, metrics, viewportW);
+      const verticalOverlap = tileBounds.bottomPct >= hitTopY && tileBounds.topPct <= hitBottomY;
       const horizontalOverlap =
-        Math.abs(b.x - this.playerX) <= metrics.blockWidthPct * 0.48 + metrics.playerHalfPct * 0.82;
+        Math.abs(b.x - this.playerX) <= tileBounds.widthPct * 0.48 + metrics.playerHalfPct * 0.82;
 
       if (verticalOverlap && horizontalOverlap) {
         const dist = Math.abs(b.x - this.playerX);
@@ -853,7 +1085,8 @@ export class RushSimulation {
     // Resolve Catch Collision
     if (hitBlock) {
       const bx = hitBlock.x;
-      const by = hitBlock.y + metrics.blockHeightPct * 0.5;
+      const hitBounds = resolveAnswerTileBounds(hitBlock, metrics, viewportW);
+      const by = hitBounds.topPct + hitBounds.heightPct * 0.5;
 
       if (hitBlock.isCorrect) {
         this.score += 1;

@@ -13,8 +13,9 @@ import {
   SpriteImageLike,
 } from '../../src/game/characterSprites';
 import { RushShellController } from '../../src/rush-shell/state';
-import { renderRankModal } from '../../src/rush-shell/renderDock';
-import { renderGameOverModal } from '../../src/rush-shell/renderGameOver';
+import * as dockScreens from '../../src/rush-shell/renderDock';
+import * as gameplayScreen from '../../src/rush-shell/renderGameplay';
+import * as gameOverScreen from '../../src/rush-shell/renderGameOver';
 import { renderTuningModal } from '../../src/rush-shell/renderTuning';
 import type { ShellPlatformAdapter, ShellViewport } from '../../src/rush-shell/types';
 import {
@@ -100,6 +101,17 @@ export function bootWechatMiniGame(): { destroy: () => void } {
     telemetry: (event, params) => channel.trackEvent(event, params),
     ensureWordProvider: () => WORD_PROVIDER,
     getWordProviderSync: () => WORD_PROVIDER,
+    // One game.js carries every screen, so hand them over eagerly and keep run start synchronous.
+    eagerRunScreens: {
+      play: {
+        renderGameplayView: gameplayScreen.renderGameplayView,
+        renderGameOverModal: gameOverScreen.renderGameOverModal,
+      },
+      dock: {
+        renderHeroWorldDock: dockScreens.renderHeroWorldDock,
+        renderRankModal: dockScreens.renderRankModal,
+      },
+    },
     vibrate: (level) => (level === 'light' ? vibrateLight(wxApi) : vibrateMedium(wxApi)),
     updateDefaultShare: (p) => channel.updateDefaultShare(p),
     shareRivalDuel: async (p) => {
@@ -107,8 +119,6 @@ export function bootWechatMiniGame(): { destroy: () => void } {
       return 'shared';
     },
     renderTuningOverlay: renderTuningModal,
-    renderRankOverlay: renderRankModal,
-    renderGameOverOverlay: renderGameOverModal,
     canShowLeaderboard: true,
     openLeaderboard: (w, h, dpr, selfScore, shareTicket) => {
       channel.trackLeaderboardOpen();

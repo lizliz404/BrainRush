@@ -1,0 +1,507 @@
+{
+  "capturedAtUtc": "2026-12-10T15:48:14.088Z",
+  "viewport": {
+    "width": 1280,
+    "height": 720,
+    "maxLanes": 5,
+    "deviceScaleFactor": 1
+  },
+  "planFontPx": 13,
+  "readabilityFloorPx": 12,
+  "methodology": "Each production label is measured with the real canvas font stack as the visible correct answer, using the wave container it would impose by itself; laneCount = min(maxLanes, laneCap). Longer distractors can only keep or widen tiles.",
+  "englishCount": 3002,
+  "chineseCount": 3002,
+  "english": {
+    "laneCounts": {
+      "2": 1,
+      "3": 113,
+      "5": 2888
+    },
+    "minimumFontPx": 25,
+    "belowFloor": [],
+    "squashed": [],
+    "overflowing": [],
+    "tightestByMargin": [
+      {
+        "label": "junk food",
+        "laneCount": 5,
+        "laneCap": 5,
+        "requiredUnits": 4.6,
+        "widthMode": "compact",
+        "maxLines": 1,
+        "tileWidthPx": 134.16,
+        "tileHeightPx": 67.08,
+        "fontPx": 27,
+        "lines": [
+          "junk food"
+        ],
+        "textScaleX": 1,
+        "widestLinePx": 126.12,
+        "textSafeWidthPx": 126.16,
+        "marginPx": 0.04
+      },
+      {
+        "label": "no longer",
+        "laneCount": 5,
+        "laneCap": 5,
+        "requiredUnits": 4.6,
+        "widthMode": "compact",
+        "maxLines": 1,
+        "tileWidthPx": 134.16,
+        "tileHeightPx": 67.08,
+        "fontPx": 27,
+        "lines": [
+          "no longer"
+        ],
+        "textScaleX": 1,
+        "widestLinePx": 126.12,
+        "textSafeWidthPx": 126.16,
+        "marginPx": 0.04
+      },
+      {
+        "label": "Germany",
+        "laneCount": 5,
+        "laneCap": 5,
+        "requiredUnits": 4.43,
+        "widthMode": "compact",
+        "maxLines": 1,
+        "tileWidthPx": 134.16,
+        "tileHeightPx": 67.08,
+        "fontPx": 28,
+        "lines": [
+          "Germany"
+        ],
+        "textScaleX": 1,
+        "widestLinePx": 126.11,
+        "textSafeWidthPx": 126.16,
+        "marginPx": 0.05
+      },
+      {
+        "label": "continue",
+        "laneCount": 5,
+        "laneCap": 5,
+        "requiredUnits": 4.35,
+        "widthMode": "compact",
+        "maxLines": 1,
+        "tileWidthPx": 134.16,
+        "tileHeightPx": 67.08,
+        "fontPx": 29,
+        "lines": [
+          "continue"
+        ],
+        "textScaleX": 1,
+        "widestLinePx": 126.09,
+        "textSafeWidthPx": 126.16,
+        "marginPx": 0.07
+      },
+      {
+        "label": "wherever",
+        "laneCount": 5,
+        "laneCap": 5,
+        "requiredUnits": 4.79,
+        "widthMode": "compact",
+        "maxLines": 1,
+        "tileWidthPx": 134.16,
+        "tileHeightPx": 67.08,
+        "fontPx": 27,
+        "lines": [
+          "wherever"
+        ],
+        "textScaleX": 1,
+        "widestLinePx": 126.09,
+        "textSafeWidthPx": 126.16,
+        "marginPx": 0.07
+      },
+      {
+        "label": "brochure",
+        "laneCount": 5,
+        "laneCap": 5,
+        "requiredUnits": 4.48,
+        "widthMode": "compact",
+        "maxLines": 1,
+        "tileWidthPx": 134.16,
+        "tileHeightPx": 67.08,
+        "fontPx": 28,
+        "lines": [
+          "brochure"
+        ],
+        "textScaleX": 1,
+        "widestLinePx": 126.08,
+        "textSafeWidthPx": 126.16,
+        "marginPx": 0.08
+      },
+      {
+        "label": "clear out",
+        "laneCount": 5,
+        "laneCap": 5,
+        "requiredUnits": 4.44,
+        "widthMode": "compact",
+        "maxLines": 1,
+        "tileWidthPx": 134.16,
+        "tileHeightPx": 67.08,
+        "fontPx": 29,
+        "lines": [
+          "clear out"
+        ],
+        "textScaleX": 1,
+        "widestLinePx": 126.06,
+        "textSafeWidthPx": 126.16,
+        "marginPx": 0.1
+      },
+      {
+        "label": "gradually",
+        "laneCount": 5,
+        "laneCap": 5,
+        "requiredUnits": 4.66,
+        "widthMode": "compact",
+        "maxLines": 1,
+        "tileWidthPx": 134.16,
+        "tileHeightPx": 67.08,
+        "fontPx": 27,
+        "lines": [
+          "gradually"
+        ],
+        "textScaleX": 1,
+        "widestLinePx": 126.06,
+        "textSafeWidthPx": 126.16,
+        "marginPx": 0.1
+      },
+      {
+        "label": "just then",
+        "laneCount": 5,
+        "laneCap": 5,
+        "requiredUnits": 4.44,
+        "widthMode": "compact",
+        "maxLines": 1,
+        "tileWidthPx": 134.16,
+        "tileHeightPx": 67.08,
+        "fontPx": 29,
+        "lines": [
+          "just then"
+        ],
+        "textScaleX": 1,
+        "widestLinePx": 126.03,
+        "textSafeWidthPx": 126.16,
+        "marginPx": 0.13
+      },
+      {
+        "label": "kangaroo",
+        "laneCount": 5,
+        "laneCap": 5,
+        "requiredUnits": 4.64,
+        "widthMode": "compact",
+        "maxLines": 1,
+        "tileWidthPx": 134.16,
+        "tileHeightPx": 67.08,
+        "fontPx": 27,
+        "lines": [
+          "kangaroo"
+        ],
+        "textScaleX": 1,
+        "widestLinePx": 126.01,
+        "textSafeWidthPx": 126.16,
+        "marginPx": 0.15
+      }
+    ]
+  },
+  "chinese": {
+    "laneCounts": {
+      "5": 3002
+    },
+    "minimumFontPx": 21,
+    "belowFloor": [],
+    "squashed": [],
+    "overflowing": [],
+    "tightestByMargin": [
+      {
+        "label": "多少后接可数名词复数形式",
+        "laneCount": 5,
+        "laneCap": 5,
+        "requiredUnits": 4,
+        "widthMode": "compact",
+        "maxLines": 3,
+        "tileWidthPx": 134.16,
+        "tileHeightPx": 83.18,
+        "fontPx": 21,
+        "lines": [
+          "多少后接可数",
+          "名词复数形式"
+        ],
+        "textScaleX": 1,
+        "widestLinePx": 126,
+        "textSafeWidthPx": 126.16,
+        "marginPx": 0.16
+      },
+      {
+        "label": "摩托车或有发动机的自行车",
+        "laneCount": 5,
+        "laneCap": 5,
+        "requiredUnits": 4,
+        "widthMode": "compact",
+        "maxLines": 3,
+        "tileWidthPx": 134.16,
+        "tileHeightPx": 83.18,
+        "fontPx": 21,
+        "lines": [
+          "摩托车或有发",
+          "动机的自行车"
+        ],
+        "textScaleX": 1,
+        "widestLinePx": 126,
+        "textSafeWidthPx": 126.16,
+        "marginPx": 0.16
+      },
+      {
+        "label": "用于祈使句以鼓励某人做某事",
+        "laneCount": 5,
+        "laneCap": 5,
+        "requiredUnits": 5,
+        "widthMode": "wide",
+        "maxLines": 3,
+        "tileWidthPx": 167,
+        "tileHeightPx": 83.18,
+        "fontPx": 22,
+        "lines": [
+          "用于祈使句以",
+          "鼓励某人做某事"
+        ],
+        "textScaleX": 1,
+        "widestLinePx": 154,
+        "textSafeWidthPx": 159,
+        "marginPx": 5
+      },
+      {
+        "label": "指已提到或易领会到的人或事",
+        "laneCount": 5,
+        "laneCap": 5,
+        "requiredUnits": 5,
+        "widthMode": "wide",
+        "maxLines": 3,
+        "tileWidthPx": 167,
+        "tileHeightPx": 83.18,
+        "fontPx": 22,
+        "lines": [
+          "指已提到或易",
+          "领会到的人或事"
+        ],
+        "textScaleX": 1,
+        "widestLinePx": 154,
+        "textSafeWidthPx": 159,
+        "marginPx": 5
+      },
+      {
+        "label": "片刻之后",
+        "laneCount": 5,
+        "laneCap": 5,
+        "requiredUnits": 4,
+        "widthMode": "compact",
+        "maxLines": 1,
+        "tileWidthPx": 134.16,
+        "tileHeightPx": 67.08,
+        "fontPx": 29,
+        "lines": [
+          "片刻之后"
+        ],
+        "textScaleX": 1,
+        "widestLinePx": 116,
+        "textSafeWidthPx": 126.16,
+        "marginPx": 10.16
+      },
+      {
+        "label": "一台电视",
+        "laneCount": 5,
+        "laneCap": 5,
+        "requiredUnits": 4,
+        "widthMode": "compact",
+        "maxLines": 1,
+        "tileWidthPx": 134.16,
+        "tileHeightPx": 67.08,
+        "fontPx": 29,
+        "lines": [
+          "一台电视"
+        ],
+        "textScaleX": 1,
+        "widestLinePx": 116,
+        "textSafeWidthPx": 126.16,
+        "marginPx": 10.16
+      },
+      {
+        "label": "浪费时间",
+        "laneCount": 5,
+        "laneCap": 5,
+        "requiredUnits": 4,
+        "widthMode": "compact",
+        "maxLines": 1,
+        "tileWidthPx": 134.16,
+        "tileHeightPx": 67.08,
+        "fontPx": 29,
+        "lines": [
+          "浪费时间"
+        ],
+        "textScaleX": 1,
+        "widestLinePx": 116,
+        "textSafeWidthPx": 126.16,
+        "marginPx": 10.16
+      },
+      {
+        "label": "意外事件",
+        "laneCount": 5,
+        "laneCap": 5,
+        "requiredUnits": 4,
+        "widthMode": "compact",
+        "maxLines": 1,
+        "tileWidthPx": 134.16,
+        "tileHeightPx": 67.08,
+        "fontPx": 29,
+        "lines": [
+          "意外事件"
+        ],
+        "textScaleX": 1,
+        "widestLinePx": 116,
+        "textSafeWidthPx": 126.16,
+        "marginPx": 10.16
+      },
+      {
+        "label": "放学以后",
+        "laneCount": 5,
+        "laneCap": 5,
+        "requiredUnits": 4,
+        "widthMode": "compact",
+        "maxLines": 1,
+        "tileWidthPx": 134.16,
+        "tileHeightPx": 67.08,
+        "fontPx": 29,
+        "lines": [
+          "放学以后"
+        ],
+        "textScaleX": 1,
+        "widestLinePx": 116,
+        "textSafeWidthPx": 126.16,
+        "marginPx": 10.16
+      },
+      {
+        "label": "下午午后",
+        "laneCount": 5,
+        "laneCap": 5,
+        "requiredUnits": 4,
+        "widthMode": "compact",
+        "maxLines": 1,
+        "tileWidthPx": 134.16,
+        "tileHeightPx": 67.08,
+        "fontPx": 29,
+        "lines": [
+          "下午午后"
+        ],
+        "textScaleX": 1,
+        "widestLinePx": 116,
+        "textSafeWidthPx": 126.16,
+        "marginPx": 10.16
+      }
+    ]
+  },
+  "namedLongLabels": [
+    {
+      "label": "development",
+      "laneCount": 3,
+      "laneCap": 3,
+      "requiredUnits": 6.46,
+      "widthMode": "wide",
+      "maxLines": 1,
+      "tileWidthPx": 281.67,
+      "tileHeightPx": 82,
+      "fontPx": 36,
+      "lines": [
+        "development"
+      ],
+      "textScaleX": 1,
+      "widestLinePx": 236.23,
+      "textSafeWidthPx": 273.67
+    },
+    {
+      "label": "independence",
+      "laneCount": 3,
+      "laneCap": 3,
+      "requiredUnits": 6.91,
+      "widthMode": "wide",
+      "maxLines": 1,
+      "tileWidthPx": 281.67,
+      "tileHeightPx": 82,
+      "fontPx": 36,
+      "lines": [
+        "independence"
+      ],
+      "textScaleX": 1,
+      "widestLinePx": 251.28,
+      "textSafeWidthPx": 273.67
+    },
+    {
+      "label": "stomachache",
+      "laneCount": 3,
+      "laneCap": 3,
+      "requiredUnits": 6.75,
+      "widthMode": "wide",
+      "maxLines": 1,
+      "tileWidthPx": 281.67,
+      "tileHeightPx": 82,
+      "fontPx": 36,
+      "lines": [
+        "stomachache"
+      ],
+      "textScaleX": 1,
+      "widestLinePx": 236.2,
+      "textSafeWidthPx": 273.67
+    },
+    {
+      "label": "have a stomachache",
+      "laneCount": 3,
+      "laneCap": 3,
+      "requiredUnits": 6.75,
+      "widthMode": "wide",
+      "maxLines": 2,
+      "tileWidthPx": 281.67,
+      "tileHeightPx": 91.84,
+      "fontPx": 36,
+      "lines": [
+        "have a",
+        "stomachache"
+      ],
+      "textScaleX": 1,
+      "widestLinePx": 236.2,
+      "textSafeWidthPx": 273.67
+    },
+    {
+      "label": "communicate",
+      "laneCount": 3,
+      "laneCap": 3,
+      "requiredUnits": 6.77,
+      "widthMode": "wide",
+      "maxLines": 1,
+      "tileWidthPx": 281.67,
+      "tileHeightPx": 82,
+      "fontPx": 36,
+      "lines": [
+        "communicate"
+      ],
+      "textScaleX": 1,
+      "widestLinePx": 241.31,
+      "textSafeWidthPx": 273.67
+    },
+    {
+      "label": "midsummer",
+      "laneCount": 3,
+      "laneCap": 3,
+      "requiredUnits": 5.88,
+      "widthMode": "wide",
+      "maxLines": 1,
+      "tileWidthPx": 281.67,
+      "tileHeightPx": 82,
+      "fontPx": 36,
+      "lines": [
+        "midsummer"
+      ],
+      "textScaleX": 1,
+      "widestLinePx": 215.6,
+      "textSafeWidthPx": 273.67
+    }
+  ]
+}

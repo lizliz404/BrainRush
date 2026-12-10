@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8" /><link rel="stylesheet" href="/play/rush/src/fonts.css" /></head>
+<body><canvas id="c" width="16" height="16"></canvas>
+<script type="module">
+  await document.fonts.ready;
+  const ctx = document.getElementById('c').getContext('2d');
+  const stack = '"PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Noto Sans SC", "HarmonyOS Sans SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif';
+  const size = 100;
+  ctx.font = `700 ${size}px ${stack}`;
+  const samples = [];
+  for (let code = 32; code < 127; code += 1) samples.push(String.fromCharCode(code));
+  samples.push('’', '“', '”', '…', '·', '—', '–', '，', '。', '、', '：', '；', '？', '！', '（', '）', '《', '》', '中', '国', '语', '文');
+  const advances = {};
+  for (const ch of samples) {
+    const width = ctx.measureText(ch).width;
+    advances[ch] = Number((width / size).toFixed(4));
+  }
+  window.__metrics = {
+    capturedAtUtc: new Date().toISOString(),
+    userAgent: navigator.userAgent,
+    fontSpec: `700 ${size}px ${stack}`,
+    resolvedSansSerif: ctx.font,
+    advances,
+    maxAdvance: Math.max(...Object.values(advances)),
+  };
+</script></body></html>

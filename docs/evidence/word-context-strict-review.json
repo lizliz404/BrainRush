@@ -1,0 +1,4026 @@
+{
+  "format": "brainrush-word-context-strict-review/v1",
+  "artifactId": "word-context-strict-140",
+  "checksum": "09f565ecf4d463fc81fbdc103588161219cb7c09d2f45103b4a360efa85b75b0",
+  "humanReviewStatus": "No row is manually approved. strict-auto-selected is deterministic machine selection; quarantined and needs-review are explicit non-shipping states.",
+  "selectionMethod": "strict artifact rows are limited to exact single-target matches with clean machine flags, expressed Chinese gloss cues, POS/use evidence, strict length bounds, and expanded sensitive-topic screens; examples below are deterministic, with known regression probes prioritized",
+  "counts": {
+    "selected": 140,
+    "needsReview": 1327,
+    "quarantined": 1535
+  },
+  "acceptedExamples": [
+    {
+      "reviewState": "strict-auto-selected",
+      "reasons": [],
+      "entry": {
+        "id": "pep-fad900280ce5",
+        "en": "plane",
+        "zh": "飞机",
+        "pepPos": "n",
+        "cefrPos": "noun",
+        "cefrLevel": "A1",
+        "cefrTopics": [
+          "Ways of travelling",
+          "Travel"
+        ],
+        "targetType": "noun",
+        "zhCues": [
+          "飞机"
+        ]
+      },
+      "acceptedCandidateCount": 13,
+      "candidateEvidenceType": "accepted-machine-candidate",
+      "sentence": {
+        "engSentenceId": 6622546,
+        "cmnSentenceId": 381119,
+        "en": "The weather was bad so the plane was delayed.",
+        "zh": "由于天气恶劣，飞机延误了。",
+        "targetSurface": "plane",
+        "qualityFlags": [],
+        "rejectionReasons": [],
+        "selectionReasons": [
+          "strict-context-length-in-range",
+          "zh-gloss-expressed",
+          "literal-noun-usage",
+          "clean-machine-quality",
+          "exact-single-target",
+          "cefr-pos-level-match",
+          "concrete-noun-evidence",
+          "school-age-safe-screen",
+          "simple-cefr-context"
+        ],
+        "engUser": "Myi",
+        "cmnUser": "sherryyyf"
+      },
+      "clozePreview": "The weather was bad so the _____ was delayed."
+    },
+    {
+      "reviewState": "strict-auto-selected",
+      "reasons": [],
+      "entry": {
+        "id": "pep-4381dc2ab142",
+        "en": "bank",
+        "zh": "银行",
+        "pepPos": "n",
+        "cefrPos": "noun",
+        "cefrLevel": "A1",
+        "cefrTopics": [
+          "Things in the town, shops and shopping",
+          "Services"
+        ],
+        "targetType": "noun",
+        "zhCues": [
+          "银行"
+        ]
+      },
+      "acceptedCandidateCount": 7,
+      "candidateEvidenceType": "accepted-machine-candidate",
+      "sentence": {
+        "engSentenceId": 25970,
+        "cmnSentenceId": 336972,
+        "en": "There is a bank in front of the station.",
+        "zh": "车站前有个银行。",
+        "targetSurface": "bank",
+        "qualityFlags": [],
+        "rejectionReasons": [],
+        "selectionReasons": [
+          "strict-context-length-in-range",
+          "zh-gloss-expressed",
+          "literal-noun-usage",
+          "clean-machine-quality",
+          "exact-single-target",
+          "cefr-pos-level-match",
+          "concrete-noun-evidence",
+          "school-age-safe-screen",
+          "simple-cefr-context"
+        ],
+        "engUser": "CK",
+        "cmnUser": "fucongcong"
+      },
+      "clozePreview": "There is a _____ in front of the station."
+    },
+    {
+      "reviewState": "strict-auto-selected",
+      "reasons": [],
+      "entry": {
+        "id": "pep-a1954b15a745",
+        "en": "gift",
+        "zh": "礼物",
+        "pepPos": "n",
+        "cefrPos": "noun",
+        "cefrLevel": "A1",
+        "cefrTopics": [
+          "Objects and rooms",
+          "Shopping"
+        ],
+        "targetType": "noun",
+        "zhCues": [
+          "礼物"
+        ]
+      },
+      "acceptedCandidateCount": 4,
+      "candidateEvidenceType": "accepted-machine-candidate",
+      "sentence": {
+        "engSentenceId": 58319,
+        "cmnSentenceId": 10273867,
+        "en": "This doll is a gift from my aunt.",
+        "zh": "这个洋娃娃是婶婶给我的礼物。",
+        "targetSurface": "gift",
+        "qualityFlags": [],
+        "rejectionReasons": [],
+        "selectionReasons": [
+          "strict-context-length-in-range",
+          "zh-gloss-expressed",
+          "literal-noun-usage",
+          "clean-machine-quality",
+          "exact-single-target",
+          "cefr-pos-level-match",
+          "concrete-noun-evidence",
+          "school-age-safe-screen",
+          "simple-cefr-context"
+        ],
+        "engUser": "CK",
+        "cmnUser": "miaojiandao"
+      },
+      "clozePreview": "This doll is a _____ from my aunt."
+    },
+    {
+      "reviewState": "strict-auto-selected",
+      "reasons": [],
+      "entry": {
+        "id": "pep-98aa66754825",
+        "en": "son",
+        "zh": "儿子",
+        "pepPos": "n",
+        "cefrPos": "noun",
+        "cefrLevel": "A1",
+        "cefrTopics": [
+          "Family life",
+          "Personal identification"
+        ],
+        "targetType": "noun",
+        "zhCues": [
+          "儿子"
+        ]
+      },
+      "acceptedCandidateCount": 25,
+      "candidateEvidenceType": "accepted-machine-candidate",
+      "sentence": {
+        "engSentenceId": 792245,
+        "cmnSentenceId": 1941951,
+        "en": "I can never get my son to eat any vegetables.",
+        "zh": "不管我用什么招数，儿子就是不肯吃青菜。",
+        "targetSurface": "son",
+        "qualityFlags": [],
+        "rejectionReasons": [],
+        "selectionReasons": [
+          "strict-context-length-in-range",
+          "zh-gloss-expressed",
+          "literal-noun-usage",
+          "clean-machine-quality",
+          "exact-single-target",
+          "cefr-pos-level-match",
+          "concrete-noun-evidence",
+          "school-age-safe-screen",
+          "simple-cefr-context"
+        ],
+        "engUser": "CK",
+        "cmnUser": "fercheung"
+      },
+      "clozePreview": "I can never get my _____ to eat any vegetables."
+    },
+    {
+      "reviewState": "strict-auto-selected",
+      "reasons": [],
+      "entry": {
+        "id": "pep-4d4c7eee2e28",
+        "en": "present",
+        "zh": "礼物",
+        "pepPos": "n",
+        "cefrPos": "noun",
+        "cefrLevel": "A1",
+        "cefrTopics": [
+          "Shopping"
+        ],
+        "targetType": "noun",
+        "zhCues": [
+          "礼物"
+        ]
+      },
+      "acceptedCandidateCount": 4,
+      "candidateEvidenceType": "accepted-machine-candidate",
+      "sentence": {
+        "engSentenceId": 320583,
+        "cmnSentenceId": 1235602,
+        "en": "I am looking for a present for my mother.",
+        "zh": "我正在为我的妈妈寻找礼物。",
+        "targetSurface": "present",
+        "qualityFlags": [],
+        "rejectionReasons": [],
+        "selectionReasons": [
+          "strict-context-length-in-range",
+          "zh-gloss-expressed",
+          "literal-noun-usage",
+          "clean-machine-quality",
+          "exact-single-target",
+          "cefr-pos-level-match",
+          "concrete-noun-evidence",
+          "school-age-safe-screen",
+          "simple-cefr-context"
+        ],
+        "engUser": "CK",
+        "cmnUser": "sunnywqing"
+      },
+      "clozePreview": "I am looking for a _____ for my mother."
+    },
+    {
+      "reviewState": "strict-auto-selected",
+      "reasons": [],
+      "entry": {
+        "id": "pep-4ed28f82ca96",
+        "en": "daughter",
+        "zh": "女儿",
+        "pepPos": "n",
+        "cefrPos": "noun",
+        "cefrLevel": "A1",
+        "cefrTopics": [
+          "Family life",
+          "Personal identification"
+        ],
+        "targetType": "noun",
+        "zhCues": [
+          "女儿"
+        ]
+      },
+      "acceptedCandidateCount": 7,
+      "candidateEvidenceType": "accepted-machine-candidate",
+      "sentence": {
+        "engSentenceId": 320906,
+        "cmnSentenceId": 3784080,
+        "en": "The mother missed her daughter who was away at college.",
+        "zh": "妈妈想念她在读大学的女儿。",
+        "targetSurface": "daughter",
+        "qualityFlags": [],
+        "rejectionReasons": [],
+        "selectionReasons": [
+          "strict-context-length-in-range",
+          "zh-gloss-expressed",
+          "literal-noun-usage",
+          "clean-machine-quality",
+          "exact-single-target",
+          "cefr-pos-level-match",
+          "concrete-noun-evidence",
+          "school-age-safe-screen",
+          "simple-cefr-context"
+        ],
+        "engUser": "CK",
+        "cmnUser": "Debbie_Linder"
+      },
+      "clozePreview": "The mother missed her _____ who was away at college."
+    },
+    {
+      "reviewState": "strict-auto-selected",
+      "reasons": [],
+      "entry": {
+        "id": "pep-163c18e0068f",
+        "en": "bike",
+        "zh": "自行车",
+        "pepPos": "n",
+        "cefrPos": "noun",
+        "cefrLevel": "A1",
+        "cefrTopics": [
+          "Leisure activities",
+          "Ways of travelling",
+          "Travel"
+        ],
+        "targetType": "noun",
+        "zhCues": [
+          "自行车",
+          "单车"
+        ]
+      },
+      "acceptedCandidateCount": 7,
+      "candidateEvidenceType": "accepted-machine-candidate",
+      "sentence": {
+        "engSentenceId": 386695,
+        "cmnSentenceId": 334048,
+        "en": "I will give you a bike for your birthday.",
+        "zh": "你生日的时候，我送你一辆自行车。",
+        "targetSurface": "bike",
+        "qualityFlags": [],
+        "rejectionReasons": [],
+        "selectionReasons": [
+          "strict-context-length-in-range",
+          "zh-gloss-expressed",
+          "literal-noun-usage",
+          "clean-machine-quality",
+          "exact-single-target",
+          "cefr-pos-level-match",
+          "concrete-noun-evidence",
+          "school-age-safe-screen",
+          "simple-cefr-context"
+        ],
+        "engUser": "Mouseneb",
+        "cmnUser": "fucongcong"
+      },
+      "clozePreview": "I will give you a _____ for your birthday."
+    },
+    {
+      "reviewState": "strict-auto-selected",
+      "reasons": [],
+      "entry": {
+        "id": "pep-8218f3d6780a",
+        "en": "coat",
+        "zh": "外套",
+        "pepPos": "n",
+        "cefrPos": "noun",
+        "cefrLevel": "A1",
+        "cefrTopics": [
+          "Clothes",
+          "Shopping"
+        ],
+        "targetType": "noun",
+        "zhCues": [
+          "外套"
+        ]
+      },
+      "acceptedCandidateCount": 3,
+      "candidateEvidenceType": "accepted-machine-candidate",
+      "sentence": {
+        "engSentenceId": 26731,
+        "cmnSentenceId": 1516459,
+        "en": "Take your coat in case it rains.",
+        "zh": "带上你的外套以防下雨。",
+        "targetSurface": "coat",
+        "qualityFlags": [],
+        "rejectionReasons": [],
+        "selectionReasons": [
+          "strict-context-length-in-range",
+          "zh-gloss-expressed",
+          "literal-noun-usage",
+          "clean-machine-quality",
+          "exact-single-target",
+          "cefr-pos-level-match",
+          "concrete-noun-evidence",
+          "school-age-safe-screen",
+          "simple-cefr-context"
+        ],
+        "engUser": "AlanF_US",
+        "cmnUser": "gonnastop"
+      },
+      "clozePreview": "Take your _____ in case it rains."
+    },
+    {
+      "reviewState": "strict-auto-selected",
+      "reasons": [],
+      "entry": {
+        "id": "pep-8825e76530f8",
+        "en": "milk",
+        "zh": "牛奶",
+        "pepPos": "n",
+        "cefrPos": "noun",
+        "cefrLevel": "A1",
+        "cefrTopics": [
+          "Food and drink",
+          "Food and drink"
+        ],
+        "targetType": "noun",
+        "zhCues": [
+          "牛奶"
+        ]
+      },
+      "acceptedCandidateCount": 12,
+      "candidateEvidenceType": "accepted-machine-candidate",
+      "sentence": {
+        "engSentenceId": 7217910,
+        "cmnSentenceId": 8656919,
+        "en": "Buy some milk on your way home.",
+        "zh": "回来的路上买点牛奶。",
+        "targetSurface": "milk",
+        "qualityFlags": [],
+        "rejectionReasons": [],
+        "selectionReasons": [
+          "strict-context-length-in-range",
+          "zh-gloss-expressed",
+          "literal-noun-usage",
+          "clean-machine-quality",
+          "exact-single-target",
+          "cefr-pos-level-match",
+          "concrete-noun-evidence",
+          "school-age-safe-screen",
+          "simple-cefr-context"
+        ],
+        "engUser": "CK",
+        "cmnUser": "crescat"
+      },
+      "clozePreview": "Buy some _____ on your way home."
+    },
+    {
+      "reviewState": "strict-auto-selected",
+      "reasons": [],
+      "entry": {
+        "id": "pep-1980d3927f07",
+        "en": "sister",
+        "zh": "姐",
+        "pepPos": "n",
+        "cefrPos": "noun",
+        "cefrLevel": "A1",
+        "cefrTopics": [
+          "Family life",
+          "Personal identification"
+        ],
+        "targetType": "noun",
+        "zhCues": [
+          "姐姐"
+        ]
+      },
+      "acceptedCandidateCount": 8,
+      "candidateEvidenceType": "accepted-machine-candidate",
+      "sentence": {
+        "engSentenceId": 64468,
+        "cmnSentenceId": 418524,
+        "en": "Please let me pick up your sister at the station.",
+        "zh": "请让我到火车站去接你的姐姐。",
+        "targetSurface": "sister",
+        "qualityFlags": [],
+        "rejectionReasons": [],
+        "selectionReasons": [
+          "strict-context-length-in-range",
+          "controlled-zh-variant-expressed",
+          "literal-noun-usage",
+          "clean-machine-quality",
+          "exact-single-target",
+          "cefr-pos-level-match",
+          "concrete-noun-evidence",
+          "school-age-safe-screen",
+          "simple-cefr-context"
+        ],
+        "engUser": "CM",
+        "cmnUser": "GlossaMatik"
+      },
+      "clozePreview": "Please let me pick up your _____ at the station."
+    },
+    {
+      "reviewState": "strict-auto-selected",
+      "reasons": [],
+      "entry": {
+        "id": "pep-a05e6feb79c8",
+        "en": "bedroom",
+        "zh": "卧室",
+        "pepPos": "n",
+        "cefrPos": "noun",
+        "cefrLevel": "A1",
+        "cefrTopics": [
+          "Objects and rooms",
+          "House and home, environment"
+        ],
+        "targetType": "noun",
+        "zhCues": [
+          "卧室"
+        ]
+      },
+      "acceptedCandidateCount": 2,
+      "candidateEvidenceType": "accepted-machine-candidate",
+      "sentence": {
+        "engSentenceId": 12137255,
+        "cmnSentenceId": 10972054,
+        "en": "Your bedroom doesn't have even a single person in it.",
+        "zh": "你的卧室里一个人也没有。",
+        "targetSurface": "bedroom",
+        "qualityFlags": [],
+        "rejectionReasons": [],
+        "selectionReasons": [
+          "strict-context-length-in-range",
+          "zh-gloss-expressed",
+          "literal-noun-usage",
+          "clean-machine-quality",
+          "exact-single-target",
+          "cefr-pos-level-match",
+          "concrete-noun-evidence",
+          "school-age-safe-screen",
+          "simple-cefr-context"
+        ],
+        "engUser": "yujiang",
+        "cmnUser": "xjjAstrus"
+      },
+      "clozePreview": "Your _____ doesn't have even a single person in it."
+    },
+    {
+      "reviewState": "strict-auto-selected",
+      "reasons": [],
+      "entry": {
+        "id": "pep-3121771b9c59",
+        "en": "theater",
+        "zh": "剧场",
+        "pepPos": "n",
+        "cefrPos": "noun",
+        "cefrLevel": "A1",
+        "cefrTopics": [
+          "Things in the town, shops and shopping",
+          "Free time, entertainment"
+        ],
+        "targetType": "noun",
+        "zhCues": [
+          "剧场"
+        ]
+      },
+      "acceptedCandidateCount": 2,
+      "candidateEvidenceType": "accepted-machine-candidate",
+      "sentence": {
+        "engSentenceId": 2568968,
+        "cmnSentenceId": 2568973,
+        "en": "We go to the theater once every two weeks.",
+        "zh": "我们每两个礼拜一次去剧场。",
+        "targetSurface": "theater",
+        "qualityFlags": [],
+        "rejectionReasons": [],
+        "selectionReasons": [
+          "strict-context-length-in-range",
+          "zh-gloss-expressed",
+          "literal-noun-usage",
+          "clean-machine-quality",
+          "exact-single-target",
+          "cefr-pos-level-match",
+          "concrete-noun-evidence",
+          "school-age-safe-screen",
+          "simple-cefr-context"
+        ],
+        "engUser": "Eldad",
+        "cmnUser": "svhschinese"
+      },
+      "clozePreview": "We go to the _____ once every two weeks."
+    },
+    {
+      "reviewState": "strict-auto-selected",
+      "reasons": [],
+      "entry": {
+        "id": "pep-c974e17b8e73",
+        "en": "gate",
+        "zh": "大门",
+        "pepPos": "n",
+        "cefrPos": "noun",
+        "cefrLevel": "A2",
+        "cefrTopics": [
+          "Objects and rooms",
+          "House and home, environment"
+        ],
+        "targetType": "noun",
+        "zhCues": [
+          "大门"
+        ]
+      },
+      "acceptedCandidateCount": 1,
+      "candidateEvidenceType": "accepted-machine-candidate",
+      "sentence": {
+        "engSentenceId": 3732435,
+        "cmnSentenceId": 9961403,
+        "en": "Let's see if we can get the gate closed.",
+        "zh": "让我们看看能不能把大门关上。",
+        "targetSurface": "gate",
+        "qualityFlags": [],
+        "rejectionReasons": [],
+        "selectionReasons": [
+          "strict-context-length-in-range",
+          "zh-gloss-expressed",
+          "literal-noun-usage",
+          "clean-machine-quality",
+          "exact-single-target",
+          "cefr-pos-level-match",
+          "concrete-noun-evidence",
+          "school-age-safe-screen",
+          "simple-cefr-context"
+        ],
+        "engUser": "CK",
+        "cmnUser": "GlossaMatik"
+      },
+      "clozePreview": "Let's see if we can get the _____ closed."
+    },
+    {
+      "reviewState": "strict-auto-selected",
+      "reasons": [],
+      "entry": {
+        "id": "pep-000c285457fc",
+        "en": "monkey",
+        "zh": "猴子",
+        "pepPos": "n",
+        "cefrPos": "noun",
+        "cefrLevel": "A1",
+        "cefrTopics": [],
+        "targetType": "noun",
+        "zhCues": [
+          "猴子"
+        ]
+      },
+      "acceptedCandidateCount": 2,
+      "candidateEvidenceType": "accepted-machine-candidate",
+      "sentence": {
+        "engSentenceId": 25873,
+        "cmnSentenceId": 345849,
+        "en": "It is easy for a monkey to climb a tree.",
+        "zh": "对猴子来说，爬树很容易。",
+        "targetSurface": "monkey",
+        "qualityFlags": [],
+        "rejectionReasons": [],
+        "selectionReasons": [
+          "strict-context-length-in-range",
+          "zh-gloss-expressed",
+          "literal-noun-usage",
+          "clean-machine-quality",
+          "exact-single-target",
+          "cefr-pos-level-match",
+          "concrete-noun-evidence",
+          "school-age-safe-screen",
+          "simple-cefr-context"
+        ],
+        "engUser": "CK",
+        "cmnUser": "fucongcong"
+      },
+      "clozePreview": "It is easy for a _____ to climb a tree."
+    },
+    {
+      "reviewState": "strict-auto-selected",
+      "reasons": [],
+      "entry": {
+        "id": "pep-24fe93c9e17c",
+        "en": "zoo",
+        "zh": "动物园",
+        "pepPos": "n",
+        "cefrPos": "noun",
+        "cefrLevel": "A1",
+        "cefrTopics": [
+          "Places"
+        ],
+        "targetType": "noun",
+        "zhCues": [
+          "动物园"
+        ]
+      },
+      "acceptedCandidateCount": 4,
+      "candidateEvidenceType": "accepted-machine-candidate",
+      "sentence": {
+        "engSentenceId": 12080377,
+        "cmnSentenceId": 845141,
+        "en": "Our city's zoo is big and new.",
+        "zh": "我们城市的动物园又大又新。",
+        "targetSurface": "zoo",
+        "qualityFlags": [],
+        "rejectionReasons": [],
+        "selectionReasons": [
+          "strict-context-length-in-range",
+          "zh-gloss-expressed",
+          "literal-noun-usage",
+          "clean-machine-quality",
+          "exact-single-target",
+          "cefr-pos-level-match",
+          "concrete-noun-evidence",
+          "school-age-safe-screen",
+          "simple-cefr-context"
+        ],
+        "engUser": "FishlandicFishy",
+        "cmnUser": "fucongcong"
+      },
+      "clozePreview": "Our city's _____ is big and new."
+    },
+    {
+      "reviewState": "strict-auto-selected",
+      "reasons": [],
+      "entry": {
+        "id": "pep-ee275d64dafc",
+        "en": "restaurant",
+        "zh": "餐馆",
+        "pepPos": "n",
+        "cefrPos": "noun",
+        "cefrLevel": "A1",
+        "cefrTopics": [
+          "Things in the town, shops and shopping",
+          "Food and drink"
+        ],
+        "targetType": "noun",
+        "zhCues": [
+          "餐馆"
+        ]
+      },
+      "acceptedCandidateCount": 6,
+      "candidateEvidenceType": "accepted-machine-candidate",
+      "sentence": {
+        "engSentenceId": 5707241,
+        "cmnSentenceId": 9433035,
+        "en": "We closed the restaurant three hours early yesterday.",
+        "zh": "昨天我们早三个小时关闭餐馆。",
+        "targetSurface": "restaurant",
+        "qualityFlags": [],
+        "rejectionReasons": [],
+        "selectionReasons": [
+          "strict-context-length-in-range",
+          "zh-gloss-expressed",
+          "literal-noun-usage",
+          "clean-machine-quality",
+          "exact-single-target",
+          "cefr-pos-level-match",
+          "concrete-noun-evidence",
+          "school-age-safe-screen",
+          "simple-cefr-context"
+        ],
+        "engUser": "CK",
+        "cmnUser": "BobbyLee"
+      },
+      "clozePreview": "We closed the _____ three hours early yesterday."
+    },
+    {
+      "reviewState": "strict-auto-selected",
+      "reasons": [],
+      "entry": {
+        "id": "pep-528159b45697",
+        "en": "shower",
+        "zh": "淋浴",
+        "pepPos": "n",
+        "cefrPos": "noun",
+        "cefrLevel": "A1",
+        "cefrTopics": [
+          "Objects and rooms",
+          "House and home, environment"
+        ],
+        "targetType": "noun",
+        "zhCues": [
+          "淋浴"
+        ]
+      },
+      "acceptedCandidateCount": 1,
+      "candidateEvidenceType": "accepted-machine-candidate",
+      "sentence": {
+        "engSentenceId": 53044,
+        "cmnSentenceId": 395629,
+        "en": "I'd like a single with a shower, please.",
+        "zh": "我要一间有淋浴的单人间。",
+        "targetSurface": "shower",
+        "qualityFlags": [],
+        "rejectionReasons": [],
+        "selectionReasons": [
+          "strict-context-length-in-range",
+          "zh-gloss-expressed",
+          "literal-noun-usage",
+          "clean-machine-quality",
+          "exact-single-target",
+          "cefr-pos-level-match",
+          "concrete-noun-evidence",
+          "school-age-safe-screen",
+          "simple-cefr-context"
+        ],
+        "engUser": "CM",
+        "cmnUser": "GlossaMatik"
+      },
+      "clozePreview": "I'd like a single with a _____, please."
+    },
+    {
+      "reviewState": "strict-auto-selected",
+      "reasons": [],
+      "entry": {
+        "id": "pep-05cfbe283381",
+        "en": "village",
+        "zh": "村庄",
+        "pepPos": "n",
+        "cefrPos": "noun",
+        "cefrLevel": "A2",
+        "cefrTopics": [
+          "Nationalities and countries",
+          "Places"
+        ],
+        "targetType": "noun",
+        "zhCues": [
+          "村庄"
+        ]
+      },
+      "acceptedCandidateCount": 4,
+      "candidateEvidenceType": "accepted-machine-candidate",
+      "sentence": {
+        "engSentenceId": 6404925,
+        "cmnSentenceId": 6404924,
+        "en": "There is a village beyond the hill.",
+        "zh": "山那边有一个村庄。",
+        "targetSurface": "village",
+        "qualityFlags": [],
+        "rejectionReasons": [],
+        "selectionReasons": [
+          "strict-context-length-in-range",
+          "zh-gloss-expressed",
+          "literal-noun-usage",
+          "clean-machine-quality",
+          "exact-single-target",
+          "cefr-pos-level-match",
+          "concrete-noun-evidence",
+          "school-age-safe-screen",
+          "simple-cefr-context"
+        ],
+        "engUser": "Lemmih",
+        "cmnUser": "Lemmih"
+      },
+      "clozePreview": "There is a _____ beyond the hill."
+    },
+    {
+      "reviewState": "strict-auto-selected",
+      "reasons": [],
+      "entry": {
+        "id": "pep-04e027e4990a",
+        "en": "bus",
+        "zh": "公共汽车",
+        "pepPos": "n",
+        "cefrPos": "noun",
+        "cefrLevel": "A1",
+        "cefrTopics": [
+          "Ways of travelling",
+          "Things in the town, shops and shopping",
+          "Travel"
+        ],
+        "targetType": "noun",
+        "zhCues": [
+          "公共汽车",
+          "公交车",
+          "巴士"
+        ]
+      },
+      "acceptedCandidateCount": 7,
+      "candidateEvidenceType": "accepted-machine-candidate",
+      "sentence": {
+        "engSentenceId": 35323,
+        "cmnSentenceId": 1397021,
+        "en": "The bus doesn't always come on time.",
+        "zh": "巴士不总是能准点到达。",
+        "targetSurface": "bus",
+        "qualityFlags": [],
+        "rejectionReasons": [],
+        "selectionReasons": [
+          "strict-context-length-in-range",
+          "controlled-zh-variant-expressed",
+          "literal-noun-usage",
+          "clean-machine-quality",
+          "exact-single-target",
+          "cefr-pos-level-match",
+          "concrete-noun-evidence",
+          "school-age-safe-screen",
+          "simple-cefr-context"
+        ],
+        "engUser": "CK",
+        "cmnUser": "mtdot"
+      },
+      "clozePreview": "The _____ doesn't always come on time."
+    },
+    {
+      "reviewState": "strict-auto-selected",
+      "reasons": [],
+      "entry": {
+        "id": "pep-f2d758f9e379",
+        "en": "mum",
+        "zh": "妈妈",
+        "pepPos": "n",
+        "cefrPos": "noun",
+        "cefrLevel": "A1",
+        "cefrTopics": [
+          "Family life",
+          "Personal identification"
+        ],
+        "targetType": "noun",
+        "zhCues": [
+          "妈妈"
+        ]
+      },
+      "acceptedCandidateCount": 2,
+      "candidateEvidenceType": "accepted-machine-candidate",
+      "sentence": {
+        "engSentenceId": 337983,
+        "cmnSentenceId": 337981,
+        "en": "Say hello to your mum for me.",
+        "zh": "代我问候你妈妈。",
+        "targetSurface": "mum",
+        "qualityFlags": [],
+        "rejectionReasons": [],
+        "selectionReasons": [
+          "strict-context-length-in-range",
+          "zh-gloss-expressed",
+          "literal-noun-usage",
+          "clean-machine-quality",
+          "exact-single-target",
+          "cefr-pos-level-match",
+          "concrete-noun-evidence",
+          "school-age-safe-screen",
+          "simple-cefr-context"
+        ],
+        "engUser": "sysko",
+        "cmnUser": "sysko"
+      },
+      "clozePreview": "Say hello to your _____ for me."
+    },
+    {
+      "reviewState": "strict-auto-selected",
+      "reasons": [],
+      "entry": {
+        "id": "pep-65f15ce8fee2",
+        "en": "band",
+        "zh": "乐队",
+        "pepPos": "n",
+        "cefrPos": "noun",
+        "cefrLevel": "A1",
+        "cefrTopics": [
+          "Clothes",
+          "Shopping"
+        ],
+        "targetType": "noun",
+        "zhCues": [
+          "乐队"
+        ]
+      },
+      "acceptedCandidateCount": 1,
+      "candidateEvidenceType": "accepted-machine-candidate",
+      "sentence": {
+        "engSentenceId": 2381342,
+        "cmnSentenceId": 2357595,
+        "en": "There's a band at my school.",
+        "zh": "我的学校里有个乐队。",
+        "targetSurface": "band",
+        "qualityFlags": [],
+        "rejectionReasons": [],
+        "selectionReasons": [
+          "strict-context-length-in-range",
+          "zh-gloss-expressed",
+          "literal-noun-usage",
+          "clean-machine-quality",
+          "exact-single-target",
+          "cefr-pos-level-match",
+          "concrete-noun-evidence",
+          "school-age-safe-screen",
+          "simple-cefr-context"
+        ],
+        "engUser": "FeuDRenais2",
+        "cmnUser": "anndiana"
+      },
+      "clozePreview": "There's a _____ at my school."
+    },
+    {
+      "reviewState": "strict-auto-selected",
+      "reasons": [],
+      "entry": {
+        "id": "pep-aa3a05d9d57c",
+        "en": "radio",
+        "zh": "收音机",
+        "pepPos": "n",
+        "cefrPos": "noun",
+        "cefrLevel": "A1",
+        "cefrTopics": [
+          "Objects and rooms",
+          "Free time, entertainment"
+        ],
+        "targetType": "noun",
+        "zhCues": [
+          "收音机"
+        ]
+      },
+      "acceptedCandidateCount": 4,
+      "candidateEvidenceType": "accepted-machine-candidate",
+      "sentence": {
+        "engSentenceId": 261866,
+        "cmnSentenceId": 335408,
+        "en": "I listen to the radio every night.",
+        "zh": "我每晚都听收音机。",
+        "targetSurface": "radio",
+        "qualityFlags": [],
+        "rejectionReasons": [],
+        "selectionReasons": [
+          "strict-context-length-in-range",
+          "zh-gloss-expressed",
+          "literal-noun-usage",
+          "clean-machine-quality",
+          "exact-single-target",
+          "cefr-pos-level-match",
+          "concrete-noun-evidence",
+          "school-age-safe-screen",
+          "simple-cefr-context"
+        ],
+        "engUser": "CK",
+        "cmnUser": "fucongcong"
+      },
+      "clozePreview": "I listen to the _____ every night."
+    },
+    {
+      "reviewState": "strict-auto-selected",
+      "reasons": [],
+      "entry": {
+        "id": "pep-2534e2de1dec",
+        "en": "door",
+        "zh": "门",
+        "pepPos": "n",
+        "cefrPos": "noun",
+        "cefrLevel": "A1",
+        "cefrTopics": [
+          "Objects and rooms",
+          "House and home, environment"
+        ],
+        "targetType": "noun",
+        "zhCues": [
+          "门"
+        ]
+      },
+      "acceptedCandidateCount": 23,
+      "candidateEvidenceType": "accepted-machine-candidate",
+      "sentence": {
+        "engSentenceId": 43017,
+        "cmnSentenceId": 333801,
+        "en": "That accounts for why the door was open.",
+        "zh": "那解释了为什么门是开着的。",
+        "targetSurface": "door",
+        "qualityFlags": [],
+        "rejectionReasons": [],
+        "selectionReasons": [
+          "strict-context-length-in-range",
+          "zh-gloss-expressed",
+          "literal-noun-usage",
+          "clean-machine-quality",
+          "exact-single-target",
+          "cefr-pos-level-match",
+          "concrete-noun-evidence",
+          "school-age-safe-screen",
+          "simple-cefr-context"
+        ],
+        "engUser": "",
+        "cmnUser": "CynthiaGAN"
+      },
+      "clozePreview": "That accounts for why the _____ was open."
+    },
+    {
+      "reviewState": "strict-auto-selected",
+      "reasons": [],
+      "entry": {
+        "id": "pep-b1f51a511f1d",
+        "en": "red",
+        "zh": "红色的",
+        "pepPos": "adj",
+        "cefrPos": "adjective",
+        "cefrLevel": "A1",
+        "cefrTopics": [],
+        "targetType": "adjective",
+        "zhCues": [
+          "红色"
+        ]
+      },
+      "acceptedCandidateCount": 4,
+      "candidateEvidenceType": "accepted-machine-candidate",
+      "sentence": {
+        "engSentenceId": 1300136,
+        "cmnSentenceId": 2028047,
+        "en": "That house with a red roof is my uncle's.",
+        "zh": "红色屋顶的房子是我叔叔的屋子。",
+        "targetSurface": "red",
+        "qualityFlags": [],
+        "rejectionReasons": [],
+        "selectionReasons": [
+          "strict-context-length-in-range",
+          "zh-gloss-expressed",
+          "literal-adjective-usage",
+          "clean-machine-quality",
+          "exact-single-target",
+          "cefr-pos-level-match",
+          "school-age-safe-screen",
+          "simple-cefr-context"
+        ],
+        "engUser": "CK",
+        "cmnUser": "ydcok"
+      },
+      "clozePreview": "That house with a _____ roof is my uncle's."
+    },
+    {
+      "reviewState": "strict-auto-selected",
+      "reasons": [],
+      "entry": {
+        "id": "pep-c6f556046e0c",
+        "en": "cheap",
+        "zh": "便宜的",
+        "pepPos": "adj",
+        "cefrPos": "adjective",
+        "cefrLevel": "A2",
+        "cefrTopics": [],
+        "targetType": "adjective",
+        "zhCues": [
+          "便宜"
+        ]
+      },
+      "acceptedCandidateCount": 4,
+      "candidateEvidenceType": "accepted-machine-candidate",
+      "sentence": {
+        "engSentenceId": 3684677,
+        "cmnSentenceId": 395461,
+        "en": "You can't make good soup with cheap meat.",
+        "zh": "便宜的肉做不出好汤。",
+        "targetSurface": "cheap",
+        "qualityFlags": [],
+        "rejectionReasons": [],
+        "selectionReasons": [
+          "strict-context-length-in-range",
+          "zh-gloss-expressed",
+          "literal-adjective-usage",
+          "clean-machine-quality",
+          "exact-single-target",
+          "cefr-pos-level-match",
+          "school-age-safe-screen",
+          "simple-cefr-context"
+        ],
+        "engUser": "kevlar67",
+        "cmnUser": "GlossaMatik"
+      },
+      "clozePreview": "You can't make good soup with _____ meat."
+    },
+    {
+      "reviewState": "strict-auto-selected",
+      "reasons": [],
+      "entry": {
+        "id": "pep-ca4176138ea4",
+        "en": "hungry",
+        "zh": "饥饿的",
+        "pepPos": "adj",
+        "cefrPos": "adjective",
+        "cefrLevel": "A1",
+        "cefrTopics": [],
+        "targetType": "adjective",
+        "zhCues": [
+          "饥饿"
+        ]
+      },
+      "acceptedCandidateCount": 1,
+      "candidateEvidenceType": "accepted-machine-candidate",
+      "sentence": {
+        "engSentenceId": 9491154,
+        "cmnSentenceId": 804796,
+        "en": "There are many hungry people in the world.",
+        "zh": "世界上许多人很饥饿。",
+        "targetSurface": "hungry",
+        "qualityFlags": [],
+        "rejectionReasons": [],
+        "selectionReasons": [
+          "strict-context-length-in-range",
+          "zh-gloss-expressed",
+          "literal-adjective-usage",
+          "clean-machine-quality",
+          "exact-single-target",
+          "cefr-pos-level-match",
+          "school-age-safe-screen",
+          "simple-cefr-context"
+        ],
+        "engUser": "luxdelumine",
+        "cmnUser": "fucongcong"
+      },
+      "clozePreview": "There are many _____ people in the world."
+    },
+    {
+      "reviewState": "strict-auto-selected",
+      "reasons": [],
+      "entry": {
+        "id": "pep-7eaa968417c5",
+        "en": "dangerous",
+        "zh": "危险的",
+        "pepPos": "adj",
+        "cefrPos": "adjective",
+        "cefrLevel": "A2",
+        "cefrTopics": [],
+        "targetType": "adjective",
+        "zhCues": [
+          "危险"
+        ]
+      },
+      "acceptedCandidateCount": 8,
+      "candidateEvidenceType": "accepted-machine-candidate",
+      "sentence": {
+        "engSentenceId": 7834602,
+        "cmnSentenceId": 799199,
+        "en": "We think that it is dangerous to climb mountains alone.",
+        "zh": "我们觉得你独自登山非常危险。",
+        "targetSurface": "dangerous",
+        "qualityFlags": [],
+        "rejectionReasons": [],
+        "selectionReasons": [
+          "strict-context-length-in-range",
+          "zh-gloss-expressed",
+          "literal-adjective-usage",
+          "clean-machine-quality",
+          "exact-single-target",
+          "cefr-pos-level-match",
+          "school-age-safe-screen",
+          "simple-cefr-context"
+        ],
+        "engUser": "sharris123",
+        "cmnUser": "fucongcong"
+      },
+      "clozePreview": "We think that it is _____ to climb mountains alone."
+    },
+    {
+      "reviewState": "strict-auto-selected",
+      "reasons": [],
+      "entry": {
+        "id": "pep-adf5a890f0ae",
+        "en": "appear",
+        "zh": "出现",
+        "pepPos": "v",
+        "cefrPos": "verb",
+        "cefrLevel": "A2",
+        "cefrTopics": [],
+        "targetType": "verb",
+        "zhCues": [
+          "出现"
+        ]
+      },
+      "acceptedCandidateCount": 3,
+      "candidateEvidenceType": "accepted-machine-candidate",
+      "sentence": {
+        "engSentenceId": 3534638,
+        "cmnSentenceId": 3534637,
+        "en": "New programmes will appear in the fall on television.",
+        "zh": "秋季将有新节目在电视上出现。",
+        "targetSurface": "appear",
+        "qualityFlags": [],
+        "rejectionReasons": [],
+        "selectionReasons": [
+          "strict-context-length-in-range",
+          "zh-gloss-expressed",
+          "literal-verb-usage",
+          "clean-machine-quality",
+          "exact-single-target",
+          "cefr-pos-level-match",
+          "school-age-safe-screen",
+          "simple-cefr-context"
+        ],
+        "engUser": "trieuho",
+        "cmnUser": "trieuho"
+      },
+      "clozePreview": "New programmes will _____ in the fall on television."
+    },
+    {
+      "reviewState": "strict-auto-selected",
+      "reasons": [],
+      "entry": {
+        "id": "pep-d493f8869139",
+        "en": "swim",
+        "zh": "游泳",
+        "pepPos": "v",
+        "cefrPos": "verb",
+        "cefrLevel": "A1",
+        "cefrTopics": [],
+        "targetType": "verb",
+        "zhCues": [
+          "游泳"
+        ]
+      },
+      "acceptedCandidateCount": 9,
+      "candidateEvidenceType": "accepted-machine-candidate",
+      "sentence": {
+        "engSentenceId": 528525,
+        "cmnSentenceId": 487528,
+        "en": "My father can swim, but my mother can't.",
+        "zh": "我父亲会游泳但我母亲不会。",
+        "targetSurface": "swim",
+        "qualityFlags": [],
+        "rejectionReasons": [],
+        "selectionReasons": [
+          "strict-context-length-in-range",
+          "zh-gloss-expressed",
+          "literal-verb-usage",
+          "clean-machine-quality",
+          "exact-single-target",
+          "cefr-pos-level-match",
+          "school-age-safe-screen",
+          "simple-cefr-context"
+        ],
+        "engUser": "fanty",
+        "cmnUser": "fucongcong"
+      },
+      "clozePreview": "My father can _____, but my mother can't."
+    },
+    {
+      "reviewState": "strict-auto-selected",
+      "reasons": [],
+      "entry": {
+        "id": "pep-45666d976bab",
+        "en": "prepare",
+        "zh": "准备",
+        "pepPos": "v",
+        "cefrPos": "verb",
+        "cefrLevel": "A2",
+        "cefrTopics": [],
+        "targetType": "verb",
+        "zhCues": [
+          "准备"
+        ]
+      },
+      "acceptedCandidateCount": 4,
+      "candidateEvidenceType": "accepted-machine-candidate",
+      "sentence": {
+        "engSentenceId": 317070,
+        "cmnSentenceId": 2028014,
+        "en": "Every morning she helps her mother to prepare breakfast in the kitchen.",
+        "zh": "她每天早上都帮母亲在厨房准备早餐。",
+        "targetSurface": "prepare",
+        "qualityFlags": [],
+        "rejectionReasons": [],
+        "selectionReasons": [
+          "strict-context-length-in-range",
+          "zh-gloss-expressed",
+          "literal-verb-usage",
+          "clean-machine-quality",
+          "exact-single-target",
+          "cefr-pos-level-match",
+          "school-age-safe-screen",
+          "simple-cefr-context"
+        ],
+        "engUser": "CK",
+        "cmnUser": "ydcok"
+      },
+      "clozePreview": "Every morning she helps her mother to _____ breakfast in the kitchen."
+    }
+  ],
+  "quarantinedExamples": [
+    {
+      "reviewState": "quarantined",
+      "reasons": [
+        "closed-class-or-light-target",
+        "unsupported-target-type"
+      ],
+      "entry": {
+        "id": "pep-663ea1bfffe5",
+        "en": "to",
+        "zh": "给",
+        "pepPos": "prep",
+        "cefrPos": null,
+        "cefrLevel": null,
+        "cefrTopics": [],
+        "targetType": null,
+        "zhCues": []
+      },
+      "acceptedCandidateCount": 0,
+      "candidateEvidenceType": "rejected-example",
+      "sentence": {
+        "engSentenceId": 18776,
+        "cmnSentenceId": 332980,
+        "en": "I am looking forward to hearing from you soon.",
+        "zh": "我期待很快就能收到你的信。",
+        "targetSurface": "to",
+        "qualityFlags": [
+          "function-word-target"
+        ],
+        "rejectionReasons": [
+          "no-supported-cefr-pos-evidence",
+          "quality-flag-function-word-target",
+          "zh-gloss-cue-not-expressed",
+          "unsupported-target-type"
+        ],
+        "selectionReasons": [
+          "strict-context-length-in-range",
+          "exact-single-target",
+          "school-age-safe-screen"
+        ],
+        "engUser": "CK",
+        "cmnUser": "fucongcong"
+      },
+      "clozePreview": "I am looking forward _____ hearing from you soon."
+    },
+    {
+      "reviewState": "quarantined",
+      "reasons": [
+        "closed-class-or-light-target",
+        "unsupported-target-type"
+      ],
+      "entry": {
+        "id": "pep-a7e2d26e8d15",
+        "en": "by",
+        "zh": "乘",
+        "pepPos": "prep",
+        "cefrPos": null,
+        "cefrLevel": null,
+        "cefrTopics": [],
+        "targetType": null,
+        "zhCues": []
+      },
+      "acceptedCandidateCount": 0,
+      "candidateEvidenceType": "rejected-example",
+      "sentence": {
+        "engSentenceId": 26249,
+        "cmnSentenceId": 585680,
+        "en": "English is something to be learned step by step.",
+        "zh": "英文是要一步一步的学的。",
+        "targetSurface": "by",
+        "qualityFlags": [
+          "traditional-converted"
+        ],
+        "rejectionReasons": [
+          "no-supported-cefr-pos-evidence",
+          "quality-flag-traditional-converted",
+          "strict-proper-noun-context",
+          "fixed-idiom-step-by-step",
+          "zh-gloss-cue-not-expressed",
+          "unsupported-target-type"
+        ],
+        "selectionReasons": [
+          "strict-context-length-in-range",
+          "exact-single-target",
+          "school-age-safe-screen"
+        ],
+        "engUser": "carlosalberto",
+        "cmnUser": "nickyeow"
+      },
+      "clozePreview": "English is something to be learned step _____ step."
+    },
+    {
+      "reviewState": "quarantined",
+      "reasons": [
+        "idiomatic-context-dominant"
+      ],
+      "entry": {
+        "id": "pep-9b473845f684",
+        "en": "turn",
+        "zh": "转弯",
+        "pepPos": "n",
+        "cefrPos": "noun",
+        "cefrLevel": "A1",
+        "cefrTopics": [],
+        "targetType": "noun",
+        "zhCues": [
+          "转弯"
+        ]
+      },
+      "acceptedCandidateCount": 0,
+      "candidateEvidenceType": "rejected-example",
+      "sentence": {
+        "engSentenceId": 268915,
+        "cmnSentenceId": 1416273,
+        "en": "Please turn off the light before you go to bed.",
+        "zh": "上床睡觉之前请关灯。",
+        "targetSurface": "turn",
+        "qualityFlags": [],
+        "rejectionReasons": [
+          "no-concrete-noun-evidence",
+          "phrasal-verb-context",
+          "zh-gloss-cue-not-expressed",
+          "noun-usage-not-evidenced"
+        ],
+        "selectionReasons": [
+          "strict-context-length-in-range",
+          "clean-machine-quality",
+          "exact-single-target",
+          "cefr-pos-level-match",
+          "school-age-safe-screen",
+          "simple-cefr-context"
+        ],
+        "engUser": "CK",
+        "cmnUser": "sadhen"
+      },
+      "clozePreview": "Please _____ off the light before you go to bed."
+    },
+    {
+      "reviewState": "quarantined",
+      "reasons": [
+        "pos-gloss-type-conflict"
+      ],
+      "entry": {
+        "id": "pep-baed83162394",
+        "en": "watch",
+        "zh": "看",
+        "pepPos": "n",
+        "cefrPos": "noun",
+        "cefrLevel": "A1",
+        "cefrTopics": [
+          "Objects and rooms",
+          "House and home, environment"
+        ],
+        "targetType": "noun",
+        "zhCues": []
+      },
+      "acceptedCandidateCount": 0,
+      "candidateEvidenceType": "rejected-example",
+      "sentence": {
+        "engSentenceId": 303643,
+        "cmnSentenceId": 1883541,
+        "en": "He was given a gold watch as a reward.",
+        "zh": "他被奖励了一块金表。",
+        "targetSurface": "watch",
+        "qualityFlags": [],
+        "rejectionReasons": [
+          "zh-gloss-cue-not-expressed"
+        ],
+        "selectionReasons": [
+          "strict-context-length-in-range",
+          "literal-noun-usage",
+          "clean-machine-quality",
+          "exact-single-target",
+          "cefr-pos-level-match",
+          "concrete-noun-evidence",
+          "school-age-safe-screen"
+        ],
+        "engUser": "CK",
+        "cmnUser": "fercheung"
+      },
+      "clozePreview": "He was given a gold _____ as a reward."
+    },
+    {
+      "reviewState": "quarantined",
+      "reasons": [
+        "closed-class-or-light-target",
+        "unsupported-target-type"
+      ],
+      "entry": {
+        "id": "pep-db8ffbe1cd19",
+        "en": "really",
+        "zh": "真正的",
+        "pepPos": "adv",
+        "cefrPos": null,
+        "cefrLevel": null,
+        "cefrTopics": [],
+        "targetType": null,
+        "zhCues": [
+          "真正"
+        ]
+      },
+      "acceptedCandidateCount": 0,
+      "candidateEvidenceType": "rejected-example",
+      "sentence": {
+        "engSentenceId": 785440,
+        "cmnSentenceId": 784028,
+        "en": "Marriage isn't really something that young people are interested in.",
+        "zh": "结婚不是什么使年轻人感兴趣的东西。",
+        "targetSurface": "really",
+        "qualityFlags": [],
+        "rejectionReasons": [
+          "no-supported-cefr-pos-evidence",
+          "strict-sensitive-context-en",
+          "strict-sensitive-context-zh",
+          "zh-gloss-cue-not-expressed",
+          "unsupported-target-type"
+        ],
+        "selectionReasons": [
+          "strict-context-length-in-range",
+          "clean-machine-quality",
+          "exact-single-target"
+        ],
+        "engUser": "hrin",
+        "cmnUser": "fucongcong"
+      },
+      "clozePreview": "Marriage isn't _____ something that young people are interested in."
+    },
+    {
+      "reviewState": "quarantined",
+      "reasons": [
+        "malformed-curriculum-gloss"
+      ],
+      "entry": {
+        "id": "pep-770e607624d6",
+        "en": "good",
+        "zh": "好的好的的",
+        "pepPos": "n",
+        "cefrPos": null,
+        "cefrLevel": null,
+        "cefrTopics": [],
+        "targetType": "noun",
+        "zhCues": [
+          "好的好的"
+        ]
+      },
+      "acceptedCandidateCount": 0,
+      "candidateEvidenceType": "rejected-example",
+      "sentence": {
+        "engSentenceId": 20375,
+        "cmnSentenceId": 335519,
+        "en": "Take care of yourself, and have a good time!",
+        "zh": "你自己小心，玩得开心点！",
+        "targetSurface": "good",
+        "qualityFlags": [],
+        "rejectionReasons": [
+          "no-supported-cefr-pos-evidence",
+          "fixed-idiom-good-time-care",
+          "zh-gloss-cue-not-expressed",
+          "noun-adjunct-compound"
+        ],
+        "selectionReasons": [
+          "strict-context-length-in-range",
+          "clean-machine-quality",
+          "exact-single-target",
+          "school-age-safe-screen",
+          "simple-cefr-context"
+        ],
+        "engUser": "fishda",
+        "cmnUser": "fucongcong"
+      },
+      "clozePreview": "Take care of yourself, and have a _____ time!"
+    },
+    {
+      "reviewState": "quarantined",
+      "reasons": [
+        "pos-gloss-type-conflict"
+      ],
+      "entry": {
+        "id": "pep-218ae6b44966",
+        "en": "drink",
+        "zh": "喝",
+        "pepPos": "n",
+        "cefrPos": "noun",
+        "cefrLevel": "A1",
+        "cefrTopics": [
+          "Food and drink",
+          "Food and drink"
+        ],
+        "targetType": "noun",
+        "zhCues": []
+      },
+      "acceptedCandidateCount": 0,
+      "candidateEvidenceType": "rejected-example",
+      "sentence": {
+        "engSentenceId": 1877603,
+        "cmnSentenceId": 1878358,
+        "en": "Stay and have a drink with us.",
+        "zh": "留下来和我们一起喝酒吧。",
+        "targetSurface": "drink",
+        "qualityFlags": [],
+        "rejectionReasons": [
+          "strict-sensitive-context-zh",
+          "zh-gloss-cue-not-expressed"
+        ],
+        "selectionReasons": [
+          "strict-context-length-in-range",
+          "literal-noun-usage",
+          "clean-machine-quality",
+          "exact-single-target",
+          "cefr-pos-level-match",
+          "concrete-noun-evidence",
+          "simple-cefr-context"
+        ],
+        "engUser": "CK",
+        "cmnUser": "sadhen"
+      },
+      "clozePreview": "Stay and have a _____ with us."
+    },
+    {
+      "reviewState": "quarantined",
+      "reasons": [
+        "closed-class-or-light-target",
+        "unsupported-target-type"
+      ],
+      "entry": {
+        "id": "pep-ca978112ca1b",
+        "en": "a",
+        "zh": "一",
+        "pepPos": "art",
+        "cefrPos": null,
+        "cefrLevel": null,
+        "cefrTopics": [],
+        "targetType": null,
+        "zhCues": []
+      },
+      "acceptedCandidateCount": 0,
+      "candidateEvidenceType": "rejected-example",
+      "sentence": {
+        "engSentenceId": 66144,
+        "cmnSentenceId": 364938,
+        "en": "I wish you a long and happy married life.",
+        "zh": "祝你们婚姻长长久久、永浴爱河。",
+        "targetSurface": "a",
+        "qualityFlags": [
+          "traditional-converted",
+          "function-word-target"
+        ],
+        "rejectionReasons": [
+          "no-supported-cefr-pos-evidence",
+          "quality-flag-traditional-converted",
+          "quality-flag-function-word-target",
+          "strict-sensitive-context-en",
+          "zh-gloss-cue-not-expressed",
+          "unsupported-target-type"
+        ],
+        "selectionReasons": [
+          "strict-context-length-in-range",
+          "exact-single-target",
+          "simple-cefr-context"
+        ],
+        "engUser": "CK",
+        "cmnUser": "nickyeow"
+      },
+      "clozePreview": "I wish you _____ long and happy married life."
+    },
+    {
+      "reviewState": "quarantined",
+      "reasons": [
+        "unsupported-target-type"
+      ],
+      "entry": {
+        "id": "pep-2e1d76579d44",
+        "en": "although",
+        "zh": "虽然",
+        "pepPos": "conj",
+        "cefrPos": null,
+        "cefrLevel": null,
+        "cefrTopics": [],
+        "targetType": null,
+        "zhCues": [
+          "虽然"
+        ]
+      },
+      "acceptedCandidateCount": 0,
+      "candidateEvidenceType": "rejected-example",
+      "sentence": {
+        "engSentenceId": 735156,
+        "cmnSentenceId": 735153,
+        "en": "Although marriage is a great thing, don't worry; what should be yours will be yours.",
+        "zh": "结婚虽然是很美好的事，但是不要着急，该是你的就是你的。",
+        "targetSurface": "Although",
+        "qualityFlags": [
+          "traditional-converted",
+          "target-at-edge"
+        ],
+        "rejectionReasons": [
+          "no-supported-cefr-pos-evidence",
+          "quality-flag-traditional-converted",
+          "quality-flag-target-at-edge",
+          "target-at-edge-strict",
+          "strict-context-length-out-of-range",
+          "strict-complex-punctuation",
+          "strict-sensitive-context-en",
+          "strict-sensitive-context-zh",
+          "unsupported-target-type"
+        ],
+        "selectionReasons": [
+          "zh-gloss-expressed",
+          "exact-single-target"
+        ],
+        "engUser": "eastasiastudent",
+        "cmnUser": "Yashanti"
+      },
+      "clozePreview": "_____ marriage is a great thing, don't worry; what should be yours will be yours."
+    },
+    {
+      "reviewState": "quarantined",
+      "reasons": [
+        "closed-class-or-light-target"
+      ],
+      "entry": {
+        "id": "pep-3c482346f375",
+        "en": "back",
+        "zh": "回来",
+        "pepPos": "adj",
+        "cefrPos": "adjective",
+        "cefrLevel": "A2",
+        "cefrTopics": [],
+        "targetType": "adjective",
+        "zhCues": [
+          "回来"
+        ]
+      },
+      "acceptedCandidateCount": 12,
+      "candidateEvidenceType": "rejected-example",
+      "sentence": {
+        "engSentenceId": 41852,
+        "cmnSentenceId": 798178,
+        "en": "Put it back on the desk.",
+        "zh": "把它放回桌子上。",
+        "targetSurface": "back",
+        "qualityFlags": [],
+        "rejectionReasons": [
+          "phrasal-verb-context",
+          "zh-gloss-cue-not-expressed",
+          "adjective-usage-not-evidenced"
+        ],
+        "selectionReasons": [
+          "strict-context-length-in-range",
+          "clean-machine-quality",
+          "exact-single-target",
+          "cefr-pos-level-match",
+          "school-age-safe-screen",
+          "simple-cefr-context"
+        ],
+        "engUser": "CK",
+        "cmnUser": "Martha"
+      },
+      "clozePreview": "Put it _____ on the desk."
+    },
+    {
+      "reviewState": "quarantined",
+      "reasons": [
+        "phrase-entry",
+        "unsupported-target-type"
+      ],
+      "entry": {
+        "id": "pep-7dd9614889b6",
+        "en": "by accident",
+        "zh": "偶然",
+        "pepPos": "phr",
+        "cefrPos": null,
+        "cefrLevel": null,
+        "cefrTopics": [],
+        "targetType": null,
+        "zhCues": [
+          "偶然"
+        ]
+      },
+      "acceptedCandidateCount": 0,
+      "candidateEvidenceType": "rejected-example",
+      "sentence": {
+        "engSentenceId": 257827,
+        "cmnSentenceId": 349858,
+        "en": "I met my teacher by accident at the restaurant last night.",
+        "zh": "昨晚我在餐厅里踫见老师。",
+        "targetSurface": "by accident",
+        "qualityFlags": [
+          "traditional-converted"
+        ],
+        "rejectionReasons": [
+          "no-supported-cefr-pos-evidence",
+          "quality-flag-traditional-converted",
+          "zh-gloss-cue-not-expressed",
+          "unsupported-target-type"
+        ],
+        "selectionReasons": [
+          "strict-context-length-in-range",
+          "exact-single-target",
+          "school-age-safe-screen"
+        ],
+        "engUser": "human600",
+        "cmnUser": "nickyeow"
+      },
+      "clozePreview": "I met my teacher _____ at the restaurant last night."
+    },
+    {
+      "reviewState": "quarantined",
+      "reasons": [
+        "capitalized-or-proper-target"
+      ],
+      "entry": {
+        "id": "pep-c91bd9c288c0",
+        "en": "Colombia",
+        "zh": "哥伦比亚",
+        "pepPos": "n",
+        "cefrPos": null,
+        "cefrLevel": null,
+        "cefrTopics": [],
+        "targetType": "noun",
+        "zhCues": [
+          "哥伦比亚"
+        ]
+      },
+      "acceptedCandidateCount": 0,
+      "candidateEvidenceType": "rejected-example",
+      "sentence": {
+        "engSentenceId": 815844,
+        "cmnSentenceId": 816898,
+        "en": "I come from Colombia.",
+        "zh": "我来自哥伦比亚。",
+        "targetSurface": "Colombia",
+        "qualityFlags": [
+          "proper-noun",
+          "short-context",
+          "traditional-converted",
+          "target-at-edge"
+        ],
+        "rejectionReasons": [
+          "no-supported-cefr-pos-evidence",
+          "quality-flag-proper-noun",
+          "quality-flag-short-context",
+          "quality-flag-traditional-converted",
+          "quality-flag-target-at-edge",
+          "target-at-edge-strict",
+          "strict-context-length-out-of-range",
+          "strict-proper-noun-context",
+          "noun-usage-not-evidenced"
+        ],
+        "selectionReasons": [
+          "zh-gloss-expressed",
+          "exact-single-target",
+          "school-age-safe-screen",
+          "simple-cefr-context"
+        ],
+        "engUser": "",
+        "cmnUser": "Martha"
+      },
+      "clozePreview": "I come from _____."
+    },
+    {
+      "reviewState": "quarantined",
+      "reasons": [
+        "unsupported-target-type"
+      ],
+      "entry": {
+        "id": "pep-67656def000f",
+        "en": "disagree",
+        "zh": "不同意",
+        "pepPos": "",
+        "cefrPos": null,
+        "cefrLevel": null,
+        "cefrTopics": [],
+        "targetType": null,
+        "zhCues": [
+          "不同意"
+        ]
+      },
+      "acceptedCandidateCount": 0,
+      "candidateEvidenceType": "rejected-example",
+      "sentence": {
+        "engSentenceId": 5966464,
+        "cmnSentenceId": 13911099,
+        "en": "I disagree with what you say.",
+        "zh": "我不同意你的说法。",
+        "targetSurface": "disagree",
+        "qualityFlags": [],
+        "rejectionReasons": [
+          "no-supported-cefr-pos-evidence",
+          "unsupported-target-type"
+        ],
+        "selectionReasons": [
+          "strict-context-length-in-range",
+          "zh-gloss-expressed",
+          "clean-machine-quality",
+          "exact-single-target",
+          "school-age-safe-screen",
+          "simple-cefr-context"
+        ],
+        "engUser": "mailohilohi",
+        "cmnUser": "jan_OkulaJu"
+      },
+      "clozePreview": "I _____ with what you say."
+    },
+    {
+      "reviewState": "quarantined",
+      "reasons": [
+        "capitalized-or-proper-target"
+      ],
+      "entry": {
+        "id": "pep-b11f203e8e6c",
+        "en": "Europe",
+        "zh": "欧洲",
+        "pepPos": "n",
+        "cefrPos": null,
+        "cefrLevel": null,
+        "cefrTopics": [],
+        "targetType": "noun",
+        "zhCues": [
+          "欧洲"
+        ]
+      },
+      "acceptedCandidateCount": 0,
+      "candidateEvidenceType": "rejected-example",
+      "sentence": {
+        "engSentenceId": 411874,
+        "cmnSentenceId": 3076596,
+        "en": "I know the history of Europe very well.",
+        "zh": "我对欧洲历史很熟悉。",
+        "targetSurface": "Europe",
+        "qualityFlags": [
+          "proper-noun"
+        ],
+        "rejectionReasons": [
+          "no-supported-cefr-pos-evidence",
+          "quality-flag-proper-noun",
+          "strict-proper-noun-context",
+          "noun-usage-not-evidenced"
+        ],
+        "selectionReasons": [
+          "strict-context-length-in-range",
+          "zh-gloss-expressed",
+          "exact-single-target",
+          "school-age-safe-screen",
+          "simple-cefr-context"
+        ],
+        "engUser": "Dorenda",
+        "cmnUser": "tommyfang95"
+      },
+      "clozePreview": "I know the history of _____ very well."
+    },
+    {
+      "reviewState": "quarantined",
+      "reasons": [
+        "idiomatic-context-dominant"
+      ],
+      "entry": {
+        "id": "pep-255541b1d8c6",
+        "en": "fold",
+        "zh": "对折",
+        "pepPos": "v",
+        "cefrPos": null,
+        "cefrLevel": null,
+        "cefrTopics": [],
+        "targetType": "verb",
+        "zhCues": [
+          "对折"
+        ]
+      },
+      "acceptedCandidateCount": 0,
+      "candidateEvidenceType": "rejected-example",
+      "sentence": {
+        "engSentenceId": 291603,
+        "cmnSentenceId": 6822543,
+        "en": "She folded up the towels and put them away in the cupboard.",
+        "zh": "她把毛巾折叠好再放入柜子里。",
+        "targetSurface": "folded",
+        "qualityFlags": [
+          "inflected-match"
+        ],
+        "rejectionReasons": [
+          "no-supported-cefr-pos-evidence",
+          "quality-flag-inflected-match",
+          "non-exact-target-match",
+          "phrasal-verb-context",
+          "zh-gloss-cue-not-expressed",
+          "verb-usage-not-evidenced"
+        ],
+        "selectionReasons": [
+          "strict-context-length-in-range",
+          "school-age-safe-screen",
+          "simple-cefr-context"
+        ],
+        "engUser": "CK",
+        "cmnUser": "basilhan"
+      },
+      "clozePreview": "She _____ up the towels and put them away in the cupboard."
+    },
+    {
+      "reviewState": "quarantined",
+      "reasons": [
+        "phrase-entry",
+        "unsupported-target-type"
+      ],
+      "entry": {
+        "id": "pep-da807fd48c72",
+        "en": "go to the playground",
+        "zh": "去操场",
+        "pepPos": "phr",
+        "cefrPos": null,
+        "cefrLevel": null,
+        "cefrTopics": [],
+        "targetType": null,
+        "zhCues": [
+          "去操场"
+        ]
+      },
+      "acceptedCandidateCount": 0
+    },
+    {
+      "reviewState": "quarantined",
+      "reasons": [
+        "closed-class-or-light-target",
+        "unsupported-target-type"
+      ],
+      "entry": {
+        "id": "pep-354cbfc81426",
+        "en": "her",
+        "zh": "她的",
+        "pepPos": "pron",
+        "cefrPos": null,
+        "cefrLevel": null,
+        "cefrTopics": [],
+        "targetType": null,
+        "zhCues": []
+      },
+      "acceptedCandidateCount": 0,
+      "candidateEvidenceType": "rejected-example",
+      "sentence": {
+        "engSentenceId": 302695,
+        "cmnSentenceId": 7767667,
+        "en": "He asked her to marry him, and she accepted.",
+        "zh": "他向她求婚，而她同意了。",
+        "targetSurface": "her",
+        "qualityFlags": [],
+        "rejectionReasons": [
+          "no-supported-cefr-pos-evidence",
+          "strict-sensitive-context-en",
+          "zh-gloss-cue-not-expressed",
+          "unsupported-target-type"
+        ],
+        "selectionReasons": [
+          "strict-context-length-in-range",
+          "clean-machine-quality",
+          "exact-single-target",
+          "simple-cefr-context"
+        ],
+        "engUser": "CK",
+        "cmnUser": "jiangche"
+      },
+      "clozePreview": "He asked _____ to marry him, and she accepted."
+    },
+    {
+      "reviewState": "quarantined",
+      "reasons": [
+        "closed-class-or-light-target",
+        "unsupported-target-type"
+      ],
+      "entry": {
+        "id": "pep-6b847a0ed0b2",
+        "en": "into",
+        "zh": "进入",
+        "pepPos": "prep",
+        "cefrPos": null,
+        "cefrLevel": null,
+        "cefrTopics": [],
+        "targetType": null,
+        "zhCues": [
+          "进入"
+        ]
+      },
+      "acceptedCandidateCount": 0,
+      "candidateEvidenceType": "rejected-example",
+      "sentence": {
+        "engSentenceId": 17402,
+        "cmnSentenceId": 796764,
+        "en": "You'll get into trouble if your girlfriend finds out the truth.",
+        "zh": "如果你女朋友发现真相的话，你会有麻烦的。",
+        "targetSurface": "into",
+        "qualityFlags": [],
+        "rejectionReasons": [
+          "no-supported-cefr-pos-evidence",
+          "strict-sensitive-context-en",
+          "strict-sensitive-context-zh",
+          "zh-gloss-cue-not-expressed",
+          "unsupported-target-type"
+        ],
+        "selectionReasons": [
+          "strict-context-length-in-range",
+          "clean-machine-quality",
+          "exact-single-target",
+          "simple-cefr-context"
+        ],
+        "engUser": "CK",
+        "cmnUser": "fucongcong"
+      },
+      "clozePreview": "You'll get _____ trouble if your girlfriend finds out the truth."
+    },
+    {
+      "reviewState": "quarantined",
+      "reasons": [
+        "phrase-entry",
+        "unsupported-target-type"
+      ],
+      "entry": {
+        "id": "pep-fc718e8e8762",
+        "en": "leave out",
+        "zh": "不包括",
+        "pepPos": "phr",
+        "cefrPos": null,
+        "cefrLevel": null,
+        "cefrTopics": [],
+        "targetType": null,
+        "zhCues": [
+          "不包括"
+        ]
+      },
+      "acceptedCandidateCount": 0
+    },
+    {
+      "reviewState": "quarantined",
+      "reasons": [
+        "zh-gloss-absent-in-literal-context"
+      ],
+      "entry": {
+        "id": "pep-181229424893",
+        "en": "manage",
+        "zh": "设法做到",
+        "pepPos": "v",
+        "cefrPos": "verb",
+        "cefrLevel": "A2",
+        "cefrTopics": [],
+        "targetType": "verb",
+        "zhCues": [
+          "设法做到"
+        ]
+      },
+      "acceptedCandidateCount": 0,
+      "candidateEvidenceType": "rejected-example",
+      "sentence": {
+        "engSentenceId": 2301276,
+        "cmnSentenceId": 4439919,
+        "en": "I can manage on my own.",
+        "zh": "我能独当一面。",
+        "targetSurface": "manage",
+        "qualityFlags": [],
+        "rejectionReasons": [
+          "phrasal-verb-context",
+          "zh-gloss-cue-not-expressed"
+        ],
+        "selectionReasons": [
+          "strict-context-length-in-range",
+          "literal-verb-usage",
+          "clean-machine-quality",
+          "exact-single-target",
+          "cefr-pos-level-match",
+          "school-age-safe-screen",
+          "simple-cefr-context"
+        ],
+        "engUser": "CK",
+        "cmnUser": "shanghainese"
+      },
+      "clozePreview": "I can _____ on my own."
+    },
+    {
+      "reviewState": "quarantined",
+      "reasons": [
+        "phrase-entry",
+        "unsupported-target-type"
+      ],
+      "entry": {
+        "id": "pep-326d83d3d43b",
+        "en": "next week",
+        "zh": "下周",
+        "pepPos": "phr",
+        "cefrPos": null,
+        "cefrLevel": null,
+        "cefrTopics": [],
+        "targetType": null,
+        "zhCues": [
+          "下周"
+        ]
+      },
+      "acceptedCandidateCount": 0,
+      "candidateEvidenceType": "rejected-example",
+      "sentence": {
+        "engSentenceId": 40584,
+        "cmnSentenceId": 517586,
+        "en": "Possibly the factory will be closed down next week.",
+        "zh": "下周工厂可能会关。",
+        "targetSurface": "next week",
+        "qualityFlags": [
+          "target-at-edge"
+        ],
+        "rejectionReasons": [
+          "no-supported-cefr-pos-evidence",
+          "quality-flag-target-at-edge",
+          "target-at-edge-strict",
+          "unsupported-target-type"
+        ],
+        "selectionReasons": [
+          "strict-context-length-in-range",
+          "zh-gloss-expressed",
+          "exact-single-target",
+          "school-age-safe-screen",
+          "simple-cefr-context"
+        ],
+        "engUser": "CK",
+        "cmnUser": "fucongcong"
+      },
+      "clozePreview": "Possibly the factory will be closed down _____."
+    },
+    {
+      "reviewState": "quarantined",
+      "reasons": [
+        "unsupported-target-type"
+      ],
+      "entry": {
+        "id": "pep-36e11c186286",
+        "en": "p.m.",
+        "zh": "午后",
+        "pepPos": "",
+        "cefrPos": null,
+        "cefrLevel": null,
+        "cefrTopics": [],
+        "targetType": null,
+        "zhCues": [
+          "午后"
+        ]
+      },
+      "acceptedCandidateCount": 0,
+      "candidateEvidenceType": "rejected-example",
+      "sentence": {
+        "engSentenceId": 8946802,
+        "cmnSentenceId": 12422347,
+        "en": "The concert is starting at 8 p.m.",
+        "zh": "演唱会从晚上八点开始。",
+        "targetSurface": "p.m.",
+        "qualityFlags": [
+          "digit-or-date",
+          "target-at-edge"
+        ],
+        "rejectionReasons": [
+          "no-supported-cefr-pos-evidence",
+          "quality-flag-digit-or-date",
+          "quality-flag-target-at-edge",
+          "target-at-edge-strict",
+          "zh-gloss-cue-not-expressed",
+          "unsupported-target-type"
+        ],
+        "selectionReasons": [
+          "strict-context-length-in-range",
+          "exact-single-target",
+          "school-age-safe-screen",
+          "simple-cefr-context"
+        ],
+        "engUser": "sundown",
+        "cmnUser": "jkyochen"
+      },
+      "clozePreview": "The concert is starting at 8 _____"
+    },
+    {
+      "reviewState": "quarantined",
+      "reasons": [
+        "capitalized-or-proper-target",
+        "unsupported-target-type"
+      ],
+      "entry": {
+        "id": "pep-c9c04e0bd297",
+        "en": "PRC",
+        "zh": "中国",
+        "pepPos": "",
+        "cefrPos": null,
+        "cefrLevel": null,
+        "cefrTopics": [],
+        "targetType": null,
+        "zhCues": [
+          "中国"
+        ]
+      },
+      "acceptedCandidateCount": 0
+    },
+    {
+      "reviewState": "quarantined",
+      "reasons": [
+        "closed-class-or-light-target"
+      ],
+      "entry": {
+        "id": "pep-0967115f2813",
+        "en": "same",
+        "zh": "相同的",
+        "pepPos": "adj",
+        "cefrPos": "adjective",
+        "cefrLevel": "A1",
+        "cefrTopics": [],
+        "targetType": "adjective",
+        "zhCues": [
+          "相同"
+        ]
+      },
+      "acceptedCandidateCount": 1,
+      "candidateEvidenceType": "rejected-example",
+      "sentence": {
+        "engSentenceId": 22096,
+        "cmnSentenceId": 542574,
+        "en": "Everyone opposed it, but they got married all the same.",
+        "zh": "他们不理众人的反对结了婚。",
+        "targetSurface": "same",
+        "qualityFlags": [
+          "traditional-converted",
+          "target-at-edge"
+        ],
+        "rejectionReasons": [
+          "quality-flag-traditional-converted",
+          "quality-flag-target-at-edge",
+          "target-at-edge-strict",
+          "strict-sensitive-context-en",
+          "zh-gloss-cue-not-expressed",
+          "adjective-usage-not-evidenced"
+        ],
+        "selectionReasons": [
+          "strict-context-length-in-range",
+          "exact-single-target",
+          "cefr-pos-level-match"
+        ],
+        "engUser": "shekitten",
+        "cmnUser": "nickyeow"
+      },
+      "clozePreview": "Everyone opposed it, but they got married all the _____."
+    },
+    {
+      "reviewState": "quarantined",
+      "reasons": [
+        "unsupported-target-type"
+      ],
+      "entry": {
+        "id": "pep-effaa68d28df",
+        "en": "sixth",
+        "zh": "第六",
+        "pepPos": "num",
+        "cefrPos": null,
+        "cefrLevel": null,
+        "cefrTopics": [],
+        "targetType": null,
+        "zhCues": [
+          "第六"
+        ]
+      },
+      "acceptedCandidateCount": 0,
+      "candidateEvidenceType": "rejected-example",
+      "sentence": {
+        "engSentenceId": 924594,
+        "cmnSentenceId": 924598,
+        "en": "The sixth Prime Minister of Malaysia is Dato' Seri Najib Abdul Razak.",
+        "zh": "马来西亚第六任首相是拿督斯利纳吉·阿都拉萨。",
+        "targetSurface": "sixth",
+        "qualityFlags": [
+          "proper-noun-heavy",
+          "advanced-context",
+          "unlisted-context"
+        ],
+        "rejectionReasons": [
+          "no-supported-cefr-pos-evidence",
+          "quality-flag-proper-noun-heavy",
+          "quality-flag-advanced-context",
+          "quality-flag-unlisted-context",
+          "strict-proper-noun-context",
+          "strict-advanced-context",
+          "strict-intermediate-or-unlisted-context",
+          "unsupported-target-type"
+        ],
+        "selectionReasons": [
+          "strict-context-length-in-range",
+          "zh-gloss-expressed",
+          "exact-single-target",
+          "school-age-safe-screen"
+        ],
+        "engUser": "jessie0422",
+        "cmnUser": "jessie0422"
+      },
+      "clozePreview": "The _____ Prime Minister of Malaysia is Dato' Seri Najib Abdul Razak."
+    },
+    {
+      "reviewState": "quarantined",
+      "reasons": [
+        "zh-gloss-absent-in-literal-context"
+      ],
+      "entry": {
+        "id": "pep-6008c26f4452",
+        "en": "street",
+        "zh": "大街",
+        "pepPos": "n",
+        "cefrPos": "noun",
+        "cefrLevel": "A1",
+        "cefrTopics": [
+          "Things in the town, shops and shopping",
+          "House and home, environment"
+        ],
+        "targetType": "noun",
+        "zhCues": [
+          "大街"
+        ]
+      },
+      "acceptedCandidateCount": 0,
+      "candidateEvidenceType": "rejected-example",
+      "sentence": {
+        "engSentenceId": 12203877,
+        "cmnSentenceId": 10696008,
+        "en": "The house across the street is the president's vacation home.",
+        "zh": "对面的房子是总统的度假房。",
+        "targetSurface": "street",
+        "qualityFlags": [],
+        "rejectionReasons": [
+          "zh-gloss-cue-not-expressed"
+        ],
+        "selectionReasons": [
+          "strict-context-length-in-range",
+          "literal-noun-usage",
+          "clean-machine-quality",
+          "exact-single-target",
+          "cefr-pos-level-match",
+          "concrete-noun-evidence",
+          "school-age-safe-screen",
+          "simple-cefr-context"
+        ],
+        "engUser": "Miktsoanit",
+        "cmnUser": "GlossaMatik"
+      },
+      "clozePreview": "The house across the _____ is the president's vacation home."
+    },
+    {
+      "reviewState": "quarantined",
+      "reasons": [
+        "closed-class-or-light-target",
+        "unusable-curriculum-gloss",
+        "unsupported-target-type"
+      ],
+      "entry": {
+        "id": "pep-b9776d7ddf45",
+        "en": "the",
+        "zh": "指已提到或易领会到的人或事",
+        "pepPos": "art",
+        "cefrPos": null,
+        "cefrLevel": null,
+        "cefrTopics": [],
+        "targetType": null,
+        "zhCues": [
+          "指已提到或易领会到的人或事"
+        ]
+      },
+      "acceptedCandidateCount": 0,
+      "candidateEvidenceType": "rejected-example",
+      "sentence": {
+        "engSentenceId": 48938,
+        "cmnSentenceId": 419264,
+        "en": "Students are forbidden to smoke on the school grounds.",
+        "zh": "学生不得在校园范围内吸烟。",
+        "targetSurface": "the",
+        "qualityFlags": [
+          "traditional-converted",
+          "function-word-target"
+        ],
+        "rejectionReasons": [
+          "no-supported-cefr-pos-evidence",
+          "quality-flag-traditional-converted",
+          "quality-flag-function-word-target",
+          "strict-sensitive-context-en",
+          "strict-sensitive-context-zh",
+          "zh-gloss-cue-not-expressed",
+          "unsupported-target-type"
+        ],
+        "selectionReasons": [
+          "strict-context-length-in-range",
+          "exact-single-target"
+        ],
+        "engUser": "CM",
+        "cmnUser": "nickyeow"
+      },
+      "clozePreview": "Students are forbidden to smoke on _____ school grounds."
+    },
+    {
+      "reviewState": "quarantined",
+      "reasons": [
+        "idiomatic-context-dominant"
+      ],
+      "entry": {
+        "id": "pep-f39d5149a46e",
+        "en": "trick",
+        "zh": "花招",
+        "pepPos": "n",
+        "cefrPos": "noun",
+        "cefrLevel": "A2",
+        "cefrTopics": [],
+        "targetType": "noun",
+        "zhCues": [
+          "花招"
+        ]
+      },
+      "acceptedCandidateCount": 0,
+      "candidateEvidenceType": "rejected-example",
+      "sentence": {
+        "engSentenceId": 312400,
+        "cmnSentenceId": 707679,
+        "en": "She would often play tricks on me.",
+        "zh": "她常常开我的玩笑。",
+        "targetSurface": "tricks",
+        "qualityFlags": [
+          "inflected-match"
+        ],
+        "rejectionReasons": [
+          "no-concrete-noun-evidence",
+          "quality-flag-inflected-match",
+          "non-exact-target-match",
+          "phrasal-verb-context",
+          "zh-gloss-cue-not-expressed",
+          "noun-usage-not-evidenced"
+        ],
+        "selectionReasons": [
+          "strict-context-length-in-range",
+          "cefr-pos-level-match",
+          "school-age-safe-screen",
+          "simple-cefr-context"
+        ],
+        "engUser": "CK",
+        "cmnUser": "sysko"
+      },
+      "clozePreview": "She would often play _____ on me."
+    },
+    {
+      "reviewState": "quarantined",
+      "reasons": [
+        "phrase-entry",
+        "unsupported-target-type"
+      ],
+      "entry": {
+        "id": "pep-b58d82a2544b",
+        "en": "watch TV",
+        "zh": "看电视",
+        "pepPos": "phr",
+        "cefrPos": null,
+        "cefrLevel": null,
+        "cefrTopics": [],
+        "targetType": null,
+        "zhCues": [
+          "看电视"
+        ]
+      },
+      "acceptedCandidateCount": 0,
+      "candidateEvidenceType": "rejected-example",
+      "sentence": {
+        "engSentenceId": 13803766,
+        "cmnSentenceId": 420362,
+        "en": "At nighttime, buy some vegetables, watch TV, and have a drink.",
+        "zh": "一到晚上，买几样蔬菜，看看电视，喝喝酒。",
+        "targetSurface": "watch TV",
+        "qualityFlags": [],
+        "rejectionReasons": [
+          "no-supported-cefr-pos-evidence",
+          "strict-sensitive-context-zh",
+          "unsupported-target-type"
+        ],
+        "selectionReasons": [
+          "strict-context-length-in-range",
+          "zh-gloss-expressed",
+          "clean-machine-quality",
+          "exact-single-target"
+        ],
+        "engUser": "haohao",
+        "cmnUser": "sysko"
+      },
+      "clozePreview": "At nighttime, buy some vegetables, _____, and have a drink."
+    },
+    {
+      "reviewState": "quarantined",
+      "reasons": [
+        "unsupported-target-type"
+      ],
+      "entry": {
+        "id": "pep-809c2fb94fff",
+        "en": "yum",
+        "zh": "味道很好",
+        "pepPos": "adv",
+        "cefrPos": null,
+        "cefrLevel": null,
+        "cefrTopics": [],
+        "targetType": null,
+        "zhCues": [
+          "味道很好"
+        ]
+      },
+      "acceptedCandidateCount": 0
+    }
+  ],
+  "needsReviewExamples": [
+    {
+      "reviewState": "needs-review",
+      "reasons": [
+        "no-concrete-noun-evidence",
+        "dominant-candidate-rejection-no-concrete-noun-evidence"
+      ],
+      "entry": {
+        "id": "pep-bcffaab67df4",
+        "en": "ability",
+        "zh": "能力",
+        "pepPos": "n",
+        "cefrPos": "noun",
+        "cefrLevel": "A2",
+        "cefrTopics": [],
+        "targetType": "noun",
+        "zhCues": [
+          "能力"
+        ]
+      },
+      "acceptedCandidateCount": 0,
+      "candidateEvidenceType": "rejected-example",
+      "sentence": {
+        "engSentenceId": 2969330,
+        "cmnSentenceId": 14037698,
+        "en": "He doesn't have the ability to manage that group.",
+        "zh": "他没有能力去管理那个团队。",
+        "targetSurface": "ability",
+        "qualityFlags": [],
+        "rejectionReasons": [
+          "no-concrete-noun-evidence"
+        ],
+        "selectionReasons": [
+          "strict-context-length-in-range",
+          "zh-gloss-expressed",
+          "literal-noun-usage",
+          "clean-machine-quality",
+          "exact-single-target",
+          "cefr-pos-level-match",
+          "school-age-safe-screen",
+          "simple-cefr-context"
+        ],
+        "engUser": "megamanenm",
+        "cmnUser": "jan_OkulaJu"
+      },
+      "clozePreview": "He doesn't have the _____ to manage that group."
+    },
+    {
+      "reviewState": "needs-review",
+      "reasons": [
+        "dominant-candidate-rejection-quality-flag-traditional-converted"
+      ],
+      "entry": {
+        "id": "pep-df0c29d39619",
+        "en": "astronaut",
+        "zh": "宇航员",
+        "pepPos": "n",
+        "cefrPos": "noun",
+        "cefrLevel": "A2",
+        "cefrTopics": [
+          "Work and Jobs",
+          "Personal identification"
+        ],
+        "targetType": "noun",
+        "zhCues": [
+          "宇航员"
+        ]
+      },
+      "acceptedCandidateCount": 0,
+      "candidateEvidenceType": "rejected-example",
+      "sentence": {
+        "engSentenceId": 308258,
+        "cmnSentenceId": 795408,
+        "en": "The man whom she is going to marry is an astronaut.",
+        "zh": "她的未婚夫是一个太空人。",
+        "targetSurface": "astronaut",
+        "qualityFlags": [
+          "traditional-converted",
+          "target-at-edge"
+        ],
+        "rejectionReasons": [
+          "quality-flag-traditional-converted",
+          "quality-flag-target-at-edge",
+          "target-at-edge-strict",
+          "strict-sensitive-context-en",
+          "zh-gloss-cue-not-expressed"
+        ],
+        "selectionReasons": [
+          "strict-context-length-in-range",
+          "literal-noun-usage",
+          "exact-single-target",
+          "cefr-pos-level-match",
+          "concrete-noun-evidence"
+        ],
+        "engUser": "Luornu",
+        "cmnUser": "nickyeow"
+      },
+      "clozePreview": "The man whom she is going to marry is an _____."
+    },
+    {
+      "reviewState": "needs-review",
+      "reasons": [
+        "eligible-over-budget"
+      ],
+      "entry": {
+        "id": "pep-00c764f20f35",
+        "en": "blackboard",
+        "zh": "黑板",
+        "pepPos": "n",
+        "cefrPos": "noun",
+        "cefrLevel": "A2",
+        "cefrTopics": [
+          "Education",
+          "Education"
+        ],
+        "targetType": "noun",
+        "zhCues": [
+          "黑板"
+        ]
+      },
+      "acceptedCandidateCount": 3,
+      "candidateEvidenceType": "accepted-machine-candidate",
+      "sentence": {
+        "engSentenceId": 2325182,
+        "cmnSentenceId": 3338935,
+        "en": "I erased the blackboard for the teacher.",
+        "zh": "我为老师擦黑板。",
+        "targetSurface": "blackboard",
+        "qualityFlags": [],
+        "rejectionReasons": [],
+        "selectionReasons": [
+          "strict-context-length-in-range",
+          "zh-gloss-expressed",
+          "literal-noun-usage",
+          "clean-machine-quality",
+          "exact-single-target",
+          "cefr-pos-level-match",
+          "concrete-noun-evidence",
+          "school-age-safe-screen"
+        ],
+        "engUser": "CK",
+        "cmnUser": "sadhen"
+      },
+      "clozePreview": "I erased the _____ for the teacher."
+    },
+    {
+      "reviewState": "needs-review",
+      "reasons": [
+        "short-gloss-cue-uncontrolled",
+        "no-usable-zh-cue",
+        "dominant-candidate-rejection-zh-gloss-cue-not-expressed"
+      ],
+      "entry": {
+        "id": "pep-e8197b20f8e7",
+        "en": "buy",
+        "zh": "买",
+        "pepPos": "v",
+        "cefrPos": "verb",
+        "cefrLevel": "A1",
+        "cefrTopics": [],
+        "targetType": "verb",
+        "zhCues": []
+      },
+      "acceptedCandidateCount": 0,
+      "candidateEvidenceType": "rejected-example",
+      "sentence": {
+        "engSentenceId": 1215670,
+        "cmnSentenceId": 4830638,
+        "en": "If you buy me an ice cream, I'll kiss you.",
+        "zh": "如果你买给我冰淇淋，我就亲你一下。",
+        "targetSurface": "buy",
+        "qualityFlags": [
+          "traditional-converted"
+        ],
+        "rejectionReasons": [
+          "quality-flag-traditional-converted",
+          "strict-sensitive-context-en",
+          "zh-gloss-cue-not-expressed"
+        ],
+        "selectionReasons": [
+          "strict-context-length-in-range",
+          "literal-verb-usage",
+          "exact-single-target",
+          "cefr-pos-level-match",
+          "simple-cefr-context"
+        ],
+        "engUser": "wallebot",
+        "cmnUser": "umidake"
+      },
+      "clozePreview": "If you _____ me an ice cream, I'll kiss you."
+    },
+    {
+      "reviewState": "needs-review",
+      "reasons": [
+        "no-supported-cefr-pos-evidence",
+        "dominant-candidate-rejection-no-supported-cefr-pos-evidence"
+      ],
+      "entry": {
+        "id": "pep-473fec0ecb93",
+        "en": "chopsticks",
+        "zh": "筷子",
+        "pepPos": "n",
+        "cefrPos": null,
+        "cefrLevel": null,
+        "cefrTopics": [],
+        "targetType": "noun",
+        "zhCues": [
+          "筷子"
+        ]
+      },
+      "acceptedCandidateCount": 0,
+      "candidateEvidenceType": "rejected-example",
+      "sentence": {
+        "engSentenceId": 7767726,
+        "cmnSentenceId": 849530,
+        "en": "One pair of red chopsticks broke.",
+        "zh": "一双红筷子破断了。",
+        "targetSurface": "chopsticks",
+        "qualityFlags": [],
+        "rejectionReasons": [
+          "no-supported-cefr-pos-evidence",
+          "noun-usage-not-evidenced"
+        ],
+        "selectionReasons": [
+          "strict-context-length-in-range",
+          "zh-gloss-expressed",
+          "clean-machine-quality",
+          "exact-single-target",
+          "school-age-safe-screen"
+        ],
+        "engUser": "sharris123",
+        "cmnUser": "U2FS"
+      },
+      "clozePreview": "One pair of red _____ broke."
+    },
+    {
+      "reviewState": "needs-review",
+      "reasons": [
+        "no-supported-cefr-pos-evidence",
+        "dominant-candidate-rejection-no-supported-cefr-pos-evidence"
+      ],
+      "entry": {
+        "id": "pep-223cb8418e1d",
+        "en": "congratulation",
+        "zh": "祝贺",
+        "pepPos": "n",
+        "cefrPos": null,
+        "cefrLevel": null,
+        "cefrTopics": [],
+        "targetType": "noun",
+        "zhCues": [
+          "祝贺"
+        ]
+      },
+      "acceptedCandidateCount": 0,
+      "candidateEvidenceType": "rejected-example",
+      "sentence": {
+        "engSentenceId": 3727372,
+        "cmnSentenceId": 5663468,
+        "en": "May I be the first to offer my congratulations.",
+        "zh": "让我来第一个祝贺。",
+        "targetSurface": "congratulations",
+        "qualityFlags": [
+          "traditional-converted",
+          "inflected-match",
+          "target-at-edge"
+        ],
+        "rejectionReasons": [
+          "no-supported-cefr-pos-evidence",
+          "quality-flag-traditional-converted",
+          "quality-flag-inflected-match",
+          "quality-flag-target-at-edge",
+          "non-exact-target-match",
+          "target-at-edge-strict"
+        ],
+        "selectionReasons": [
+          "strict-context-length-in-range",
+          "zh-gloss-expressed",
+          "literal-noun-usage",
+          "school-age-safe-screen",
+          "simple-cefr-context"
+        ],
+        "engUser": "CM",
+        "cmnUser": "verdastelo9604"
+      },
+      "clozePreview": "May I be the first to offer my _____."
+    },
+    {
+      "reviewState": "needs-review",
+      "reasons": [
+        "cefr-level-not-early-enough",
+        "dominant-candidate-rejection-no-supported-cefr-pos-evidence"
+      ],
+      "entry": {
+        "id": "pep-567fa2572b17",
+        "en": "decorate",
+        "zh": "装饰",
+        "pepPos": "v",
+        "cefrPos": null,
+        "cefrLevel": null,
+        "cefrTopics": [],
+        "targetType": "verb",
+        "zhCues": [
+          "装饰"
+        ]
+      },
+      "acceptedCandidateCount": 0,
+      "candidateEvidenceType": "rejected-example",
+      "sentence": {
+        "engSentenceId": 236600,
+        "cmnSentenceId": 407262,
+        "en": "You can decorate the cocktail with a cherry or a pineapple.",
+        "zh": "你可以用一个樱桃或菠萝来装饰这杯鸡尾酒。",
+        "targetSurface": "decorate",
+        "qualityFlags": [
+          "advanced-context"
+        ],
+        "rejectionReasons": [
+          "no-supported-cefr-pos-evidence",
+          "quality-flag-advanced-context",
+          "strict-sensitive-context-en",
+          "strict-sensitive-context-zh",
+          "strict-advanced-context"
+        ],
+        "selectionReasons": [
+          "strict-context-length-in-range",
+          "zh-gloss-expressed",
+          "literal-verb-usage",
+          "exact-single-target"
+        ],
+        "engUser": "",
+        "cmnUser": "fucongcong"
+      },
+      "clozePreview": "You can _____ the cocktail with a cherry or a pineapple."
+    },
+    {
+      "reviewState": "needs-review",
+      "reasons": [
+        "no-concrete-noun-evidence",
+        "dominant-candidate-rejection-no-concrete-noun-evidence"
+      ],
+      "entry": {
+        "id": "pep-c6760e80e332",
+        "en": "doubt",
+        "zh": "疑惑",
+        "pepPos": "n",
+        "cefrPos": "noun",
+        "cefrLevel": "A2",
+        "cefrTopics": [],
+        "targetType": "noun",
+        "zhCues": [
+          "疑惑"
+        ]
+      },
+      "acceptedCandidateCount": 0,
+      "candidateEvidenceType": "rejected-example",
+      "sentence": {
+        "engSentenceId": 1403189,
+        "cmnSentenceId": 5091122,
+        "en": "I have no doubt about it.",
+        "zh": "我没有疑问。",
+        "targetSurface": "doubt",
+        "qualityFlags": [],
+        "rejectionReasons": [
+          "no-concrete-noun-evidence",
+          "zh-gloss-cue-not-expressed"
+        ],
+        "selectionReasons": [
+          "strict-context-length-in-range",
+          "literal-noun-usage",
+          "clean-machine-quality",
+          "exact-single-target",
+          "cefr-pos-level-match",
+          "school-age-safe-screen",
+          "simple-cefr-context"
+        ],
+        "engUser": "al_ex_an_der",
+        "cmnUser": "mirrorvan"
+      },
+      "clozePreview": "I have no _____ about it."
+    },
+    {
+      "reviewState": "needs-review",
+      "reasons": [
+        "cefr-level-not-early-enough",
+        "dominant-candidate-rejection-adjective-usage-not-evidenced"
+      ],
+      "entry": {
+        "id": "pep-f77470ce4f19",
+        "en": "enjoyable",
+        "zh": "愉快的",
+        "pepPos": "adj",
+        "cefrPos": null,
+        "cefrLevel": null,
+        "cefrTopics": [],
+        "targetType": "adjective",
+        "zhCues": [
+          "愉快"
+        ]
+      },
+      "acceptedCandidateCount": 0,
+      "candidateEvidenceType": "rejected-example",
+      "sentence": {
+        "engSentenceId": 29308,
+        "cmnSentenceId": 13556612,
+        "en": "I had an enjoyable two weeks in London.",
+        "zh": "我在伦敦度过了愉快的两周。",
+        "targetSurface": "enjoyable",
+        "qualityFlags": [
+          "proper-noun",
+          "traditional-converted"
+        ],
+        "rejectionReasons": [
+          "no-supported-cefr-pos-evidence",
+          "quality-flag-proper-noun",
+          "quality-flag-traditional-converted",
+          "strict-proper-noun-context",
+          "adjective-usage-not-evidenced"
+        ],
+        "selectionReasons": [
+          "strict-context-length-in-range",
+          "zh-gloss-expressed",
+          "exact-single-target",
+          "school-age-safe-screen"
+        ],
+        "engUser": "CK",
+        "cmnUser": "LeviHighway"
+      },
+      "clozePreview": "I had an _____ two weeks in London."
+    },
+    {
+      "reviewState": "needs-review",
+      "reasons": [
+        "no-concrete-noun-evidence",
+        "dominant-candidate-rejection-no-concrete-noun-evidence"
+      ],
+      "entry": {
+        "id": "pep-2ad562319767",
+        "en": "feature",
+        "zh": "特点",
+        "pepPos": "n",
+        "cefrPos": "noun",
+        "cefrLevel": "A2",
+        "cefrTopics": [],
+        "targetType": "noun",
+        "zhCues": [
+          "特点"
+        ]
+      },
+      "acceptedCandidateCount": 0,
+      "candidateEvidenceType": "rejected-example",
+      "sentence": {
+        "engSentenceId": 67418,
+        "cmnSentenceId": 1872719,
+        "en": "The most important feature of all games is that they are governed by rules.",
+        "zh": "所有的游戏都有一个最重要的共同点：它们都有规则。",
+        "targetSurface": "feature",
+        "qualityFlags": [],
+        "rejectionReasons": [
+          "no-concrete-noun-evidence",
+          "strict-context-length-out-of-range",
+          "zh-gloss-cue-not-expressed"
+        ],
+        "selectionReasons": [
+          "literal-noun-usage",
+          "clean-machine-quality",
+          "exact-single-target",
+          "cefr-pos-level-match",
+          "school-age-safe-screen"
+        ],
+        "engUser": "CK",
+        "cmnUser": "sixtynine"
+      },
+      "clozePreview": "The most important _____ of all games is that they are governed by rules."
+    },
+    {
+      "reviewState": "needs-review",
+      "reasons": [
+        "eligible-over-budget"
+      ],
+      "entry": {
+        "id": "pep-9209526aaa61",
+        "en": "fruit",
+        "zh": "水果",
+        "pepPos": "n",
+        "cefrPos": "noun",
+        "cefrLevel": "A1",
+        "cefrTopics": [
+          "Food and drink",
+          "Food and drink"
+        ],
+        "targetType": "noun",
+        "zhCues": [
+          "水果"
+        ]
+      },
+      "acceptedCandidateCount": 1,
+      "candidateEvidenceType": "accepted-machine-candidate",
+      "sentence": {
+        "engSentenceId": 5378536,
+        "cmnSentenceId": 5378529,
+        "en": "This fruit is better than that one!",
+        "zh": "这个水果比那个更好！",
+        "targetSurface": "fruit",
+        "qualityFlags": [],
+        "rejectionReasons": [],
+        "selectionReasons": [
+          "strict-context-length-in-range",
+          "zh-gloss-expressed",
+          "literal-noun-usage",
+          "clean-machine-quality",
+          "exact-single-target",
+          "cefr-pos-level-match",
+          "concrete-noun-evidence",
+          "school-age-safe-screen",
+          "simple-cefr-context"
+        ],
+        "engUser": "lee_wan",
+        "cmnUser": "lee_wan"
+      },
+      "clozePreview": "This _____ is better than that one!"
+    },
+    {
+      "reviewState": "needs-review",
+      "reasons": [
+        "cefr-level-not-early-enough",
+        "dominant-candidate-rejection-no-supported-cefr-pos-evidence"
+      ],
+      "entry": {
+        "id": "pep-e326cff641fb",
+        "en": "gym",
+        "zh": "体育馆",
+        "pepPos": "n",
+        "cefrPos": null,
+        "cefrLevel": null,
+        "cefrTopics": [],
+        "targetType": "noun",
+        "zhCues": [
+          "体育馆"
+        ]
+      },
+      "acceptedCandidateCount": 0,
+      "candidateEvidenceType": "rejected-example",
+      "sentence": {
+        "engSentenceId": 2135459,
+        "cmnSentenceId": 2135460,
+        "en": "Are you going to the gym today?",
+        "zh": "你今天去不去健身房？",
+        "targetSurface": "gym",
+        "qualityFlags": [],
+        "rejectionReasons": [
+          "no-supported-cefr-pos-evidence",
+          "zh-gloss-cue-not-expressed",
+          "noun-adjunct-compound"
+        ],
+        "selectionReasons": [
+          "strict-context-length-in-range",
+          "clean-machine-quality",
+          "exact-single-target",
+          "school-age-safe-screen"
+        ],
+        "engUser": "CM",
+        "cmnUser": "GlossaMatik"
+      },
+      "clozePreview": "Are you going to the _____ today?"
+    },
+    {
+      "reviewState": "needs-review",
+      "reasons": [
+        "no-concrete-noun-evidence",
+        "dominant-candidate-rejection-no-concrete-noun-evidence"
+      ],
+      "entry": {
+        "id": "pep-4740ae6347b0",
+        "en": "host",
+        "zh": "主人",
+        "pepPos": "n",
+        "cefrPos": "noun",
+        "cefrLevel": "A2",
+        "cefrTopics": [],
+        "targetType": "noun",
+        "zhCues": [
+          "主人"
+        ]
+      },
+      "acceptedCandidateCount": 0,
+      "candidateEvidenceType": "rejected-example",
+      "sentence": {
+        "engSentenceId": 393431,
+        "cmnSentenceId": 393430,
+        "en": "A guest should not try to make himself superior to the host.",
+        "zh": "强宾不压主。",
+        "targetSurface": "host",
+        "qualityFlags": [
+          "target-at-edge"
+        ],
+        "rejectionReasons": [
+          "no-concrete-noun-evidence",
+          "quality-flag-target-at-edge",
+          "target-at-edge-strict",
+          "zh-gloss-cue-not-expressed"
+        ],
+        "selectionReasons": [
+          "strict-context-length-in-range",
+          "literal-noun-usage",
+          "exact-single-target",
+          "cefr-pos-level-match",
+          "school-age-safe-screen"
+        ],
+        "engUser": "",
+        "cmnUser": "GlossaMatik"
+      },
+      "clozePreview": "A guest should not try to make himself superior to the _____."
+    },
+    {
+      "reviewState": "needs-review",
+      "reasons": [
+        "no-supported-cefr-pos-evidence",
+        "dominant-candidate-rejection-no-supported-cefr-pos-evidence"
+      ],
+      "entry": {
+        "id": "pep-d254fa846ea7",
+        "en": "jeep",
+        "zh": "吉普车",
+        "pepPos": "n",
+        "cefrPos": null,
+        "cefrLevel": null,
+        "cefrTopics": [],
+        "targetType": "noun",
+        "zhCues": [
+          "吉普车"
+        ]
+      },
+      "acceptedCandidateCount": 0,
+      "candidateEvidenceType": "rejected-example",
+      "sentence": {
+        "engSentenceId": 2545811,
+        "cmnSentenceId": 8800715,
+        "en": "Tom got out of the jeep.",
+        "zh": "汤姆从吉普车上下来了。",
+        "targetSurface": "jeep",
+        "qualityFlags": [
+          "proper-noun",
+          "unlisted-context",
+          "target-at-edge"
+        ],
+        "rejectionReasons": [
+          "no-supported-cefr-pos-evidence",
+          "quality-flag-proper-noun",
+          "quality-flag-unlisted-context",
+          "quality-flag-target-at-edge",
+          "target-at-edge-strict",
+          "strict-proper-noun-context",
+          "strict-intermediate-or-unlisted-context"
+        ],
+        "selectionReasons": [
+          "strict-context-length-in-range",
+          "zh-gloss-expressed",
+          "literal-noun-usage",
+          "exact-single-target",
+          "school-age-safe-screen"
+        ],
+        "engUser": "CK",
+        "cmnUser": "crescat"
+      },
+      "clozePreview": "Tom got out of the _____."
+    },
+    {
+      "reviewState": "needs-review",
+      "reasons": [
+        "short-gloss-cue-uncontrolled",
+        "no-usable-zh-cue",
+        "dominant-candidate-rejection-zh-gloss-cue-not-expressed"
+      ],
+      "entry": {
+        "id": "pep-b78e58750d4f",
+        "en": "lesson",
+        "zh": "课",
+        "pepPos": "n",
+        "cefrPos": "noun",
+        "cefrLevel": "A1",
+        "cefrTopics": [
+          "Education",
+          "Education"
+        ],
+        "targetType": "noun",
+        "zhCues": []
+      },
+      "acceptedCandidateCount": 0,
+      "candidateEvidenceType": "rejected-example",
+      "sentence": {
+        "engSentenceId": 312673,
+        "cmnSentenceId": 600713,
+        "en": "She is married to an English teacher, so she can take lessons free of charge.",
+        "zh": "她的老公是英文老师，所以她能免费上英文课。",
+        "targetSurface": "lessons",
+        "qualityFlags": [
+          "proper-noun",
+          "inflected-match"
+        ],
+        "rejectionReasons": [
+          "quality-flag-proper-noun",
+          "quality-flag-inflected-match",
+          "non-exact-target-match",
+          "strict-context-length-out-of-range",
+          "strict-sensitive-context-en",
+          "strict-proper-noun-context",
+          "strict-intermediate-or-unlisted-context",
+          "zh-gloss-cue-not-expressed",
+          "noun-usage-not-evidenced"
+        ],
+        "selectionReasons": [
+          "cefr-pos-level-match",
+          "concrete-noun-evidence"
+        ],
+        "engUser": "Luornu",
+        "cmnUser": "baisong"
+      },
+      "clozePreview": "She is married to an English teacher, so she can take _____ free of charge."
+    },
+    {
+      "reviewState": "needs-review",
+      "reasons": [
+        "dominant-candidate-rejection-zh-gloss-cue-not-expressed"
+      ],
+      "entry": {
+        "id": "pep-4d84f1323409",
+        "en": "marry",
+        "zh": "与某人结婚",
+        "pepPos": "v",
+        "cefrPos": "verb",
+        "cefrLevel": "A2",
+        "cefrTopics": [],
+        "targetType": "verb",
+        "zhCues": [
+          "与某人结婚"
+        ]
+      },
+      "acceptedCandidateCount": 0,
+      "candidateEvidenceType": "rejected-example",
+      "sentence": {
+        "engSentenceId": 2166199,
+        "cmnSentenceId": 2166020,
+        "en": "Her life goal is to marry a rich man.",
+        "zh": "她的人生目标就是找个有钱的老公。",
+        "targetSurface": "marry",
+        "qualityFlags": [],
+        "rejectionReasons": [
+          "strict-sensitive-context-en",
+          "zh-gloss-cue-not-expressed"
+        ],
+        "selectionReasons": [
+          "strict-context-length-in-range",
+          "literal-verb-usage",
+          "clean-machine-quality",
+          "exact-single-target",
+          "cefr-pos-level-match",
+          "simple-cefr-context"
+        ],
+        "engUser": "faraway9911",
+        "cmnUser": "sadhen"
+      },
+      "clozePreview": "Her life goal is to _____ a rich man."
+    },
+    {
+      "reviewState": "needs-review",
+      "reasons": [
+        "short-gloss-cue-uncontrolled",
+        "no-usable-zh-cue",
+        "dominant-candidate-rejection-zh-gloss-cue-not-expressed"
+      ],
+      "entry": {
+        "id": "pep-4cf35cf87435",
+        "en": "mouth",
+        "zh": "嘴",
+        "pepPos": "n",
+        "cefrPos": "noun",
+        "cefrLevel": "A1",
+        "cefrTopics": [
+          "Health and body care"
+        ],
+        "targetType": "noun",
+        "zhCues": []
+      },
+      "acceptedCandidateCount": 0,
+      "candidateEvidenceType": "rejected-example",
+      "sentence": {
+        "engSentenceId": 6381800,
+        "cmnSentenceId": 8496263,
+        "en": "He drew her to him and kissed her on the mouth.",
+        "zh": "他一把拉过她，然后吻了下去。",
+        "targetSurface": "mouth",
+        "qualityFlags": [
+          "target-at-edge"
+        ],
+        "rejectionReasons": [
+          "quality-flag-target-at-edge",
+          "target-at-edge-strict",
+          "strict-sensitive-context-en",
+          "zh-gloss-cue-not-expressed"
+        ],
+        "selectionReasons": [
+          "strict-context-length-in-range",
+          "literal-noun-usage",
+          "exact-single-target",
+          "cefr-pos-level-match",
+          "concrete-noun-evidence"
+        ],
+        "engUser": "Hybrid",
+        "cmnUser": "maxine"
+      },
+      "clozePreview": "He drew her to him and kissed her on the _____."
+    },
+    {
+      "reviewState": "needs-review",
+      "reasons": [
+        "short-gloss-cue-uncontrolled",
+        "no-usable-zh-cue",
+        "no-supported-cefr-pos-evidence",
+        "dominant-candidate-rejection-no-supported-cefr-pos-evidence"
+      ],
+      "entry": {
+        "id": "pep-cba06b5736fa",
+        "en": "old",
+        "zh": "老的",
+        "pepPos": "n",
+        "cefrPos": null,
+        "cefrLevel": null,
+        "cefrTopics": [],
+        "targetType": "noun",
+        "zhCues": []
+      },
+      "acceptedCandidateCount": 0,
+      "candidateEvidenceType": "rejected-example",
+      "sentence": {
+        "engSentenceId": 326444,
+        "cmnSentenceId": 6103074,
+        "en": "The old man passed away this morning.",
+        "zh": "老人今天早上去世了。",
+        "targetSurface": "old",
+        "qualityFlags": [],
+        "rejectionReasons": [
+          "no-supported-cefr-pos-evidence",
+          "strict-sensitive-context-zh",
+          "zh-gloss-cue-not-expressed",
+          "noun-adjunct-compound"
+        ],
+        "selectionReasons": [
+          "strict-context-length-in-range",
+          "clean-machine-quality",
+          "exact-single-target",
+          "simple-cefr-context"
+        ],
+        "engUser": "CK",
+        "cmnUser": "verdastelo9604"
+      },
+      "clozePreview": "The _____ man passed away this morning."
+    },
+    {
+      "reviewState": "needs-review",
+      "reasons": [
+        "cefr-level-not-early-enough",
+        "dominant-candidate-rejection-no-supported-cefr-pos-evidence"
+      ],
+      "entry": {
+        "id": "pep-0a4346f806b2",
+        "en": "penguin",
+        "zh": "企鹅",
+        "pepPos": "n",
+        "cefrPos": null,
+        "cefrLevel": null,
+        "cefrTopics": [],
+        "targetType": "noun",
+        "zhCues": [
+          "企鹅"
+        ]
+      },
+      "acceptedCandidateCount": 0,
+      "candidateEvidenceType": "rejected-example",
+      "sentence": {
+        "engSentenceId": 1848,
+        "cmnSentenceId": 502796,
+        "en": "This baby penguin is too cute!",
+        "zh": "这只企鹅宝宝太可爱了！",
+        "targetSurface": "penguin",
+        "qualityFlags": [],
+        "rejectionReasons": [
+          "no-supported-cefr-pos-evidence",
+          "noun-usage-not-evidenced"
+        ],
+        "selectionReasons": [
+          "strict-context-length-in-range",
+          "zh-gloss-expressed",
+          "clean-machine-quality",
+          "exact-single-target",
+          "school-age-safe-screen",
+          "simple-cefr-context"
+        ],
+        "engUser": "Zifre",
+        "cmnUser": "fucongcong"
+      },
+      "clozePreview": "This baby _____ is too cute!"
+    },
+    {
+      "reviewState": "needs-review",
+      "reasons": [
+        "no-concrete-noun-evidence",
+        "dominant-candidate-rejection-no-concrete-noun-evidence"
+      ],
+      "entry": {
+        "id": "pep-5a452459503b",
+        "en": "position",
+        "zh": "位置",
+        "pepPos": "n",
+        "cefrPos": "noun",
+        "cefrLevel": "A2",
+        "cefrTopics": [],
+        "targetType": "noun",
+        "zhCues": [
+          "位置"
+        ]
+      },
+      "acceptedCandidateCount": 0,
+      "candidateEvidenceType": "rejected-example",
+      "sentence": {
+        "engSentenceId": 70331,
+        "cmnSentenceId": 429456,
+        "en": "I can understand your position perfectly.",
+        "zh": "我完全理解你得处境。",
+        "targetSurface": "position",
+        "qualityFlags": [],
+        "rejectionReasons": [
+          "no-concrete-noun-evidence",
+          "zh-gloss-cue-not-expressed"
+        ],
+        "selectionReasons": [
+          "strict-context-length-in-range",
+          "literal-noun-usage",
+          "clean-machine-quality",
+          "exact-single-target",
+          "cefr-pos-level-match",
+          "school-age-safe-screen",
+          "simple-cefr-context"
+        ],
+        "engUser": "CK",
+        "cmnUser": "aliene"
+      },
+      "clozePreview": "I can understand your _____ perfectly."
+    },
+    {
+      "reviewState": "needs-review",
+      "reasons": [
+        "no-concrete-noun-evidence",
+        "dominant-candidate-rejection-no-concrete-noun-evidence"
+      ],
+      "entry": {
+        "id": "pep-16b60e9de607",
+        "en": "quarter",
+        "zh": "一刻钟",
+        "pepPos": "n",
+        "cefrPos": "noun",
+        "cefrLevel": "A1",
+        "cefrTopics": [],
+        "targetType": "noun",
+        "zhCues": [
+          "一刻钟"
+        ]
+      },
+      "acceptedCandidateCount": 0,
+      "candidateEvidenceType": "rejected-example",
+      "sentence": {
+        "engSentenceId": 262100,
+        "cmnSentenceId": 349746,
+        "en": "I have my supper at a quarter past seven.",
+        "zh": "我在七时十五分吃晚饭。",
+        "targetSurface": "quarter",
+        "qualityFlags": [
+          "traditional-converted"
+        ],
+        "rejectionReasons": [
+          "no-concrete-noun-evidence",
+          "quality-flag-traditional-converted",
+          "zh-gloss-cue-not-expressed"
+        ],
+        "selectionReasons": [
+          "strict-context-length-in-range",
+          "literal-noun-usage",
+          "exact-single-target",
+          "cefr-pos-level-match",
+          "school-age-safe-screen",
+          "simple-cefr-context"
+        ],
+        "engUser": "CK",
+        "cmnUser": "nickyeow"
+      },
+      "clozePreview": "I have my supper at a _____ past seven."
+    },
+    {
+      "reviewState": "needs-review",
+      "reasons": [
+        "eligible-over-budget"
+      ],
+      "entry": {
+        "id": "pep-7baa68f2418b",
+        "en": "rich",
+        "zh": "有钱的",
+        "pepPos": "adj",
+        "cefrPos": "adjective",
+        "cefrLevel": "A1",
+        "cefrTopics": [],
+        "targetType": "adjective",
+        "zhCues": [
+          "有钱"
+        ]
+      },
+      "acceptedCandidateCount": 9,
+      "candidateEvidenceType": "accepted-machine-candidate",
+      "sentence": {
+        "engSentenceId": 285782,
+        "cmnSentenceId": 346736,
+        "en": "Judging from his appearance, he must be a rich man.",
+        "zh": "从他的外表来看，他应该是个有钱人。",
+        "targetSurface": "rich",
+        "qualityFlags": [],
+        "rejectionReasons": [],
+        "selectionReasons": [
+          "strict-context-length-in-range",
+          "zh-gloss-expressed",
+          "literal-adjective-usage",
+          "clean-machine-quality",
+          "exact-single-target",
+          "cefr-pos-level-match",
+          "school-age-safe-screen",
+          "simple-cefr-context"
+        ],
+        "engUser": "CM",
+        "cmnUser": "fucongcong"
+      },
+      "clozePreview": "Judging from his appearance, he must be a _____ man."
+    },
+    {
+      "reviewState": "needs-review",
+      "reasons": [
+        "dominant-candidate-rejection-quality-flag-target-at-edge"
+      ],
+      "entry": {
+        "id": "pep-493a15e7bda8",
+        "en": "scissors",
+        "zh": "剪刀",
+        "pepPos": "n",
+        "cefrPos": "noun",
+        "cefrLevel": "A2",
+        "cefrTopics": [
+          "Shopping"
+        ],
+        "targetType": "noun",
+        "zhCues": [
+          "剪刀"
+        ]
+      },
+      "acceptedCandidateCount": 0,
+      "candidateEvidenceType": "rejected-example",
+      "sentence": {
+        "engSentenceId": 20578,
+        "cmnSentenceId": 335307,
+        "en": "There is a pair of scissors on the desk.",
+        "zh": "书桌上有一把剪刀。",
+        "targetSurface": "scissors",
+        "qualityFlags": [],
+        "rejectionReasons": [
+          "noun-usage-not-evidenced"
+        ],
+        "selectionReasons": [
+          "strict-context-length-in-range",
+          "zh-gloss-expressed",
+          "clean-machine-quality",
+          "exact-single-target",
+          "cefr-pos-level-match",
+          "concrete-noun-evidence",
+          "school-age-safe-screen",
+          "simple-cefr-context"
+        ],
+        "engUser": "CK",
+        "cmnUser": "fucongcong"
+      },
+      "clozePreview": "There is a pair of _____ on the desk."
+    },
+    {
+      "reviewState": "needs-review",
+      "reasons": [
+        "eligible-over-budget"
+      ],
+      "entry": {
+        "id": "pep-a7a39b72f297",
+        "en": "simple",
+        "zh": "简单的",
+        "pepPos": "adj",
+        "cefrPos": "adjective",
+        "cefrLevel": "A2",
+        "cefrTopics": [],
+        "targetType": "adjective",
+        "zhCues": [
+          "简单"
+        ]
+      },
+      "acceptedCandidateCount": 3,
+      "candidateEvidenceType": "accepted-machine-candidate",
+      "sentence": {
+        "engSentenceId": 1847631,
+        "cmnSentenceId": 8932454,
+        "en": "This little story is too simple to explain everything.",
+        "zh": "这小故事太简单说明一切。",
+        "targetSurface": "simple",
+        "qualityFlags": [],
+        "rejectionReasons": [],
+        "selectionReasons": [
+          "strict-context-length-in-range",
+          "zh-gloss-expressed",
+          "literal-adjective-usage",
+          "clean-machine-quality",
+          "exact-single-target",
+          "cefr-pos-level-match",
+          "school-age-safe-screen",
+          "simple-cefr-context"
+        ],
+        "engUser": "al_ex_an_der",
+        "cmnUser": "iiujik"
+      },
+      "clozePreview": "This little story is too _____ to explain everything."
+    },
+    {
+      "reviewState": "needs-review",
+      "reasons": [
+        "no-concrete-noun-evidence",
+        "dominant-candidate-rejection-no-concrete-noun-evidence"
+      ],
+      "entry": {
+        "id": "pep-05fb617ad543",
+        "en": "speech",
+        "zh": "讲话",
+        "pepPos": "n",
+        "cefrPos": "noun",
+        "cefrLevel": "A1",
+        "cefrTopics": [
+          "News, lifestyles and current affairs"
+        ],
+        "targetType": "noun",
+        "zhCues": [
+          "讲话"
+        ]
+      },
+      "acceptedCandidateCount": 0,
+      "candidateEvidenceType": "rejected-example",
+      "sentence": {
+        "engSentenceId": 285365,
+        "cmnSentenceId": 2083002,
+        "en": "His speech was short and to the point.",
+        "zh": "他的演讲简短且切中要害。",
+        "targetSurface": "speech",
+        "qualityFlags": [],
+        "rejectionReasons": [
+          "no-concrete-noun-evidence",
+          "zh-gloss-cue-not-expressed"
+        ],
+        "selectionReasons": [
+          "strict-context-length-in-range",
+          "literal-noun-usage",
+          "clean-machine-quality",
+          "exact-single-target",
+          "cefr-pos-level-match",
+          "school-age-safe-screen",
+          "simple-cefr-context"
+        ],
+        "engUser": "CK",
+        "cmnUser": "sadhen"
+      },
+      "clozePreview": "His _____ was short and to the point."
+    },
+    {
+      "reviewState": "needs-review",
+      "reasons": [
+        "no-supported-cefr-pos-evidence",
+        "dominant-candidate-rejection-no-supported-cefr-pos-evidence"
+      ],
+      "entry": {
+        "id": "pep-73d1b1b1bc1d",
+        "en": "super",
+        "zh": "太棒了太",
+        "pepPos": "n",
+        "cefrPos": null,
+        "cefrLevel": null,
+        "cefrTopics": [],
+        "targetType": "noun",
+        "zhCues": [
+          "太棒了太"
+        ]
+      },
+      "acceptedCandidateCount": 0,
+      "candidateEvidenceType": "rejected-example",
+      "sentence": {
+        "engSentenceId": 2468917,
+        "cmnSentenceId": 13552134,
+        "en": "I only buy super soft toilet paper.",
+        "zh": "我只买超柔软的卫生纸。",
+        "targetSurface": "super",
+        "qualityFlags": [
+          "traditional-converted"
+        ],
+        "rejectionReasons": [
+          "no-supported-cefr-pos-evidence",
+          "quality-flag-traditional-converted",
+          "zh-gloss-cue-not-expressed",
+          "noun-usage-not-evidenced"
+        ],
+        "selectionReasons": [
+          "strict-context-length-in-range",
+          "exact-single-target",
+          "school-age-safe-screen",
+          "simple-cefr-context"
+        ],
+        "engUser": "Hybrid",
+        "cmnUser": "LeviHighway"
+      },
+      "clozePreview": "I only buy _____ soft toilet paper."
+    },
+    {
+      "reviewState": "needs-review",
+      "reasons": [
+        "no-supported-cefr-pos-evidence",
+        "no-candidate-pool"
+      ],
+      "entry": {
+        "id": "pep-4d902c691086",
+        "en": "thanksgiving",
+        "zh": "感恩节",
+        "pepPos": "n",
+        "cefrPos": null,
+        "cefrLevel": null,
+        "cefrTopics": [],
+        "targetType": "noun",
+        "zhCues": [
+          "感恩节"
+        ]
+      },
+      "acceptedCandidateCount": 0
+    },
+    {
+      "reviewState": "needs-review",
+      "reasons": [
+        "no-supported-cefr-pos-evidence",
+        "dominant-candidate-rejection-no-supported-cefr-pos-evidence"
+      ],
+      "entry": {
+        "id": "pep-a8df8ad546dc",
+        "en": "twenty-first",
+        "zh": "第二十一",
+        "pepPos": "n",
+        "cefrPos": null,
+        "cefrLevel": null,
+        "cefrTopics": [],
+        "targetType": "noun",
+        "zhCues": [
+          "第二十一"
+        ]
+      },
+      "acceptedCandidateCount": 0,
+      "candidateEvidenceType": "rejected-example",
+      "sentence": {
+        "engSentenceId": 9788238,
+        "cmnSentenceId": 472646,
+        "en": "The twenty-first century begins in 2001.",
+        "zh": "二十一世纪是在二零零一年开始的。",
+        "targetSurface": "twenty-first",
+        "qualityFlags": [
+          "digit-or-date",
+          "traditional-converted"
+        ],
+        "rejectionReasons": [
+          "no-supported-cefr-pos-evidence",
+          "quality-flag-digit-or-date",
+          "quality-flag-traditional-converted",
+          "zh-gloss-cue-not-expressed",
+          "noun-adjunct-compound"
+        ],
+        "selectionReasons": [
+          "strict-context-length-in-range",
+          "exact-single-target",
+          "school-age-safe-screen",
+          "simple-cefr-context"
+        ],
+        "engUser": "helloroto",
+        "cmnUser": "nickyeow"
+      },
+      "clozePreview": "The _____ century begins in 2001."
+    },
+    {
+      "reviewState": "needs-review",
+      "reasons": [
+        "no-supported-cefr-pos-evidence",
+        "dominant-candidate-rejection-no-supported-cefr-pos-evidence"
+      ],
+      "entry": {
+        "id": "pep-31a2d5282683",
+        "en": "watermelon",
+        "zh": "西瓜",
+        "pepPos": "n",
+        "cefrPos": null,
+        "cefrLevel": null,
+        "cefrTopics": [],
+        "targetType": "noun",
+        "zhCues": [
+          "西瓜"
+        ]
+      },
+      "acceptedCandidateCount": 0,
+      "candidateEvidenceType": "rejected-example",
+      "sentence": {
+        "engSentenceId": 8983527,
+        "cmnSentenceId": 10268891,
+        "en": "In the hotel room there was a watermelon on the table.",
+        "zh": "旅馆房间里的桌上有个西瓜。",
+        "targetSurface": "watermelon",
+        "qualityFlags": [
+          "traditional-converted"
+        ],
+        "rejectionReasons": [
+          "no-supported-cefr-pos-evidence",
+          "quality-flag-traditional-converted"
+        ],
+        "selectionReasons": [
+          "strict-context-length-in-range",
+          "zh-gloss-expressed",
+          "literal-noun-usage",
+          "exact-single-target",
+          "school-age-safe-screen",
+          "simple-cefr-context"
+        ],
+        "engUser": "mccarras",
+        "cmnUser": "DaoSeng"
+      },
+      "clozePreview": "In the hotel room there was a _____ on the table."
+    },
+    {
+      "reviewState": "needs-review",
+      "reasons": [
+        "short-gloss-cue-uncontrolled",
+        "no-usable-zh-cue",
+        "no-supported-cefr-pos-evidence",
+        "dominant-candidate-rejection-no-supported-cefr-pos-evidence"
+      ],
+      "entry": {
+        "id": "pep-f9194e73f9e9",
+        "en": "zero",
+        "zh": "零",
+        "pepPos": "n",
+        "cefrPos": null,
+        "cefrLevel": null,
+        "cefrTopics": [],
+        "targetType": "noun",
+        "zhCues": []
+      },
+      "acceptedCandidateCount": 0,
+      "candidateEvidenceType": "rejected-example",
+      "sentence": {
+        "engSentenceId": 242202,
+        "cmnSentenceId": 634829,
+        "en": "The temperature has fallen below zero this morning.",
+        "zh": "今天早上温度降到了零下。",
+        "targetSurface": "zero",
+        "qualityFlags": [],
+        "rejectionReasons": [
+          "no-supported-cefr-pos-evidence",
+          "zh-gloss-cue-not-expressed",
+          "noun-usage-not-evidenced"
+        ],
+        "selectionReasons": [
+          "strict-context-length-in-range",
+          "clean-machine-quality",
+          "exact-single-target",
+          "school-age-safe-screen"
+        ],
+        "engUser": "",
+        "cmnUser": "sysko"
+      },
+      "clozePreview": "The temperature has fallen below _____ this morning."
+    }
+  ]
+}

@@ -18,6 +18,26 @@ import type { CharacterId } from '../game/constants';
 import type { KeyValueStorage, PlayerProgress } from '../game/progression';
 import type { SimHudSnapshot, WordQuestionProvider } from '../game/simulation';
 
+/**
+ * Screens that no menu frame draws are kept out of the initial bundle.
+ * Web emits them as separate chunks; WeChat inlines them into the single game.js.
+ */
+export interface ShellPlayRenderers {
+  renderGameplayView: typeof import('./renderGameplay').renderGameplayView;
+  renderGameOverModal: typeof import('./renderGameOver').renderGameOverModal;
+}
+
+export interface ShellDockRenderers {
+  renderHeroWorldDock: typeof import('./renderDock').renderHeroWorldDock;
+  renderRankModal: typeof import('./renderDock').renderRankModal;
+}
+
+/** Single-bundle platforms (WeChat) hand every screen over at boot instead of lazy-loading. */
+export interface ShellEagerRunScreens {
+  play: ShellPlayRenderers;
+  dock: ShellDockRenderers;
+}
+
 export type ShellLang = 'en' | 'zh';
 export type ShellInputDevice = 'touch' | 'pointer' | 'wasd' | 'arrows';
 
@@ -124,6 +144,7 @@ export interface ShellPlatformAdapter {
   telemetry: ShellTelemetry;
   ensureWordProvider: () => Promise<WordQuestionProvider> | WordQuestionProvider;
   getWordProviderSync: () => WordQuestionProvider | null;
+  eagerRunScreens?: ShellEagerRunScreens;
   shareRivalDuel: (payload: ShellSharePayload) => Promise<'shared' | 'copied' | 'cancelled'>;
   updateDefaultShare?: (payload: ShellSharePayload) => void;
   vibrate?: (level: 'light' | 'medium') => void;
@@ -132,6 +153,7 @@ export interface ShellPlatformAdapter {
   setScreenReaderStatus?: (text: string) => void;
   onLangChange?: (lang: ShellLang) => void;
   onWorldChange?: (worldId: WorldId) => void;
+  onMenuVisibilityChange?: (visible: boolean) => void;
   onCursorChange?: (pointer: boolean) => void;
   renderTuningOverlay?: (
     ctx: Canvas2DLike,
@@ -155,16 +177,6 @@ export interface ShellPlatformAdapter {
     },
   ) => void;
   prepareTuningOverlay?: () => void;
-  prepareGameOverOverlay?: () => void;
-  renderGameOverOverlay?: (
-    ctx: Canvas2DLike,
-    registry: HitRegistry,
-    state: ShellViewState,
-    snap: SimHudSnapshot,
-    platform: ShellPlatformAdapter,
-    actions: GameOverModalActions,
-    timeMs: number,
-  ) => void;
   // Optional WeChat social / monetization hooks (zero wx imports in rush-shell)
   canShowLeaderboard?: boolean;
   openLeaderboard?: (w: number, h: number, dpr: number, selfScore: number, shareTicket?: string) => void;

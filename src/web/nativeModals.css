@@ -127,13 +127,3 @@
   font: 500 13px var(--br-sans);
   resize: vertical;
 }
-
-.br-qr {
-  width: 176px;
-  height: 176px;
-  object-fit: contain;
-  border-radius: 12px;
-  background: #fff;
-  padding: 8px;
-  margin: 0 auto;
-}

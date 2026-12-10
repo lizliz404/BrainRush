@@ -1,0 +1,63 @@
+{
+  "generatedAt": "2026-12-10T23:58:00Z",
+  "branch": "chore/initial-bundle-headroom",
+  "baseCommit": "f09ebec",
+  "scope": "Defer gameplay / game-over / dock chunks off the initial bundle; replace the /play/rush/ static intro with an instant prose-free boot shell.",
+  "gate": {
+    "command": "npm run verify:arch",
+    "threshold": "130 KB initial JS+CSS (scripts/verify-arch-gates.ts, unchanged)",
+    "before": {
+      "rawBytes": 132953,
+      "rawKB": 129.84,
+      "gzipBytes": 44284,
+      "gzipKB": 43.25,
+      "files": "index-DA-tOfDz.js=128.52KB, index-BYat43Fw.css=1.32KB",
+      "headroomKB": 0.16
+    },
+    "after": {
+      "rawBytes": 118843,
+      "rawKB": 116.06,
+      "gzipBytes": 40175,
+      "gzipKB": 39.23,
+      "files": "index-Bq3kpNh6.js=114.74KB, index-BYat43Fw.css=1.32KB",
+      "headroomKB": 13.94
+    },
+    "delta": { "rawKB": -13.78, "gzipKB": -4.02 }
+  },
+  "deferredChunks": {
+    "renderGameplay": { "rawKB": 4.56, "gzipKB": 1.91 },
+    "renderGameOver": { "rawKB": 5.7, "gzipKB": 2.32 },
+    "renderDock": { "rawKB": 6.02, "gzipKB": 2.5 },
+    "total": { "rawKB": 16.28, "gzipKB": 6.73 }
+  },
+  "browserSmoke": {
+    "target": "http://127.0.0.1:4195/play/rush/ (vite preview of dist/play/rush)",
+    "cdp": "http://127.0.0.1:9223",
+    "viewport": "390x844 @ DPR 2, mobile emulation",
+    "throttle": "400 ms latency / 150 KB/s to expose the load order",
+    "scriptsLoadedAtLoad": ["index-Bq3kpNh6.js"],
+    "scriptsAfterFirstTap": ["index-Bq3kpNh6.js", "renderDock-MFpmdlGE.js", "renderGameplay-C6KaBeMZ.js"],
+    "deferredChunkArrivedMsAfterTap": 330,
+    "consoleErrorsFromApp": 0,
+    "consoleErrorObserved": "MetaMask extension: cannot assign to read only property 'ethereum' of Window (browser extension, present before this branch)",
+    "checks": [
+      "canvas mounted, boot shell removed from #root",
+      "60s Sprint run started from the primary button tap",
+      "gameplay, game-over and dock rendered from the deferred chunks",
+      "document.body.innerText is empty once the canvas mounts (no machine prose on screen)"
+    ],
+    "screenshots": [
+      "mobile-390x844-boot-shell.webp (entry chunk blocked: only the boot shell a human sees)",
+      "mobile-390x844-first-paint.webp (menu painted, only index-*.js loaded)",
+      "mobile-390x844-gameplay-after-tap.webp (run started, play chunk arrived after the tap)",
+      "mobile-390x844-gameover.webp (game-over modal from its deferred chunk)"
+    ]
+  },
+  "commandsRun": [
+    "npm run check",
+    "npm test (includes build:wechat, verify:wechat, test:wechat, vite build, verify:arch)",
+    "npm run build:hub",
+    "npm run verify:seo"
+  ],
+  "knownGap": "The run engine (simulation + question generators + mastery, ~75 KB rendered) still ships in the entry chunk: src/game/renderer.ts imports computeArenaMetrics from src/game/simulation.ts, which pins the whole engine to the entry chunk. Moving that pure helper to src/game/arenaMetrics.ts would take another ~40 KB off the initial bundle, but both files belong to another worker this sprint."
+}

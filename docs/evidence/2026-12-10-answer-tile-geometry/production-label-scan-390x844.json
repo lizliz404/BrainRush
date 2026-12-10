@@ -1,0 +1,728 @@
+{
+  "capturedAtUtc": "2026-12-10T15:49:39.822Z",
+  "viewport": {
+    "width": 390,
+    "height": 844,
+    "maxLanes": 4,
+    "deviceScaleFactor": 1
+  },
+  "planFontPx": 13,
+  "readabilityFloorPx": 12,
+  "methodology": "Each production label is measured with the real canvas font stack as the visible correct answer, using the wave container it would impose by itself; laneCount = min(maxLanes, laneCap). Longer distractors can only keep or widen tiles.",
+  "englishCount": 3002,
+  "chineseCount": 3002,
+  "english": {
+    "laneCounts": {
+      "2": 1,
+      "3": 113,
+      "4": 2888
+    },
+    "minimumFontPx": 13,
+    "belowFloor": [],
+    "squashed": [],
+    "overflowing": [],
+    "tightestByMargin": [
+      {
+        "label": "a lot of",
+        "laneCount": 4,
+        "laneCap": 5,
+        "requiredUnits": 3.49,
+        "widthMode": "compact",
+        "maxLines": 1,
+        "tileWidthPx": 78.82,
+        "tileHeightPx": 54,
+        "fontPx": 21,
+        "lines": [
+          "a lot of"
+        ],
+        "textScaleX": 1,
+        "widestLinePx": 70.81,
+        "textSafeWidthPx": 70.82,
+        "marginPx": 0.01
+      },
+      {
+        "label": "halfway",
+        "laneCount": 4,
+        "laneCap": 5,
+        "requiredUnits": 4.06,
+        "widthMode": "compact",
+        "maxLines": 1,
+        "tileWidthPx": 78.82,
+        "tileHeightPx": 54,
+        "fontPx": 18,
+        "lines": [
+          "halfway"
+        ],
+        "textScaleX": 1,
+        "widestLinePx": 70.81,
+        "textSafeWidthPx": 70.82,
+        "marginPx": 0.01
+      },
+      {
+        "label": "quarter",
+        "laneCount": 4,
+        "laneCap": 5,
+        "requiredUnits": 3.72,
+        "widthMode": "compact",
+        "maxLines": 1,
+        "tileWidthPx": 78.82,
+        "tileHeightPx": 54,
+        "fontPx": 19,
+        "lines": [
+          "quarter"
+        ],
+        "textScaleX": 1,
+        "widestLinePx": 70.81,
+        "textSafeWidthPx": 70.82,
+        "marginPx": 0.01
+      },
+      {
+        "label": "runner",
+        "laneCount": 4,
+        "laneCap": 5,
+        "requiredUnits": 3.28,
+        "widthMode": "compact",
+        "maxLines": 1,
+        "tileWidthPx": 78.82,
+        "tileHeightPx": 54,
+        "fontPx": 21,
+        "lines": [
+          "runner"
+        ],
+        "textScaleX": 1,
+        "widestLinePx": 70.81,
+        "textSafeWidthPx": 70.82,
+        "marginPx": 0.01
+      },
+      {
+        "label": "square",
+        "laneCount": 4,
+        "laneCap": 5,
+        "requiredUnits": 3.44,
+        "widthMode": "compact",
+        "maxLines": 1,
+        "tileWidthPx": 78.82,
+        "tileHeightPx": 54,
+        "fontPx": 21,
+        "lines": [
+          "square"
+        ],
+        "textScaleX": 1,
+        "widestLinePx": 70.81,
+        "textSafeWidthPx": 70.82,
+        "marginPx": 0.01
+      },
+      {
+        "label": "dislike",
+        "laneCount": 4,
+        "laneCap": 5,
+        "requiredUnits": 3.33,
+        "widthMode": "compact",
+        "maxLines": 1,
+        "tileWidthPx": 78.82,
+        "tileHeightPx": 54,
+        "fontPx": 22,
+        "lines": [
+          "dislike"
+        ],
+        "textScaleX": 1,
+        "widestLinePx": 70.8,
+        "textSafeWidthPx": 70.82,
+        "marginPx": 0.02
+      },
+      {
+        "label": "material",
+        "laneCount": 4,
+        "laneCap": 5,
+        "requiredUnits": 4.21,
+        "widthMode": "compact",
+        "maxLines": 1,
+        "tileWidthPx": 78.82,
+        "tileHeightPx": 54,
+        "fontPx": 17,
+        "lines": [
+          "material"
+        ],
+        "textScaleX": 1,
+        "widestLinePx": 70.8,
+        "textSafeWidthPx": 70.82,
+        "marginPx": 0.02
+      },
+      {
+        "label": "how old",
+        "laneCount": 4,
+        "laneCap": 5,
+        "requiredUnits": 3.87,
+        "widthMode": "compact",
+        "maxLines": 1,
+        "tileWidthPx": 78.82,
+        "tileHeightPx": 54,
+        "fontPx": 18,
+        "lines": [
+          "how old"
+        ],
+        "textScaleX": 1,
+        "widestLinePx": 70.79,
+        "textSafeWidthPx": 70.82,
+        "marginPx": 0.03
+      },
+      {
+        "label": "trader",
+        "laneCount": 4,
+        "laneCap": 5,
+        "requiredUnits": 3.12,
+        "widthMode": "compact",
+        "maxLines": 1,
+        "tileWidthPx": 78.82,
+        "tileHeightPx": 54,
+        "fontPx": 23,
+        "lines": [
+          "trader"
+        ],
+        "textScaleX": 1,
+        "widestLinePx": 70.79,
+        "textSafeWidthPx": 70.82,
+        "marginPx": 0.03
+      },
+      {
+        "label": "window",
+        "laneCount": 4,
+        "laneCap": 5,
+        "requiredUnits": 3.93,
+        "widthMode": "compact",
+        "maxLines": 1,
+        "tileWidthPx": 78.82,
+        "tileHeightPx": 54,
+        "fontPx": 18,
+        "lines": [
+          "window"
+        ],
+        "textScaleX": 1,
+        "widestLinePx": 70.79,
+        "textSafeWidthPx": 70.82,
+        "marginPx": 0.03
+      }
+    ]
+  },
+  "chinese": {
+    "laneCounts": {
+      "4": 3002
+    },
+    "minimumFontPx": 15,
+    "belowFloor": [],
+    "squashed": [],
+    "overflowing": [],
+    "tightestByMargin": [
+      {
+        "label": "怎么样?",
+        "laneCount": 4,
+        "laneCap": 5,
+        "requiredUnits": 3.6,
+        "widthMode": "compact",
+        "maxLines": 1,
+        "tileWidthPx": 78.82,
+        "tileHeightPx": 54,
+        "fontPx": 20,
+        "lines": [
+          "怎么样?"
+        ],
+        "textScaleX": 1,
+        "widestLinePx": 70.28,
+        "textSafeWidthPx": 70.82,
+        "marginPx": 0.54
+      },
+      {
+        "label": "一点儿",
+        "laneCount": 4,
+        "laneCap": 5,
+        "requiredUnits": 3,
+        "widthMode": "compact",
+        "maxLines": 1,
+        "tileWidthPx": 78.82,
+        "tileHeightPx": 54,
+        "fontPx": 23,
+        "lines": [
+          "一点儿"
+        ],
+        "textScaleX": 1,
+        "widestLinePx": 69,
+        "textSafeWidthPx": 70.82,
+        "marginPx": 1.82
+      },
+      {
+        "label": "有点儿",
+        "laneCount": 4,
+        "laneCap": 5,
+        "requiredUnits": 3,
+        "widthMode": "compact",
+        "maxLines": 1,
+        "tileWidthPx": 78.82,
+        "tileHeightPx": 54,
+        "fontPx": 23,
+        "lines": [
+          "有点儿"
+        ],
+        "textScaleX": 1,
+        "widestLinePx": 69,
+        "textSafeWidthPx": 70.82,
+        "marginPx": 1.82
+      },
+      {
+        "label": "售货员",
+        "laneCount": 4,
+        "laneCap": 5,
+        "requiredUnits": 3,
+        "widthMode": "compact",
+        "maxLines": 1,
+        "tileWidthPx": 78.82,
+        "tileHeightPx": 54,
+        "fontPx": 23,
+        "lines": [
+          "售货员"
+        ],
+        "textScaleX": 1,
+        "widestLinePx": 69,
+        "textSafeWidthPx": 70.82,
+        "marginPx": 1.82
+      },
+      {
+        "label": "在上面",
+        "laneCount": 4,
+        "laneCap": 5,
+        "requiredUnits": 3,
+        "widthMode": "compact",
+        "maxLines": 1,
+        "tileWidthPx": 78.82,
+        "tileHeightPx": 54,
+        "fontPx": 23,
+        "lines": [
+          "在上面"
+        ],
+        "textScaleX": 1,
+        "widestLinePx": 69,
+        "textSafeWidthPx": 70.82,
+        "marginPx": 1.82
+      },
+      {
+        "label": "到国外",
+        "laneCount": 4,
+        "laneCap": 5,
+        "requiredUnits": 3,
+        "widthMode": "compact",
+        "maxLines": 1,
+        "tileWidthPx": 78.82,
+        "tileHeightPx": 54,
+        "fontPx": 23,
+        "lines": [
+          "到国外"
+        ],
+        "textScaleX": 1,
+        "widestLinePx": 69,
+        "textSafeWidthPx": 70.82,
+        "marginPx": 1.82
+      },
+      {
+        "label": "动作片",
+        "laneCount": 4,
+        "laneCap": 5,
+        "requiredUnits": 3,
+        "widthMode": "compact",
+        "maxLines": 1,
+        "tileWidthPx": 78.82,
+        "tileHeightPx": 54,
+        "fontPx": 23,
+        "lines": [
+          "动作片"
+        ],
+        "textScaleX": 1,
+        "widestLinePx": 69,
+        "textSafeWidthPx": 70.82,
+        "marginPx": 1.82
+      },
+      {
+        "label": "积极的",
+        "laneCount": 4,
+        "laneCap": 5,
+        "requiredUnits": 3,
+        "widthMode": "compact",
+        "maxLines": 1,
+        "tileWidthPx": 78.82,
+        "tileHeightPx": 54,
+        "fontPx": 23,
+        "lines": [
+          "积极的"
+        ],
+        "textScaleX": 1,
+        "widestLinePx": 69,
+        "textSafeWidthPx": 70.82,
+        "marginPx": 1.82
+      },
+      {
+        "label": "男演员",
+        "laneCount": 4,
+        "laneCap": 5,
+        "requiredUnits": 3,
+        "widthMode": "compact",
+        "maxLines": 1,
+        "tileWidthPx": 78.82,
+        "tileHeightPx": 54,
+        "fontPx": 23,
+        "lines": [
+          "男演员"
+        ],
+        "textScaleX": 1,
+        "widestLinePx": 69,
+        "textSafeWidthPx": 70.82,
+        "marginPx": 1.82
+      },
+      {
+        "label": "女演员",
+        "laneCount": 4,
+        "laneCap": 5,
+        "requiredUnits": 3,
+        "widthMode": "compact",
+        "maxLines": 1,
+        "tileWidthPx": 78.82,
+        "tileHeightPx": 54,
+        "fontPx": 23,
+        "lines": [
+          "女演员"
+        ],
+        "textScaleX": 1,
+        "widestLinePx": 69,
+        "textSafeWidthPx": 70.82,
+        "marginPx": 1.82
+      }
+    ]
+  },
+  "namedLongLabels": [
+    {
+      "label": "development",
+      "laneCount": 3,
+      "laneCap": 3,
+      "requiredUnits": 6.46,
+      "widthMode": "wide",
+      "maxLines": 1,
+      "tileWidthPx": 117.2,
+      "tileHeightPx": 67.26,
+      "fontPx": 16,
+      "lines": [
+        "development"
+      ],
+      "textScaleX": 1,
+      "widestLinePx": 104.99,
+      "textSafeWidthPx": 109.2
+    },
+    {
+      "label": "independence",
+      "laneCount": 3,
+      "laneCap": 3,
+      "requiredUnits": 6.91,
+      "widthMode": "wide",
+      "maxLines": 1,
+      "tileWidthPx": 117.2,
+      "tileHeightPx": 67.26,
+      "fontPx": 15,
+      "lines": [
+        "independence"
+      ],
+      "textScaleX": 1,
+      "widestLinePx": 104.7,
+      "textSafeWidthPx": 109.2
+    },
+    {
+      "label": "stomachache",
+      "laneCount": 3,
+      "laneCap": 3,
+      "requiredUnits": 6.75,
+      "widthMode": "wide",
+      "maxLines": 1,
+      "tileWidthPx": 117.2,
+      "tileHeightPx": 67.26,
+      "fontPx": 16,
+      "lines": [
+        "stomachache"
+      ],
+      "textScaleX": 1,
+      "widestLinePx": 104.98,
+      "textSafeWidthPx": 109.2
+    },
+    {
+      "label": "have a stomachache",
+      "laneCount": 3,
+      "laneCap": 3,
+      "requiredUnits": 6.75,
+      "widthMode": "wide",
+      "maxLines": 2,
+      "tileWidthPx": 117.2,
+      "tileHeightPx": 75.33,
+      "fontPx": 16,
+      "lines": [
+        "have a",
+        "stomachache"
+      ],
+      "textScaleX": 1,
+      "widestLinePx": 104.98,
+      "textSafeWidthPx": 109.2
+    },
+    {
+      "label": "communicate",
+      "laneCount": 3,
+      "laneCap": 3,
+      "requiredUnits": 6.77,
+      "widthMode": "wide",
+      "maxLines": 1,
+      "tileWidthPx": 117.2,
+      "tileHeightPx": 67.26,
+      "fontPx": 16,
+      "lines": [
+        "communicate"
+      ],
+      "textScaleX": 1,
+      "widestLinePx": 107.25,
+      "textSafeWidthPx": 109.2
+    },
+    {
+      "label": "midsummer",
+      "laneCount": 3,
+      "laneCap": 3,
+      "requiredUnits": 5.88,
+      "widthMode": "wide",
+      "maxLines": 1,
+      "tileWidthPx": 117.2,
+      "tileHeightPx": 67.26,
+      "fontPx": 18,
+      "lines": [
+        "midsummer"
+      ],
+      "textScaleX": 1,
+      "widestLinePx": 107.8,
+      "textSafeWidthPx": 109.2
+    }
+  ],
+  "previouslyUnreadableLabels": {
+    "source": "production-label-scan-before-390x844.json (commit 6bcbfc0, 4 lanes, shrink-to-fit)",
+    "labels": [
+      {
+        "label": "communicate",
+        "before": {
+          "laneCount": 4,
+          "fontPx": 11,
+          "lines": [
+            "communicate"
+          ]
+        },
+        "after": {
+          "laneCount": 3,
+          "fontPx": 16,
+          "lines": [
+            "communicate"
+          ],
+          "textScaleX": 1
+        }
+      },
+      {
+        "label": "development",
+        "before": {
+          "laneCount": 4,
+          "fontPx": 11,
+          "lines": [
+            "development"
+          ]
+        },
+        "after": {
+          "laneCount": 3,
+          "fontPx": 16,
+          "lines": [
+            "development"
+          ],
+          "textScaleX": 1
+        }
+      },
+      {
+        "label": "documentary",
+        "before": {
+          "laneCount": 4,
+          "fontPx": 11,
+          "lines": [
+            "documentary"
+          ]
+        },
+        "after": {
+          "laneCount": 3,
+          "fontPx": 16,
+          "lines": [
+            "documentary"
+          ],
+          "textScaleX": 1
+        }
+      },
+      {
+        "label": "embarrassing",
+        "before": {
+          "laneCount": 4,
+          "fontPx": 11,
+          "lines": [
+            "embarrassing"
+          ]
+        },
+        "after": {
+          "laneCount": 3,
+          "fontPx": 16,
+          "lines": [
+            "embarrassing"
+          ],
+          "textScaleX": 1
+        }
+      },
+      {
+        "label": "have a stomachache",
+        "before": {
+          "laneCount": 4,
+          "fontPx": 11,
+          "lines": [
+            "have a",
+            "stomachache"
+          ]
+        },
+        "after": {
+          "laneCount": 3,
+          "fontPx": 16,
+          "lines": [
+            "have a",
+            "stomachache"
+          ],
+          "textScaleX": 1
+        }
+      },
+      {
+        "label": "independence",
+        "before": {
+          "laneCount": 4,
+          "fontPx": 11,
+          "lines": [
+            "independence"
+          ]
+        },
+        "after": {
+          "laneCount": 3,
+          "fontPx": 15,
+          "lines": [
+            "independence"
+          ],
+          "textScaleX": 1
+        }
+      },
+      {
+        "label": "midsummer",
+        "before": {
+          "laneCount": 4,
+          "fontPx": 11,
+          "lines": [
+            "midsummer"
+          ]
+        },
+        "after": {
+          "laneCount": 3,
+          "fontPx": 18,
+          "lines": [
+            "midsummer"
+          ],
+          "textScaleX": 1
+        }
+      },
+      {
+        "label": "neighborhood",
+        "before": {
+          "laneCount": 4,
+          "fontPx": 11,
+          "lines": [
+            "neighborhood"
+          ]
+        },
+        "after": {
+          "laneCount": 3,
+          "fontPx": 15,
+          "lines": [
+            "neighborhood"
+          ],
+          "textScaleX": 1
+        }
+      },
+      {
+        "label": "policewoman",
+        "before": {
+          "laneCount": 4,
+          "fontPx": 11,
+          "lines": [
+            "policewoman"
+          ]
+        },
+        "after": {
+          "laneCount": 3,
+          "fontPx": 16,
+          "lines": [
+            "policewoman"
+          ],
+          "textScaleX": 1
+        }
+      },
+      {
+        "label": "southwestern",
+        "before": {
+          "laneCount": 4,
+          "fontPx": 11,
+          "lines": [
+            "southwestern"
+          ]
+        },
+        "after": {
+          "laneCount": 3,
+          "fontPx": 16,
+          "lines": [
+            "southwestern"
+          ],
+          "textScaleX": 1
+        }
+      },
+      {
+        "label": "stomachache",
+        "before": {
+          "laneCount": 4,
+          "fontPx": 11,
+          "lines": [
+            "stomachache"
+          ]
+        },
+        "after": {
+          "laneCount": 3,
+          "fontPx": 16,
+          "lines": [
+            "stomachache"
+          ],
+          "textScaleX": 1
+        }
+      },
+      {
+        "label": "visit grandparents",
+        "before": {
+          "laneCount": 4,
+          "fontPx": 11,
+          "lines": [
+            "visit",
+            "grandparents"
+          ]
+        },
+        "after": {
+          "laneCount": 3,
+          "fontPx": 16,
+          "lines": [
+            "visit",
+            "grandparents"
+          ],
+          "textScaleX": 1
+        }
+      }
+    ]
+  }
+}

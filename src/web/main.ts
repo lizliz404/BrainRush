@@ -162,15 +162,6 @@ export function bootWebRush(): { destroy: () => void } {
       tuningRenderer = m.renderTuningModal;
     });
   };
-  let gameOverRenderer: typeof import('../rush-shell/renderGameOver').renderGameOverModal | null = null;
-  let gameOverLoading = false;
-  const prepareGameOverOverlay = () => {
-    if (gameOverRenderer || gameOverLoading) return;
-    gameOverLoading = true;
-    void import('../rush-shell/renderGameOver').then((m) => {
-      gameOverRenderer = m.renderGameOverModal;
-    });
-  };
   let modals: WebNativeModals | null = null;
   let modalsPromise: Promise<WebNativeModals> | null = null;
   const openModalLazy = (kind: 'mistakes' | 'data' | 'feedback') => {
@@ -222,10 +213,6 @@ export function bootWebRush(): { destroy: () => void } {
     prepareTuningOverlay,
     renderTuningOverlay: (c, reg, st, acts) => {
       tuningRenderer?.(c, reg, st, acts);
-    },
-    prepareGameOverOverlay,
-    renderGameOverOverlay: (c, reg, st, snap, plat, acts, timeMs) => {
-      gameOverRenderer?.(c, reg, st, snap, plat, acts, timeMs);
     },
     setScreenReaderStatus: (text) => {
       srStatus.textContent = text;
@@ -298,6 +285,17 @@ export function bootWebRush(): { destroy: () => void } {
     rafId = requestAnimationFrame(frame);
   };
   rafId = requestAnimationFrame(frame);
+
+  // Dock + rank overlay are menu chrome: fetch right away, off the critical path.
+  shell.preloadDock();
+
+  // Gameplay / game-over screens are warmed once the menu has painted, so the first Play tap is
+  // instant while the initial JS+CSS payload stays clear of the 130 KB budget.
+  if (typeof window.requestIdleCallback === 'function') {
+    window.requestIdleCallback(() => shell.preloadPlayScreens(), { timeout: 2000 });
+  } else {
+    window.setTimeout(() => shell.preloadPlayScreens(), 1200);
+  }
 
   return {
     destroy: () => {

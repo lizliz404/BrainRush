@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Brain Rush production label readability scan</title>
+    <link rel="stylesheet" href="/play/rush/src/fonts.css" />
+    <style>
+      html, body { margin: 0; background: #07111f; color: #e2e8f0; font: 14px/1.5 system-ui, sans-serif; }
+      pre { padding: 16px; white-space: pre-wrap; }
+    </style>
+  </head>
+  <body>
+    <pre id="log">scanning…</pre>
+    <canvas id="measure" width="16" height="16" hidden></canvas>
+    <script type="module">
+      import { WORD_PACK_TSV } from '/play/rush/src/data/word-pack.generated.ts';
+      import { layoutAnswerTileText } from '/play/rush/src/game/renderer.ts';
+      import {
+        ANSWER_TILE_PLAN_FONT_PX,
+        computeArenaMetrics,
+        planAnswerContainerLayout,
+        resolveAnswerTileBounds,
+      } from '/play/rush/src/game/simulation.ts';
+
+      const params = new URLSearchParams(location.search);
+      const width = Number(params.get('w') || 390);
+      const height = Number(params.get('h') || 844);
+      const maxLanes = Number(params.get('maxLanes') || (height > width ? 4 : 5));
+
+      const ctx = document.getElementById('measure').getContext('2d');
+      const rows = WORD_PACK_TSV.split('\n').map((line) => line.split('\t'));
+      const english = rows.map((row) => row[0]);
+      const chinese = rows.map((row) => row[1]).filter(Boolean);
+
+      const measureLabel = (label) => {
+        const plan = planAnswerContainerLayout([label], false);
+        const laneCount = Math.max(2, Math.min(maxLanes, plan.laneCap));
+        const metrics = computeArenaMetrics(width, height, laneCount);
+        const block = { x: 0, y: 0, tileLayout: plan.layout };
+        const bounds = resolveAnswerTileBounds(block, metrics, width);
+        const baseHeightPx = (metrics.blockHeightPct / 100) * height;
+        const tileWidthPx = (bounds.widthPct / 100) * width;
+        const tileHeightPx = (bounds.heightPct / 100) * height;
+        const layout = layoutAnswerTileText(
+          ctx,
+          label,
+          false,
+          tileWidthPx,
+          tileHeightPx,
+          baseHeightPx,
+          plan.layout.maxLines,
+        );
+        ctx.font = `700 ${layout.fontPx}px "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Noto Sans SC", "HarmonyOS Sans SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif`;
+        const widestLinePx = layout.lines.reduce(
+          (widest, line) => Math.max(widest, ctx.measureText(line).width),
+          0,
+        );
+        return {
+          label,
+          laneCount,
+          laneCap: plan.laneCap,
+          requiredUnits: Number(plan.requiredUnits.toFixed(2)),
+          widthMode: plan.layout.widthMode,
+          maxLines: plan.layout.maxLines,
+          tileWidthPx: Number(tileWidthPx.toFixed(2)),
+          tileHeightPx: Number(tileHeightPx.toFixed(2)),
+          fontPx: layout.fontPx,
+          lines: layout.lines,
+          textScaleX: Number(layout.textScaleX.toFixed(3)),
+          widestLinePx: Number(widestLinePx.toFixed(2)),
+          textSafeWidthPx: Number((tileWidthPx - 8).toFixed(2)),
+        };
+      };
+
+      const requested = (params.get('labels') || '')
+        .split('|')
+        .map((entry) => entry.trim())
+        .filter(Boolean);
+
+      const scan = (labels) => {
+        const results = labels.map(measureLabel);
+        const belowFloor = results.filter((r) => r.fontPx < 12);
+        const squashed = results.filter((r) => r.textScaleX < 1);
+        const overflowing = results.filter(
+          (r) => r.widestLinePx > Math.max(12, r.tileWidthPx - 8) + 0.01,
+        );
+        const laneCounts = {};
+        for (const r of results) laneCounts[r.laneCount] = (laneCounts[r.laneCount] || 0) + 1;
+        return {
+          count: results.length,
+          laneCounts,
+          belowFloor: belowFloor.map((r) => ({ label: r.label, fontPx: r.fontPx, laneCount: r.laneCount })),
+          squashed: squashed.map((r) => ({ label: r.label, textScaleX: r.textScaleX })),
+          overflowing: overflowing.map((r) => ({ label: r.label, widestLinePx: r.widestLinePx, textSafeWidthPx: r.textSafeWidthPx })),
+          minimumFontPx: results.reduce((min, r) => Math.min(min, r.fontPx), Infinity),
+          named: [
+            'development',
+            'independence',
+            'stomachache',
+            'have a stomachache',
+            'communicate',
+            'midsummer',
+          ].map((label) => results.find((r) => r.label === label) || measureLabel(label)),
+          requested: requested.map(
+            (label) => results.find((r) => r.label === label) || measureLabel(label),
+          ),
+          narrowest: [...results]
+            .sort((a, b) => a.fontPx - b.fontPx || b.requiredUnits - a.requiredUnits)
+            .slice(0, 12),
+          tightestByMargin: [...results]
+            .sort(
+              (a, b) =>
+                a.textSafeWidthPx - a.widestLinePx - (b.textSafeWidthPx - b.widestLinePx),
+            )
+            .slice(0, 10)
+            .map((r) => ({ ...r, marginPx: Number((r.textSafeWidthPx - r.widestLinePx).toFixed(2)) })),
+        };
+      };
+
+      await document.fonts.ready;
+      const started = performance.now();
+      const englishScan = scan(english);
+      const chineseScan = scan(chinese);
+      window.__scan = {
+        capturedAtUtc: new Date().toISOString(),
+        viewport: { width, height, maxLanes, deviceScaleFactor: 1 },
+        planFontPx: ANSWER_TILE_PLAN_FONT_PX,
+        methodology:
+          'Each production label is measured with the real canvas font stack as the visible correct answer, using the wave container it would impose by itself; laneCount = min(maxLanes, laneCap). Longer distractors can only keep or widen tiles.',
+        elapsedMs: Math.round(performance.now() - started),
+        english: englishScan,
+        chinese: chineseScan,
+      };
+      document.getElementById('log').textContent = JSON.stringify(
+        { english: englishScan.belowFloor, odd: englishScan.narrowest.slice(0, 6), chinese: chineseScan.belowFloor },
+        null,
+        2,
+      );
+    </script>
+  </body>
+</html>
