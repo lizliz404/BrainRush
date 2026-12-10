@@ -1,14 +1,14 @@
 /**
  * Lightweight zero-dep native <dialog> modals for Web-only rich HTML tasks:
- * 1) Mistake Book list + CSV export + Revenge Drill
- * 2) Local Data JSON export + Reset (with Undo toast)
+ * 1) Mistake Book list + Revenge Drill
+ * 2) Local Data backup download + Reset (two-step confirm, then Undo toast)
  * 3) Info page (one scroll, see infoPage.ts) that also carries the feedback form
  * Zero React, zero Tailwind.
  */
 
 import './nativeModals.css';
 import { SubjectMode } from '../../types';
-import { downloadTextFile, escapeCsvCell } from '../game/storage';
+import { downloadTextFile } from '../game/storage';
 import { getLocalDateSeed } from '../../utils/random';
 import type { RushShellController } from '../rush-shell/state';
 import type { ShellLang } from '../rush-shell/types';
@@ -18,6 +18,10 @@ import { el } from './dom';
 export class WebNativeModals {
   private readonly dialog: HTMLDialogElement;
   private mistakeTab: SubjectMode = SubjectMode.MATH;
+  /** Which subject's mistakes the player asked to clear; the second tap confirms. */
+  private clearConfirm: SubjectMode | null = null;
+  /** Whether the data panel is asking the player to confirm the reset. */
+  private resetConfirm = false;
   private backdropDown = false;
   /** Live listeners owned by the current render (the Info page's scroll spy). */
   private pageCleanup: (() => void) | null = null;
@@ -47,6 +51,8 @@ export class WebNativeModals {
 
   public open(kind: 'mistakes' | 'data' | 'feedback'): void {
     this.backdropDown = false;
+    this.clearConfirm = null;
+    this.resetConfirm = false;
     this.mistakeTab = this.shell.state.subjectMode;
     if (kind === 'mistakes') this.renderMistakes();
     else if (kind === 'data') this.renderData();
@@ -96,6 +102,7 @@ export class WebNativeModals {
       btn.type = 'button';
       btn.onclick = () => {
         this.mistakeTab = sub;
+        this.clearConfirm = null;
         this.renderMistakes();
       };
       tabs.appendChild(btn);
@@ -119,10 +126,15 @@ export class WebNativeModals {
         const row = el('div', 'br-item');
         const left = el('div');
         left.appendChild(el('div', 'br-mono', m.questionText));
-        const picked = m.selectedAnswer ?? (zh ? '漏接' : 'Missed');
-        const sub = el('div', 'br-muted', `${zh ? '你选了' : 'Picked'}: ${picked}`);
-        left.appendChild(sub);
-        const ans = el('div', 'br-mono', m.correctAnswer);
+        // A missed question was not "picked": it gets its own sentence, no label.
+        const picked =
+          m.selectedAnswer == null
+            ? zh
+              ? '没接住'
+              : 'Not answered'
+            : `${zh ? '你选了' : 'Picked'}: ${m.selectedAnswer}`;
+        left.appendChild(el('div', 'br-muted', picked));
+        const ans = el('div', 'br-mono', `${zh ? '答案' : 'Answer'}: ${m.correctAnswer}`);
         ans.style.color = 'var(--br-emerald)';
         row.append(left, ans);
         list.appendChild(row);
@@ -131,47 +143,80 @@ export class WebNativeModals {
     body.appendChild(list);
 
     const footer = el('div', 'br-row');
-    const leftActs = el('div', 'br-row');
-    const csvBtn = el('button', 'br-btn', zh ? '导出 CSV' : 'Export CSV');
-    csvBtn.type = 'button';
-    csvBtn.onclick = () => {
-      const rows = [
-        ['Subject', 'Question', 'Correct Answer', 'Your Answer', 'Timestamp'],
-        ...[...book[SubjectMode.MATH], ...book[SubjectMode.WORD]].map((m) => [
-          m.subjectMode,
-          m.questionText,
-          m.correctAnswer,
-          m.selectedAnswer ?? 'MISSED',
-          m.timestamp,
-        ]),
-      ];
-      const csv = rows.map((r) => r.map(escapeCsvCell).join(',')).join('\n');
-      downloadTextFile(`brain-rush-mistakes-${getLocalDateSeed()}.csv`, csv, 'text/csv;charset=utf-8');
-      this.shell.showToast(zh ? '已导出 CSV。' : 'Mistakes CSV exported.');
-    };
-    leftActs.appendChild(csvBtn);
+    if (this.clearConfirm === this.mistakeTab && items.length > 0) {
+      const subjectZh = this.mistakeTab === SubjectMode.MATH ? '口算' : '单词';
+      const subjectEn = this.mistakeTab === SubjectMode.MATH ? 'math' : 'word';
+      footer.appendChild(
+        this.confirmBlock({
+          question: zh
+            ? `清空 ${items.length} 道${subjectZh}错题？清空后无法恢复。`
+            : `Clear all ${items.length} ${subjectEn} ${items.length === 1 ? 'mistake' : 'mistakes'}? There is no undo.`,
+          keep: zh ? '保留' : 'Keep',
+          go: zh ? '确认清空' : 'Clear them',
+          onKeep: () => {
+            this.clearConfirm = null;
+            this.renderMistakes();
+          },
+          onGo: () => {
+            this.clearConfirm = null;
+            this.shell.clearSubjectMistakes(this.mistakeTab);
+            this.renderMistakes();
+            // The button that had focus is gone; the tab row is the panel's remaining anchor.
+            this.dialog.querySelector<HTMLButtonElement>('.br-tabs .br-btn')?.focus();
+          },
+        }),
+      );
+    } else {
+      if (items.length > 0) {
+        const leftActs = el('div', 'br-row');
+        const clearBtn = el('button', 'br-btn danger', zh ? '清空' : 'Clear');
+        clearBtn.type = 'button';
+        clearBtn.onclick = () => {
+          this.clearConfirm = this.mistakeTab;
+          this.renderMistakes();
+        };
+        leftActs.appendChild(clearBtn);
+        footer.appendChild(leftActs);
 
-    if (items.length > 0) {
-      const clearBtn = el('button', 'br-btn danger', zh ? '清空' : 'Clear');
-      clearBtn.type = 'button';
-      clearBtn.onclick = () => {
-        this.shell.clearSubjectMistakes(this.mistakeTab);
-        this.renderMistakes();
-      };
-      leftActs.appendChild(clearBtn);
-    }
-    footer.appendChild(leftActs);
-
-    if (items.length > 0) {
-      const drillBtn = el('button', 'br-btn gold', zh ? '错题复仇' : 'Drill Mistakes');
-      drillBtn.type = 'button';
-      drillBtn.onclick = () => {
-        this.dialog.close();
-        this.shell.startMistakeDrill(this.mistakeTab, items);
-      };
-      footer.appendChild(drillBtn);
+        const drillBtn = el('button', 'br-btn gold', zh ? '错题复仇' : 'Drill Mistakes');
+        drillBtn.type = 'button';
+        drillBtn.onclick = () => {
+          this.dialog.close();
+          this.shell.startMistakeDrill(this.mistakeTab, items);
+        };
+        footer.appendChild(drillBtn);
+      }
     }
     body.appendChild(footer);
+  }
+
+  /**
+   * A destructive action asks once, in place, and names what will be removed.
+   * The first button keeps the data; the second one names the deletion itself.
+   */
+  private confirmBlock(opts: {
+    question: string;
+    keep: string;
+    go: string;
+    onKeep: () => void;
+    onGo: () => void;
+  }): HTMLElement {
+    const wrap = el('div', 'br-row');
+    const question = el('p', 'br-muted', opts.question);
+    question.tabIndex = -1;
+    question.style.flex = '1 1 100%';
+    const actions = el('div', 'br-row');
+    const keep = el('button', 'br-btn', opts.keep);
+    keep.type = 'button';
+    keep.onclick = opts.onKeep;
+    const go = el('button', 'br-btn danger', opts.go);
+    go.type = 'button';
+    go.onclick = opts.onGo;
+    actions.append(keep, go);
+    wrap.append(question, actions);
+    // Read out the new question instead of leaving focus on the button that vanished.
+    queueMicrotask(() => question.focus());
+    return wrap;
   }
 
   /** Local data export + reset. Was a tab; it is its own panel now. */
@@ -188,8 +233,9 @@ export class WebNativeModals {
           : 'All scores, unlocks, mistakes, and settings stay locally in your browser — nothing is uploaded.',
       ),
     );
+    // One export path for one dataset: the whole local state, once per record.
     const row = el('div', 'br-row');
-    const expBtn = el('button', 'br-btn primary', zh ? '导出 JSON 备份' : 'Export JSON Backup');
+    const expBtn = el('button', 'br-btn primary', zh ? '下载备份文件' : 'Download backup file');
     expBtn.type = 'button';
     expBtn.onclick = () => {
       const data = this.shell.getDataExport();
@@ -200,13 +246,34 @@ export class WebNativeModals {
       );
       this.shell.showToast(zh ? '本机数据已导出。' : 'Local data exported.');
     };
-    const resetBtn = el('button', 'br-btn danger', zh ? '重置全部数据' : 'Reset Local Data');
-    resetBtn.type = 'button';
-    resetBtn.onclick = () => {
-      this.shell.clearAllData();
-      this.dialog.close();
-    };
-    row.append(expBtn, resetBtn);
+    if (this.resetConfirm) {
+      row.appendChild(
+        this.confirmBlock({
+          question: zh
+            ? '重置本机的全部数据？成绩、解锁、错题本和设置都会被删除。'
+            : 'Reset everything on this device? Scores, unlocks, mistakes and settings will be deleted.',
+          keep: zh ? '保留' : 'Keep',
+          go: zh ? '确认重置' : 'Reset now',
+          onKeep: () => {
+            this.resetConfirm = false;
+            this.renderData();
+          },
+          onGo: () => {
+            this.resetConfirm = false;
+            this.shell.clearAllData();
+            this.dialog.close();
+          },
+        }),
+      );
+    } else {
+      const resetBtn = el('button', 'br-btn danger', zh ? '重置全部数据' : 'Reset Local Data');
+      resetBtn.type = 'button';
+      resetBtn.onclick = () => {
+        this.resetConfirm = true;
+        this.renderData();
+      };
+      row.append(expBtn, resetBtn);
+    }
     body.appendChild(row);
   }
 
