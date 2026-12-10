@@ -28,7 +28,7 @@ driven once per label and the audio state is read from counters.
 | Play Again (Space) | 1 | running | `game` | 27 |
 | Back arrow to menu | 1 | running | `menu` | 45 |
 
-Chain order: `menu@0.0s, game@2.0s, game@67.6s, menu@69.1s`.
+Chain order: `menu@0.0s, game@2.0s, game@69.1s, menu@70.6s`.
 
 BGM mode is read from the one low-pass filter each BGM chain builds: `audioCore.ts`
 uses 1350 Hz for menu and 1900 Hz for game, and SFX never create a filter, so the

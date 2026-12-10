@@ -125,13 +125,17 @@ shot("03-playing")
 # 3. The 60s sprint ends on its own clock. One BGM bar is <= 3.2s, so a quiet
 #    4s window means the music stopped, which only a finished run does.
 mark("run-started")
-wait(62)
+wait(30)
 quiet = None
-for _ in range(12):
+# Keep the tab in front: a background tab throttles rAF and the sim crawls,
+# so the sprint would still be running long after its 60s clock.
+for tick in range(40):
+    if tick % 5 == 0:
+        activate_tab(tab)
     quiet = ejs("(() => { const now = performance.now(); return window.__audioProbe.oscStarts.filter((o) => now - o.t < 4000).length; })()")
     if quiet == 0:
         break
-    time.sleep(0.5)
+    time.sleep(2.0)
 print("[run] game over reached (no audio scheduled in 4s):", quiet == 0, flush=True)
 if quiet != 0:
     raise SystemExit("run did not end; refusing to write misleading evidence")

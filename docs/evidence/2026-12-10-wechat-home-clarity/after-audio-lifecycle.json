@@ -8,7 +8,7 @@
   "marks": [
     {
       "label": "boot-no-gesture",
-      "t": 4025,
+      "t": 4028,
       "ctxCount": 0,
       "ctxState": null,
       "oscTotal": 0,
@@ -20,7 +20,7 @@
     },
     {
       "label": "menu-after-gesture",
-      "t": 5430,
+      "t": 5437,
       "ctxCount": 1,
       "ctxState": "running",
       "oscTotal": 9,
@@ -28,7 +28,7 @@
       "oscLast4000ms": 9,
       "bgmChains": [
         {
-          "t": 4125,
+          "t": 4130,
           "hz": 1350,
           "mode": "menu"
         }
@@ -38,7 +38,7 @@
     },
     {
       "label": "playing-1.5s",
-      "t": 7646,
+      "t": 7652,
       "ctxCount": 1,
       "ctxState": "running",
       "oscTotal": 45,
@@ -46,12 +46,12 @@
       "oscLast4000ms": 45,
       "bgmChains": [
         {
-          "t": 4125,
+          "t": 4130,
           "hz": 1350,
           "mode": "menu"
         },
         {
-          "t": 6130,
+          "t": 6142,
           "hz": 1900,
           "mode": "game"
         }
@@ -61,7 +61,7 @@
     },
     {
       "label": "run-started",
-      "t": 7747,
+      "t": 7740,
       "ctxCount": 1,
       "ctxState": "running",
       "oscTotal": 45,
@@ -69,12 +69,12 @@
       "oscLast4000ms": 45,
       "bgmChains": [
         {
-          "t": 4125,
+          "t": 4130,
           "hz": 1350,
           "mode": "menu"
         },
         {
-          "t": 6130,
+          "t": 6142,
           "hz": 1900,
           "mode": "game"
         }
@@ -84,7 +84,7 @@
     },
     {
       "label": "gameover-idle-1.4s",
-      "t": 71661,
+      "t": 73171,
       "ctxCount": 1,
       "ctxState": "running",
       "oscTotal": 459,
@@ -92,12 +92,12 @@
       "oscLast4000ms": 0,
       "bgmChains": [
         {
-          "t": 4125,
+          "t": 4130,
           "hz": 1350,
           "mode": "menu"
         },
         {
-          "t": 6130,
+          "t": 6142,
           "hz": 1900,
           "mode": "game"
         }
@@ -107,7 +107,7 @@
     },
     {
       "label": "playagain-1.5s",
-      "t": 73253,
+      "t": 74746,
       "ctxCount": 1,
       "ctxState": "running",
       "oscTotal": 486,
@@ -115,17 +115,17 @@
       "oscLast4000ms": 27,
       "bgmChains": [
         {
-          "t": 4125,
+          "t": 4130,
           "hz": 1350,
           "mode": "menu"
         },
         {
-          "t": 6130,
+          "t": 6142,
           "hz": 1900,
           "mode": "game"
         },
         {
-          "t": 71750,
+          "t": 73242,
           "hz": 1900,
           "mode": "game"
         }
@@ -135,7 +135,7 @@
     },
     {
       "label": "menu-bgm-restored",
-      "t": 74957,
+      "t": 76450,
       "ctxCount": 1,
       "ctxState": "running",
       "oscTotal": 504,
@@ -143,22 +143,22 @@
       "oscLast4000ms": 45,
       "bgmChains": [
         {
-          "t": 4125,
+          "t": 4130,
           "hz": 1350,
           "mode": "menu"
         },
         {
-          "t": 6130,
+          "t": 6142,
           "hz": 1900,
           "mode": "game"
         },
         {
-          "t": 71750,
+          "t": 73242,
           "hz": 1900,
           "mode": "game"
         },
         {
-          "t": 73254,
+          "t": 74748,
           "hz": 1350,
           "mode": "menu"
         }
@@ -170,14 +170,14 @@
   "bgmChains": [
     "menu@0.0s",
     "game@2.0s",
-    "game@67.6s",
-    "menu@69.1s"
+    "game@69.1s",
+    "menu@70.6s"
   ],
   "snapshot": {
     "marks": [
       {
         "label": "boot-no-gesture",
-        "t": 4025,
+        "t": 4028,
         "ctxCount": 0,
         "ctxState": null,
         "oscTotal": 0,
@@ -189,7 +189,7 @@
       },
       {
         "label": "menu-after-gesture",
-        "t": 5430,
+        "t": 5437,
         "ctxCount": 1,
         "ctxState": "running",
         "oscTotal": 9,
@@ -197,7 +197,7 @@
         "oscLast4000ms": 9,
         "bgmChains": [
           {
-            "t": 4125,
+            "t": 4130,
             "hz": 1350,
             "mode": "menu"
           }
@@ -207,7 +207,7 @@
       },
       {
         "label": "playing-1.5s",
-        "t": 7646,
+        "t": 7652,
         "ctxCount": 1,
         "ctxState": "running",
         "oscTotal": 45,
@@ -215,12 +215,12 @@
         "oscLast4000ms": 45,
         "bgmChains": [
           {
-            "t": 4125,
+            "t": 4130,
             "hz": 1350,
             "mode": "menu"
           },
           {
-            "t": 6130,
+            "t": 6142,
             "hz": 1900,
             "mode": "game"
           }
@@ -230,7 +230,7 @@
       },
       {
         "label": "run-started",
-        "t": 7747,
+        "t": 7740,
         "ctxCount": 1,
         "ctxState": "running",
         "oscTotal": 45,
@@ -238,12 +238,12 @@
         "oscLast4000ms": 45,
         "bgmChains": [
           {
-            "t": 4125,
+            "t": 4130,
             "hz": 1350,
             "mode": "menu"
           },
           {
-            "t": 6130,
+            "t": 6142,
             "hz": 1900,
             "mode": "game"
           }
@@ -253,7 +253,7 @@
       },
       {
         "label": "gameover-idle-1.4s",
-        "t": 71661,
+        "t": 73171,
         "ctxCount": 1,
         "ctxState": "running",
         "oscTotal": 459,
@@ -261,12 +261,12 @@
         "oscLast4000ms": 0,
         "bgmChains": [
           {
-            "t": 4125,
+            "t": 4130,
             "hz": 1350,
             "mode": "menu"
           },
           {
-            "t": 6130,
+            "t": 6142,
             "hz": 1900,
             "mode": "game"
           }
@@ -276,7 +276,7 @@
       },
       {
         "label": "playagain-1.5s",
-        "t": 73253,
+        "t": 74746,
         "ctxCount": 1,
         "ctxState": "running",
         "oscTotal": 486,
@@ -284,17 +284,17 @@
         "oscLast4000ms": 27,
         "bgmChains": [
           {
-            "t": 4125,
+            "t": 4130,
             "hz": 1350,
             "mode": "menu"
           },
           {
-            "t": 6130,
+            "t": 6142,
             "hz": 1900,
             "mode": "game"
           },
           {
-            "t": 71750,
+            "t": 73242,
             "hz": 1900,
             "mode": "game"
           }
@@ -304,7 +304,7 @@
       },
       {
         "label": "menu-bgm-restored",
-        "t": 74957,
+        "t": 76450,
         "ctxCount": 1,
         "ctxState": "running",
         "oscTotal": 504,
@@ -312,22 +312,22 @@
         "oscLast4000ms": 45,
         "bgmChains": [
           {
-            "t": 4125,
+            "t": 4130,
             "hz": 1350,
             "mode": "menu"
           },
           {
-            "t": 6130,
+            "t": 6142,
             "hz": 1900,
             "mode": "game"
           },
           {
-            "t": 71750,
+            "t": 73242,
             "hz": 1900,
             "mode": "game"
           },
           {
-            "t": 73254,
+            "t": 74748,
             "hz": 1350,
             "mode": "menu"
           }
@@ -340,32 +340,32 @@
     "ctxCount": 1,
     "ctxStates": [
       {
-        "t": 4125,
+        "t": 4130,
         "state": "running"
       },
       {
-        "t": 4128,
+        "t": 4144,
         "state": "running"
       }
     ],
     "bgmChains": [
       {
-        "t": 4125,
+        "t": 4130,
         "hz": 1350,
         "mode": "menu"
       },
       {
-        "t": 6130,
+        "t": 6142,
         "hz": 1900,
         "mode": "game"
       },
       {
-        "t": 71750,
+        "t": 73242,
         "hz": 1900,
         "mode": "game"
       },
       {
-        "t": 73254,
+        "t": 74748,
         "hz": 1350,
         "mode": "menu"
       }
@@ -378,46 +378,41 @@
       "8": 14,
       "9": 2,
       "11": 14,
-      "12": 2,
-      "13": 14,
+      "13": 16,
       "15": 13,
       "16": 2,
       "17": 14,
-      "19": 14,
-      "20": 2,
+      "19": 16,
       "21": 14,
       "23": 15,
-      "26": 14,
-      "27": 2,
+      "26": 16,
       "28": 14,
+      "29": 2,
       "30": 14,
       "32": 15,
       "34": 16,
       "36": 14,
+      "37": 2,
       "38": 14,
       "39": 2,
-      "41": 15,
+      "41": 13,
+      "42": 2,
       "43": 14,
-      "44": 2,
-      "45": 14,
+      "45": 16,
       "47": 16,
-      "49": 15,
-      "51": 14,
-      "52": 2,
+      "49": 13,
+      "51": 16,
       "53": 14,
-      "55": 2,
-      "56": 14,
-      "58": 15,
+      "54": 2,
+      "56": 16,
+      "58": 13,
       "60": 16,
-      "62": 14,
-      "63": 2,
+      "62": 16,
       "64": 14,
-      "65": 2,
       "66": 4,
-      "71": 14,
-      "72": 13,
-      "73": 9,
-      "74": 9
+      "73": 27,
+      "74": 9,
+      "76": 9
     }
   }
 }
