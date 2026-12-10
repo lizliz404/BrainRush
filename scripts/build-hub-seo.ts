@@ -12,9 +12,30 @@ const rushStorefrontDir = path.join(distDir, 'rush');
 
 async function copyPublicAssets() {
   const cardsDistDir = path.join(distDir, 'cards');
+  const fontsDistDir = path.join(distDir, 'fonts');
   await mkdir(playRushDistDir, { recursive: true });
   await mkdir(rushStorefrontDir, { recursive: true });
   await mkdir(cardsDistDir, { recursive: true });
+  await mkdir(fontsDistDir, { recursive: true });
+
+  const hubFontAssets: Array<[source: string, fileName: string]> = [
+    [
+      path.join(root, 'node_modules/@fontsource/silkscreen/files/silkscreen-latin-700-normal.woff2'),
+      'silkscreen-latin-700-normal.woff2',
+    ],
+    [
+      path.join(root, 'node_modules/@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2'),
+      'jetbrains-mono-latin-wght-normal.woff2',
+    ],
+    [
+      path.join(root, 'src/assets/fonts/zcool-huangyou-ui.woff2'),
+      'zcool-huangyou-ui.woff2',
+    ],
+  ];
+
+  for (const [source, fileName] of hubFontAssets) {
+    await copyFile(source, path.join(fontsDistDir, fileName));
+  }
 
   const rushRuntimeAssets = [
     'brain-rush-icon.svg',

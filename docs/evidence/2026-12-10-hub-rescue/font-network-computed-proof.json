@@ -1,0 +1,201 @@
+{
+  "hubDesktop": {
+    "viewport": "desktop",
+    "cssViewport": {
+      "width": 1440,
+      "height": 1000
+    },
+    "fontRequests": [
+      {
+        "url": "http://127.0.0.1:4177/fonts/silkscreen-latin-700-normal.woff2",
+        "resourceType": "font",
+        "status": 200
+      },
+      {
+        "url": "http://127.0.0.1:4177/fonts/jetbrains-mono-latin-wght-normal.woff2",
+        "resourceType": "font",
+        "status": 200
+      }
+    ],
+    "computed": {
+      "body": {
+        "fontFamily": "\"PingFang SC\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", \"Noto Sans SC\", \"HarmonyOS Sans SC\", \"Microsoft YaHei\", system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "color": "rgb(248, 250, 252)",
+        "text": "BrainRushArcade / 07Flappy FPVAfterbellRewire CityBrain RushHoloPinchTraumaGRID-7 · Pocket ShellBrainRush · by Lizllms.txt·robots.txt(() => {\n  document.addEventListener('click', (event) => {\n    const link = event.target && event.target.closest && event.target.closest('a[data-hub-game]');\n    if (!link) return;\n    try {\n      sessionStorage.setItem('br_from_hub', link.getAttribute('data-hub-game') || '');\n    } catch (_) {}\n  });\n})();"
+      },
+      "brand": {
+        "fontFamily": "Silkscreen, \"JetBrains Mono Variable\", \"PingFang SC\", \"Noto Sans CJK SC\", ui-monospace, monospace",
+        "fontSize": "15px",
+        "fontWeight": "700",
+        "color": "rgb(248, 250, 252)",
+        "text": "BrainRush"
+      },
+      "tagline": {
+        "fontFamily": "\"JetBrains Mono Variable\", \"PingFang SC\", \"Noto Sans CJK SC\", ui-monospace, monospace",
+        "fontSize": "11px",
+        "fontWeight": "650",
+        "color": "rgb(56, 189, 248)",
+        "text": "Arcade / 07"
+      },
+      "firstCardTitle": {
+        "fontFamily": "Silkscreen, \"JetBrains Mono Variable\", \"PingFang SC\", \"Noto Sans CJK SC\", ui-monospace, monospace",
+        "fontSize": "12.5px",
+        "fontWeight": "700",
+        "color": "rgb(248, 250, 252)",
+        "text": "Flappy FPV"
+      },
+      "loadedFontFaces": [
+        {
+          "family": "Silkscreen",
+          "weight": "700",
+          "status": "loaded"
+        },
+        {
+          "family": "JetBrains Mono Variable",
+          "weight": "400 800",
+          "status": "loaded"
+        },
+        {
+          "family": "ZCOOL QingKe HuangYou",
+          "weight": "400 800",
+          "status": "unloaded"
+        }
+      ],
+      "silkscreenCheck": true,
+      "jetbrainsCheck": true
+    },
+    "cardFiles": [
+      "card-desktop-flappy.png",
+      "card-desktop-afterbell.png",
+      "card-desktop-rewire.png",
+      "card-desktop-rush.png",
+      "card-desktop-holopinch.png",
+      "card-desktop-trauma.png",
+      "card-desktop-pocket.png"
+    ]
+  },
+  "hubMobile": {
+    "viewport": "mobile",
+    "cssViewport": {
+      "width": 390,
+      "height": 844
+    },
+    "fontRequests": [
+      {
+        "url": "http://127.0.0.1:4177/fonts/silkscreen-latin-700-normal.woff2",
+        "resourceType": "font",
+        "status": 200
+      },
+      {
+        "url": "http://127.0.0.1:4177/fonts/jetbrains-mono-latin-wght-normal.woff2",
+        "resourceType": "font",
+        "status": 200
+      }
+    ],
+    "computed": {
+      "body": {
+        "fontFamily": "\"PingFang SC\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", \"Noto Sans SC\", \"HarmonyOS Sans SC\", \"Microsoft YaHei\", system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "color": "rgb(248, 250, 252)",
+        "text": "BrainRushArcade / 07Flappy FPVAfterbellRewire CityBrain RushHoloPinchTraumaGRID-7 · Pocket ShellBrainRush · by Lizllms.txt·robots.txt(() => {\n  document.addEventListener('click', (event) => {\n    const link = event.target && event.target.closest && event.target.closest('a[data-hub-game]');\n    if (!link) return;\n    try {\n      sessionStorage.setItem('br_from_hub', link.getAttribute('data-hub-game') || '');\n    } catch (_) {}\n  });\n})();"
+      },
+      "brand": {
+        "fontFamily": "Silkscreen, \"JetBrains Mono Variable\", \"PingFang SC\", \"Noto Sans CJK SC\", ui-monospace, monospace",
+        "fontSize": "15px",
+        "fontWeight": "700",
+        "color": "rgb(248, 250, 252)",
+        "text": "BrainRush"
+      },
+      "tagline": {
+        "fontFamily": "\"JetBrains Mono Variable\", \"PingFang SC\", \"Noto Sans CJK SC\", ui-monospace, monospace",
+        "fontSize": "11px",
+        "fontWeight": "650",
+        "color": "rgb(56, 189, 248)",
+        "text": "Arcade / 07"
+      },
+      "firstCardTitle": {
+        "fontFamily": "Silkscreen, \"JetBrains Mono Variable\", \"PingFang SC\", \"Noto Sans CJK SC\", ui-monospace, monospace",
+        "fontSize": "12.5px",
+        "fontWeight": "700",
+        "color": "rgb(248, 250, 252)",
+        "text": "Flappy FPV"
+      },
+      "loadedFontFaces": [
+        {
+          "family": "Silkscreen",
+          "weight": "700",
+          "status": "loaded"
+        },
+        {
+          "family": "JetBrains Mono Variable",
+          "weight": "400 800",
+          "status": "loaded"
+        },
+        {
+          "family": "ZCOOL QingKe HuangYou",
+          "weight": "400 800",
+          "status": "unloaded"
+        }
+      ],
+      "silkscreenCheck": true,
+      "jetbrainsCheck": true
+    },
+    "cardFiles": [
+      "card-mobile-flappy.png",
+      "card-mobile-afterbell.png",
+      "card-mobile-rewire.png",
+      "card-mobile-rush.png",
+      "card-mobile-holopinch.png",
+      "card-mobile-trauma.png",
+      "card-mobile-pocket.png"
+    ]
+  },
+  "traumaGuideFonts": {
+    "fontRequests": [
+      {
+        "url": "http://127.0.0.1:4177/fonts/silkscreen-latin-700-normal.woff2",
+        "resourceType": "font",
+        "status": 200
+      },
+      {
+        "url": "http://127.0.0.1:4177/fonts/jetbrains-mono-latin-wght-normal.woff2",
+        "resourceType": "font",
+        "status": 200
+      },
+      {
+        "url": "http://127.0.0.1:4177/fonts/zcool-huangyou-ui.woff2",
+        "resourceType": "font",
+        "status": 200
+      }
+    ],
+    "computed": {
+      "guideZh": {
+        "text": "创伤：回到那张饭桌",
+        "fontFamily": "\"ZCOOL QingKe HuangYou\", \"PingFang SC\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", sans-serif",
+        "fontSize": "22.8px",
+        "fontWeight": "500"
+      },
+      "loadedFontFaces": [
+        {
+          "family": "Silkscreen",
+          "weight": "700",
+          "status": "loaded"
+        },
+        {
+          "family": "JetBrains Mono Variable",
+          "weight": "400 800",
+          "status": "loaded"
+        },
+        {
+          "family": "ZCOOL QingKe HuangYou",
+          "weight": "400 800",
+          "status": "loaded"
+        }
+      ],
+      "zcoolCheck": true
+    }
+  }
+}
