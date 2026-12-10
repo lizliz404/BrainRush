@@ -15,31 +15,26 @@ export interface ShellCopy {
   dailyMode: string;
   dailyStreak: (n: number) => string;
   classicMode: string;
-  difficultyLives: (n: number) => string;
   heroesTab: string;
   worldsTab: string;
   customizeBtn: string;
   tuneBtn: string;
-  mistakesBtn: (n: number) => string;
+  /** A nav label. The count belongs in the mistake book's own tabs, not here. */
+  mistakesBtn: string;
   feedbackBtn: string;
   rankBtn: string;
   langToggle: string;
   rivalBannerTitle: string;
-  rivalBannerSub: (score: number, acc: number) => string;
+  rivalBannerSub: (score: number) => string;
   acceptDuel: string;
   dismiss: string;
-  rivalAhead: (d: number) => string;
-  rivalBehind: (d: number) => string;
-  rivalTied: string;
   rivalWon: (score: number, target: number) => string;
   rivalLost: (score: number, target: number) => string;
   unlockToast: (req: string, prog: number, target: number) => string;
-  rivalReceivedToast: (score: number) => string;
   loadingWord: string;
   hintWasd: string;
   hintArrows: string;
   pausedTitle: string;
-  pausedSub: string;
   resume: string;
   restart: string;
   mainMenu: string;
@@ -72,8 +67,6 @@ export interface ShellCopy {
   presetBalanced: string;
   presetAdd20: string;
   presetMulDiv: string;
-  presetRemainder: string;
-  presetSigned: string;
   operations: string;
   opMixed: string;
   opAddSub: string;
@@ -113,31 +106,25 @@ const EN_COPY: ShellCopy = {
   dailyMode: 'Daily Challenge',
   dailyStreak: (n) => `${n}d streak`,
   classicMode: 'Classic',
-  difficultyLives: (n) => `${n} ${n === 1 ? 'life' : 'lives'}`,
   heroesTab: 'Heroes',
   worldsTab: 'Worlds',
   customizeBtn: 'Style',
-  tuneBtn: 'Tune',
-  mistakesBtn: (n) => (n > 0 ? `Mistakes (${n})` : 'Mistakes'),
-  feedbackBtn: 'Info',
+  tuneBtn: 'Settings',
+  mistakesBtn: 'Mistakes',
+  feedbackBtn: 'About',
   rankBtn: 'Friends',
   langToggle: '中文',
-  rivalBannerTitle: 'Rival Duel',
-  rivalBannerSub: (s, a) => `Target ${s} solved (${a}%) · same seed`,
-  acceptDuel: 'Accept 60s Duel',
+  rivalBannerTitle: 'Friend challenge',
+  rivalBannerSub: (s) => `They scored ${s} in 60s · same questions`,
+  acceptDuel: 'Take the challenge',
   dismiss: '×',
-  rivalAhead: (d) => `+${d} ahead of rival`,
-  rivalBehind: (d) => `${d} behind rival`,
-  rivalTied: 'Tied with rival',
-  rivalWon: (s, t) => `Rival defeated! ${s} vs ${t}`,
-  rivalLost: (s, t) => `Rival edged you (${s} vs ${t})`,
-  unlockToast: (req, p, t) => `Goal: ${req} (${p}/${t})`,
-  rivalReceivedToast: (s) => `Rival challenge loaded: beat ${s}!`,
-  loadingWord: 'Loading word deck…',
+  rivalWon: (s, t) => `You beat it: ${s} vs ${t}`,
+  rivalLost: (s, t) => `Didn't beat it: ${s} vs ${t}`,
+  unlockToast: (req, p, t) => `Unlock: ${req} (${p}/${t})`,
+  loadingWord: 'Loading words…',
   hintWasd: 'A / D move · Space slam',
   hintArrows: '← / → move · Space slam',
   pausedTitle: 'Paused',
-  pausedSub: 'Tiles are frozen right where you left them.',
   resume: 'Resume',
   restart: 'Restart Run',
   mainMenu: 'Menu',
@@ -158,29 +145,27 @@ const EN_COPY: ShellCopy = {
   rescueTimed: '▶ Watch Ad · +15s Overtime',
   rescueClassic: '▶ Watch Ad · Revive & Continue',
   playAgain: 'Play Again',
-  duelFriend: 'Duel Friend',
+  duelFriend: 'Challenge a friend',
   shareGroup: 'Group Rank',
-  saveCard: 'Save Card',
+  saveCard: 'Save image',
   shareCopiedToast: 'Challenge link copied — send to a friend!',
   shareDoneToast: 'Challenge shared!',
-  cardSavedToast: 'Score card PNG saved!',
+  cardSavedToast: 'Image saved.',
   favoritesToast: 'Add to Favorites for instant daily sprints!',
   tuningTitle: 'Practice & Arena Feel',
   presets: 'Quick Presets',
   presetBalanced: 'Balanced',
   presetAdd20: 'Add ≤20',
-  presetMulDiv: 'Mul/Div',
-  presetRemainder: 'Rem',
-  presetSigned: 'Signed',
+  presetMulDiv: '× ÷ ≤20',
   operations: 'Operations',
   opMixed: 'Mixed',
   opAddSub: '+ / −',
   opMulDiv: '× / ÷',
   range: 'Range',
-  rangeAuto: 'Auto',
+  rangeAuto: 'Adaptive',
   range10: '≤ 10',
   range20: '≤ 20',
-  range50: '50+',
+  range50: 'Above 50',
   remainders: 'Remainders',
   negatives: 'Negatives',
   wordDirection: 'Direction',
@@ -192,7 +177,7 @@ const EN_COPY: ShellCopy = {
   feelSection: 'Arena Feel',
   dropPace: 'Drop',
   moveSpeed: 'Move',
-  lanes: 'Lanes',
+  lanes: 'Answers',
   slow: 'Chill',
   normal: 'Snappy',
   fast: 'Turbo',
@@ -211,36 +196,30 @@ const ZH_COPY: ShellCopy = {
   dailyMode: '每日挑战',
   dailyStreak: (n) => `连签 ${n} 天`,
   classicMode: '经典闯关',
-  difficultyLives: (n) => `${n} 条命`,
   heroesTab: '像素角色',
   worldsTab: '场景皮肤',
-  customizeBtn: '换装',
+  customizeBtn: '外观',
   tuneBtn: '设置',
-  mistakesBtn: (n) => (n > 0 ? `错题(${n})` : '错题本'),
+  mistakesBtn: '错题本',
   feedbackBtn: '关于',
   rankBtn: '好友榜',
   langToggle: 'EN',
-  rivalBannerTitle: '好友同题挑战',
-  rivalBannerSub: (s, a) => `目标 ${s} 题 (${a}%) · 同套题PK`,
+  rivalBannerTitle: '好友挑战',
+  rivalBannerSub: (s) => `60 秒答对 ${s} 题 · 同一套题`,
   acceptDuel: '接招 · 60 秒同题开冲',
   dismiss: '×',
-  rivalAhead: (d) => `领先对手 +${d} 题`,
-  rivalBehind: (d) => `落后对手 ${d} 题`,
-  rivalTied: '与对手持平',
-  rivalWon: (s, t) => `反超对手！${s} : ${t}`,
-  rivalLost: (s, t) => `惜败对手（${s} : ${t}）`,
-  unlockToast: (req, p, t) => `解锁条件：${req} (${p}/${t})`,
-  rivalReceivedToast: (s) => `收到好友同题挑战：目标 ${s} 题！`,
+  rivalWon: (s, t) => `超过了：${s} : ${t}`,
+  rivalLost: (s, t) => `没超过：${s} : ${t}`,
+  unlockToast: (req, p, t) => `解锁：${req}（${p}/${t}）`,
   loadingWord: '正在加载词库…',
   hintWasd: 'A / D 移动 · 空格速降',
   hintArrows: '← / → 移动 · 空格速降',
   pausedTitle: '已暂停',
-  pausedSub: '方块已定格在当前位置',
   resume: '继续冲刺',
   restart: '重开本局',
   mainMenu: '返回主页',
   runComplete: '本局结算',
-  outOfLives: '血量用完',
+  outOfLives: '没命了',
   drillComplete: '错题清零',
   newBest: '破纪录',
   solved: '答对',
@@ -267,9 +246,7 @@ const ZH_COPY: ShellCopy = {
   presets: '快捷方案',
   presetBalanced: '均衡',
   presetAdd20: '20内加减',
-  presetMulDiv: '乘除',
-  presetRemainder: '余数',
-  presetSigned: '负数',
+  presetMulDiv: '20内乘除',
   operations: '运算类型',
   opMixed: '混合',
   opAddSub: '加减',
@@ -290,7 +267,7 @@ const ZH_COPY: ShellCopy = {
   feelSection: '手感调节',
   dropPace: '下落',
   moveSpeed: '移动',
-  lanes: '道数',
+  lanes: '答案数',
   slow: '舒缓',
   normal: '爽快',
   fast: '极速',

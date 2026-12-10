@@ -336,8 +336,6 @@ export function renderMenuView(
     smallIconButton('top-tune', lx, 'tune', theme.uiMuted, actions.onOpenTuning);
   } else {
     const pad = isWide ? 20 : 14;
-    const totalMistakes =
-      state.mistakeBook[SubjectMode.MATH].length + state.mistakeBook[SubjectMode.WORD].length;
     const topButton = (
       id: string,
       x: number,
@@ -362,12 +360,8 @@ export function renderMenuView(
     topButton('top-tune', lx, tuneW, copy.tuneBtn, actions.onOpenTuning);
     lx += tuneW + 8;
 
-    const mW = isWide ? 94 : totalMistakes > 0 ? 74 : 62;
-    topButton('top-mistakes', lx, mW, copy.mistakesBtn(totalMistakes), () => actions.onOpenNativeModal('mistakes'), {
-      fill: totalMistakes > 0 ? `${theme.gold}28` : theme.uiPanelBg,
-      textColor: totalMistakes > 0 ? theme.gold : theme.uiText,
-      border: totalMistakes > 0 ? theme.gold : theme.uiPanelBorder,
-    });
+    const mW = isWide ? 94 : 70;
+    topButton('top-mistakes', lx, mW, copy.mistakesBtn, () => actions.onOpenNativeModal('mistakes'));
 
     let rx = vp.width - pad;
     const infoW = isWide ? 56 : 48;
@@ -413,9 +407,8 @@ export function renderMenuView(
   const sectionGap = compactCard ? 12 : 20;
   const subH = compactCard ? 46 : 56;
   const modeH = compactCard ? 62 : 76;
-  const hintH = 16;
   const diffH = compactCard ? 44 : 50;
-  const cardH = padIn + subH + sectionGap + modeH + sectionGap + hintH + 8 + diffH + padIn;
+  const cardH = padIn + subH + sectionGap + modeH + sectionGap + diffH + padIn;
   const naturalCardY = topY + (isWide ? 74 : 76);
   let cursorY = naturalCardY;
 
@@ -433,7 +426,7 @@ export function renderMenuView(
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
     ctx.fillText(
-      `${copy.rivalBannerTitle} · ${copy.rivalBannerSub(ch.targetScore, ch.targetAccuracy)}`,
+      `${copy.rivalBannerTitle} · ${copy.rivalBannerSub(ch.targetScore)}`,
       panelX + 14,
       cursorY + 10,
       panelW - 46,
@@ -477,9 +470,9 @@ export function renderMenuView(
     radius: 18,
   });
 
-  // No section labels: three grouped controls state their own choice. The one
-  // gray line left on the card is the lives count, because lives are the
-  // difference between difficulties and you cannot see them after you start.
+  // No section labels: three grouped controls state their own choice. No lives
+  // caption either: the highlighted default mode (60s) has no lives at all, so a
+  // lone "3 lives" above the roller described something the run would not use.
   const innerX = panelX + padIn;
   const innerW = panelW - padIn * 2;
   const subY = cursorY + padIn;
@@ -488,13 +481,7 @@ export function renderMenuView(
   const modeY = subY + subH + sectionGap;
   drawModeGroup(ctx, registry, state, copy, theme, innerX, modeY, innerW, modeH, actions);
 
-  const hintY = modeY + modeH + sectionGap;
-  ctx.fillStyle = theme.uiMuted;
-  ctx.font = `500 12px ${SANS_FONT}`;
-  ctx.textAlign = 'right';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(copy.difficultyLives(DIFFICULTY_CONFIG[state.difficulty].lives), innerX + innerW, hintY + hintH / 2);
-  const diffY = hintY + hintH + 8;
+  const diffY = modeY + modeH + sectionGap;
   drawDifficultyRoller(ctx, registry, state, theme, innerX, diffY, innerW, diffH, actions.onSelectDifficulty);
 
   // 5. Collapsible Bottom Heroes / Worlds Pixel Dock (compact bar by default; drawer on tap).

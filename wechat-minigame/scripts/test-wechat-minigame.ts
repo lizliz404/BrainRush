@@ -525,7 +525,7 @@ function runCompiledGame(launchQuery: Record<string, string>, options: { withAud
   assert.equal(game.gameClubButtons.length, 0, 'GameClub button must never be created');
   assert.ok(game.texts.includes('速算狂飙'), 'Menu must render registered Chinese title 速算狂飙');
   assert.ok(
-    game.texts.some((t) => t.includes('好友同题挑战 · 目标 28 题')),
+    game.texts.some((t) => t.includes('好友挑战 · 60 秒答对 28 题')),
     'Menu must parse & render incoming ?ch= Rival Challenge banner',
   );
   assert.ok(game.reportedEvents.includes('wx_open'));
@@ -554,9 +554,9 @@ function runCompiledGame(launchQuery: Record<string, string>, options: { withAud
   assert.ok(game.reportedEvents.includes('challenge_out'));
   assert.equal(game.reportedEvents.includes('challenge_in'), false);
   assert.equal(
-    game.texts.some((t) => t.includes('好友同题挑战')),
+    game.texts.some((t) => t.includes('好友挑战')),
     false,
-    'Invalid challenge query must fall back to normal menu without a rival banner',
+    'Invalid challenge query must fall back to normal menu without a friend-challenge banner',
   );
   assert.ok(game.texts.includes('60 秒冲刺'), 'mode tiles must state their own choice without a section label');
   assert.ok(game.texts.includes('每日挑战'), 'daily mode must use a self-explanatory label');
@@ -571,7 +571,11 @@ function runCompiledGame(launchQuery: Record<string, string>, options: { withAud
     false,
     'daily issue number is not needed to choose a mode and must not sit under the tiles',
   );
-  assert.ok(game.texts.includes('3 条命'), 'difficulty keeps exactly one 12px gray line: the lives count');
+  assert.equal(
+    game.texts.some((t) => t.includes('条命')),
+    false,
+    'no lives line: the highlighted 60s mode has no lives, so a lives count would describe the wrong mode',
+  );
 
   const latest = (text: string) => game.textRuns.filter((run) => run.text === text).slice(-1)[0];
   const normal = latest('普通');
@@ -583,7 +587,11 @@ function runCompiledGame(launchQuery: Record<string, string>, options: { withAud
   game.step(116);
   const devilAfter = latest('地狱');
   assert.equal(devilAfter?.fillStyle, '#38BDF8', 'touch dragging must move difficulty to 地狱');
-  assert.ok(latest('1 条命'), 'difficulty keeps one gray line and it follows the selection');
+  assert.equal(
+    game.texts.some((t) => t.includes('条命')),
+    false,
+    'no lives line to follow the selection',
+  );
   console.log('✓ invalid challenge fallback, self-explanatory menu copy, and touch-drag roller difficulty verified');
 }
 
