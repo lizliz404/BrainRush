@@ -176,12 +176,6 @@ a {
   color: var(--color-ink);
 }
 
-.game-desc {
-  margin: 0;
-  font-size: 13px;
-  line-height: 1.46;
-  color: var(--color-ink-muted);
-}
 
 .hub-footer {
   display: flex;
@@ -264,7 +258,7 @@ body.is-game-page {
 .guide-shell {
   max-width: var(--guide-max);
   margin: 0 auto;
-  padding: 52px 28px 24px;
+  padding: 64px 28px 28px;
   border-top: 1px solid var(--color-border);
 }
 
@@ -312,8 +306,8 @@ body.is-game-page {
 .guide-lede {
   margin: 0 0 8px;
   max-width: 68ch;
-  font-size: 15px;
-  line-height: 1.65;
+  font-size: 16px;
+  line-height: 1.62;
   color: var(--color-ink);
 }
 
@@ -366,7 +360,11 @@ body.is-game-page {
 }
 
 .guide-section {
-  margin: 0 0 32px;
+  margin: 0 0 18px;
+  padding: 20px 22px;
+  background: color-mix(in srgb, var(--color-surface) 72%, transparent);
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
 }
 
 .guide-section:last-child {
@@ -534,12 +532,6 @@ body.is-game-page {
   text-underline-offset: 2px;
 }
 
-.guide-related span {
-  display: block;
-  font-size: 12px;
-  line-height: 1.45;
-  color: var(--color-ink-muted);
-}
 
 /* 404 page */
 

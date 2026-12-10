@@ -187,7 +187,6 @@ export function GamePage({ game }: GamePageProps) {
                   <li key={candidate.slug}>
                     <a href={canonicalPath(candidate.slug)}>
                       <strong>{candidate.cardTitle}</strong>
-                      <span>{candidate.cardDescription}</span>
                     </a>
                   </li>
                 ))}

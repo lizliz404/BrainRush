@@ -54,7 +54,6 @@ export function HomePage() {
                 </div>
                 <div className="game-body">
                   <h2 className="game-title">{game.cardTitle}</h2>
-                  <p className="game-desc">{game.cardDescription}</p>
                 </div>
               </a>
             ))}

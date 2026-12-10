@@ -19,7 +19,6 @@ export interface GameEntry {
   name: string;
   zhName: string;
   cardTitle: string;
-  cardDescription: string;
   cardImage: string;
   image: string;
   genre: string[];
@@ -46,8 +45,6 @@ export const games: GameEntry[] = [
     name: 'Flappy FPV',
     zhName: '',
     cardTitle: 'Flappy FPV',
-    cardDescription:
-      'First-person 3D Flappy Bird through sculpted green pipes. Tap to flap, beat your local best.',
     cardImage: '/cards/flappy.webp',
     image: `${siteUrl}/flappy/og.png`,
     genre: ['Arcade', 'Endless runner'],
@@ -139,9 +136,7 @@ export const games: GameEntry[] = [
     slug: 'afterbell',
     name: 'Afterbell',
     zhName: '下课铃后',
-    cardTitle: 'Afterbell · 下课铃后',
-    cardDescription:
-      'Blackout after class: bend flashlight beams, ring brass bells, bridge circuits & grow vines across 6 night-campus wings.',
+    cardTitle: 'Afterbell',
     cardImage: '/cards/afterbell.webp',
     image: `${siteUrl}/afterbell/og-image.png`,
     genre: ['Puzzle', 'Adventure'],
@@ -235,8 +230,6 @@ export const games: GameEntry[] = [
     name: 'Rewire City',
     zhName: '重连之城',
     cardTitle: 'Rewire City',
-    cardDescription:
-      'Restore a flooded subway grid with real physics. Bridge live water with steel, block surges with wood, and break rusted doors with the 07:15 train.',
     cardImage: '/cards/rewire.webp',
     image: `${siteUrl}/rewire/og-image.png`,
     genre: ['Physics puzzle', 'Sokoban', 'Logic puzzle'],
@@ -330,8 +323,6 @@ export const games: GameEntry[] = [
     name: 'Brain Rush',
     zhName: '头脑冲刺',
     cardTitle: 'Brain Rush',
-    cardDescription:
-      '60-second mental math speed test & English-Chinese vocabulary sprint. Adjustable drills, local mistakes, no login.',
     cardImage: '/cards/rush.webp',
     image: `${siteUrl}/rush/brain-rush-social.png`,
     genre: ['Educational game', 'Mental math', 'Vocabulary'],
@@ -427,8 +418,6 @@ export const games: GameEntry[] = [
     name: 'HoloPinch',
     zhName: '',
     cardTitle: 'HoloPinch',
-    cardDescription:
-      'Hold a 3D hologram between your hands with live hand tracking or mouse/keyboard. Five interactive forms, zero install.',
     cardImage: '/cards/holopinch.webp',
     image: `${siteUrl}/holopinch/og.png`,
     genre: ['AR sandbox', 'Browser toy'],
@@ -518,9 +507,7 @@ export const games: GameEntry[] = [
     slug: 'trauma',
     name: 'Trauma',
     zhName: '创伤',
-    cardTitle: 'Trauma · 创伤',
-    cardDescription:
-      'Paper-ink narrative set at a family dinner table. Hold to swallow your words, release to speak, and later hold to listen.',
+    cardTitle: 'Trauma',
     cardImage: '/cards/trauma.webp',
     image: `${siteUrl}/trauma/og.png`,
     genre: ['Interactive fiction', 'Narrative game'],
@@ -616,8 +603,6 @@ export const games: GameEntry[] = [
     name: 'GRID-7 · Pocket Shell',
     zhName: '',
     cardTitle: 'GRID-7 · Pocket Shell',
-    cardDescription:
-      'Deterministic number-chain puzzle inside a tactile 3D pocket console. Move, hold, and drop through four silicone keys.',
     cardImage: '/cards/pocket.webp',
     image: `${siteUrl}/pocket/og.png`,
     genre: ['Puzzle', 'Logic'],

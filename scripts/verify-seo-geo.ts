@@ -582,7 +582,8 @@ if (liveFlagIndex >= 0) {
   process.exit(0);
 }
 
-visibleCounts['/'] = await verifyCanonicalPage('index.html', `${siteUrl}/`, 500);
+// The hub is intentionally card-led and concise; long per-card gray descriptions are not required visible copy.
+visibleCounts['/'] = await verifyCanonicalPage('index.html', `${siteUrl}/`, 200);
 for (const slug of gameSlugs) {
   visibleCounts[`/${slug}/`] = await verifyCanonicalPage(
     `${slug}/index.html`,
