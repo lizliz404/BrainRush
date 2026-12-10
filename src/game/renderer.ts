@@ -1,6 +1,14 @@
 import { AvatarConfig, SubjectMode, WorldId } from '../../types';
 import { CharacterMood, drawPixelBurst, drawStudioCharacter } from './characterSprites';
-import { computeArenaMetrics, resolveAnswerTileBounds, RushSimulation } from './simulation';
+import {
+  ANSWER_TILE_MIN_FONT_PX,
+  ANSWER_TILE_TEXT_INSET_PX,
+  computeArenaMetrics,
+  normalizeAnswerLabelText,
+  resolveAnswerTileBounds,
+  RushSimulation,
+  splitAnswerLabelLines,
+} from './simulation';
 import { ArenaTheme, getArenaTheme } from './themes';
 
 const MONO_STACK =
@@ -87,70 +95,7 @@ export interface AnswerTileTextLayout {
   textScaleX: number;
 }
 
-const TILE_TEXT_INSET_PX = 8;
 const TILE_LINE_HEIGHT_RATIO = 1.12;
-const TILE_WORD_MIN_FONT_PX = 12;
-const TILE_WORD_EMERGENCY_MIN_FONT_PX = 10;
-
-const normalizeAnswerLabel = (label: string): string => {
-  const normalized = label.trim().replace(/\s+/g, ' ');
-  return normalized || label;
-};
-
-const splitPartsBalanced = (
-  parts: string[],
-  joiner: ' ' | '',
-  lineCount: number,
-): string[] | null => {
-  const count = Math.min(lineCount, parts.length);
-  if (count <= 1) return [parts.join(joiner)];
-  const partitions: string[][][] = [];
-  if (count === 2) {
-    for (let first = 1; first < parts.length; first += 1) {
-      partitions.push([parts.slice(0, first), parts.slice(first)]);
-    }
-  } else {
-    for (let first = 1; first < parts.length - 1; first += 1) {
-      for (let second = first + 1; second < parts.length; second += 1) {
-        partitions.push([parts.slice(0, first), parts.slice(first, second), parts.slice(second)]);
-      }
-    }
-  }
-
-  let best: string[][] | null = null;
-  let bestScore = Infinity;
-  for (const partition of partitions) {
-    const lengths = partition.map((line) => line.join(joiner).length);
-    const widest = Math.max(...lengths);
-    const average = lengths.reduce((sum, length) => sum + length, 0) / lengths.length;
-    const imbalance = lengths.reduce((sum, length) => sum + Math.abs(length - average), 0);
-    const score = widest * 100 + imbalance;
-    if (score < bestScore) {
-      bestScore = score;
-      best = partition;
-    }
-  }
-  return best ? best.map((line) => line.join(joiner)) : null;
-};
-
-const hasCjkGlyphs = (text: string): boolean => /[\u2e80-\u9fff]/u.test(text);
-const splitHyphenatedParts = (text: string): string[] => text.match(/[^-]+-?/g) ?? [text];
-
-const hasNaturalLineBreak = (label: string): boolean => {
-  const clean = normalizeAnswerLabel(label);
-  return clean.includes(' ') || hasCjkGlyphs(clean) || splitHyphenatedParts(clean).length > 1;
-};
-
-const splitAnswerLabelLines = (label: string, lineCount: number): string[] | null => {
-  const clean = normalizeAnswerLabel(label);
-  const words = clean.split(' ');
-  if (words.length > 1) return splitPartsBalanced(words, ' ', lineCount);
-  const hyphenated = splitHyphenatedParts(clean);
-  if (hyphenated.length > 1) return splitPartsBalanced(hyphenated, '', lineCount);
-  if (!hasCjkGlyphs(clean)) return null;
-  const chars = Array.from(clean);
-  return chars.length > 1 ? splitPartsBalanced(chars, '', lineCount) : null;
-};
 
 const measureWidestLineWidth = (
   ctx: CanvasRenderingContext2D,
@@ -210,15 +155,15 @@ export const layoutAnswerTileText = (
   const cached = isMath ? undefined : answerTileTextCache.get(cacheKey);
   if (cached) return cached;
 
-  const label = normalizeAnswerLabel(labelValue);
+  const label = normalizeAnswerLabelText(labelValue);
   const family = isMath ? MONO_STACK : SANS_STACK;
   const maxFontPx = isMath ? baseHeightPx * 0.56 : baseHeightPx * 0.44;
-  const normalMinFontPx = isMath ? 15 : TILE_WORD_MIN_FONT_PX;
-  const maxTextWidthPx = isMath ? widthPx * 0.84 : Math.max(12, widthPx - TILE_TEXT_INSET_PX);
+  const normalMinFontPx = isMath ? 15 : ANSWER_TILE_MIN_FONT_PX;
+  const maxTextWidthPx = isMath ? widthPx * 0.84 : Math.max(12, widthPx - ANSWER_TILE_TEXT_INSET_PX);
   const maxContentHeightPx = heightPx - 10;
   const lineCandidates: string[][] = [[label]];
 
-  if (!isMath && maxLines > 1 && hasNaturalLineBreak(label)) {
+  if (!isMath && maxLines > 1) {
     for (let lineCount = 2; lineCount <= maxLines; lineCount += 1) {
       const lines = splitAnswerLabelLines(label, lineCount);
       if (lines) lineCandidates.push(lines);
@@ -250,10 +195,7 @@ export const layoutAnswerTileText = (
     }
   }
 
-  if (best.overflowPx > 0 && !isMath) {
-    const emergency = evaluate(best.lines, TILE_WORD_EMERGENCY_MIN_FONT_PX);
-    if (emergency.overflowPx < best.overflowPx) best = emergency;
-  }
+  // No shrink-to-fit below the readability floor: lane count, not glyph size, absorbs width.
 
   const fontPx = best.fontPx;
   const measuredWidthPx = measureWidestLineWidth(ctx, best.lines, family, fontPx);
@@ -494,7 +436,7 @@ const drawArcadeTile = (
   // Crisp optically centered answer text
   const maxTextW = w * 0.84;
   const maxFont = isMath ? h * 0.56 : h * 0.44;
-  const minFont = isMath ? 15 : 12;
+  const minFont = isMath ? 15 : ANSWER_TILE_MIN_FONT_PX;
   const fontPx = fontPxOverride ??
     fitLinesFontPx(ctx, [label], fontFamily, maxTextW, h - 10, maxFont, minFont);
   const lines = textLines ?? [label];
