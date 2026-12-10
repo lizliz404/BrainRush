@@ -266,13 +266,20 @@ a {
   color: var(--color-ink);
 }
 
-/* Full-bleed zero-chrome game stage above the fold; quiet dark-slate guide in normal flow below */
+/* Full-bleed zero-chrome game stage; machine-readable guide content never enters the human flow */
 
 html:has(body.is-game-page),
 body.is-game-page {
+  height: 100%;
+  overflow: hidden;
   color-scheme: dark;
   background: var(--color-stage);
   color: var(--color-ink);
+}
+
+.machine-only,
+.machine-only[hidden] {
+  display: none !important;
 }
 
 .game-stage {
