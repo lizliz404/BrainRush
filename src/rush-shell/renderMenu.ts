@@ -13,8 +13,7 @@ import { renderMenuBackdrop } from '../game/renderer';
 import { getArenaTheme } from '../game/themes';
 import { getLocalDateSeed } from '../../utils/random';
 import { getShellCopy } from './copy';
-import { renderHeroWorldDock, renderRankModal } from './renderDock';
-import type { ShellPlatformAdapter, ShellViewState } from './types';
+import type { ShellDockRenderers, ShellPlatformAdapter, ShellViewState } from './types';
 
 export interface MenuRenderActions {
   onSelectSubject: (subject: SubjectMode) => void;
@@ -43,6 +42,7 @@ export function renderMenuView(
   platform: ShellPlatformAdapter,
   actions: MenuRenderActions,
   timeMs: number,
+  dockView: ShellDockRenderers | null,
 ): void {
   const { viewport: vp, lang } = state;
   const theme = getArenaTheme(state.progress.selectedWorld);
@@ -421,11 +421,12 @@ export function renderMenuView(
     });
   });
 
-  // 5. Collapsible Bottom Heroes / Worlds Pixel Dock (compact bar by default; drawer on tap)
-  renderHeroWorldDock(ctx, registry, state, panelW, isWide, actions, timeMs);
+  // 5. Collapsible Bottom Heroes / Worlds Pixel Dock (compact bar by default; drawer on tap).
+  // The dock is its own chunk, so the first frames of the menu simply skip it.
+  dockView?.renderHeroWorldDock(ctx, registry, state, panelW, isWide, actions, timeMs);
 
   // 6. Optional WeChat Friend / Group OpenDataContext Leaderboard Modal
   if (state.rankModalOpen && platform.canShowLeaderboard) {
-    renderRankModal(ctx, registry, state, platform, actions);
+    dockView?.renderRankModal(ctx, registry, state, platform, actions);
   }
 }
