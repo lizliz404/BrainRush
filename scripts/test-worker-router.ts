@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { handleRequest, type Env } from '../worker/index.ts';
+import { games } from '../src/hub/catalog.ts';
+import { renderGamePage } from '../src/hub/GamePage.tsx';
 
 type Fetcher = Env['ASSETS'];
 
@@ -8,6 +10,38 @@ const htmlResponse = (body: string, status = 200, headers: HeadersInit = {}) =>
     status,
     headers: { 'Content-Type': 'text/html; charset=utf-8', ...headers },
   });
+
+const pocketGame = games.find((game) => game.slug === 'pocket');
+if (!pocketGame) throw new Error('Missing pocket game fixture');
+const POCKET_PARENT_HTML = renderGamePage(pocketGame);
+
+const POCKET_CHILD_HTML = `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>RAW CHILD TITLE MUST NOT WIN</title>
+  <meta name="description" content="raw child metadata must not win">
+  <script type="module" async fetchpriority="low" src="https://brainrush.run/.webmcp/bridge.js"></script>
+  <link rel="preload" href="assets/console.glb" as="fetch" crossorigin>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; overflow: hidden; touch-action: none; user-select: none; }
+    #stage { position: fixed; inset: 0; width: 100%; height: 100%; opacity: 0; }
+    #boot { position: fixed; inset: 0; display: grid; place-items: center; }
+    .boot-screen { aspect-ratio: 338 / 258; }
+  </style>
+  <script type="module" crossorigin src="./assets/index-test123.js"></script>
+</head>
+<body>
+  <canvas id="stage"></canvas>
+  <div id="boot" role="status">
+    <div class="boot-card">
+      <div class="boot-screen"><div class="boot-mark">GRID-7</div></div>
+      <button type="button" data-boot-key="drop">▼</button>
+    </div>
+  </div>
+</body>
+</html>`;
 
 const urlOf = (input: Request | string) => new URL(typeof input === 'string' ? input : input.url);
 const methodOf = (input: Request | string, init?: RequestInit) => (typeof input === 'string' ? init?.method ?? 'GET' : input.method);
@@ -402,6 +436,121 @@ async function testStorefrontAssetProxy() {
   console.log('✓ storefront OG/favicon asset URLs proxy to child workers without noindex; Rush social stays local');
 }
 
+async function testPocketCanonicalDirectComposition() {
+  const childCalls: Array<{ pathname: string; search: string }> = [];
+  const pocketChild: Fetcher = {
+    fetch: async (input) => {
+      const url = urlOf(input);
+      childCalls.push({ pathname: url.pathname, search: url.search });
+      return childResponse(POCKET_CHILD_HTML);
+    },
+  };
+  const assets: Fetcher = {
+    fetch: async (input) => {
+      const url = urlOf(input);
+      if (url.pathname === '/pocket/') {
+        return htmlResponse(POCKET_PARENT_HTML, 200, {
+          'Cache-Control': 'public, max-age=0, must-revalidate',
+          ETag: '"stale-parent-etag"',
+          'Content-Length': '999999',
+        });
+      }
+      return new Response('asset missing', { status: 404 });
+    },
+  };
+
+  const response = await handleRequest(
+    new Request('https://brainrush.run/pocket/?seed=daily'),
+    makeEnv({ ASSETS: assets, POCKET_SHELL: pocketChild }),
+  );
+  assert.equal(response.status, 200);
+  assert.deepEqual(childCalls, [{ pathname: '/', search: '?seed=daily' }]);
+
+  const body = await response.text();
+  assert.ok(!body.includes('<iframe'), 'composed /pocket/ must not contain an iframe');
+  assert.ok(body.includes('<base href="/play/pocket/">'), 'composed document needs the controlled Pocket base');
+  assert.ok(body.includes('<canvas id="stage"></canvas>'), 'Pocket runtime canvas missing');
+  assert.ok(body.includes('id="boot"'), 'Pocket boot markup missing');
+  assert.ok(body.includes('data-boot-key="drop"'), 'Pocket boot controls missing');
+  assert.ok(body.includes('href="assets/console.glb"'), 'Pocket preload hint missing');
+  assert.ok(!body.includes('RAW CHILD TITLE MUST NOT WIN'), 'child title leaked into composed metadata');
+  assert.ok(!body.includes('raw child metadata must not win'), 'child meta description leaked into composed metadata');
+  assert.ok(!body.includes('.webmcp/bridge.js'), 'child/injected runtime-adjacent scripts must not be duplicated');
+  assert.ok(body.includes('<link rel="canonical" href="https://brainrush.run/pocket/"/>'), 'canonical link missing or changed');
+  assert.ok(body.includes('https://brainrush.run/pocket/#game'), 'parent game schema missing');
+  const guideTag = body.match(/<main\b[^>]*id=["']guide["'][^>]*>/i)?.[0] ?? '';
+  assert.ok(guideTag, 'machine-readable guide missing from composed HTML source');
+  assert.match(guideTag, /\bhidden(?:\s*=|\s|>)/i, 'machine-readable guide must carry the hidden attribute');
+  assert.match(guideTag, /aria-hidden=["']true["']/i, 'machine-readable guide must be aria-hidden');
+  assert.match(guideTag, /class=["'][^"']*\bmachine-only\b[^"']*["']/i, 'machine-readable guide must use the machine-only class');
+  assert.ok(body.includes('How does the GRID-7 number-chain math work?'), 'machine-readable FAQ missing from HTML source');
+  assert.ok(body.includes('密封壳里藏着数字'), 'Chinese machine-readable guide copy missing from HTML source');
+  assert.ok(body.includes('Premise') && body.includes('Controls') && body.includes('Questions'), 'machine guide sections missing');
+  assert.ok(/<h1\b/i.test(body), 'machine-readable H1 missing from HTML source');
+  assert.ok(body.includes('.machine-only') && body.includes('display: none !important'), 'machine-only display guard missing from composed document');
+
+  const baseIndex = body.indexOf('<base href="/play/pocket/">');
+  const moduleIndex = body.indexOf('src="./assets/index-test123.js"');
+  const titleIndex = body.indexOf('<title>GRID-7 · Pocket Shell');
+  assert.ok(baseIndex >= 0 && moduleIndex > baseIndex, 'module script must be controlled by the Pocket base');
+  assert.ok(titleIndex > moduleIndex, 'module script should be discoverable before the large inline CSS/head payload');
+  const childFixedIndex = body.indexOf('#stage { position: fixed;');
+  const integrationIndex = body.indexOf('body.is-game-page .game-stage[data-game-slug="pocket"] > #stage');
+  assert.ok(childFixedIndex >= 0 && integrationIndex > childFixedIndex, 'direct integration CSS must follow child runtime CSS');
+  assert.ok(body.includes('overflow: hidden;'), 'direct document must remain unscrollable');
+
+  assert.equal(response.headers.get('X-Robots-Tag'), null);
+  assert.equal(response.headers.get('X-Frame-Options'), 'SAMEORIGIN');
+  assert.equal(response.headers.get('Permissions-Policy'), 'camera=(), microphone=()');
+  assert.equal(response.headers.get('Referrer-Policy'), 'strict-origin-when-cross-origin');
+  assert.equal(response.headers.get('Cache-Control'), 'public, max-age=0, must-revalidate');
+  assert.equal(response.headers.get('ETag'), null);
+  assert.equal(response.headers.get('Content-Length'), null);
+
+  const csp = response.headers.get('Content-Security-Policy') ?? '';
+  assert.match(csp, /frame-ancestors 'self'/);
+  assert.match(csp, /object-src 'none'/);
+  assert.match(csp, /base-uri 'self'/);
+  assert.match(csp, /'sha256-/);
+  const scriptDirective = csp.split(';').map((part) => part.trim()).find((part) => part.startsWith('script-src')) ?? '';
+  assert.match(scriptDirective, /'wasm-unsafe-eval'/);
+  assert.match(scriptDirective, /https:\/\/www\.googletagmanager\.com/);
+  assert.doesNotMatch(scriptDirective, /unsafe-inline/);
+  console.log('✓ /pocket/ composes Pocket boot markup, runtime discovery, hidden machine-readable guide copy, and strict hashed CSP into one document');
+}
+
+async function testPocketCompositionFallsBackToStaticParent() {
+  const childCalls: string[] = [];
+  const invalidChild: Fetcher = {
+    fetch: async (input) => {
+      childCalls.push(urlOf(input).pathname);
+      return childResponse('<h1>not a pocket runtime document</h1>');
+    },
+  };
+  const assets: Fetcher = {
+    fetch: async (input) => {
+      const url = urlOf(input);
+      if (url.pathname === '/pocket/') return htmlResponse(POCKET_PARENT_HTML);
+      return new Response('asset missing', { status: 404 });
+    },
+  };
+
+  const response = await handleRequest(new Request('https://brainrush.run/pocket/'), makeEnv({ ASSETS: assets, POCKET_SHELL: invalidChild }));
+  assert.equal(response.status, 200);
+  assert.deepEqual(childCalls, ['/']);
+  const body = await response.text();
+  assert.ok(body.includes('<iframe'), 'invalid child composition should preserve the static iframe fallback');
+  assert.ok(body.includes('src="/play/pocket/"'), 'fallback should keep the embeddable child runtime URL');
+  assert.ok(!body.includes('<base href="/play/pocket/">'), 'fallback must not emit the direct-composition base');
+  assert.equal(response.headers.get('Content-Security-Policy'), null);
+
+  const failingChild: Fetcher = { fetch: async () => new Response('child down', { status: 500 }) };
+  const degraded = await handleRequest(new Request('https://brainrush.run/pocket/'), makeEnv({ ASSETS: assets, POCKET_SHELL: failingChild }));
+  assert.equal(degraded.status, 200);
+  assert.ok((await degraded.text()).includes('src="/play/pocket/"'));
+  console.log('✓ invalid or unavailable Pocket child output degrades to the existing static iframe parent');
+}
+
 async function testCanonicalPageUsesAssetsNotChild() {
   const childCalls: string[] = [];
   const flappy: Fetcher = {
@@ -439,19 +588,7 @@ async function testCanonicalPageUsesAssetsNotChild() {
   assert.deepEqual(traumaChildCalls, []);
   assert.equal(traumaCanonical.headers.get('Permissions-Policy'), 'camera=(), microphone=()');
 
-  const pocketChildCalls: string[] = [];
-  const pocketChild: Fetcher = {
-    fetch: async (input) => {
-      pocketChildCalls.push(urlOf(input).pathname);
-      return childResponse('<h1>wrong pocket child</h1>');
-    },
-  };
-  const pocketCanonical = await handleRequest(new Request('https://brainrush.run/pocket/'), makeEnv({ POCKET_SHELL: pocketChild }));
-  assert.equal(pocketCanonical.status, 200);
-  assert.equal(await pocketCanonical.text(), '<h1>pocket canonical</h1>');
-  assert.deepEqual(pocketChildCalls, []);
-  assert.equal(pocketCanonical.headers.get('Permissions-Policy'), 'camera=(), microphone=()');
-  console.log('✓ canonical /<slug>/ HTML is served from static ASSETS with HSTS, UTF-8 charset, and Permissions-Policy');
+  console.log('✓ non-Pocket canonical /<slug>/ HTML is served from static ASSETS with HSTS, UTF-8 charset, and Permissions-Policy');
 }
 
 async function testChildRedirectRewriteUnderPlay() {
@@ -534,6 +671,8 @@ await testPlayHeadersAndFramePolicy();
 await testPlay404AssetsNeverReceiveImmutableCache();
 await testRushPlayServedFromAssets();
 await testStorefrontAssetProxy();
+await testPocketCanonicalDirectComposition();
+await testPocketCompositionFallsBackToStaticParent();
 await testCanonicalPageUsesAssetsNotChild();
 await testChildRedirectRewriteUnderPlay();
 await testPlaySlashRedirect();
