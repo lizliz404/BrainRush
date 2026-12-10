@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Brain Rush answer tile geometry harness</title>
+    <link rel="stylesheet" href="/play/rush/src/fonts.css" />
+    <script>
+      window.__tileErrors = [];
+      window.__consoleErrors = [];
+      const originalConsoleError = console.error.bind(console);
+      console.error = (...args) => {
+        window.__consoleErrors.push(args.map((arg) => String(arg)).join(' '));
+        return originalConsoleError(...args);
+      };
+      window.addEventListener('error', (event) => {
+        window.__tileErrors.push(String(event.message || event.error || 'unknown error'));
+      });
+      window.addEventListener('unhandledrejection', (event) => {
+        window.__tileErrors.push(String(event.reason || 'unhandled rejection'));
+      });
+    </script>
+    <style>
+      html, body { margin: 0; width: 390px; height: 844px; overflow: hidden; background: #07111f; }
+      canvas { display: block; width: 390px; height: 844px; }
+    </style>
+  </head>
+  <body>
+    <canvas id="harness" width="780" height="1688"></canvas>
+    <script type="module">
+      import { Difficulty, PlayMode, SubjectMode } from '/play/rush/types.ts';
+      import { DEFAULT_AVATAR, DEFAULT_FEEL_TUNING, DEFAULT_TUNING, DEFAULT_WORD_TUNING } from '/play/rush/src/game/constants.ts';
+      import { layoutAnswerTileText, renderArena } from '/play/rush/src/game/renderer.ts';
+      import { computeArenaMetrics, planAnswerContainerLayout, resolveAnswerTileBounds, RushSimulation } from '/play/rush/src/game/simulation.ts';
+
+      const width = 390;
+      const height = 844;
+      const dpr = 2;
+      const params = new URLSearchParams(location.search);
+      const scenario = params.get('scenario') || 'en';
+
+      const scenarios = {
+        en: {
+          text: '听音乐',
+          answer: 'listening to music',
+          options: ['listening to music', 'refrigerator', 'environment', 'dustbin'],
+          ys: [27.2, 31.0, 34.8, 38.6],
+        },
+        zh: {
+          text: '英国广播公司',
+          answer: '英国广播公司',
+          options: ['英国广播公司', '听英文歌曲', '垃圾箱', '从那时起'],
+          ys: [27.2, 31.0, 34.8, 38.6],
+        },
+        'en-pack': {
+          text: '说英语的',
+          answer: 'English-speaking',
+          options: ['English-speaking', 'selfimprovement', 'communication', 'mouth-to-mouth'],
+          ys: [27.2, 31.0, 34.8, 38.6],
+        },
+        'en-long': {
+          text: '交流',
+          answer: 'communication',
+          options: ['communication', 'congratulation', 'pronunciation', 'neighbourhood'],
+          ys: [27.2, 31.0, 34.8, 38.6],
+        },
+        'zh-long': {
+          text: '用于祈使句以鼓励某人做某事',
+          answer: '用于祈使句以鼓励某人做某事',
+          options: ['用于祈使句以鼓励某人做某事', '英国广播公司', '听英文歌曲', '垃圾箱'],
+          ys: [27.2, 31.0, 34.8, 38.6],
+        },
+      };
+      const spec = scenarios[scenario] || scenarios.en;
+      const question = { text: spec.text, answer: spec.answer, options: spec.options };
+      const provider = {
+        generateWordQuestionWithTuning: () => question,
+        generateWordDistractorsForMistake: () => question,
+      };
+
+      const sim = new RushSimulation({
+        difficulty: Difficulty.NORMAL,
+        playMode: PlayMode.QUICK_60,
+        subjectMode: SubjectMode.WORD,
+        tuning: DEFAULT_TUNING,
+        wordTuning: DEFAULT_WORD_TUNING,
+        feelTuning: { ...DEFAULT_FEEL_TUNING, blockLoad: 'high' },
+        initialLives: 3,
+        seedOverride: 'answer-tile-geometry-harness',
+        wordProvider: provider,
+      }, width, height);
+
+      sim.currentQuestion = question;
+      const containerPlan = planAnswerContainerLayout(spec.options, false);
+      const laneCount = Math.min(4, containerPlan.laneCap, spec.options.length);
+      const visibleOptions = spec.options.slice(0, laneCount);
+      sim.laneCount = laneCount;
+      const metrics = computeArenaMetrics(width, height, laneCount);
+      sim.blocks = visibleOptions.map((value, idx) => ({
+        id: `harness-${idx}`,
+        waveId: 0,
+        questionText: question.text,
+        correctAnswer: question.answer,
+        x: metrics.horizontalPaddingPct + metrics.laneWidthPct * (idx + 0.5),
+        y: spec.ys[idx],
+        laneIndex: idx,
+        value,
+        isCorrect: value === question.answer,
+        speed: 0,
+        tileLayout: containerPlan.layout,
+      }));
+
+      const canvas = document.getElementById('harness');
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const fillTextCalls = [];
+      const roundRectCalls = [];
+      const originalFillText = ctx.fillText.bind(ctx);
+      const originalRoundRect = ctx.roundRect?.bind(ctx);
+      if (originalRoundRect) {
+        ctx.roundRect = (x, y, w, h, r) => {
+          roundRectCalls.push({ x, y, w, h, r });
+          return originalRoundRect(x, y, w, h, r);
+        };
+      }
+      ctx.fillText = (text, x, y, maxWidth) => {
+        fillTextCalls.push({ text: String(text), x, y, maxWidth, font: ctx.font });
+        return originalFillText(text, x, y, maxWidth);
+      };
+
+      renderArena({
+        ctx,
+        sim,
+        width,
+        height,
+        avatar: DEFAULT_AVATAR,
+        subjectMode: SubjectMode.WORD,
+        worldId: 'cosmic',
+        showLaneKeys: false,
+        timeMs: 1200,
+        impactFade: 1,
+      });
+
+      const baseWidthPx = (metrics.blockWidthPct / 100) * width;
+      const baseHeightPx = (metrics.blockHeightPct / 100) * height;
+      const runwayX = (metrics.horizontalPaddingPct / 100) * width;
+      const runwayW = ((100 - metrics.horizontalPaddingPct * 2) / 100) * width;
+      const layouts = sim.blocks.map((block, index) => {
+        const bounds = resolveAnswerTileBounds(block, metrics, width);
+        const tileWidthPx = (bounds.widthPct / 100) * width;
+        const tileHeightPx = (bounds.heightPct / 100) * height;
+        const layout = layoutAnswerTileText(
+          ctx,
+          block.value,
+          false,
+          tileWidthPx,
+          tileHeightPx,
+          baseHeightPx,
+          block.tileLayout?.maxLines ?? 1,
+        );
+        const family = '"PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Noto Sans SC", "HarmonyOS Sans SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif';
+        ctx.font = `700 ${layout.fontPx}px ${family}`;
+        const measuredTextWidthPx = layout.lines.reduce(
+          (widest, line) => Math.max(widest, ctx.measureText(line).width),
+          0,
+        );
+        const maxTextWidthPx = tileWidthPx - 8;
+        const effectiveTextWidthPx = measuredTextWidthPx * layout.textScaleX;
+        const contentHeightPx = layout.lineHeightPx * layout.lines.length;
+        return {
+          label: visibleOptions[index],
+          laneIndex: block.laneIndex,
+          laneCount,
+          tileWidthPx,
+          tileHeightPx,
+          tileTopPx: (bounds.topPct / 100) * height,
+          tileBottomPx: (bounds.bottomPct / 100) * height,
+          fontPx: layout.fontPx,
+          lines: layout.lines,
+          measuredTextWidthPx,
+          effectiveTextWidthPx,
+          maxTextWidthPx,
+          textScaleX: layout.textScaleX,
+          insideBounds: effectiveTextWidthPx <= tileWidthPx + 0.5 && contentHeightPx <= tileHeightPx + 0.5,
+          insideTextSafeArea: effectiveTextWidthPx <= maxTextWidthPx + 0.5 && contentHeightPx <= tileHeightPx - 10 + 0.5,
+          layoutMode: layout.lines.length === 1 ? 'one-line' : layout.lines.length === 2 ? 'two-line' : 'three-line',
+        };
+      });
+
+      window.__tileHarness = {
+        ready: true,
+        scenario,
+        width,
+        height,
+        labels: visibleOptions,
+        arena: {
+          laneCount: metrics.laneCount,
+          laneCap: containerPlan.laneCap,
+          widthMode: containerPlan.layout.widthMode,
+          maxLines: containerPlan.layout.maxLines,
+          baseTileWidthPx: baseWidthPx,
+          baseTileHeightPx: baseHeightPx,
+          laneWidthPx: runwayW / laneCount,
+          runwayWidthPx: runwayW,
+        },
+        layouts,
+        errors: window.__tileErrors,
+        consoleErrors: window.__consoleErrors,
+        fillTextCalls,
+        roundRectCalls,
+      };
+    </script>
+  </body>
+</html>

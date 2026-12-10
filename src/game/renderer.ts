@@ -1,6 +1,6 @@
 import { AvatarConfig, SubjectMode, WorldId } from '../../types';
 import { CharacterMood, drawPixelBurst, drawStudioCharacter } from './characterSprites';
-import { computeArenaMetrics, RushSimulation } from './simulation';
+import { computeArenaMetrics, resolveAnswerTileBounds, RushSimulation } from './simulation';
 import { ArenaTheme, getArenaTheme } from './themes';
 
 const MONO_STACK =
@@ -80,21 +80,196 @@ const drawRoundedRect = (
   }
 };
 
-const fitFontPx = (
+export interface AnswerTileTextLayout {
+  lines: string[];
+  fontPx: number;
+  lineHeightPx: number;
+  textScaleX: number;
+}
+
+const TILE_TEXT_INSET_PX = 8;
+const TILE_LINE_HEIGHT_RATIO = 1.12;
+const TILE_WORD_MIN_FONT_PX = 12;
+const TILE_WORD_EMERGENCY_MIN_FONT_PX = 10;
+
+const normalizeAnswerLabel = (label: string): string => {
+  const normalized = label.trim().replace(/\s+/g, ' ');
+  return normalized || label;
+};
+
+const splitPartsBalanced = (
+  parts: string[],
+  joiner: ' ' | '',
+  lineCount: number,
+): string[] | null => {
+  const count = Math.min(lineCount, parts.length);
+  if (count <= 1) return [parts.join(joiner)];
+  const partitions: string[][][] = [];
+  if (count === 2) {
+    for (let first = 1; first < parts.length; first += 1) {
+      partitions.push([parts.slice(0, first), parts.slice(first)]);
+    }
+  } else {
+    for (let first = 1; first < parts.length - 1; first += 1) {
+      for (let second = first + 1; second < parts.length; second += 1) {
+        partitions.push([parts.slice(0, first), parts.slice(first, second), parts.slice(second)]);
+      }
+    }
+  }
+
+  let best: string[][] | null = null;
+  let bestScore = Infinity;
+  for (const partition of partitions) {
+    const lengths = partition.map((line) => line.join(joiner).length);
+    const widest = Math.max(...lengths);
+    const average = lengths.reduce((sum, length) => sum + length, 0) / lengths.length;
+    const imbalance = lengths.reduce((sum, length) => sum + Math.abs(length - average), 0);
+    const score = widest * 100 + imbalance;
+    if (score < bestScore) {
+      bestScore = score;
+      best = partition;
+    }
+  }
+  return best ? best.map((line) => line.join(joiner)) : null;
+};
+
+const hasCjkGlyphs = (text: string): boolean => /[\u2e80-\u9fff]/u.test(text);
+const splitHyphenatedParts = (text: string): string[] => text.match(/[^-]+-?/g) ?? [text];
+
+const hasNaturalLineBreak = (label: string): boolean => {
+  const clean = normalizeAnswerLabel(label);
+  return clean.includes(' ') || hasCjkGlyphs(clean) || splitHyphenatedParts(clean).length > 1;
+};
+
+const splitAnswerLabelLines = (label: string, lineCount: number): string[] | null => {
+  const clean = normalizeAnswerLabel(label);
+  const words = clean.split(' ');
+  if (words.length > 1) return splitPartsBalanced(words, ' ', lineCount);
+  const hyphenated = splitHyphenatedParts(clean);
+  if (hyphenated.length > 1) return splitPartsBalanced(hyphenated, '', lineCount);
+  if (!hasCjkGlyphs(clean)) return null;
+  const chars = Array.from(clean);
+  return chars.length > 1 ? splitPartsBalanced(chars, '', lineCount) : null;
+};
+
+const measureWidestLineWidth = (
   ctx: CanvasRenderingContext2D,
-  text: string,
+  lines: string[],
+  family: string,
+  fontPx: number,
+): number => {
+  ctx.font = `700 ${fontPx}px ${family}`;
+  return lines.reduce((widest, line) => Math.max(widest, ctx.measureText(line).width), 0);
+};
+
+const fitLinesFontPx = (
+  ctx: CanvasRenderingContext2D,
+  lines: string[],
   family: string,
   maxWidth: number,
+  maxContentHeight: number,
   maxPx: number,
   minPx: number,
 ): number => {
-  let size = Math.floor(maxPx);
-  while (size > minPx) {
-    ctx.font = `700 ${size}px ${family}`;
-    if (ctx.measureText(text).width <= maxWidth) return size;
+  let size = Math.max(1, Math.floor(maxPx));
+  const floor = Math.max(1, Math.floor(minPx));
+  while (size > floor) {
+    const widest = measureWidestLineWidth(ctx, lines, family, size);
+    const contentHeight = size * TILE_LINE_HEIGHT_RATIO * lines.length;
+    if (widest <= maxWidth && contentHeight <= maxContentHeight) return size;
     size -= 1;
   }
-  return minPx;
+  return floor;
+};
+
+interface EvaluatedAnswerTileLines {
+  lines: string[];
+  fontPx: number;
+  overflowPx: number;
+}
+
+const answerTileTextCache = new Map<string, AnswerTileTextLayout>();
+
+export const layoutAnswerTileText = (
+  ctx: CanvasRenderingContext2D,
+  labelValue: string,
+  isMath: boolean,
+  widthPx: number,
+  heightPx: number,
+  baseHeightPx: number,
+  maxLines: 1 | 2 | 3,
+): AnswerTileTextLayout => {
+  const cacheKey = [
+    labelValue,
+    isMath ? 'm' : 'w',
+    widthPx.toFixed(1),
+    heightPx.toFixed(1),
+    baseHeightPx.toFixed(1),
+    maxLines,
+  ].join('|');
+  const cached = isMath ? undefined : answerTileTextCache.get(cacheKey);
+  if (cached) return cached;
+
+  const label = normalizeAnswerLabel(labelValue);
+  const family = isMath ? MONO_STACK : SANS_STACK;
+  const maxFontPx = isMath ? baseHeightPx * 0.56 : baseHeightPx * 0.44;
+  const normalMinFontPx = isMath ? 15 : TILE_WORD_MIN_FONT_PX;
+  const maxTextWidthPx = isMath ? widthPx * 0.84 : Math.max(12, widthPx - TILE_TEXT_INSET_PX);
+  const maxContentHeightPx = heightPx - 10;
+  const lineCandidates: string[][] = [[label]];
+
+  if (!isMath && maxLines > 1 && hasNaturalLineBreak(label)) {
+    for (let lineCount = 2; lineCount <= maxLines; lineCount += 1) {
+      const lines = splitAnswerLabelLines(label, lineCount);
+      if (lines) lineCandidates.push(lines);
+    }
+  }
+
+  const evaluate = (lines: string[], minFontPx: number): EvaluatedAnswerTileLines => {
+    const fontPx = fitLinesFontPx(
+      ctx,
+      lines,
+      family,
+      maxTextWidthPx,
+      maxContentHeightPx,
+      maxFontPx,
+      minFontPx,
+    );
+    const measuredWidthPx = measureWidestLineWidth(ctx, lines, family, fontPx);
+    return { lines, fontPx, overflowPx: Math.max(0, measuredWidthPx - maxTextWidthPx) };
+  };
+
+  let best = evaluate(lineCandidates[0], normalMinFontPx);
+  for (const lines of lineCandidates.slice(1)) {
+    const candidate = evaluate(lines, normalMinFontPx);
+    if (
+      candidate.overflowPx < best.overflowPx ||
+      (candidate.overflowPx === best.overflowPx && candidate.fontPx > best.fontPx)
+    ) {
+      best = candidate;
+    }
+  }
+
+  if (best.overflowPx > 0 && !isMath) {
+    const emergency = evaluate(best.lines, TILE_WORD_EMERGENCY_MIN_FONT_PX);
+    if (emergency.overflowPx < best.overflowPx) best = emergency;
+  }
+
+  const fontPx = best.fontPx;
+  const measuredWidthPx = measureWidestLineWidth(ctx, best.lines, family, fontPx);
+  const textScaleX =
+    measuredWidthPx > maxTextWidthPx ? Math.max(0.72, maxTextWidthPx / measuredWidthPx) : 1;
+  const layout = {
+    lines: best.lines,
+    fontPx,
+    lineHeightPx: fontPx * TILE_LINE_HEIGHT_RATIO,
+    textScaleX,
+  };
+  if (!isMath) {
+    if (answerTileTextCache.size >= 64) answerTileTextCache.clear();
+    answerTileTextCache.set(cacheKey, layout);
+  }
+  return layout;
 };
 
 /**
@@ -239,6 +414,10 @@ const drawArcadeTile = (
     laneNum,
     showLaneKey,
     dangerPulse,
+    textLines,
+    fontPxOverride,
+    lineHeightPxOverride,
+    textScaleXOverride,
   }: {
     x: number;
     y: number;
@@ -251,6 +430,10 @@ const drawArcadeTile = (
     laneNum: number;
     showLaneKey: boolean;
     dangerPulse: number;
+    textLines?: string[];
+    fontPxOverride?: number;
+    lineHeightPxOverride?: number;
+    textScaleXOverride?: number;
   },
 ) => {
   const left = x - w / 2;
@@ -312,13 +495,30 @@ const drawArcadeTile = (
   const maxTextW = w * 0.84;
   const maxFont = isMath ? h * 0.56 : h * 0.44;
   const minFont = isMath ? 15 : 12;
-  const fontPx = fitFontPx(ctx, label, fontFamily, maxTextW, maxFont, minFont);
+  const fontPx = fontPxOverride ??
+    fitLinesFontPx(ctx, [label], fontFamily, maxTextW, h - 10, maxFont, minFont);
+  const lines = textLines ?? [label];
+  const lineHeightPx = lineHeightPxOverride ?? fontPx * TILE_LINE_HEIGHT_RATIO;
+  const centerY = y + h / 2 + (isMath ? 1 : 0.5);
+  const firstLineY = centerY - ((lines.length - 1) * lineHeightPx) / 2;
+  const textScaleX = Math.max(0.5, Math.min(1, textScaleXOverride ?? 1));
 
   ctx.font = `700 ${fontPx}px ${fontFamily}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = isTargeted ? theme.tileTextActive : theme.tileText;
-  ctx.fillText(label, x, y + h / 2 + (isMath ? 1 : 0.5));
+  lines.forEach((line, index) => {
+    const lineY = firstLineY + index * lineHeightPx;
+    if (textScaleX < 0.999) {
+      ctx.save();
+      ctx.translate(x, lineY);
+      ctx.scale(textScaleX, 1);
+      ctx.fillText(line, 0, 0);
+      ctx.restore();
+    } else {
+      ctx.fillText(line, x, lineY);
+    }
+  });
 };
 
 /**
@@ -565,27 +765,39 @@ export const renderArena = ({
 
   // 5. Falling Tactile Arcade Tiles
   const isMath = subjectMode === SubjectMode.MATH;
+  const baseBH = (metrics.blockHeightPct / 100) * height;
+
   for (const block of sim.blocks) {
     const bx = (block.x / 100) * width;
-    const by = (block.y / 100) * height;
-    const bW = (metrics.blockWidthPct / 100) * width;
-    const bH = (metrics.blockHeightPct / 100) * height;
+    const tileBounds = resolveAnswerTileBounds(block, metrics, width);
+    const bW = (tileBounds.widthPct / 100) * width;
+    const bH = (tileBounds.heightPct / 100) * height;
+    const tileY = (tileBounds.topPct / 100) * height;
+    const textLayout = layoutAnswerTileText(
+      ctx,
+      block.value.toString(),
+      isMath,
+      bW,
+      bH,
+      baseBH,
+      block.tileLayout?.maxLines ?? 1,
+    );
     const isTargeted = block.laneIndex === activeLane;
     const inDanger = block.y > 66;
     const dangerPulse = inDanger ? 0.6 + 0.4 * Math.sin(t * 20) : 0;
 
     // Slam velocity trail
     if (sim.slamActive) {
-      const trailGrad = ctx.createLinearGradient(0, by - 44, 0, by);
+      const trailGrad = ctx.createLinearGradient(0, tileY - 44, 0, tileY);
       trailGrad.addColorStop(0, 'rgba(56, 189, 248, 0)');
       trailGrad.addColorStop(1, isTargeted ? `${theme.accent}44` : 'rgba(148, 163, 184, 0.14)');
       ctx.fillStyle = trailGrad;
-      ctx.fillRect(bx - bW / 2 + 6, by - 44, bW - 12, 44);
+      ctx.fillRect(bx - bW / 2 + 6, tileY - 44, bW - 12, 44);
     }
 
     drawArcadeTile(ctx, theme, {
       x: bx,
-      y: by,
+      y: tileY,
       w: bW,
       h: bH,
       label: block.value.toString(),
@@ -595,6 +807,10 @@ export const renderArena = ({
       laneNum: block.laneIndex + 1,
       showLaneKey: showLaneKeys,
       dangerPulse,
+      textLines: textLayout.lines,
+      fontPxOverride: textLayout.fontPx,
+      lineHeightPxOverride: textLayout.lineHeightPx,
+      textScaleXOverride: textLayout.textScaleX,
     });
   }
 

@@ -1,0 +1,421 @@
+{
+  "methodology": "each production label is evaluated as the visible correct answer at 390x844 using the wave container it would impose by itself; longer distractors can only preserve or increase lane width, so this is conservative",
+  "englishCount": 3002,
+  "chineseCount": 3002,
+  "englishBelow12OrSquashed": [
+    {
+      "label": "communicate",
+      "laneCount": 4,
+      "laneCap": 5,
+      "widthMode": "wide",
+      "maxLines": 1,
+      "fontPx": 11,
+      "lines": [
+        "communicate"
+      ],
+      "textScaleX": 1,
+      "tileWidthPx": 86.64999999999999
+    },
+    {
+      "label": "development",
+      "laneCount": 4,
+      "laneCap": 5,
+      "widthMode": "wide",
+      "maxLines": 1,
+      "fontPx": 11,
+      "lines": [
+        "development"
+      ],
+      "textScaleX": 1,
+      "tileWidthPx": 86.64999999999999
+    },
+    {
+      "label": "documentary",
+      "laneCount": 4,
+      "laneCap": 5,
+      "widthMode": "wide",
+      "maxLines": 1,
+      "fontPx": 11,
+      "lines": [
+        "documentary"
+      ],
+      "textScaleX": 1,
+      "tileWidthPx": 86.64999999999999
+    },
+    {
+      "label": "embarrassing",
+      "laneCount": 4,
+      "laneCap": 5,
+      "widthMode": "wide",
+      "maxLines": 1,
+      "fontPx": 11,
+      "lines": [
+        "embarrassing"
+      ],
+      "textScaleX": 1,
+      "tileWidthPx": 86.64999999999999
+    },
+    {
+      "label": "have a stomachache",
+      "laneCount": 4,
+      "laneCap": 4,
+      "widthMode": "wide",
+      "maxLines": 2,
+      "fontPx": 11,
+      "lines": [
+        "have a",
+        "stomachache"
+      ],
+      "textScaleX": 1,
+      "tileWidthPx": 86.64999999999999
+    },
+    {
+      "label": "independence",
+      "laneCount": 4,
+      "laneCap": 5,
+      "widthMode": "wide",
+      "maxLines": 1,
+      "fontPx": 11,
+      "lines": [
+        "independence"
+      ],
+      "textScaleX": 1,
+      "tileWidthPx": 86.64999999999999
+    },
+    {
+      "label": "midsummer",
+      "laneCount": 4,
+      "laneCap": 5,
+      "widthMode": "compact",
+      "maxLines": 1,
+      "fontPx": 11,
+      "lines": [
+        "midsummer"
+      ],
+      "textScaleX": 1,
+      "tileWidthPx": 78.81899999999999
+    },
+    {
+      "label": "neighborhood",
+      "laneCount": 4,
+      "laneCap": 5,
+      "widthMode": "wide",
+      "maxLines": 1,
+      "fontPx": 11,
+      "lines": [
+        "neighborhood"
+      ],
+      "textScaleX": 1,
+      "tileWidthPx": 86.64999999999999
+    },
+    {
+      "label": "policewoman",
+      "laneCount": 4,
+      "laneCap": 5,
+      "widthMode": "wide",
+      "maxLines": 1,
+      "fontPx": 11,
+      "lines": [
+        "policewoman"
+      ],
+      "textScaleX": 1,
+      "tileWidthPx": 86.64999999999999
+    },
+    {
+      "label": "southwestern",
+      "laneCount": 4,
+      "laneCap": 5,
+      "widthMode": "wide",
+      "maxLines": 1,
+      "fontPx": 11,
+      "lines": [
+        "southwestern"
+      ],
+      "textScaleX": 1,
+      "tileWidthPx": 86.64999999999999
+    },
+    {
+      "label": "stomachache",
+      "laneCount": 4,
+      "laneCap": 5,
+      "widthMode": "wide",
+      "maxLines": 1,
+      "fontPx": 11,
+      "lines": [
+        "stomachache"
+      ],
+      "textScaleX": 1,
+      "tileWidthPx": 86.64999999999999
+    },
+    {
+      "label": "visit grandparents",
+      "laneCount": 4,
+      "laneCap": 4,
+      "widthMode": "wide",
+      "maxLines": 2,
+      "fontPx": 11,
+      "lines": [
+        "visit",
+        "grandparents"
+      ],
+      "textScaleX": 1,
+      "tileWidthPx": 86.64999999999999
+    }
+  ],
+  "chineseBelow12OrSquashed": [],
+  "englishLaneReducedCount": 28,
+  "chineseLaneReducedCount": 5,
+  "interestingEnglish": [
+    {
+      "label": "communication",
+      "laneCount": 3,
+      "laneCap": 3,
+      "widthMode": "wide",
+      "maxLines": 1,
+      "fontPx": 14,
+      "lines": [
+        "communication"
+      ],
+      "textScaleX": 1,
+      "tileWidthPx": 117.19999999999999
+    },
+    {
+      "label": "congratulation",
+      "laneCount": 3,
+      "laneCap": 3,
+      "widthMode": "wide",
+      "maxLines": 1,
+      "fontPx": 15,
+      "lines": [
+        "congratulation"
+      ],
+      "textScaleX": 1,
+      "tileWidthPx": 117.19999999999999
+    },
+    {
+      "label": "development",
+      "laneCount": 4,
+      "laneCap": 5,
+      "widthMode": "wide",
+      "maxLines": 1,
+      "fontPx": 11,
+      "lines": [
+        "development"
+      ],
+      "textScaleX": 1,
+      "tileWidthPx": 86.64999999999999
+    },
+    {
+      "label": "make telephone calls",
+      "laneCount": 3,
+      "laneCap": 3,
+      "widthMode": "wide",
+      "maxLines": 2,
+      "fontPx": 13,
+      "lines": [
+        "make telephone",
+        "calls"
+      ],
+      "textScaleX": 1,
+      "tileWidthPx": 117.19999999999999
+    },
+    {
+      "label": "midsummer",
+      "laneCount": 4,
+      "laneCap": 5,
+      "widthMode": "compact",
+      "maxLines": 1,
+      "fontPx": 11,
+      "lines": [
+        "midsummer"
+      ],
+      "textScaleX": 1,
+      "tileWidthPx": 78.81899999999999
+    },
+    {
+      "label": "neighbourhood",
+      "laneCount": 3,
+      "laneCap": 3,
+      "widthMode": "wide",
+      "maxLines": 1,
+      "fontPx": 14,
+      "lines": [
+        "neighbourhood"
+      ],
+      "textScaleX": 1,
+      "tileWidthPx": 117.19999999999999
+    },
+    {
+      "label": "play computer games",
+      "laneCount": 3,
+      "laneCap": 3,
+      "widthMode": "wide",
+      "maxLines": 2,
+      "fontPx": 15,
+      "lines": [
+        "play computer",
+        "games"
+      ],
+      "textScaleX": 1,
+      "tileWidthPx": 117.19999999999999
+    },
+    {
+      "label": "pronunciation",
+      "laneCount": 3,
+      "laneCap": 3,
+      "widthMode": "wide",
+      "maxLines": 1,
+      "fontPx": 15,
+      "lines": [
+        "pronunciation"
+      ],
+      "textScaleX": 1,
+      "tileWidthPx": 117.19999999999999
+    },
+    {
+      "label": "selfimprovement",
+      "laneCount": 2,
+      "laneCap": 2,
+      "widthMode": "wide",
+      "maxLines": 1,
+      "fontPx": 16,
+      "lines": [
+        "selfimprovement"
+      ],
+      "textScaleX": 1,
+      "tileWidthPx": 147.42
+    },
+    {
+      "label": "the Summer Palace",
+      "laneCount": 4,
+      "laneCap": 4,
+      "widthMode": "wide",
+      "maxLines": 2,
+      "fontPx": 12,
+      "lines": [
+        "the Summer",
+        "Palace"
+      ],
+      "textScaleX": 1,
+      "tileWidthPx": 86.64999999999999
+    }
+  ],
+  "longestChinese": [
+    {
+      "label": "用于祈使句以鼓励某人做某事",
+      "laneCount": 3,
+      "laneCap": 3,
+      "widthMode": "wide",
+      "maxLines": 3,
+      "fontPx": 21,
+      "lines": [
+        "用于祈使",
+        "句以鼓励",
+        "某人做某事"
+      ],
+      "textScaleX": 1,
+      "tileWidthPx": 117.19999999999999
+    },
+    {
+      "label": "指已提到或易领会到的人或事",
+      "laneCount": 3,
+      "laneCap": 3,
+      "widthMode": "wide",
+      "maxLines": 3,
+      "fontPx": 21,
+      "lines": [
+        "指已提到",
+        "或易领会",
+        "到的人或事"
+      ],
+      "textScaleX": 1,
+      "tileWidthPx": 117.19999999999999
+    },
+    {
+      "label": "多少后接可数名词复数形式",
+      "laneCount": 3,
+      "laneCap": 3,
+      "widthMode": "wide",
+      "maxLines": 3,
+      "fontPx": 21,
+      "lines": [
+        "多少后接",
+        "可数名词",
+        "复数形式"
+      ],
+      "textScaleX": 1,
+      "tileWidthPx": 117.19999999999999
+    },
+    {
+      "label": "摩托车或有发动机的自行车",
+      "laneCount": 3,
+      "laneCap": 3,
+      "widthMode": "wide",
+      "maxLines": 3,
+      "fontPx": 21,
+      "lines": [
+        "摩托车或",
+        "有发动机",
+        "的自行车"
+      ],
+      "textScaleX": 1,
+      "tileWidthPx": 117.19999999999999
+    },
+    {
+      "label": "初学者通用符号指令码",
+      "laneCount": 3,
+      "laneCap": 3,
+      "widthMode": "wide",
+      "maxLines": 3,
+      "fontPx": 21,
+      "lines": [
+        "初学者通用",
+        "符号指令码"
+      ],
+      "textScaleX": 1,
+      "tileWidthPx": 117.19999999999999
+    },
+    {
+      "label": "格雷厄姆 • 贝尔",
+      "laneCount": 4,
+      "laneCap": 4,
+      "widthMode": "wide",
+      "maxLines": 2,
+      "fontPx": 19,
+      "lines": [
+        "格雷厄姆",
+        "• 贝尔"
+      ],
+      "textScaleX": 1,
+      "tileWidthPx": 86.64999999999999
+    },
+    {
+      "label": "袖珍无线电传呼机",
+      "laneCount": 4,
+      "laneCap": 4,
+      "widthMode": "wide",
+      "maxLines": 2,
+      "fontPx": 19,
+      "lines": [
+        "袖珍无线",
+        "电传呼机"
+      ],
+      "textScaleX": 1,
+      "tileWidthPx": 86.64999999999999
+    },
+    {
+      "label": "保持你的课桌干净",
+      "laneCount": 4,
+      "laneCap": 4,
+      "widthMode": "wide",
+      "maxLines": 2,
+      "fontPx": 19,
+      "lines": [
+        "保持你的",
+        "课桌干净"
+      ],
+      "textScaleX": 1,
+      "tileWidthPx": 86.64999999999999
+    }
+  ]
+}

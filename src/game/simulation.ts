@@ -1,4 +1,5 @@
 import {
+  AnswerContainerLayout,
   BlockEntity,
   Difficulty,
   GameFeelTuning,
@@ -182,6 +183,100 @@ export const computeArenaMetrics = (w: number, h: number, laneCount: number): Ar
     playerHalfPct,
     playerFeetYPct,
     playerHeadYPct,
+  };
+};
+
+export const ANSWER_TILE_LANE_GAP_PX = 5;
+
+export interface AnswerContainerPlan {
+  layout: AnswerContainerLayout;
+  laneCap: number;
+}
+
+const answerTextUnits = (label: string): number => {
+  let units = 0;
+  for (const ch of label) {
+    if (ch.charCodeAt(0) >= 0x2e80) units += 2;
+    else if (/\s/.test(ch)) units += 0.5;
+    else units += 1;
+  }
+  return units;
+};
+
+const hasNaturalAnswerBreak = (label: string): boolean =>
+  /[\s-]/.test(label) || /[\u2e80-\u9fff]/u.test(label);
+
+const longestUnbreakableAnswerUnits = (label: string): number => {
+  let longest = 0;
+  let run = 0;
+  for (const ch of label) {
+    if (/\s|-/.test(ch)) {
+      run = 0;
+    } else if (ch.charCodeAt(0) >= 0x2e80) {
+      longest = Math.max(longest, 2);
+      run = 0;
+    } else {
+      run += 1;
+      longest = Math.max(longest, run);
+    }
+  }
+  return longest;
+};
+
+export const planAnswerContainerLayout = (labels: string[], isMath: boolean): AnswerContainerPlan => {
+  if (isMath || labels.length === 0) return { layout: { widthMode: 'compact', maxLines: 1 }, laneCap: 5 };
+  let maxUnits = 0;
+  let maxNaturalUnits = 0;
+  let maxUnbreakableUnits = 0;
+  for (const label of labels) {
+    const units = answerTextUnits(label);
+    maxUnits = Math.max(maxUnits, units);
+    if (hasNaturalAnswerBreak(label)) maxNaturalUnits = Math.max(maxNaturalUnits, units);
+    maxUnbreakableUnits = Math.max(maxUnbreakableUnits, longestUnbreakableAnswerUnits(label));
+  }
+  return {
+    layout: {
+      widthMode: maxUnits >= 10 ? 'wide' : 'compact',
+      maxLines: maxNaturalUnits >= 20 ? 3 : maxNaturalUnits >= 9 ? 2 : 1,
+    },
+    laneCap:
+      maxUnbreakableUnits >= 15
+        ? 2
+        : maxUnbreakableUnits >= 13 || maxUnits >= 18
+          ? 3
+          : maxUnits >= 14
+            ? 4
+            : 5,
+  };
+};
+
+export interface AnswerTileBoundsPct {
+  widthPct: number;
+  heightPct: number;
+  topPct: number;
+  bottomPct: number;
+}
+
+export const resolveAnswerTileBounds = (
+  block: BlockEntity,
+  metrics: ArenaMetrics,
+  viewportW: number,
+): AnswerTileBoundsPct => {
+  const laneGapPct = (ANSWER_TILE_LANE_GAP_PX / Math.max(320, viewportW)) * 100;
+  const laneSafeWidthPct = Math.max(
+    metrics.blockWidthPct,
+    Math.min(metrics.blockWidthPct * 1.4, metrics.laneWidthPct - laneGapPct),
+  );
+  const widthPct = block.tileLayout?.widthMode === 'wide' ? laneSafeWidthPct : metrics.blockWidthPct;
+  const maxLines = block.tileLayout?.maxLines ?? 1;
+  const heightRatio = maxLines === 3 ? 1.24 : maxLines === 2 ? 1.12 : 1;
+  const heightPct = metrics.blockHeightPct * heightRatio;
+  const bottomPct = block.y + metrics.blockHeightPct;
+  return {
+    widthPct,
+    heightPct,
+    topPct: bottomPct - heightPct,
+    bottomPct,
   };
 };
 
@@ -558,13 +653,26 @@ export class RushSimulation {
     this.slamActive = false;
 
     const isPortrait = viewportH > viewportW;
+    const isMath = this.config.subjectMode === SubjectMode.MATH;
     const rawCount = pickAnswerBlockCount(this.config.feelTuning.blockLoad, this.rng);
     const maxAllowed = Math.min(isPortrait ? 4 : 5, q.options.length);
-    const blockCount = Math.max(2, Math.min(rawCount, maxAllowed));
+    const wrongOptions = q.options.filter((opt) => opt !== q.answer);
+    const uncappedCount = Math.max(2, Math.min(rawCount, maxAllowed));
+    let blockCount = 2;
+    let containerPlan = planAnswerContainerLayout(isMath ? [] : [q.answer], isMath);
+    for (let count = uncappedCount; count >= 2; count -= 1) {
+      const visibleLabels = [q.answer, ...wrongOptions.slice(0, count - 1)];
+      const plan = planAnswerContainerLayout(isMath ? [] : visibleLabels, isMath);
+      if (plan.laneCap >= count) {
+        blockCount = count;
+        containerPlan = plan;
+        break;
+      }
+    }
     this.laneCount = blockCount;
 
-    const wrongOptions = q.options.filter((opt) => opt !== q.answer);
     const chosenOptions = shuffleArray([q.answer, ...wrongOptions.slice(0, blockCount - 1)], this.rng);
+    const tileLayout = isMath ? undefined : containerPlan.layout;
 
     const metrics = computeArenaMetrics(viewportW, viewportH, blockCount);
     const dropSpeed = this.getBaseDropSpeedPctPerSec();
@@ -586,6 +694,7 @@ export class RushSimulation {
         isCorrect: val === q.answer,
         speed: dropSpeed,
         laneIndex: idx,
+        ...(tileLayout ? { tileLayout } : {}),
       };
     });
 
@@ -637,12 +746,14 @@ export class RushSimulation {
     if (this.ended) return;
     const metrics = computeArenaMetrics(viewportW, viewportH, this.laneCount);
 
-    const tappedBlock = this.blocks.find(
-      (b) =>
-        Math.abs(xPct - b.x) <= metrics.blockWidthPct * 0.62 &&
-        yPct >= b.y - 3 &&
-        yPct <= b.y + metrics.blockHeightPct + 5,
-    );
+    const tappedBlock = this.blocks.find((b) => {
+      const bounds = resolveAnswerTileBounds(b, metrics, viewportW);
+      return (
+        Math.abs(xPct - b.x) <= bounds.widthPct * 0.62 &&
+        yPct >= bounds.topPct - 3 &&
+        yPct <= bounds.bottomPct + 5
+      );
+    });
 
     if (tappedBlock) {
       const alreadyAligned = Math.abs(this.playerX - tappedBlock.x) <= metrics.laneWidthPct * 0.45;
@@ -832,10 +943,10 @@ export class RushSimulation {
       const b = this.blocks[i];
       b.y += b.speed * slamSpeedBoost * dtSec;
 
-      const blockBottom = b.y + metrics.blockHeightPct;
-      const verticalOverlap = blockBottom >= hitTopY && b.y <= hitBottomY;
+      const tileBounds = resolveAnswerTileBounds(b, metrics, viewportW);
+      const verticalOverlap = tileBounds.bottomPct >= hitTopY && tileBounds.topPct <= hitBottomY;
       const horizontalOverlap =
-        Math.abs(b.x - this.playerX) <= metrics.blockWidthPct * 0.48 + metrics.playerHalfPct * 0.82;
+        Math.abs(b.x - this.playerX) <= tileBounds.widthPct * 0.48 + metrics.playerHalfPct * 0.82;
 
       if (verticalOverlap && horizontalOverlap) {
         const dist = Math.abs(b.x - this.playerX);
@@ -853,7 +964,8 @@ export class RushSimulation {
     // Resolve Catch Collision
     if (hitBlock) {
       const bx = hitBlock.x;
-      const by = hitBlock.y + metrics.blockHeightPct * 0.5;
+      const hitBounds = resolveAnswerTileBounds(hitBlock, metrics, viewportW);
+      const by = hitBounds.topPct + hitBounds.heightPct * 0.5;
 
       if (hitBlock.isCorrect) {
         this.score += 1;
