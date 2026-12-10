@@ -286,6 +286,17 @@ export function bootWebRush(): { destroy: () => void } {
   };
   rafId = requestAnimationFrame(frame);
 
+  // Dock + rank overlay are menu chrome: fetch right away, off the critical path.
+  shell.preloadDock();
+
+  // Gameplay / game-over screens are warmed once the menu has painted, so the first Play tap is
+  // instant while the initial JS+CSS payload stays clear of the 130 KB budget.
+  if (typeof window.requestIdleCallback === 'function') {
+    window.requestIdleCallback(() => shell.preloadPlayScreens(), { timeout: 2000 });
+  } else {
+    window.setTimeout(() => shell.preloadPlayScreens(), 1200);
+  }
+
   return {
     destroy: () => {
       cancelAnimationFrame(rafId);

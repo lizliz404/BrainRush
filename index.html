@@ -6,7 +6,7 @@
     <title>Brain Rush — 60 Second Math Game & Mental Math Speed Test</title>
     <meta name="description" content="Brain Rush is a free 60 second math game and mental math speed test by Liz, with adjustable arithmetic drills, English-Chinese vocabulary practice, local mistakes, and no login." />
     <meta name="robots" content="noindex, follow" />
-    <meta name="theme-color" content="#090e1c" />
+    <meta name="theme-color" content="#070b18" />
     <meta name="application-name" content="Brain Rush" />
     <meta name="apple-mobile-web-app-title" content="Brain Rush" />
     <link rel="preload" href="./brain-rush-icon.svg" as="image" type="image/svg+xml" />
@@ -94,47 +94,39 @@
     <link rel="icon" href="./favicon.ico" sizes="32x32">
     <link rel="icon" href="./brain-rush-icon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
+    <!-- Boot shell styling inlined so the first paint never waits on a stylesheet request. -->
+    <style>
+      html, body { margin: 0; padding: 0; background: #070b18; }
+      .br-boot {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 20px;
+        background: linear-gradient(180deg, #070b18 0%, #0d152c 58%, #152040 100%);
+      }
+      .br-boot-mark { width: 64px; height: 64px; animation: br-boot-breathe 1.9s ease-in-out infinite; }
+      .br-boot-dot { width: 6px; height: 6px; border-radius: 50%; background: #38bdf8; opacity: 0.5; animation: br-boot-breathe 1.9s ease-in-out infinite; }
+      .br-boot-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+      @keyframes br-boot-breathe { 0%, 100% { opacity: 0.5; } 50% { opacity: 1; } }
+      @media (prefers-reduced-motion: reduce) {
+        .br-boot-mark, .br-boot-dot { animation: none; opacity: 0.8; }
+      }
+    </style>
   </head>
   <body>
     <!--
-      Static introduction. The unified Canvas runtime replaces this on mount. It exists so the raw
-      player is never an empty shell while assets load. The canonical crawlable
-      guide is /rush/; this /play/rush/ document is intentionally noindex.
+      Boot shell only: the Canvas runtime replaces it on mount. This document is noindex and its
+      crawlable twin is /rush/, so nothing here is prose a human should ever read. Palette and
+      brand mark match the game's own first frame to avoid any flash before the canvas paints.
     -->
     <div id="root">
-      <div style="min-height:100vh;background:#090e1c;color:#f8fafc;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;line-height:1.6;padding:2rem 1.25rem">
-        <main style="max-width:44rem;margin:0 auto">
-          <h1 style="font-size:1.75rem;line-height:1.3;margin:0 0 .5rem">Brain Rush: 60 Second Math Game and Mental Math Speed Test</h1>
-          <p style="margin:0 0 1.5rem;color:#94a3b8">A free browser arithmetic sprint by Liz. Catch the right falling answers for 60 seconds, then review mistakes locally. English-Chinese vocabulary practice uses the same arcade loop.</p>
-
-          <section lang="en">
-            <h2 style="font-size:1.15rem;margin:1.5rem 0 .5rem">What you can do</h2>
-            <ul style="margin:0 0 1rem;padding-left:1.15rem">
-              <li><strong>60-second timed mode</strong>: start a one-minute mental math speed test with no setup.</li>
-              <li><strong>Adjustable arithmetic</strong>: operation focus, number range, remainders, and negatives.</li>
-              <li><strong>Vocabulary mode</strong>: English→Chinese, Chinese→English, mixed direction, or meaning questions.</li>
-              <li><strong>Mistake book</strong>: wrong answers are collected locally for review.</li>
-              <li><strong>Local scores</strong>: timed scores and accuracy stay on this device.</li>
-            </ul>
-            <p style="margin:0 0 1rem"><strong>Data:</strong> scores, mistakes, avatar, and settings stay in your own browser. Nothing is uploaded, and you can export or clear local data at any time.</p>
-          </section>
-
-          <section lang="zh-CN">
-            <h2 style="font-size:1.15rem;margin:1.5rem 0 .5rem">中文说明</h2>
-            <p style="margin:0 0 .75rem">Brain Rush 是 Liz 做的免费浏览器反应练习游戏：60 秒口算速度测试，也可以练英语单词中英互译。不需要注册或安装。</p>
-            <p style="margin:0 0 .75rem"><strong>模式：</strong>一分钟计时模式打开就能玩；练习模式可以调题型倾向、数值范围、余数和负数。单词模式支持英译中、中译英和双向混合。</p>
-            <p style="margin:0 0 1rem"><strong>数据：</strong>成绩、错题、外观和设置只保存在当前设备的浏览器里，不上传；可以导出或一键清除。</p>
-          </section>
-
-          <section>
-            <h2 style="font-size:1.15rem;margin:1.5rem 0 .5rem">Links</h2>
-            <ul style="margin:0;padding-left:1.15rem">
-              <li><a href="https://brainrush.run/rush/" style="color:#38bdf8">Brain Rush canonical playable guide</a></li>
-              <li><a href="https://brainrush.run/" style="color:#38bdf8">BrainRush Arcade</a></li>
-              <li><a href="https://pep-words.lizliz.xyz/" style="color:#38bdf8">PEP Words</a> — companion English vocabulary tool by the same maker</li>
-            </ul>
-          </section>
-        </main>
+      <div class="br-boot" role="status">
+        <img class="br-boot-mark" src="./brain-rush-icon.svg" width="64" height="64" alt="" />
+        <span class="br-boot-dot" aria-hidden="true"></span>
+        <span class="br-boot-sr">Loading Brain Rush</span>
       </div>
     </div>
   <script type="module" src="./index.tsx"></script>

@@ -30,6 +30,7 @@ import { RushSimulation, SimEvent } from '../game/simulation';
 import { getArenaTheme } from '../game/themes';
 import { getLocalDateSeed } from '../../utils/random';
 import { getShellCopy } from './copy';
+import { DeferredScreens } from './deferredScreens';
 import { dispatchShellKeyDown, dispatchShellKeyUp, touchPlayMove, touchPlayTap } from './input';
 import {
   buildDataExport,
@@ -39,8 +40,6 @@ import {
   resetStateToDefaults,
   restoreStateFromExport,
 } from './persistence';
-import { renderGameOverModal } from './renderGameOver';
-import { renderGameplayView } from './renderGameplay';
 import { renderMenuView } from './renderMenu';
 import { buildShellSharePayload, executeShareDuel, finalizeRunOutcome } from './runLifecycle';
 import type {
@@ -62,11 +61,13 @@ export class RushShellController {
   private lastMenuVisible: boolean | null = null;
   private undoSnapshot: ShellDataExport | null = null;
   private wordLoadSeq = 0;
+  private readonly screens: DeferredScreens;
 
   constructor(
     private readonly platform: ShellPlatformAdapter,
     initialViewport: ShellViewport,
   ) {
+    this.screens = new DeferredScreens(platform.eagerRunScreens);
     const loaded = loadShellData(platform);
     platform.audio.setMuted(loaded.muted);
     this.state = {
@@ -96,6 +97,16 @@ export class RushShellController {
 
   public setViewport(vp: ShellViewport): void {
     this.state.viewport = vp;
+  }
+
+  /** Menu chrome (hero/world dock + rank overlay) is fetched at boot, off the critical path. */
+  public preloadDock(): void {
+    this.screens.preloadDock();
+  }
+
+  /** Gameplay and game-over screens are fetched only after the menu has painted. */
+  public preloadPlayScreens(): void {
+    this.screens.preloadPlay();
   }
 
   public showToast(text: string, ms = 2200, canUndo = false): void {
@@ -133,6 +144,9 @@ export class RushShellController {
     opts?: { rival?: RivalChallenge | null; drill?: MistakeRecord[]; subject?: SubjectMode; isRematch?: boolean },
   ): Promise<void> {
     this.platform.audio.unlock();
+    // Play screens are a separate chunk on Web; when they are already in hand (WeChat or a
+    // preloaded Web chunk) no await runs, so run start stays synchronous.
+    if (!this.screens.play) await this.screens.ensurePlay();
     const targetSubject = opts?.rival?.subjectMode ?? opts?.subject ?? this.state.subjectMode;
     this.state.subjectMode = targetSubject;
     const needsWord =
@@ -438,8 +452,8 @@ export class RushShellController {
           this.state.rivalChallenge && void this.startRun(PlayMode.QUICK_60, { rival: this.state.rivalChallenge }),
         onDismissRival: () => { this.state.rivalChallenge = null; },
         onSelectDifficulty: (d) => { this.state.difficulty = d; },
-        onSetDockTab: (tab) => { this.state.dockTab = tab; this.state.dockOpen = true; },
-        onToggleDock: () => { this.state.dockOpen = !this.state.dockOpen; },
+        onSetDockTab: (tab) => { this.state.dockTab = tab; this.state.dockOpen = true; this.screens.preloadDock(); },
+        onToggleDock: () => { this.state.dockOpen = !this.state.dockOpen; this.screens.preloadDock(); },
         onCloseDock: () => { this.state.dockOpen = false; },
         onSelectHero: (cid) => this.selectHero(cid),
         onSelectWorld: (wid) => this.selectWorld(wid),
@@ -455,6 +469,7 @@ export class RushShellController {
           this.state.rankModalOpen = true;
           this.state.surpassBannerActive = false;
           this.syncMenuVisibility();
+          this.screens.preloadDock();
           const overall = Math.max(this.state.bestScores[SubjectMode.MATH], this.state.bestScores[SubjectMode.WORD]);
           this.platform.openLeaderboard?.(Math.round(Math.min(330, this.state.viewport.width - 40)), 330, this.state.viewport.dpr, overall, this.activeShareTicket);
         },
@@ -468,7 +483,7 @@ export class RushShellController {
           const payload = buildShellSharePayload(this.state, this.platform, getLocalDateSeed().replace(/-/g, ''), overall, 100, this.state.progress.bestStreak, computeRunRank(overall, 100).grade);
           void executeShareDuel(this.state, this.platform, payload, (t, ms) => this.showToast(t, ms));
         },
-      }, ts);
+      }, ts, this.screens.dock);
 
       if (this.state.tuningOpen && this.platform.renderTuningOverlay) {
         this.platform.renderTuningOverlay(ctx, this.registry, this.state, {
@@ -479,11 +494,14 @@ export class RushShellController {
         });
       }
     } else {
+      // gameState only leaves MENU through startRun(), which resolves the deferred play screens.
+      const views = this.screens.play;
+      if (!views) return;
       if (this.state.gameState === GameState.PLAYING) {
         const evs = this.sim.step(dtMs, this.state.viewport.width, this.state.viewport.height);
         if (evs.length > 0) this.handleSimEvents(evs);
       }
-      renderGameplayView(ctx, this.registry, this.state, this.sim, this.platform, {
+      views.renderGameplayView(ctx, this.registry, this.state, this.sim, this.platform, {
         onExit: () => this.goMenu(),
         onTogglePause: () => (this.state.gameState === GameState.PAUSED ? this.resume() : this.pause()),
         onResume: () => this.resume(),
@@ -495,7 +513,7 @@ export class RushShellController {
         const snap = this.sim.getHudSnapshot();
         const rank = computeRunRank(snap.score, snap.accuracy);
         const beatRival = this.state.activeRivalRun ? snap.score > this.state.activeRivalRun.targetScore : false;
-        renderGameOverModal(ctx, this.registry, this.state, snap, this.platform, {
+        views.renderGameOverModal(ctx, this.registry, this.state, snap, this.platform, {
           onPlayAgain: () => this.restartCurrentRun(true),
           onShareDuel: () => {
             const payload = buildShellSharePayload(this.state, this.platform, snap.runSeed, snap.score, snap.accuracy, snap.bestStreak, rank.grade);
