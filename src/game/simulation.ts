@@ -137,6 +137,112 @@ export interface SimConfig {
   masteryNowMs?: () => number;
 }
 
+/**
+ * Chrome insets the band contract must clear. Web supplies the real viewport numbers;
+ * the simulation falls back to the same defaults so spawn geometry never depends on
+ * a second, divergent copy of the chrome stack.
+ */
+export interface ArenaChromeInsets {
+  safeTop: number;
+  safeBottom: number;
+  capsuleBottom: number;
+}
+
+export const DEFAULT_ARENA_INSETS: ArenaChromeInsets = {
+  safeTop: 8,
+  safeBottom: 8,
+  capsuleBottom: 42,
+};
+
+/** Supported viewport floor. Percent geometry must use the real height, not a guess. */
+export const arenaSafeHeight = (h: number): number => Math.max(320, h);
+export const arenaSafeWidth = (w: number): number => Math.max(320, w);
+
+/** 4/8 spacing scale used by every band below. No ad-hoc values in the arena. */
+export const ARENA_SPACE_PX = { hairline: 4, tight: 8, related: 12, block: 16 } as const;
+export const HUD_BAND_HEIGHT_PX = 32;
+/** Portrait stacks the question board under the HUD row; landscape shares one chrome row. */
+export const QUESTION_BOARD_HEIGHT_PX = { portrait: 44, wide: 48 } as const;
+/** The bottom instruction/legend band. Deliberately quiet, never in the fall path. */
+export const CUE_BAND_HEIGHT_PX = 14;
+/** Air between the arena frame and the tile's spawn row, inside the frame. */
+export const ARENA_TILE_TOP_PAD_PX = 14;
+/**
+ * The tuned spawn row (viewport percentage of the tile's bottom baseline). It is a comfort
+ * target, not a contract: the arena band's minimum wins whenever the chrome stack is taller
+ * than this row would allow, so a tile can never be born in the HUD or question band.
+ */
+export const ARENA_SPAWN_COMFORT_Y_PCT = { portrait: 19.5, wide: 16.2 } as const;
+
+/**
+ * Arena composition contract. Four named bands, top to bottom:
+ * hud -> question board -> arena (play field + clip) -> bottom cue.
+ * Everything that draws chrome reads its y from here, and the tile layer is clipped
+ * to `arenaTop .. arenaBottom`, so a tile can never enter the chrome or the cue.
+ */
+export interface ArenaBands {
+  hudTop: number;
+  hudBottom: number;
+  questionTop: number;
+  questionBottom: number;
+  /** First y that may contain a falling tile. */
+  arenaTop: number;
+  /** The arena frame's bottom edge; the tile clip ends here. */
+  arenaBottom: number;
+  /** The recessed lane frame; always >= arenaTop. */
+  trackTop: number;
+  cueTop: number;
+  cueBottom: number;
+  /** Baseline the cue text sits on (textBaseline: 'bottom'). */
+  cueBaseline: number;
+  /** Shared left/right content edge for the top chrome and the play field. */
+  contentInset: number;
+}
+
+export const resolveArenaBands = (
+  w: number,
+  h: number,
+  insets: ArenaChromeInsets = DEFAULT_ARENA_INSETS,
+): ArenaBands => {
+  const safeW = arenaSafeWidth(w);
+  const safeH = arenaSafeHeight(h);
+  const isPortrait = safeH > safeW;
+  const contentInset = isPortrait ? ARENA_SPACE_PX.related : 20;
+
+  const hudTop = insets.safeTop + ARENA_SPACE_PX.hairline;
+  const hudBottom = hudTop + HUD_BAND_HEIGHT_PX;
+  const questionHeight = isPortrait
+    ? QUESTION_BOARD_HEIGHT_PX.portrait
+    : QUESTION_BOARD_HEIGHT_PX.wide;
+  // Landscape keeps one compact chrome row; portrait stacks under the WeChat capsule.
+  const questionTop = isPortrait
+    ? Math.max(hudBottom + ARENA_SPACE_PX.tight, insets.capsuleBottom + ARENA_SPACE_PX.tight)
+    : hudTop;
+  const questionBottom = questionTop + questionHeight;
+
+  const cueBottom = safeH - insets.safeBottom - ARENA_SPACE_PX.hairline;
+  const cueTop = cueBottom - CUE_BAND_HEIGHT_PX;
+
+  const arenaTop = Math.max(hudBottom, questionBottom) + ARENA_SPACE_PX.tight;
+  const trackTop = Math.max(arenaTop + ARENA_SPACE_PX.tight, safeH * 0.14);
+  const floorY = (isPortrait ? 89.5 : 90.5) / 100 * safeH;
+  const arenaBottom = Math.min(floorY + ARENA_SPACE_PX.tight, cueTop - ARENA_SPACE_PX.tight);
+
+  return {
+    hudTop,
+    hudBottom,
+    questionTop,
+    questionBottom,
+    arenaTop,
+    arenaBottom,
+    trackTop,
+    cueTop,
+    cueBottom,
+    cueBaseline: cueBottom - 2,
+    contentInset,
+  };
+};
+
 export interface ArenaMetrics {
   isPortrait: boolean;
   laneCount: number;
@@ -148,21 +254,37 @@ export interface ArenaMetrics {
   playerHalfPct: number;
   playerFeetYPct: number;
   playerHeadYPct: number;
+  bands: ArenaBands;
 }
 
-export const computeArenaMetrics = (w: number, h: number, laneCount: number): ArenaMetrics => {
-  const safeW = Math.max(320, w);
-  const safeH = Math.max(420, h);
+export const computeArenaMetrics = (
+  w: number,
+  h: number,
+  laneCount: number,
+  insets: ArenaChromeInsets = DEFAULT_ARENA_INSETS,
+): ArenaMetrics => {
+  const safeW = arenaSafeWidth(w);
+  const safeH = arenaSafeHeight(h);
   const shortSide = Math.min(safeW, safeH);
   const isPortrait = safeH > safeW;
   const lanes = Math.max(2, laneCount);
+  const bands = resolveArenaBands(w, h, insets);
 
-  const maxRunwayPx = isPortrait ? safeW * 0.94 : Math.min(safeW * 0.78, 860);
-  const horizontalPaddingPct = Math.max(3, ((safeW - maxRunwayPx) / 2 / safeW) * 100);
+  // One ruler: the play field shares the top chrome's content edge on portrait.
+  // Landscape keeps a centred max-width track (registered chrome exception).
+  const maxRunwayPx = isPortrait
+    ? safeW - bands.contentInset * 2
+    : Math.min(safeW - bands.contentInset * 2, 860);
+  const horizontalPaddingPct = ((safeW - maxRunwayPx) / 2 / safeW) * 100;
   const availablePct = 100 - horizontalPaddingPct * 2;
   const laneWidthPct = availablePct / lanes;
 
-  const blockWidthPct = Math.min(laneWidthPct * (isPortrait ? 0.86 : 0.78), isPortrait ? 27 : 15.8);
+  const laneGapPct = (ANSWER_TILE_MIN_LANE_GAP_PX / safeW) * 100;
+  const preferredWidthPct = Math.min(
+    laneWidthPct * (isPortrait ? 0.86 : 0.78),
+    isPortrait ? 27 : 15.8,
+  );
+  const blockWidthPct = Math.min(preferredWidthPct, laneWidthPct - laneGapPct);
   const blockWidthPx = (blockWidthPct / 100) * safeW;
   const blockHeightPx = Math.max(54, Math.min(isPortrait ? 78 : 82, blockWidthPx * (isPortrait ? 0.64 : 0.5)));
   const blockHeightPct = (blockHeightPx / safeH) * 100;
@@ -183,10 +305,15 @@ export const computeArenaMetrics = (w: number, h: number, laneCount: number): Ar
     playerHalfPct,
     playerFeetYPct,
     playerHeadYPct,
+    bands,
   };
 };
 
-export const ANSWER_TILE_LANE_GAP_PX = 5;
+/**
+ * Minimum horizontal air between two adjacent answer tiles, measured edge to edge on
+ * the widest and tallest real tile shape (wide container, three wrapped lines).
+ */
+export const ANSWER_TILE_MIN_LANE_GAP_PX = 12;
 export const ANSWER_TILE_TEXT_INSET_PX = 8;
 /** Mobile readability floor for regular answer labels. Nothing may render below this. */
 export const ANSWER_TILE_MIN_FONT_PX = 12;
@@ -355,12 +482,15 @@ export interface AnswerTileBoundsPct {
 }
 
 const resolveWideAnswerWidthPct = (metrics: ArenaMetrics, viewportW: number): number => {
-  const laneGapPct = (ANSWER_TILE_LANE_GAP_PX / Math.max(320, viewportW)) * 100;
-  return Math.max(
-    metrics.blockWidthPct,
-    Math.min(metrics.blockWidthPct * 1.4, metrics.laneWidthPct - laneGapPct),
-  );
+  const laneGapPct = (ANSWER_TILE_MIN_LANE_GAP_PX / Math.max(320, viewportW)) * 100;
+  // `blockWidthPct` is already gap-clamped, so the wide face can only grow into the
+  // leftover lane air and never past `laneWidth - minimum gap`.
+  return Math.min(metrics.blockWidthPct * 1.4, metrics.laneWidthPct - laneGapPct);
 };
+
+/** Extra tile height per wrapped line. Shared by render, tap, catch and spawn. */
+export const answerTileHeightRatio = (maxLines: number): number =>
+  maxLines === 3 ? 1.24 : maxLines === 2 ? 1.12 : 1;
 
 export const answerLaneTextCapacityUnits = (
   laneCount: number,
@@ -384,7 +514,7 @@ export const resolveAnswerTileBounds = (
   const laneSafeWidthPct = resolveWideAnswerWidthPct(metrics, viewportW);
   const widthPct = block.tileLayout?.widthMode === 'wide' ? laneSafeWidthPct : metrics.blockWidthPct;
   const maxLines = block.tileLayout?.maxLines ?? 1;
-  const heightRatio = maxLines === 3 ? 1.24 : maxLines === 2 ? 1.12 : 1;
+  const heightRatio = answerTileHeightRatio(maxLines);
   const heightPct = metrics.blockHeightPct * heightRatio;
   const bottomPct = block.y + metrics.blockHeightPct;
   return {
@@ -798,11 +928,23 @@ export class RushSimulation {
     const metrics = computeArenaMetrics(viewportW, viewportH, blockCount);
     const dropSpeed = this.getBaseDropSpeedPctPerSec();
 
+    // Spawn is clamped into the arena band: the tile's top edge may never sit above
+    // trackTop + ARENA_TILE_TOP_PAD_PX, whatever the chrome stack or viewport height is.
+    // On tall viewports the tuned comfort row wins, so pacing is unchanged.
+    const tileHeightRatio = answerTileHeightRatio(tileLayout?.maxLines ?? 1);
+    const safeH = arenaSafeHeight(viewportH);
+    const bandMinBaseY =
+      ((metrics.bands.trackTop + ARENA_TILE_TOP_PAD_PX) / safeH) * 100 +
+      metrics.blockHeightPct * (tileHeightRatio - 1);
+    const comfortY = metrics.isPortrait
+      ? ARENA_SPAWN_COMFORT_Y_PCT.portrait
+      : ARENA_SPAWN_COMFORT_Y_PCT.wide;
+    const spawnBaseY = Math.max(comfortY, bandMinBaseY);
+
     const waveId = this.waveId;
     this.blocks = chosenOptions.map((val, idx) => {
       const laneCenter =
         metrics.horizontalPaddingPct + metrics.laneWidthPct * (idx + 0.5);
-      const spawnBaseY = metrics.isPortrait ? 19.5 : 16.2;
       const yStagger = (idx % 2 === 0 ? 0 : 0.9) + this.rng() * 0.9;
       return {
         id: `${waveId}-${idx}`,

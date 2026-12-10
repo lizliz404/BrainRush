@@ -3,6 +3,7 @@ import { CharacterMood, drawPixelBurst, drawStudioCharacter } from './characterS
 import {
   ANSWER_TILE_MIN_FONT_PX,
   ANSWER_TILE_TEXT_INSET_PX,
+  type ArenaChromeInsets,
   computeArenaMetrics,
   normalizeAnswerLabelText,
   resolveAnswerTileBounds,
@@ -30,6 +31,8 @@ export interface RenderArenaOptions {
   timeMs: number;
   /** 1.0 during active play; decays 1 -> 0 over 3s after GameOver so hit FX never freeze. */
   impactFade?: number;
+  /** Real chrome insets; the arena band (and the tile clip) is derived from them. */
+  insets?: ArenaChromeInsets;
 }
 
 export interface RenderMenuBackdropOptions {
@@ -597,9 +600,11 @@ export const renderArena = ({
   showLaneKeys,
   timeMs,
   impactFade = 1,
+  insets,
 }: RenderArenaOptions): void => {
   const theme = getArenaTheme(worldId);
-  const metrics = computeArenaMetrics(width, height, sim.laneCount);
+  const metrics = computeArenaMetrics(width, height, sim.laneCount, insets);
+  const { bands } = metrics;
   const fxFade = Math.max(0, Math.min(1, impactFade));
   const fever = fxFade < 0.5 ? 0 : sim.feverLevel;
   const t = timeMs / 1000;
@@ -618,7 +623,7 @@ export const renderArena = ({
   const runwayX = (metrics.horizontalPaddingPct / 100) * width;
   const runwayW = ((100 - metrics.horizontalPaddingPct * 2) / 100) * width;
   const laneW = runwayW / metrics.laneCount;
-  const trackTop = metrics.isPortrait ? 128 : Math.max(98, height * 0.14);
+  const trackTop = bands.trackTop;
   const floorY = (metrics.playerFeetYPct / 100) * height;
 
   // 1. Living World Backdrop
@@ -678,36 +683,15 @@ export const renderArena = ({
   }
   ctx.restore();
 
-  // 4. Glowing Horizon Floor Rail + Active Catch Reticle
-  ctx.save();
-  ctx.strokeStyle = theme.floorGlow;
-  ctx.lineWidth = 7;
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(runwayX, floorY);
-  ctx.lineTo(runwayX + runwayW, floorY);
-  ctx.stroke();
-
-  ctx.strokeStyle = theme.floorLine;
-  ctx.lineWidth = 2.5;
-  ctx.beginPath();
-  ctx.moveTo(runwayX, floorY);
-  ctx.lineTo(runwayX + runwayW, floorY);
-  ctx.stroke();
-
-  const reticleX = (sim.playerX / 100) * width;
-  const reticleHalf = Math.max(26, metrics.playerSizePx * 0.55);
-  ctx.strokeStyle = fever >= 2 ? theme.gold : theme.reticleColor;
-  ctx.lineWidth = 4;
-  ctx.beginPath();
-  ctx.moveTo(Math.max(runwayX, reticleX - reticleHalf), floorY);
-  ctx.lineTo(Math.min(runwayX + runwayW, reticleX + reticleHalf), floorY);
-  ctx.stroke();
-  ctx.restore();
-
-  // 5. Falling Tactile Arcade Tiles
+  // 4. Falling Tactile Arcade Tiles — clipped to the arena band so a tile can never
+  // draw into the HUD, the question board or the bottom cue. Spawn (simulation) and
+  // render/tap/catch bounds (resolveAnswerTileBounds) share one geometry contract.
   const isMath = subjectMode === SubjectMode.MATH;
   const baseBH = (metrics.blockHeightPct / 100) * height;
+
+  ctx.save();
+  drawRoundedRect(ctx, runwayX, trackTop, runwayW, bands.arenaBottom - trackTop, 16);
+  ctx.clip();
 
   for (const block of sim.blocks) {
     const bx = (block.x / 100) * width;
@@ -755,6 +739,36 @@ export const renderArena = ({
       textScaleXOverride: textLayout.textScaleX,
     });
   }
+
+  ctx.restore();
+
+  // 5. Glowing Horizon Floor Rail + Active Catch Reticle (drawn in front of the tiles so a
+  // falling tile slides behind the stage floor instead of over the bottom cue)
+  ctx.save();
+  ctx.strokeStyle = theme.floorGlow;
+  ctx.lineWidth = 7;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(runwayX, floorY);
+  ctx.lineTo(runwayX + runwayW, floorY);
+  ctx.stroke();
+
+  ctx.strokeStyle = theme.floorLine;
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(runwayX, floorY);
+  ctx.lineTo(runwayX + runwayW, floorY);
+  ctx.stroke();
+
+  const reticleX = (sim.playerX / 100) * width;
+  const reticleHalf = Math.max(26, metrics.playerSizePx * 0.55);
+  ctx.strokeStyle = fever >= 2 ? theme.gold : theme.reticleColor;
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(Math.max(runwayX, reticleX - reticleHalf), floorY);
+  ctx.lineTo(Math.min(runwayX + runwayW, reticleX + reticleHalf), floorY);
+  ctx.stroke();
+  ctx.restore();
 
   // 6. Fever Afterimages
   if (fxFade > 0.02) {
