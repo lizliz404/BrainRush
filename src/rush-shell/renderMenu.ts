@@ -4,6 +4,7 @@ import {
   DISPLAY_FONT,
   drawArcadeButton,
   drawPanel,
+  drawRoundRect,
   fitFontPx,
   HitRegistry,
   SANS_FONT,
@@ -15,7 +16,7 @@ import { renderMenuBackdrop } from '../game/renderer';
 import { ArenaTheme, getArenaTheme } from '../game/themes';
 import { getLocalDateSeed } from '../../utils/random';
 import { getShellCopy, ShellCopy } from './copy';
-import { renderHeroWorldDock, renderRankModal } from './renderDock';
+import { renderHeroWorldDock } from './renderDock';
 import type { ShellPlatformAdapter, ShellViewState } from './types';
 
 export interface MenuRenderActions {
@@ -185,7 +186,7 @@ function drawModeGroup(
   });
 }
 
-function drawDifficultySlider(
+function drawDifficultyRoller(
   ctx: Canvas2DLike,
   registry: HitRegistry,
   state: ShellViewState,
@@ -197,12 +198,17 @@ function drawDifficultySlider(
   onSelectDifficulty: (d: Difficulty) => void,
 ): void {
   const diffs = [Difficulty.EASY, Difficulty.NORMAL, Difficulty.HARD, Difficulty.DEVIL];
+  const maxIndex = diffs.length - 1;
   const activeIndex = Math.max(0, diffs.indexOf(state.difficulty));
-  const pad = 4;
-  const innerW = w - pad * 2;
-  const segW = innerW / diffs.length;
-  const pressed = state.pressedHitId === 'diff-slider';
-  const hovered = state.hoverHitId === 'diff-slider';
+  const drag = state.difficultyDrag;
+  const position = drag ? drag.position : activeIndex;
+  const selectedIndex = Math.max(0, Math.min(maxIndex, Math.round(position)));
+  const centerX = x + w / 2;
+  const centerY = y + h / 2;
+  const spacing = Math.min(74, (w - 28) / 3);
+  const windowW = Math.min(98, w * 0.32);
+  const pressed = state.pressedHitId === 'diff-roller';
+  const hovered = state.hoverHitId === 'diff-roller';
 
   drawPanel(ctx, x, y, w, h, {
     fill: theme.uiSurfaceBg,
@@ -210,45 +216,59 @@ function drawDifficultySlider(
     lineWidth: pressed ? 1.5 : 1,
     radius: 13,
   });
-
-  ctx.save();
-  ctx.strokeStyle = theme.uiSurfaceBorder;
-  ctx.lineWidth = 1;
-  for (let i = 1; i < diffs.length; i += 1) {
-    const sx = x + pad + segW * i;
-    ctx.beginPath();
-    ctx.moveTo(sx, y + 9);
-    ctx.lineTo(sx, y + h - 9);
-    ctx.stroke();
-  }
-  ctx.restore();
-
-  const activeX = x + pad + activeIndex * segW;
-  drawPanel(ctx, activeX + 1, y + pad, segW - 2, h - pad * 2, {
-    fill: `${theme.accent}2E`,
-    border: theme.accent,
-    lineWidth: 1.2,
+  drawPanel(ctx, centerX - windowW / 2, y + 4, windowW, h - 8, {
+    fill: `${theme.accent}24`,
+    border: `${theme.accent}66`,
+    lineWidth: 1,
     radius: 10,
   });
 
+  ctx.save();
+  drawRoundRect(ctx, x + 1, y + 1, w - 2, h - 2, 12);
+  ctx.clip();
   diffs.forEach((d, idx) => {
-    const active = idx === activeIndex;
-    const cx = x + pad + segW * idx + segW / 2;
+    const dist = Math.abs(idx - position);
+    const labelX = centerX + (idx - position) * spacing;
+    const active = idx === selectedIndex;
+    ctx.globalAlpha = Math.max(0.16, 1 - dist * 0.42);
     ctx.fillStyle = active ? theme.accent : theme.uiMuted;
-    ctx.font = `700 ${h < 44 ? 10 : 11}px ${SANS_FONT}`;
+    ctx.font = `700 ${active ? (h < 44 ? 11 : 13) : 10}px ${SANS_FONT}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(DIFFICULTY_CONFIG[d].label[state.lang], cx, y + h / 2 - 1, segW - 7);
+    ctx.fillText(DIFFICULTY_CONFIG[d].label[state.lang], labelX, centerY - 1, windowW - 14);
   });
+  ctx.restore();
 
-  const selectAtX = (px: number) => {
-    const ratio = Math.max(0, Math.min(0.9999, (px - x - pad) / innerW));
-    const idx = Math.max(0, Math.min(diffs.length - 1, Math.floor(ratio * diffs.length)));
-    onSelectDifficulty(diffs[idx]);
-  };
+  ctx.save();
+  ctx.strokeStyle = theme.accent;
+  ctx.lineWidth = 1.2;
+  drawRoundRect(ctx, centerX - windowW / 2, y + 4, windowW, h - 8, 10);
+  ctx.stroke();
+  ctx.restore();
+
+  const clampIndex = (v: number) => Math.max(0, Math.min(maxIndex, v));
   registry.add({
-    id: 'diff-slider', x, y, w, h,
-    onTap: () => {}, onPress: (px) => selectAtX(px), onDrag: (px) => selectAtX(px),
+    id: 'diff-roller', x, y, w, h,
+    onTap: () => {},
+    onPress: (px) => {
+      state.difficultyDrag = { startX: px, startIndex: activeIndex, position: activeIndex };
+    },
+    onDrag: (px) => {
+      const activeDrag = state.difficultyDrag;
+      if (!activeDrag) return;
+      activeDrag.position = clampIndex(activeDrag.startIndex - (px - activeDrag.startX) / spacing);
+      onSelectDifficulty(diffs[clampIndex(Math.round(activeDrag.position))]);
+    },
+    onRelease: (px) => {
+      const activeDrag = state.difficultyDrag;
+      if (!activeDrag) return;
+      const tapIndex = clampIndex(Math.round(activeDrag.startIndex + (px - centerX) / spacing));
+      const nextIndex = Math.abs(px - activeDrag.startX) < 8
+        ? tapIndex
+        : clampIndex(Math.round(activeDrag.position));
+      onSelectDifficulty(diffs[nextIndex]);
+      state.difficultyDrag = null;
+    },
   });
 }
 
@@ -264,14 +284,17 @@ export function renderMenuView(
   const theme = getArenaTheme(state.progress.selectedWorld);
   const copy = getShellCopy(lang);
   const isWide = vp.width >= 760 && vp.width > vp.height;
-  const showKbd = !vp.isTouch && state.inputDevice !== 'touch';
   const isHovered = (id: string) => state.hoverHitId === id;
   const isPressed = (id: string) => state.pressedHitId === id;
 
+  const isPortrait = vp.height > vp.width;
+  const stageFloorRatio = isPortrait ? 0.69 : 0.775;
+  const backdropFloorRatio = isPortrait ? 0.635 : 0.775;
+  const sceneHeight = vp.height * (stageFloorRatio / backdropFloorRatio);
   renderMenuBackdrop({
     ctx: ctx as unknown as CanvasRenderingContext2D,
     width: vp.width,
-    height: vp.height,
+    height: sceneHeight,
     avatar: state.avatar,
     subjectMode: state.subjectMode,
     worldId: state.progress.selectedWorld,
@@ -378,7 +401,7 @@ export function renderMenuView(
 
   // 2. Brand Title & Single-line Stat (zero subtitle clutter on mobile)
   const utilityBottom = barY + 32;
-  const topY = isWide ? 56 : utilityBottom + (isWechat ? 16 : 12);
+  const topY = isWide ? 56 : utilityBottom + 24;
   const titleSize = isWide ? 36 : 28;
   ctx.fillStyle = theme.uiText;
   ctx.font = `700 ${titleSize}px ${lang === 'en' ? DISPLAY_FONT : SANS_FONT}`;
@@ -399,21 +422,15 @@ export function renderMenuView(
   const panelW = isWide ? Math.min(440, vp.width - 48) : Math.min(356, vp.width - 28);
   const panelX = (vp.width - panelW) / 2;
   const compactCard = Boolean(state.rivalChallenge) || vp.height < 700;
-  const padIn = compactCard ? 14 : 16;
+  const padIn = compactCard ? 12 : 18;
   const sectionH = compactCard ? 18 : 20;
-  const sectionGap = compactCard ? 10 : 14;
-  const subH = compactCard ? 42 : 50;
-  const modeH = compactCard ? 64 : 84;
-  const diffH = compactCard ? 42 : 46;
+  const sectionGap = compactCard ? 8 : 16;
+  const subH = compactCard ? 42 : 52;
+  const modeH = compactCard ? 64 : 88;
+  const diffH = compactCard ? 42 : 50;
   const cardH = padIn + sectionH + subH + sectionGap + sectionH + modeH + sectionGap + sectionH + diffH + padIn;
-  const naturalCardY = topY + (isWide ? 74 : 72);
-  const floorY = vp.height > vp.width ? vp.height * 0.635 : vp.height * 0.775;
-  const characterClearance = vp.height > vp.width ? 70 : 82;
-  const controlBottom = floorY - characterClearance;
-  const lowerShift = state.rivalChallenge || isWide
-    ? 0
-    : Math.max(0, Math.min(54, controlBottom - cardH - naturalCardY));
-  let cursorY = naturalCardY + lowerShift;
+  const naturalCardY = topY + (isWide ? 74 : 76);
+  let cursorY = naturalCardY;
 
   // 3. Incoming ?ch= Rival Duel Banner
   if (state.rivalChallenge) {
@@ -481,7 +498,7 @@ export function renderMenuView(
   drawSubjectToggle(ctx, registry, state, copy, theme, innerX, subY, innerW, subH, actions);
 
   innerY = subY + subH + sectionGap;
-  drawSectionHeading(ctx, copy.modeSection, showKbd ? 'Space' : copy.modeHint, innerX, innerY + 5, innerW, theme);
+  drawSectionHeading(ctx, copy.modeSection, null, innerX, innerY + 5, innerW, theme);
   const modeY = innerY + sectionH;
   drawModeGroup(ctx, registry, state, copy, theme, dailyNum, innerX, modeY, innerW, modeH, actions);
 
@@ -496,13 +513,13 @@ export function renderMenuView(
     theme,
   );
   const diffY = innerY + sectionH;
-  drawDifficultySlider(ctx, registry, state, theme, innerX, diffY, innerW, diffH, actions.onSelectDifficulty);
+  drawDifficultyRoller(ctx, registry, state, theme, innerX, diffY, innerW, diffH, actions.onSelectDifficulty);
 
   // 5. Collapsible Bottom Heroes / Worlds Pixel Dock (compact bar by default; drawer on tap)
   renderHeroWorldDock(ctx, registry, state, panelW, isWide, actions, timeMs);
 
   // 6. Optional WeChat Friend / Group OpenDataContext Leaderboard Modal
   if (state.rankModalOpen && platform.canShowLeaderboard) {
-    renderRankModal(ctx, registry, state, platform, actions);
+    platform.renderRankOverlay?.(ctx, registry, state, platform, actions);
   }
 }

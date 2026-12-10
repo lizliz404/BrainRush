@@ -13,7 +13,6 @@ export interface ShellCopy {
   wordBtn: string;
   subjectSection: string;
   modeSection: string;
-  modeHint: string;
   difficultySection: string;
   sprint60: string;
   sprint60Sub: string;
@@ -116,17 +115,16 @@ export interface ShellCopy {
 
 const EN_COPY: ShellCopy = {
   tagline: 'Solve fast. Catch faster.',
-  bestLabel: (n) => `Best ${n}`,
+  bestLabel: (n) => `Best: ${n} solved`,
   mathBtn: 'Math',
   wordBtn: 'Word',
   subjectSection: 'Practice',
   modeSection: 'Mode',
-  modeHint: 'tap to start',
   difficultySection: 'Difficulty',
   sprint60: '60s Sprint',
-  sprint60Sub: 'fast round',
-  dailyMode: 'Daily Set',
-  dailyModeSub: (n) => `set #${n}`,
+  sprint60Sub: 'beat the clock',
+  dailyMode: 'Daily Challenge',
+  dailyModeSub: (n) => `set #${n} · same seed`,
   dailyStreak: (n) => `${n}d streak`,
   classicMode: 'Classic',
   classicModeSub: 'untimed',
@@ -224,17 +222,16 @@ const EN_COPY: ShellCopy = {
 
 const ZH_COPY: ShellCopy = {
   tagline: '算得快，接得更爽',
-  bestLabel: (n) => `最高 ${n} 题`,
+  bestLabel: (n) => `最高纪录：答对 ${n} 题`,
   mathBtn: '口算',
   wordBtn: '单词',
   subjectSection: '练什么',
   modeSection: '怎么玩',
-  modeHint: '点一下直接开局',
   difficultySection: '难度',
   sprint60: '60 秒冲刺',
   sprint60Sub: '限时快冲',
-  dailyMode: '每日同题',
-  dailyModeSub: (n) => `第 ${n} 期`,
+  dailyMode: '每日挑战',
+  dailyModeSub: (n) => `第 ${n} 期 · 全员同题`,
   dailyStreak: (n) => `连签 ${n} 天`,
   classicMode: '经典闯关',
   classicModeSub: '不限时',

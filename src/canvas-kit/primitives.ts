@@ -54,6 +54,7 @@ export interface HitRect {
   onTap: () => void;
   onPress?: (x: number, y: number) => void;
   onDrag?: (x: number, y: number) => void;
+  onRelease?: (x: number, y: number) => void;
 }
 
 export class HitRegistry {
@@ -82,12 +83,6 @@ export class HitRegistry {
       if (this.rects[i].id === id) return this.rects[i];
     }
     return null;
-  }
-
-  public hitTest(x: number, y: number): HitRect | null {
-    const hit = this.findAt(x, y);
-    if (hit) hit.onTap();
-    return hit;
   }
 
   public getCount(): number {

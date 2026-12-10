@@ -133,6 +133,16 @@ export interface ShellPlatformAdapter {
       onClose: () => void;
     },
   ) => void;
+  renderRankOverlay?: (
+    ctx: Canvas2DLike,
+    registry: HitRegistry,
+    state: ShellViewState,
+    platform: ShellPlatformAdapter,
+    actions: {
+      onCloseRankModal: () => void;
+      onShareGroupRank: () => void;
+    },
+  ) => void;
   prepareTuningOverlay?: () => void;
   // Optional WeChat social / monetization hooks (zero wx imports in rush-shell)
   canShowLeaderboard?: boolean;
@@ -187,6 +197,7 @@ export interface ShellViewState {
   inputDevice: ShellInputDevice;
   hoverHitId: string | null;
   pressedHitId: string | null;
+  difficultyDrag: { startX: number; startIndex: number; position: number } | null;
   toast: ShellToast | null;
   loadingWordPack: boolean;
 }

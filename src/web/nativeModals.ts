@@ -234,7 +234,7 @@ export class WebNativeModals {
           'p',
           'br-muted',
           zh
-            ? 'Brain Rush（头脑冲刺）由 Liz 制作，源自一个 10 岁弟弟的街机点子：60 秒口算与英语单词极速接方块，支持每日同题挑战、好友同题 PK、像素角色解锁和错题复仇。'
+            ? 'Brain Rush（速算狂飙）由 Liz 制作，源自一个 10 岁弟弟的街机点子：60 秒口算与英语单词极速接方块，支持每日同题挑战、好友同题 PK、像素角色解锁和错题复仇。'
             : 'Brain Rush by Liz began as a 10-year-old brother’s arcade challenge: 60-second mental math and English-Chinese vocabulary sprints, numbered daily seeds, rival duel links, unlockable worlds & pixel heroes, and instant mistake drills.',
         ),
       );

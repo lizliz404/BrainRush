@@ -552,20 +552,20 @@ function runCompiledGame(launchQuery: Record<string, string>) {
     'Invalid challenge query must fall back to normal menu without a rival banner',
   );
   assert.ok(game.texts.includes('怎么玩'), 'menu must explain the play-mode section');
-  assert.ok(game.texts.includes('每日同题'), 'daily mode must use a self-explanatory label');
+  assert.ok(game.texts.includes('每日挑战'), 'daily mode must use a self-explanatory label');
   assert.equal(game.texts.some((t) => /^每日第\s*\d+\s*期$/.test(t)), false, 'daily issue number must not be the primary label');
   assert.ok(game.texts.includes('难度'), 'menu must label the difficulty section');
 
   const latest = (text: string) => game.textRuns.filter((run) => run.text === text).slice(-1)[0];
   const normal = latest('普通');
   const devilBefore = latest('地狱');
-  assert.ok(normal && devilBefore, 'difficulty segmented control must render labels');
+  assert.ok(normal && devilBefore, 'difficulty roller must render labels');
   assert.notEqual(devilBefore.fillStyle, '#38BDF8', '地狱 must not start active');
-  game.drag(normal.x, normal.y, devilBefore.x, devilBefore.y);
+  game.drag(normal.x, normal.y, normal.x - 150, normal.y);
   game.step(116);
   const devilAfter = latest('地狱');
   assert.equal(devilAfter?.fillStyle, '#38BDF8', 'touch dragging must move difficulty to 地狱');
-  console.log('✓ invalid challenge fallback, self-explanatory menu copy, and touch-drag difficulty verified');
+  console.log('✓ invalid challenge fallback, self-explanatory menu copy, and touch-drag roller difficulty verified');
 }
 
 console.log('WeChat Mini-Game smoke tests passed.');

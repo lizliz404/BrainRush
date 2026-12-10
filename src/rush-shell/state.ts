@@ -62,6 +62,8 @@ export class RushShellController {
   private undoSnapshot: ShellDataExport | null = null;
   private wordLoadSeq = 0;
   private activeDragHitId: string | null = null;
+  private lastPointerX = 0;
+  private lastPointerY = 0;
 
   constructor(
     private readonly platform: ShellPlatformAdapter,
@@ -80,7 +82,7 @@ export class RushShellController {
       dockTab: 'heroes', dockOpen: false, tuningOpen: false, rankModalOpen: false, surpassBannerActive: false,
       rescueUsedThisRun: false, isNewRecord: false, endReason: 'time', gameOverAtMs: 0, menuCheerUntil: 0,
       inputDevice: initialViewport.isTouch ? 'touch' : 'pointer',
-      hoverHitId: null, pressedHitId: null, toast: null, loadingWordPack: false,
+      hoverHitId: null, pressedHitId: null, difficultyDrag: null, toast: null, loadingWordPack: false,
     };
     this.sim = new RushSimulation({
       difficulty: this.state.difficulty, playMode: this.state.playMode, subjectMode: this.state.subjectMode,
@@ -266,6 +268,8 @@ export class RushShellController {
   }
 
   public handlePointerDown(x: number, y: number, pointerType: 'touch' | 'mouse' = 'mouse'): void {
+    this.lastPointerX = x;
+    this.lastPointerY = y;
     this.platform.audio.unlock();
     if (pointerType === 'touch') {
       this.state.inputDevice = 'touch';
@@ -299,6 +303,8 @@ export class RushShellController {
   }
 
   public handlePointerMove(x: number, y: number, pointerType: 'touch' | 'mouse' = 'mouse'): void {
+    this.lastPointerX = x;
+    this.lastPointerY = y;
     if (this.activeDragHitId) {
       const dragHit = this.registry.findById(this.activeDragHitId);
       if (dragHit?.onDrag) {
@@ -321,6 +327,9 @@ export class RushShellController {
   }
 
   public handlePointerUp(): void {
+    if (this.activeDragHitId) {
+      this.registry.findById(this.activeDragHitId)?.onRelease?.(this.lastPointerX, this.lastPointerY);
+    }
     this.activeDragHitId = null;
     this.pointerDownInPlay = false;
     this.state.pressedHitId = null;
