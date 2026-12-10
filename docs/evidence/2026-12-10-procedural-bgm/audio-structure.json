@@ -1,0 +1,75 @@
+{
+  "game": {
+    "simulatedSeconds": 10,
+    "oscillatorCount": 82,
+    "layerCounts": {
+      "pad": 18,
+      "bass": 36,
+      "lead": 28
+    },
+    "padBarCount": 6,
+    "minPadVoicesPerBar": 3,
+    "distinctBassFrequencies": 9,
+    "distinctLeadFrequencies": 7,
+    "medianBarSpacingSec": 2.143,
+    "maxBarSpacingDeviationSec": 0.001,
+    "masterPeakGain": 0.16,
+    "maxVoicePeakGain": 0.2,
+    "maxActiveVoices": 5,
+    "maxUnendedVoices": 26,
+    "maxPendingTimers": 1,
+    "minScheduleAheadSec": 0.06,
+    "lowpassHz": 1900
+  },
+  "menu": {
+    "simulatedSeconds": 14,
+    "oscillatorCount": 45,
+    "layerCounts": {
+      "pad": 15,
+      "bass": 10,
+      "lead": 20
+    },
+    "padBarCount": 5,
+    "minPadVoicesPerBar": 3,
+    "distinctBassFrequencies": 7,
+    "distinctLeadFrequencies": 7,
+    "medianBarSpacingSec": 3.158,
+    "maxBarSpacingDeviationSec": 0,
+    "masterPeakGain": 0.1,
+    "maxVoicePeakGain": 0.13,
+    "maxActiveVoices": 5,
+    "maxUnendedVoices": 15,
+    "maxPendingTimers": 1,
+    "minScheduleAheadSec": 0.06,
+    "lowpassHz": 1350
+  },
+  "sfx": {
+    "toneCount": 11,
+    "finiteStops": true
+  },
+  "lifecycle": {
+    "fadeCleanupTimerBounded": true,
+    "muteStopsSequencer": true,
+    "rapidSwitchTimerBounded": true,
+    "throttledRecoveryBounded": true,
+    "cancelCalls": 2
+  },
+  "preview": {
+    "sampleRate": 22050,
+    "menuSeconds": 12.882,
+    "gameSeconds": 8.822,
+    "totalSeconds": 21.954,
+    "menu": {
+      "peak": 0.03181,
+      "rms": 0.0073
+    },
+    "game": {
+      "peak": 0.06187,
+      "rms": 0.01018
+    },
+    "combined": {
+      "peak": 0.06187,
+      "rms": 0.00854
+    }
+  }
+}

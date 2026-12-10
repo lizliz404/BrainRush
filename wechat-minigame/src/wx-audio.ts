@@ -11,6 +11,12 @@ import type { WxApi as KitWxApi } from './wechat-kit/runtime/index.js';
  * Thin WeChat Mini-Game WebAudio adapter delegating 100% of synth recipes
  * to the single shared src/canvas-kit/audioCore.ts engine.
  */
+const swallowAudioPromise = (result: Promise<void> | void): void => {
+  if (result && typeof (result as Promise<void>).catch === 'function') {
+    void (result as Promise<void>).catch(() => {});
+  }
+};
+
 export function createWxAudio(wxApi: WxApi): ProceduralAudioCore {
   let audioContext: SynthAudioContextLike | null = null;
   const getContext = (): SynthAudioContextLike | null => {
@@ -50,14 +56,14 @@ export function createWxAudio(wxApi: WxApi): ProceduralAudioCore {
         lifecyclePaused = true;
         stopBgm(true);
         try {
-          void audioContext?.suspend?.();
+          swallowAudioPromise(audioContext?.suspend?.());
         } catch {
           // ignore
         }
       },
       resume: () => {
         try {
-          void audioContext?.resume?.();
+          swallowAudioPromise(audioContext?.resume?.());
         } catch {
           // ignore
         }

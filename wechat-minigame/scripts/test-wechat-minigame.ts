@@ -7,6 +7,7 @@ import { createWxAudio } from '../src/wx-audio';
 import { WxChannelManager } from '../src/wx-channel';
 import type { WxApi, WxRewardedVideoAd } from '../src/wx-env';
 import { deterministicSample } from '../src/wechat-kit/runtime/index.js';
+import { verifyAudioStructure } from '../../scripts/verify-audio-structure';
 
 function makeMockCtx() {
   const texts: string[] = [];
@@ -271,7 +272,17 @@ console.log('✓ adGate distinguishes completed, closed_early, and no_fill with 
   assert.ok(oscillatorsBeforeInterrupt > 0);
   fire('AudioInterruptionBegin');
   assert.equal(audioMock.stats.suspends, 1);
+  const originalResume = audioMock.ctx.resume.bind(audioMock.ctx);
+  let rejectNextResume = true;
+  audioMock.ctx.resume = () => {
+    if (rejectNextResume) {
+      rejectNextResume = false;
+      return Promise.reject(new Error('simulated interruption race'));
+    }
+    return originalResume();
+  };
   fire('AudioInterruptionEnd');
+  await new Promise((resolvePromise) => setTimeout(resolvePromise, 0));
   assert.ok(audioMock.stats.resumes > 0);
   assert.ok(audioMock.stats.oscillators > oscillatorsBeforeInterrupt);
   const oscillatorsAfterFirstRecovery = audioMock.stats.oscillators;
@@ -280,7 +291,14 @@ console.log('✓ adGate distinguishes completed, closed_early, and no_fill with 
   assert.ok(audioMock.stats.oscillators > oscillatorsAfterFirstRecovery);
   audio.dispose();
   fire('Show');
-  console.log('✓ audio interruption lifecycle suspends, unlocks, resumes, and restores BGM');
+
+  const structure = verifyAudioStructure();
+  assert.ok(structure.game.layerCounts.pad > 0);
+  assert.ok(structure.game.layerCounts.bass > 0);
+  assert.ok(structure.game.layerCounts.lead > 0);
+  assert.equal(structure.game.maxPendingTimers, 1);
+  assert.ok(structure.lifecycle.muteStopsSequencer);
+  console.log('✓ audio interruption lifecycle suspends, unlocks, resumes, and restores layered bounded BGM');
 }
 
 // 1. Test compiled dist/openDataContext/index.js (Friend + Group + Surpass Friend viral banner!)
