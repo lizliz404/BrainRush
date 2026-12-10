@@ -13,7 +13,7 @@
     "distinctLeadFrequencies": 7,
     "medianBarSpacingSec": 2.143,
     "maxBarSpacingDeviationSec": 0.001,
-    "masterPeakGain": 0.16,
+    "masterPeakGain": 0.24,
     "maxVoicePeakGain": 0.2,
     "maxActiveVoices": 5,
     "maxUnendedVoices": 26,
@@ -35,7 +35,7 @@
     "distinctLeadFrequencies": 7,
     "medianBarSpacingSec": 3.158,
     "maxBarSpacingDeviationSec": 0,
-    "masterPeakGain": 0.1,
+    "masterPeakGain": 0.15,
     "maxVoicePeakGain": 0.13,
     "maxActiveVoices": 5,
     "maxUnendedVoices": 15,
@@ -60,16 +60,16 @@
     "gameSeconds": 8.822,
     "totalSeconds": 21.954,
     "menu": {
-      "peak": 0.03181,
-      "rms": 0.0073
+      "peak": 0.04772,
+      "rms": 0.01094
     },
     "game": {
-      "peak": 0.06187,
-      "rms": 0.01018
+      "peak": 0.09281,
+      "rms": 0.01527
     },
     "combined": {
-      "peak": 0.06187,
-      "rms": 0.00854
+      "peak": 0.09281,
+      "rms": 0.01281
     }
   }
 }

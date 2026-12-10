@@ -304,7 +304,7 @@ function analyzeMode(mode: BgmMode, harness: ReturnType<typeof createAudioHarnes
   assert.ok(bassFreqs.size >= 4, `${mode}: bass line has real root motion`);
   assert.ok(leadFreqs.size >= 4, `${mode}: lead/arp line has melodic variation`);
   assert.ok(maxBarSpacingDeviation <= 0.03, `${mode}: bar spacing remains grid-stable`);
-  assert.ok(masterPeak <= 0.17, `${mode}: BGM master gain stays conservative`);
+  assert.ok(masterPeak <= 0.25, `${mode}: BGM master gain stays conservative`);
   assert.ok(maxVoicePeak <= 0.201, `${mode}: individual BGM voice gains stay bounded`);
   assert.ok(bounds.maxActiveVoices <= 8, `${mode}: simultaneous audible BGM voices stay bounded`);
   assert.ok(bounds.maxUnendedVoices <= 36, `${mode}: allocated lookahead BGM voices stay bounded`);
@@ -596,7 +596,7 @@ export function verifyAudioStructure() {
   const menuMeasurement = measureSamples(menuSamples);
   const gameMeasurement = measureSamples(gameSamples);
   const previewMeasurement = measureSamples(combined);
-  assert.ok(previewMeasurement.peak < 0.2, 'offline rendered BGM peak stays far below SFX peak gain');
+  assert.ok(previewMeasurement.peak < 0.12, 'offline rendered BGM peak keeps clear headroom below SFX peak gain');
 
   return {
     game: game.summary,
