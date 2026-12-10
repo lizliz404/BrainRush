@@ -21,6 +21,7 @@ import {
   generateTargetVariants,
   normalizeSentenceText,
   normalizeTargetKey,
+  parseCsvLine,
   QUALITY_FLAGS,
   SCRIPT_STATUS_VOCABULARY,
   TARGET_MATCH_VOCABULARY,
@@ -32,6 +33,17 @@ import {
   type ScriptStatus,
   type TargetMatch,
 } from './word-context-text';
+import {
+  assembleStrictWordContextArtifact,
+  createStrictReviewEvidence,
+  evaluateStrictWordContexts,
+  makeStrictValidationReport,
+  parseCefrVocabularyProfiles,
+  STRICT_TARGET_ENTRY_COUNT,
+  STRICT_WORD_CONTEXT_OUTPUT_REL,
+  STRICT_WORD_CONTEXT_REVIEW_REL,
+  STRICT_WORD_CONTEXT_VALIDATION_REL,
+} from './word-context-strict';
 
 export const WORD_CONTEXT_FORMAT = 'brainrush-word-context-pilot/v1';
 export const WORD_CONTEXT_GENERATOR_VERSION = 1;
@@ -189,6 +201,14 @@ interface BuildResult {
   artifactJson: string;
   reviewSampleJson: string;
   validationReportJson: string;
+  strictArtifact: Record<string, unknown>;
+  strictArtifactJson: string;
+  strictReviewJson: string;
+  strictValidationReportJson: string;
+  strictSizes: {
+    rawBytes: number;
+    gzipBytes: number;
+  };
   stats: PipelineStats;
   sizes: {
     rawBytes: number;
@@ -219,34 +239,6 @@ function insertCandidate(pool: CandidateSentence[], candidate: CandidateSentence
   if (lo >= cap) return;
   pool.splice(lo, 0, candidate);
   if (pool.length > cap) pool.length = cap;
-}
-
-function parseCsvLine(line: string): string[] {
-  const out: string[] = [];
-  let current = '';
-  let quoted = false;
-  for (let i = 0; i < line.length; i += 1) {
-    const ch = line[i];
-    if (quoted) {
-      if (ch === '"' && line[i + 1] === '"') {
-        current += '"';
-        i += 1;
-      } else if (ch === '"') {
-        quoted = false;
-      } else {
-        current += ch;
-      }
-    } else if (ch === ',') {
-      out.push(current);
-      current = '';
-    } else if (ch === '"') {
-      quoted = true;
-    } else {
-      current += ch;
-    }
-  }
-  out.push(current);
-  return out;
 }
 
 export function parseCefrVocabulary(csvText: string): Map<string, CefrLevel> {
@@ -969,7 +961,9 @@ export async function buildWordContextPack(options: BuildOptions): Promise<Build
   const { tatoebaDir, cefrDir } = await ensureInputs(options.cacheRoot);
   const { entries, sourceFiles: pepSourceFiles } = loadPepEntries(options.pepWordsDir);
   const cefrPath = join(cefrDir, CEFRJ_FILE);
-  const cefr = parseCefrVocabulary(readFileSync(cefrPath, 'utf8'));
+  const cefrCsvText = readFileSync(cefrPath, 'utf8');
+  const cefr = parseCefrVocabulary(cefrCsvText);
+  const cefrProfiles = parseCefrVocabularyProfiles(cefrCsvText);
   applyCefrLevels(entries, cefr);
 
   const paths = {
@@ -1020,6 +1014,21 @@ export async function buildWordContextPack(options: BuildOptions): Promise<Build
     };
   }
 
+  const strictSelection = evaluateStrictWordContexts({
+    entries,
+    states,
+    cefrProfiles,
+    targetEntryCount: STRICT_TARGET_ENTRY_COUNT,
+  });
+  const strictArtifact = assembleStrictWordContextArtifact({
+    selection: strictSelection,
+    sourceFiles,
+    revision: String(artifact.revision),
+  });
+  const strictArtifactJson = JSON.stringify(strictArtifact);
+  const strictReview = createStrictReviewEvidence(strictArtifact, strictSelection);
+  const strictValidation = makeStrictValidationReport(strictArtifact, strictArtifactJson, strictSelection);
+
   const report = makeValidationReport(artifact, artifactJson, projections);
   const reviewSample = createReviewSample(artifact, 50);
   return {
@@ -1027,6 +1036,14 @@ export async function buildWordContextPack(options: BuildOptions): Promise<Build
     artifactJson,
     reviewSampleJson: `${JSON.stringify(reviewSample, null, 2)}\n`,
     validationReportJson: `${JSON.stringify(report, null, 2)}\n`,
+    strictArtifact,
+    strictArtifactJson,
+    strictReviewJson: `${JSON.stringify(strictReview, null, 2)}\n`,
+    strictValidationReportJson: `${JSON.stringify(strictValidation, null, 2)}\n`,
+    strictSizes: {
+      rawBytes: Buffer.byteLength(strictArtifactJson, 'utf8'),
+      gzipBytes: gzipSync(Buffer.from(strictArtifactJson, 'utf8')).length,
+    },
     stats,
     sizes: {
       rawBytes: Buffer.byteLength(artifactJson, 'utf8'),
@@ -1041,6 +1058,9 @@ function writeOutputs(repoRoot: string, result: BuildResult): void {
     [WORD_CONTEXT_OUTPUT_REL, result.artifactJson],
     [WORD_CONTEXT_REVIEW_SAMPLE_REL, result.reviewSampleJson],
     [WORD_CONTEXT_VALIDATION_REL, result.validationReportJson],
+    [STRICT_WORD_CONTEXT_OUTPUT_REL, result.strictArtifactJson],
+    [STRICT_WORD_CONTEXT_REVIEW_REL, result.strictReviewJson],
+    [STRICT_WORD_CONTEXT_VALIDATION_REL, result.strictValidationReportJson],
   ] as const;
   for (const [relative, content] of outputs) {
     const path = join(repoRoot, relative);
@@ -1054,6 +1074,9 @@ function checkOutputs(repoRoot: string, result: BuildResult): void {
     [WORD_CONTEXT_OUTPUT_REL, result.artifactJson],
     [WORD_CONTEXT_REVIEW_SAMPLE_REL, result.reviewSampleJson],
     [WORD_CONTEXT_VALIDATION_REL, result.validationReportJson],
+    [STRICT_WORD_CONTEXT_OUTPUT_REL, result.strictArtifactJson],
+    [STRICT_WORD_CONTEXT_REVIEW_REL, result.strictReviewJson],
+    [STRICT_WORD_CONTEXT_VALIDATION_REL, result.strictValidationReportJson],
   ] as const;
   for (const [relative, content] of expected) {
     const path = join(repoRoot, relative);
@@ -1085,11 +1108,13 @@ async function main(): Promise<void> {
   });
 
   const artifactStats = result.artifact.stats as { artifactEntryCount: number; artifactSentenceCount: number };
+  const strictStats = result.strictArtifact.stats as { selectedEntryCount: number; selectedSentenceCount: number };
 
   if (checkOnly) {
     checkOutputs(repoRoot, result);
     console.log(
-      `word context pilot up to date: ${artifactStats.artifactEntryCount} entries, ${artifactStats.artifactSentenceCount} sentences, sha256=${String(result.artifact.checksum).slice(0, 12)}`,
+      `word context pilot up to date: ${artifactStats.artifactEntryCount} entries, ${artifactStats.artifactSentenceCount} sentences, sha256=${String(result.artifact.checksum).slice(0, 12)}; ` +
+        `strict ${strictStats.selectedEntryCount} entries, ${strictStats.selectedSentenceCount} sentences, sha256=${String(result.strictArtifact.checksum).slice(0, 12)}`,
     );
     return;
   }
@@ -1100,7 +1125,10 @@ async function main(): Promise<void> {
       `${(result.sizes.rawBytes / 1024).toFixed(2)} KiB raw (${result.sizes.rawBytes} B), ` +
       `${(result.sizes.gzipBytes / 1024).toFixed(2)} KiB gzip (${result.sizes.gzipBytes} B); ` +
       `coverage single ${result.stats.singleWordEntriesWithCoverage}/${result.stats.singleWordEntries}, ` +
-      `phrase ${result.stats.phraseEntriesWithCoverage}/${result.stats.phraseEntries}; checksum=${String(result.artifact.checksum).slice(0, 12)}`,
+      `phrase ${result.stats.phraseEntriesWithCoverage}/${result.stats.phraseEntries}; checksum=${String(result.artifact.checksum).slice(0, 12)}\n` +
+      `compiled ${STRICT_WORD_CONTEXT_OUTPUT_REL}: ${strictStats.selectedEntryCount} entries / ${strictStats.selectedSentenceCount} sentences; ` +
+      `${(result.strictSizes.rawBytes / 1024).toFixed(2)} KiB raw (${result.strictSizes.rawBytes} B), ` +
+      `${(result.strictSizes.gzipBytes / 1024).toFixed(2)} KiB gzip (${result.strictSizes.gzipBytes} B); checksum=${String(result.strictArtifact.checksum).slice(0, 12)}`,
   );
 }
 

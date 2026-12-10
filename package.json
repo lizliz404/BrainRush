@@ -10,7 +10,7 @@
     "build:word-context": "tsx scripts/build-word-context-pack.ts",
     "test:math": "tsx scripts/test-math-service.ts",
     "test:word": "tsx scripts/test-word-service.ts",
-    "test:word-context": "tsx scripts/test-word-context-pack.ts",
+    "test:word-context": "tsx scripts/test-word-context-pack.ts && tsx scripts/test-word-context-strict.ts",
     "test:feel": "tsx scripts/test-feel-tuning.ts",
     "test:sim": "tsx scripts/test-simulation.ts",
     "test:bot": "tsx scripts/test-bot-calibration.ts",
