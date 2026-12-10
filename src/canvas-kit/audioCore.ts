@@ -51,10 +51,29 @@ export interface SynthAudioContextLike {
 
 export interface AudioBackendLike {
   getContext: () => SynthAudioContextLike | null;
-  schedule?: (fn: () => void, ms: number) => number;
-  cancelSchedule?: (id: number) => void;
+  schedule: (fn: () => void, ms: number) => number;
+  cancelSchedule: (id: number) => void;
   enableBgm?: boolean;
 }
+
+type BgmRecipe = readonly [
+  volume: number,
+  bpm: number,
+  filterHz: number,
+  padGain: number,
+  bassGain: number,
+  leadGain: number,
+  bassDurationSteps: number,
+  leadDurationSteps: number,
+  padAttackSec: number,
+  padWave: SynthWave,
+  bars: readonly string[],
+];
+
+type BgmChain = [
+  master: SynthGainNodeLike,
+  filter: SynthBiquadFilterLike | null,
+];
 
 // Warm bright C-major pentatonic climb for streak dopamine (zero MP3 asset files!)
 export const STREAK_SCALE_HZ: readonly number[] = [
@@ -69,32 +88,68 @@ export const STREAK_SCALE_HZ: readonly number[] = [
   1567.98,// G6
 ];
 
-const BGM_RECIPES = {
-  menu: {
-    volume: 0.045,
-    wave: 'sine' as SynthWave,
-    notes: [261.63, 329.63, 392.0, 493.88, 392.0, 329.63],
-    stepMs: 780,
-    noteGain: 0.18,
-    filterHz: 750,
-  },
-  game: {
-    volume: 0.055,
-    wave: 'triangle' as SynthWave,
-    notes: [261.63, 329.63, 392.0, 523.25, 392.0, 440.0, 392.0, 329.63],
-    stepMs: 320,
-    noteGain: 0.14,
-    filterHz: 1100,
-  },
-} as const;
+
+const STEPS_PER_BAR = 8;
+const BGM_TIMER_MS = 120;
+const BGM_START_DELAY_SEC = 0.06;
+const BGM_FADE_SEC = 0.22;
+const BGM_CLEANUP_MS = 260;
+// Bars are chord|bass|lead strings; dots are rests, and letters encode MIDI + 36.
+const encodedMidiCharHz = (char: string): number => 440 * 2 ** ((char.charCodeAt(0) - 105) / 12);
+
+const BGM_RECIPES: Record<BgmMode, BgmRecipe> = {
+  menu: [
+    0.15,
+    76,
+    1350,
+    0.07,
+    0.13,
+    0.08,
+    3.2,
+    1.35,
+    0.42,
+    'sine',
+    [
+      '`dg|T...[...|l.p.s.p.',
+      '_bg|O...V...|k.n.s.n.',
+      ']`d|Q...X...|i.l.p.l.',
+      ']`e|M...T...|i.l.q.l.',
+    ],
+  ],
+  game: [
+    0.24,
+    112,
+    1900,
+    0.065,
+    0.2,
+    0.13,
+    0.86,
+    0.82,
+    0.16,
+    'triangle',
+    [
+      ']`d|Q.QXQ.]X|i.lp.li.',
+      ']`e|M.MTM.YT|i..lq.l.',
+      '[`d|T.T[T.[X|l.p.spl.',
+      '[_b|O.OVO.[V|n.s.u.sn',
+    ],
+  ],
+};
+
+const swallowPromise = (result: Promise<void> | void): void => {
+  (result as Promise<void> | undefined)?.catch?.(() => {});
+};
 
 export class ProceduralAudioCore {
   private ctx: SynthAudioContextLike | null = null;
   private muted = false;
-  private bgmState: BgmMode | null = null;
-  private activeMasterGain: SynthGainNodeLike | null = null;
-  private timerId: number | null = null;
-  private activeOscs = new Set<SynthOscillatorNodeLike>();
+  private bgm: BgmMode | null = null;
+  private chain: BgmChain | null = null;
+  private seq: number | null = null;
+  private fade: number | null = null;
+  private gen = 0;
+  private nextBar = 0;
+  private barIndex = 0;
 
   constructor(private readonly backend: AudioBackendLike) {}
 
@@ -107,17 +162,9 @@ export class ProceduralAudioCore {
     this.muted = nextMuted;
     if (nextMuted) {
       this.stopBgm(true);
-      try {
-        void this.ctx?.suspend?.();
-      } catch {
-        // ignore
-      }
+      swallowPromise(this.ctx?.suspend?.());
     } else if (this.ctx && this.ctx.state === 'suspended') {
-      try {
-        void this.ctx.resume?.();
-      } catch {
-        // ignore
-      }
+      swallowPromise(this.ctx.resume?.());
     }
   }
 
@@ -128,11 +175,9 @@ export class ProceduralAudioCore {
   private ensureCtx(): SynthAudioContextLike | null {
     if (this.muted) return null;
     try {
-      if (!this.ctx) {
-        this.ctx = this.backend.getContext();
-      }
-      if (this.ctx && this.ctx.state === 'suspended') {
-        void this.ctx.resume?.();
+      this.ctx ??= this.backend.getContext();
+      if (this.ctx?.state === 'suspended') {
+        swallowPromise(this.ctx.resume?.());
       }
       return this.ctx;
     } catch {
@@ -140,7 +185,46 @@ export class ProceduralAudioCore {
     }
   }
 
-  private playTone(
+  private tone(
+    ctx: SynthAudioContextLike,
+    destination: SynthAudioNodeLike,
+    f0: number,
+    startAt: number,
+    durationSec: number,
+    peak: number,
+    wave: SynthWave,
+    attackSec: number,
+    f1 = f0,
+  ): void {
+    try {
+      const endAt = startAt + durationSec;
+      const osc = ctx.createOscillator();
+      const env = ctx.createGain();
+      osc.type = wave;
+      osc.frequency.setValueAtTime(f0, startAt);
+      if (f1 !== f0) {
+        osc.frequency.exponentialRampToValueAtTime(f1, endAt);
+      }
+      env.gain.setValueAtTime(0.0001, startAt);
+      env.gain.linearRampToValueAtTime(peak, startAt + attackSec);
+      if (durationSec > 1.5) {
+        env.gain.setValueAtTime(peak, startAt + durationSec * 0.72);
+      }
+      env.gain.exponentialRampToValueAtTime(0.0001, endAt);
+      osc.connect(env);
+      env.connect(destination);
+      osc.onended = () => {
+        osc.disconnect?.();
+        env.disconnect?.();
+      };
+      osc.start(startAt);
+      osc.stop(endAt + 0.025);
+    } catch {
+      // silent fallback
+    }
+  }
+
+  private sfx(
     f0: number,
     f1: number,
     durSec: number,
@@ -149,191 +233,169 @@ export class ProceduralAudioCore {
     delaySec = 0,
   ): void {
     const ctx = this.ensureCtx();
-    if (!ctx) return;
-    try {
-      const now = ctx.currentTime + delaySec;
-      const osc = ctx.createOscillator();
-      const env = ctx.createGain();
-      osc.type = wave;
-      osc.frequency.setValueAtTime(f0, now);
-      if (f1 !== f0) {
-        osc.frequency.exponentialRampToValueAtTime(Math.max(20, f1), now + durSec);
-      }
-      env.gain.setValueAtTime(0.0001, now);
-      env.gain.linearRampToValueAtTime(gainPeak, now + 0.012);
-      env.gain.exponentialRampToValueAtTime(0.0001, now + durSec);
-      osc.connect(env);
-      env.connect(ctx.destination);
-      osc.onended = () => {
-        try {
-          osc.disconnect?.();
-          env.disconnect?.();
-        } catch {
-          // ignore
-        }
-      };
-      osc.start(now);
-      osc.stop(now + durSec + 0.02);
-    } catch {
-      // silent fallback
+    if (ctx) {
+      this.tone(ctx, ctx.destination, f0, ctx.currentTime + delaySec, durSec, gainPeak, wave, 0.012, f1);
     }
   }
 
   public playCatch(streak = 1): void {
     const idx = Math.min(Math.max(0, streak - 1), STREAK_SCALE_HZ.length - 1);
     const root = STREAK_SCALE_HZ[idx];
-    this.playTone(root, root * 1.01, 0.15, 0.2, 'triangle', 0);
-    this.playTone(root * 1.5, root * 1.5, 0.13, streak >= 5 ? 0.12 : 0.07, 'sine', 0.042);
+    this.sfx(root, root * 1.01, 0.15, 0.2, 'triangle');
+    this.sfx(root * 1.5, root * 1.5, 0.13, streak >= 5 ? 0.12 : 0.07, 'sine', 0.042);
     if (streak >= 10) {
-      this.playTone(root * 2, root * 2, 0.18, 0.09, 'sine', 0.078);
+      this.sfx(root * 2, root * 2, 0.18, 0.09, 'sine', 0.078);
     }
   }
 
   public playMiss(): void {
     // Tactile low woodblock thud — never harsh sawtooth screech
-    this.playTone(195, 108, 0.17, 0.21, 'triangle', 0);
-    this.playTone(130, 82, 0.15, 0.13, 'sine', 0.03);
+    this.sfx(195, 108, 0.17, 0.21, 'triangle');
+    this.sfx(130, 82, 0.15, 0.13, 'sine', 0.03);
   }
 
   public playSlam(): void {
-    this.playTone(340, 175, 0.085, 0.09, 'sine', 0);
+    this.sfx(340, 175, 0.085, 0.09, 'sine');
   }
 
   public playLaneTick(): void {
-    this.playTone(680, 520, 0.028, 0.035, 'triangle', 0);
+    this.sfx(680, 520, 0.028, 0.035, 'triangle');
   }
 
   public playRecord(): void {
-    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
-      this.playTone(f, f, 0.24, 0.13, 'triangle', i * 0.062);
+    [523.25, 659.25, 783.99, 1046.5].forEach((frequency, index) => {
+      this.sfx(frequency, frequency, 0.24, 0.13, 'triangle', index * 0.062);
     });
   }
 
-  private playBgmStep(mode: BgmMode, index: number): void {
-    if (this.muted || !this.ctx || !this.activeMasterGain || this.bgmState !== mode) return;
-    const cfg = BGM_RECIPES[mode];
-    const freq = cfg.notes[index % cfg.notes.length];
-    const now = this.ctx.currentTime;
-    const dur = (cfg.stepMs / 1000) * 0.85;
-
-    try {
-      const osc = this.ctx.createOscillator();
-      const env = this.ctx.createGain();
-      const filter = this.ctx.createBiquadFilter?.();
-
-      osc.type = cfg.wave;
-      osc.frequency.setValueAtTime(freq, now);
-      env.gain.setValueAtTime(0.0001, now);
-      env.gain.linearRampToValueAtTime(cfg.noteGain, now + 0.02);
-      env.gain.exponentialRampToValueAtTime(0.0001, now + dur);
-
-      if (filter) {
-        filter.type = 'lowpass';
-        filter.frequency.setValueAtTime(cfg.filterHz, now);
-        osc.connect(filter);
-        filter.connect(env);
-      } else {
-        osc.connect(env);
+  private write(mode: BgmMode, chain: BgmChain, startAt: number, barIndex: number): void {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    const recipe = BGM_RECIPES[mode];
+    const barSec = 240 / recipe[1];
+    const stepSec = barSec / STEPS_PER_BAR;
+    const bar = recipe[10][barIndex % 4].split('|');
+    const master = chain[0];
+    for (const char of bar[0]) {
+      const frequency = encodedMidiCharHz(char);
+      this.tone(ctx, master, frequency, startAt, barSec * 0.96, recipe[3], recipe[9], recipe[8]);
+    }
+    const hit = (step: number, part: string, gain: number, durationSteps: number, wave: SynthWave, attackSec: number) => {
+      const note = part[step];
+      if (note !== '.') {
+        this.tone(ctx, master, encodedMidiCharHz(note), startAt + step * stepSec, stepSec * durationSteps, gain, wave, attackSec);
       }
-      env.connect(this.activeMasterGain);
+    };
+    for (let step = 0; step < STEPS_PER_BAR; step += 1) {
+      hit(step, bar[1], recipe[4], recipe[6], 'sine', 0.018);
+      hit(step, bar[2], recipe[5], recipe[7], 'triangle', 0.012);
+    }
+  }
 
-      this.activeOscs.add(osc);
-      osc.onended = () => {
-        this.activeOscs.delete(osc);
-        try {
-          osc.disconnect?.();
-          filter?.disconnect?.();
-          env.disconnect?.();
-        } catch {
-          // ignore
-        }
-      };
-
-      osc.start(now);
-      osc.stop(now + dur + 0.02);
-
-      if (this.backend.schedule) {
-        this.timerId = this.backend.schedule(() => {
-          this.timerId = null;
-          this.playBgmStep(mode, index + 1);
-        }, cfg.stepMs);
+  private pump(mode: BgmMode, generation: number): void {
+    const chain = this.chain;
+    const ctx = this.ctx;
+    if (this.muted || !ctx || !chain || this.bgm !== mode || this.gen !== generation) return;
+    const barSec = 240 / BGM_RECIPES[mode][1];
+    const now = ctx.currentTime;
+    const firstAudibleAt = now + BGM_START_DELAY_SEC;
+    if (this.nextBar < firstAudibleAt) {
+      const skippedBars = Math.ceil((firstAudibleAt - this.nextBar) / barSec);
+      this.nextBar += skippedBars * barSec;
+      this.barIndex += skippedBars;
+    }
+    while (this.nextBar < now + 1.6) {
+      this.write(mode, chain, this.nextBar, this.barIndex);
+      this.nextBar += barSec;
+      this.barIndex += 1;
+    }
+    if (this.bgm === mode && this.gen === generation) {
+      try {
+        this.seq = this.backend.schedule(() => {
+          this.seq = null;
+          this.pump(mode, generation);
+        }, BGM_TIMER_MS);
+      } catch {
+        this.seq = null;
       }
-    } catch {
-      // silent fallback
     }
   }
 
   public startBgm(mode: BgmMode): void {
-    if (!this.backend.enableBgm || !this.backend.schedule || this.muted) return;
+    if (!this.backend.enableBgm || this.muted) return;
     try {
       const ctx = this.ensureCtx();
-      if (!ctx || this.bgmState === mode) return;
+      if (!ctx || this.bgm === mode) return;
       this.stopBgm(true);
-      this.bgmState = mode;
-      const cfg = BGM_RECIPES[mode];
+      const generation = ++this.gen;
+      const recipe = BGM_RECIPES[mode];
+      const now = ctx.currentTime;
       const master = ctx.createGain();
-      master.gain.setValueAtTime(0.0001, ctx.currentTime);
-      master.gain.exponentialRampToValueAtTime(cfg.volume, ctx.currentTime + 0.25);
-      master.connect(ctx.destination);
-      this.activeMasterGain = master;
-      this.playBgmStep(mode, 0);
+      let filter: SynthBiquadFilterLike | null = null;
+      filter = ctx.createBiquadFilter?.() ?? null;
+      master.gain.setValueAtTime(0.0001, now);
+      master.gain.exponentialRampToValueAtTime(recipe[0], now + 0.28);
+      if (filter) {
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(recipe[2], now);
+        master.connect(filter);
+        filter.connect(ctx.destination);
+      } else {
+        master.connect(ctx.destination);
+      }
+      this.chain = [master, filter];
+      this.bgm = mode;
+      this.nextBar = now + BGM_START_DELAY_SEC;
+      this.barIndex = 0;
+      this.pump(mode, generation);
     } catch {
-      // silent fallback
+      // Audio must never break gameplay.
+    }
+  }
+
+  private clean(chain: BgmChain): void {
+    try {
+      chain[1]?.disconnect?.();
+      chain[0].disconnect?.();
+    } catch {
+      // ignore
     }
   }
 
   public stopBgm(immediate = false): void {
-    try {
-      if (this.timerId !== null && this.backend.cancelSchedule) {
-        this.backend.cancelSchedule(this.timerId);
-        this.timerId = null;
-      }
-      this.bgmState = null;
-
-      const gainToFade = this.activeMasterGain;
-      const oscs = Array.from(this.activeOscs);
-      this.activeMasterGain = null;
-      this.activeOscs.clear();
-
-      const stopNodes = () => {
-        for (const o of oscs) {
-          try {
-            o.stop();
-            o.disconnect?.();
-          } catch {
-            // ignore
-          }
-        }
-        try {
-          gainToFade?.disconnect?.();
-        } catch {
-          // ignore
-        }
-      };
-
-      if (!this.ctx || !gainToFade || immediate || !this.backend.schedule) {
-        stopNodes();
-        return;
-      }
-
-      const now = this.ctx.currentTime;
-      gainToFade.gain.cancelScheduledValues?.(now);
-      gainToFade.gain.setValueAtTime(Math.max(gainToFade.gain.value, 0.0001), now);
-      gainToFade.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
-      this.backend.schedule(stopNodes, 250);
-    } catch {
-      // silent fallback
+    this.gen += 1;
+    this.bgm = null;
+    if (this.seq !== null) {
+      this.backend.cancelSchedule(this.seq);
+      this.seq = null;
     }
+    const chain = this.chain;
+    if (!chain) return;
+    if (this.fade !== null) {
+      if (!immediate) return;
+      this.backend.cancelSchedule(this.fade);
+      this.fade = null;
+    }
+    if (immediate) {
+      this.chain = null;
+      this.clean(chain);
+      return;
+    }
+    const now = this.ctx!.currentTime;
+    chain[0].gain.cancelScheduledValues?.(now);
+    chain[0].gain.setValueAtTime(Math.max(chain[0].gain.value, 0.0001), now);
+    chain[0].gain.exponentialRampToValueAtTime(0.0001, now + BGM_FADE_SEC);
+    this.fade = this.backend.schedule(() => {
+      this.fade = null;
+      this.chain = null;
+      this.clean(chain);
+    }, BGM_CLEANUP_MS);
   }
 
   public dispose(): void {
     this.stopBgm(true);
-    try {
-      if (this.ctx && this.ctx.state !== 'closed') {
-        void this.ctx.close?.();
-      }
-    } catch {
-      // ignore
+    if (this.ctx && this.ctx.state !== 'closed') {
+      swallowPromise(this.ctx.close?.());
     }
     this.ctx = null;
   }
