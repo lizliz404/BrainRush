@@ -90,6 +90,22 @@ const HUMAN_BOT_PROFILES: readonly HumanBotProfile[] = [
   },
 ];
 
+/**
+ * Fixed human-bot seed set for the calibration gate. The aggregate assertions below are sample means,
+ * so they must be taken over a frozen seed set — otherwise every process run samples a different
+ * question/tile distribution and the accuracy floors flake.
+ */
+const HUMAN_BOT_SEEDS = [
+  'gate-a',
+  'gate-b',
+  'gate-c',
+  'gate-d',
+  'gate-e',
+  'gate-f',
+  'gate-g',
+  'gate-h',
+] as const;
+
 function assertWaveInvariants(label: string, sim: RushSimulation): void {
   const correctBlocks = sim.blocks.filter((b) => b.isCorrect);
   assert.equal(
@@ -120,8 +136,10 @@ function runBot60sSession(
   label: string,
   config: ConstructorParameters<typeof RushSimulation>[0],
   reactionMs: number,
+  seed?: string,
 ): { score: number; attempts: number; maxParticles: number; wavesSeen: number } {
-  const sim = new RushSimulation(config, 390, 844);
+  // Seeded runs pin question/tile generation. Daily cases omit `seed` and stay pinned by `dailyDate`.
+  const sim = new RushSimulation(seed ? { ...config, seedOverride: seed } : config, 390, 844);
   let maxParticles = 0;
   let wavesSeen = 0;
   let lastWaveId = 0;
@@ -191,10 +209,10 @@ function computeCognitiveExtraMs(sim: RushSimulation, subjectMode: SubjectMode):
 function runHumanBot60sSession(
   profile: HumanBotProfile,
   subjectMode: SubjectMode,
-  runIndex: number,
+  seed: string,
 ): HumanRunResult {
-  const label = `Human:${profile.id}:${subjectMode}:${runIndex}`;
-  const rng = createSeededRng(`human-bot-${profile.id}-${subjectMode}-${runIndex}`);
+  const label = `Human:${profile.id}:${subjectMode}:${seed}`;
+  const rng = createSeededRng(`human-bot-${profile.id}-${subjectMode}-${seed}`);
   const sim = new RushSimulation(
     {
       difficulty: Difficulty.NORMAL,
@@ -205,7 +223,8 @@ function runHumanBot60sSession(
       feelTuning: DEFAULT_FEEL_TUNING,
       initialLives: 3,
       masteryStorage: createMemoryStorage(),
-      masteryNowMs: () => 1_700_000_000_000 + runIndex * 120_000,
+      masteryNowMs: () => 1_700_000_000_000,
+      seedOverride: seed,
       wordProvider: subjectMode === SubjectMode.WORD ? WORD_PROVIDER : undefined,
     },
     390,
@@ -353,7 +372,12 @@ assert.ok(totalDailyWaves >= 2033, `Expected >= 2033 verified Daily waves (got $
 console.log(`✓ 30-day Daily #N bot calibration passed (${totalDailyWaves} waves verified 100% solvable)`);
 
 // 2. Verify all 4 difficulties + Word Sprint 60s QPM & zero missed waves under brisk runner bot
-for (const diff of [Difficulty.EASY, Difficulty.NORMAL, Difficulty.HARD, Difficulty.DEVIL]) {
+for (const [diff, seed] of [
+  [Difficulty.EASY, 'plain-easy'],
+  [Difficulty.NORMAL, 'plain-normal'],
+  [Difficulty.HARD, 'plain-hard'],
+  [Difficulty.DEVIL, 'plain-devil'],
+] as const) {
   const res = runBot60sSession(
     `Math:${diff}`,
     {
@@ -366,6 +390,7 @@ for (const diff of [Difficulty.EASY, Difficulty.NORMAL, Difficulty.HARD, Difficu
       initialLives: 3,
     },
     360,
+    seed,
   );
   assert.ok(res.score >= 25, `[Math:${diff}] bot QPM too low (${res.score})`);
 }
@@ -383,12 +408,36 @@ const wordRes = runBot60sSession(
     wordProvider: WORD_PROVIDER,
   },
   420,
+  'plain-word-normal',
 );
 assert.ok(wordRes.score >= 25, `[Word:NORMAL] bot QPM too low (${wordRes.score})`);
 console.log(`✓ All 4 difficulties + Word Sprint bot calibration passed (Word 60s QPM=${wordRes.score})`);
 
 // 3. Human-Calibrated Bot Gate across 3 profiles (slow beginner, normal student, fast veteran) x Math & Word
-const RUNS_PER_PROFILE = 6;
+
+/**
+ * Proves the seed set actually pins the run. If this fails, the fixed seed list is not controlling
+ * question/tile generation and every calibration number below is a random sample again.
+ */
+function assertSeedPinsRun(subjectMode: SubjectMode): void {
+  const seed = HUMAN_BOT_SEEDS[0];
+  for (const profile of HUMAN_BOT_PROFILES) {
+    const first = runHumanBot60sSession(profile, subjectMode, seed);
+    const second = runHumanBot60sSession(profile, subjectMode, seed);
+    assert.deepEqual(
+      { score: first.score, accuracy: first.accuracy, attempts: first.attempts },
+      { score: second.score, accuracy: second.accuracy, attempts: second.attempts },
+      `[${subjectMode}/${profile.id}] seed "${seed}" produced two different runs — the bot calibration gate LOST DETERMINISM ` +
+        `(seedOverride is not pinning question/tile generation)`,
+    );
+  }
+}
+
+assertSeedPinsRun(SubjectMode.MATH);
+assertSeedPinsRun(SubjectMode.WORD);
+console.log(
+  `✓ Seeded human-bot runs reproduce identically (3 profiles x Math & Word, seed "${HUMAN_BOT_SEEDS[0]}", ${HUMAN_BOT_SEEDS.length} gate seeds)`,
+);
 
 for (const subjectMode of [SubjectMode.MATH, SubjectMode.WORD]) {
   const summaries: Array<{
@@ -403,8 +452,8 @@ for (const subjectMode of [SubjectMode.MATH, SubjectMode.WORD]) {
 
   for (const profile of HUMAN_BOT_PROFILES) {
     const runs: HumanRunResult[] = [];
-    for (let i = 0; i < RUNS_PER_PROFILE; i += 1) {
-      runs.push(runHumanBot60sSession(profile, subjectMode, i));
+    for (const seed of HUMAN_BOT_SEEDS) {
+      runs.push(runHumanBot60sSession(profile, subjectMode, seed));
     }
 
     const scores = runs.map((r) => r.score);
