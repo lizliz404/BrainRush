@@ -82,111 +82,91 @@ export function GamePage({ game }: GamePageProps) {
       <script dangerouslySetInnerHTML={{ __html: gameBootScript() }} />
 
       <main className="guide-shell" id="guide">
-          <nav className="guide-crumb" aria-label="Breadcrumb">
-            <a href="/">BrainRush</a>
-            <span aria-hidden="true">/</span>
-            <span>{game.cardTitle}</span>
-          </nav>
+        <nav className="guide-crumb" aria-label="Breadcrumb">
+          <a href="/">BrainRush</a>
+          <span aria-hidden="true">/</span>
+          <span>{game.cardTitle}</span>
+        </nav>
 
-          <header className="guide-hero">
-            <h1 id="game-title">
-              {game.cardTitle}
-              {game.zhName ? (
-                <span className="guide-h1-zh" lang="zh-CN">
-                  {game.zhName}
-                </span>
-              ) : null}
-            </h1>
-            <p className="guide-lede">{game.summaryEn}</p>
-            <p className="guide-zh" lang="zh-CN">
-              {game.summaryZh}
-            </p>
-          </header>
+        <header className="guide-hero">
+          <h1 id="game-title">
+            {game.cardTitle}
+            {game.zhName ? (
+              <span className="guide-h1-zh" lang="zh-CN">
+                {game.zhName}
+              </span>
+            ) : null}
+          </h1>
+          <p className="guide-lede" lang="zh-CN">
+            {game.summaryZh}
+          </p>
+        </header>
 
-          <div className="guide-grid">
-            <div>
-              <section className="guide-section" aria-labelledby="premise-title">
-                <h2 id="premise-title">Premise</h2>
-                <p>{game.premiseEn}</p>
-                <p className="guide-zh" lang="zh-CN">
-                  {game.premiseZh}
-                </p>
-              </section>
+        <div className="guide-grid">
+          <div>
+            <section className="guide-section">
+              <h2>这是什么</h2>
+              <p lang="zh-CN">{game.premiseZh}</p>
+            </section>
 
-              <section className="guide-section" aria-labelledby="mechanics-title">
-                <h2 id="mechanics-title">How it plays</h2>
-                <ul className="guide-list">
-                  {game.mechanics.map((item) => (
-                    <li key={item.en}>
-                      <strong>{item.en}</strong>
-                      <span lang="zh-CN">{item.zh}</span>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-
-              <section className="guide-section" aria-labelledby="controls-title">
-                <h2 id="controls-title">Controls</h2>
-                <table className="controls-table">
-                  <thead>
-                    <tr>
-                      <th>Input</th>
-                      <th>Action</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {game.controls.map(([input, en, zh]) => (
-                      <tr key={input}>
-                        <td>{input}</td>
-                        <td>
-                          {en}
-                          <span lang="zh-CN">{zh}</span>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </section>
-
-              <section className="guide-section" aria-labelledby="tips-title">
-                <h2 id="tips-title">Tips</h2>
-                <ul className="guide-list">
-                  {game.tips.map((item) => (
-                    <li key={item.en}>
-                      <strong>{item.en}</strong>
-                      <span lang="zh-CN">{item.zh}</span>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-
-              <section className="guide-section" aria-labelledby="note-title">
-                <h2 id="note-title">Developer note</h2>
-                <div className="guide-note">
-                  <p>{game.devNoteEn}</p>
-                  <p className="guide-zh" lang="zh-CN">
-                    {game.devNoteZh}
-                  </p>
-                </div>
-              </section>
-            </div>
-
-            <aside className="guide-related" aria-labelledby="related-title">
-              <h2 id="related-title">More games</h2>
-              <ul>
-                {relatedGames.map((candidate) => (
-                  <li key={candidate.slug}>
-                    <a href={canonicalPath(candidate.slug)}>
-                      <strong>{candidate.cardTitle}</strong>
-                    </a>
+            <section className="guide-section">
+              <h2>怎么玩</h2>
+              <ul className="guide-list">
+                {game.mechanics.map((item) => (
+                  <li key={item.zh} lang="zh-CN">
+                    {item.zh}
                   </li>
                 ))}
               </ul>
-            </aside>
+            </section>
+
+            <section className="guide-section">
+              <h2>操作</h2>
+              <table className="controls-table">
+                <tbody>
+                  {game.controls.map(([input, , zh]) => (
+                    <tr key={input}>
+                      <td>{input}</td>
+                      <td lang="zh-CN">{zh}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </section>
+
+            <section className="guide-section">
+              <h2>几点技巧</h2>
+              <ul className="guide-list">
+                {game.tips.map((item) => (
+                  <li key={item.zh} lang="zh-CN">
+                    {item.zh}
+                  </li>
+                ))}
+              </ul>
+            </section>
+
+            <section className="guide-section">
+              <h2>为什么做成这样</h2>
+              <p lang="zh-CN">{game.devNoteZh}</p>
+            </section>
           </div>
 
-          <HubFooter />
-        </main>
+          <aside className="guide-related" aria-labelledby="related-title">
+            <h2 id="related-title">还有这几个</h2>
+            <ul>
+              {relatedGames.map((candidate) => (
+                <li key={candidate.slug}>
+                  <a href={canonicalPath(candidate.slug)}>
+                    <strong>{candidate.cardTitle}</strong>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </aside>
+        </div>
+
+        <HubFooter />
+      </main>
     </Document>
   );
 }

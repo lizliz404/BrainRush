@@ -479,15 +479,14 @@ async function testPocketCanonicalDirectComposition() {
   assert.ok(body.includes('<link rel="canonical" href="https://brainrush.run/pocket/"/>'), 'canonical link missing or changed');
   assert.ok(body.includes('https://brainrush.run/pocket/#game'), 'parent game schema missing');
   const guideTag = body.match(/<main\b[^>]*id=["']guide["'][^>]*>/i)?.[0] ?? '';
-  assert.ok(guideTag, 'machine-readable guide missing from composed HTML source');
-  assert.match(guideTag, /\bhidden(?:\s*=|\s|>)/i, 'machine-readable guide must carry the hidden attribute');
-  assert.match(guideTag, /aria-hidden=["']true["']/i, 'machine-readable guide must be aria-hidden');
-  assert.match(guideTag, /class=["'][^"']*\bmachine-only\b[^"']*["']/i, 'machine-readable guide must use the machine-only class');
-  assert.ok(body.includes('How does the GRID-7 number-chain math work?'), 'machine-readable FAQ missing from HTML source');
-  assert.ok(body.includes('密封壳里藏着数字'), 'Chinese machine-readable guide copy missing from HTML source');
-  assert.ok(body.includes('Premise') && body.includes('Controls') && body.includes('Questions'), 'machine guide sections missing');
-  assert.ok(/<h1\b/i.test(body), 'machine-readable H1 missing from HTML source');
-  assert.ok(body.includes('.machine-only') && body.includes('display: none !important'), 'machine-only display guard missing from composed document');
+  assert.ok(guideTag, 'guide missing from composed HTML source');
+  assert.ok(!/\bhidden(?:\s*=|\s|>)/i.test(guideTag), 'guide must stay visible to humans (no hidden attribute)');
+  assert.ok(!/aria-hidden=["']true["']/i.test(guideTag), 'guide must not be aria-hidden');
+  assert.ok(!/\bmachine-only\b/i.test(guideTag), 'guide must not be labelled machine-only; humans and crawlers read the same copy');
+  assert.ok(body.includes('密封壳里藏着数字'), 'Chinese guide copy missing from composed HTML source');
+  assert.ok(body.includes('怎么玩') && body.includes('操作'), 'guide sections missing from composed document');
+  assert.ok(/<h1\b/i.test(body), 'H1 missing from composed HTML source');
+  assert.ok(!body.includes('.machine-only'), 'machine-only display guard must not be reintroduced');
 
   const baseIndex = body.indexOf('<base href="/play/pocket/">');
   const moduleIndex = body.indexOf('src="./assets/index-test123.js"');

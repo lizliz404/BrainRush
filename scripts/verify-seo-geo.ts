@@ -650,7 +650,7 @@ for (const slug of gameSlugs) {
   machineReadableCounts[`/${slug}/`] = await verifyCanonicalPage(
     `${slug}/index.html`,
     `${siteUrl}${canonicalPath(slug)}`,
-    800,
+    500,
     { gameSlug: slug },
   );
 }
