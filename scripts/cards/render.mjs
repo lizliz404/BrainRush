@@ -29,8 +29,18 @@ for (const slug of slugs) {
   const page = await browser.newPage({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 2 });
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.goto(`http://localhost:${port}/scripts/cards/${slug}.html`, { waitUntil: 'load' });
+  const url = `http://localhost:${port}/scripts/cards/${slug}.html`;
+  const response = await page.goto(url, { waitUntil: 'load' });
+  if (!response || !response.ok()) {
+    // A 404 here screenshots the browser error page straight into a card. Never allow that.
+    throw new Error(`${slug}: ${url} returned ${response ? response.status() : 'no response'} — serve the repo root (not dist/) on PORT`);
+  }
   await page.evaluate(() => document.fonts.ready);
+  const artLoaded = await page.evaluate(() =>
+    [...document.images].every((img) => img.complete && img.naturalWidth > 0));
+  if (!artLoaded) {
+    throw new Error(`${slug}: card artwork failed to load — check /public/og/art/ paths`);
+  }
   await page.waitForTimeout(350);
   await page.screenshot({ path: `/tmp/card-${slug}.png` });
   await page.close();
