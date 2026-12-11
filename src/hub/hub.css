@@ -10,6 +10,14 @@
 }
 
 @font-face {
+  font-family: "LXGW WenKai";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url("/fonts/lxgw-wenkai.woff2") format("woff2");
+}
+
+@font-face {
   font-family: "ZCOOL QingKe HuangYou";
   font-style: normal;
   font-display: swap;
@@ -19,33 +27,33 @@
 }
 
 :root {
-  color-scheme: dark;
-  --color-paper: #070b18;
-  --color-surface: #0f172a;
-  --color-surface-raised: #162033;
-  --color-ink: #f8fafc;
-  --color-ink-muted: #94a3b8;
-  --color-ink-subtle: #64748b;
-  --color-accent: #38bdf8;
-  --color-border: rgba(148, 163, 184, 0.22);
-  --color-border-hover: rgba(56, 189, 248, 0.62);
-  --color-shadow-hover: rgba(0, 0, 0, 0.3);
-  --color-stage: #070b18;
-  --color-back-bg: rgba(15, 23, 42, 0.72);
-  --color-back-bg-hover: rgba(15, 23, 42, 0.92);
-  --color-back-border: rgba(248, 250, 252, 0.22);
-  --color-back-ink: #f8fafc;
+  color-scheme: light;
+  --color-paper: #f7f3ec;
+  --color-surface: #fffdf8;
+  --color-surface-raised: #ffffff;
+  --color-ink: #1a1712;
+  --color-ink-muted: #6b6357;
+  --color-ink-subtle: #948b7c;
+  --color-accent: #147d78;
+  --color-border: rgba(26, 23, 18, 0.14);
+  --color-border-hover: rgba(26, 23, 18, 0.38);
+  --color-shadow-hover: rgba(26, 23, 18, 0.08);
+  --color-stage: #0b1120;
+  --color-back-bg: rgba(255, 253, 248, 0.86);
+  --color-back-bg-hover: rgba(255, 253, 248, 0.96);
+  --color-back-border: rgba(26, 23, 18, 0.18);
+  --color-back-ink: #1a1712;
   --color-pocket-paper: #efece5;
   --color-pocket-ink: #1e2926;
   --color-pocket-teal: #147d78;
   --color-pocket-orange: #e8643c;
-  --font-display: "Silkscreen", "ZCOOL QingKe HuangYou", "PingFang SC", "Noto Sans CJK SC", sans-serif;
-  --font-sans: "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Noto Sans SC", "HarmonyOS Sans SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
-  --font-zh-display: "ZCOOL QingKe HuangYou", "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", sans-serif;
-  --radius-card: 8px;
+  --font-display: "Silkscreen", "LXGW WenKai", "PingFang SC", "Noto Sans CJK SC", sans-serif;
+  --font-sans: "LXGW WenKai", "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Noto Sans SC", system-ui, sans-serif;
+  --font-zh-display: "LXGW WenKai", "PingFang SC", "Noto Sans CJK SC", sans-serif;
+  --radius-card: 15px;
   --radius-pill: 999px;
-  --hub-max: 1080px;
-  --guide-max: 960px;
+  --hub-max: 1160px;
+  --guide-max: 760px;
 }
 
 *,
@@ -197,38 +205,16 @@ a {
 }
 
 
-.hub-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 10px 0 12px;
-  border-top: 1px solid var(--color-border);
-  font-size: 12px;
-  color: var(--color-ink-muted);
-}
 
-.hub-footer-credit {
-  white-space: nowrap;
-}
 
-.hub-footer-credit a {
-  text-decoration: none;
-  border-bottom: 1px solid var(--color-border-hover);
-  white-space: nowrap;
-}
 
-.hub-footer-credit a:hover {
-  color: var(--color-ink);
-  border-bottom-color: var(--color-ink);
-}
 
 /* Full-bleed game stage first, then the game's own short guide in normal document flow.
    Humans and crawlers read the same copy: nothing here is hidden from either. */
 
 body.is-game-page {
-  color-scheme: dark;
-  background: var(--color-stage);
+  color-scheme: light;
+  background: var(--color-paper);
   color: var(--color-ink);
 }
 
@@ -577,11 +563,6 @@ body.is-game-page {
   .hub-grid {
     grid-template-columns: minmax(0, 1fr);
     gap: 16px;
-  }
-
-  .hub-footer {
-    flex-wrap: wrap;
-    row-gap: 6px;
   }
 
   .guide-shell {

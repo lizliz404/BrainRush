@@ -26,8 +26,8 @@ async function copyPublicAssets() {
       'silkscreen-latin-700-normal.woff2',
     ],
     [
-      path.join(root, 'node_modules/@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2'),
-      'jetbrains-mono-latin-wght-normal.woff2',
+      path.join(root, 'src/assets/fonts/lxgw-wenkai.woff2'),
+      'lxgw-wenkai.woff2',
     ],
     [
       path.join(root, 'src/assets/fonts/zcool-huangyou-ui.woff2'),

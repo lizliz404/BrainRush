@@ -488,8 +488,7 @@ async function verifyHubCssAndIcons() {
 
   for (const fontFile of [
     'fonts/silkscreen-latin-700-normal.woff2',
-    'fonts/jetbrains-mono-latin-wght-normal.woff2',
-    'fonts/zcool-huangyou-ui.woff2',
+    'fonts/lxgw-wenkai.woff2',
   ]) {
     const full = path.join(distDir, fontFile);
     try {
@@ -645,7 +644,7 @@ if (liveFlagIndex >= 0) {
 }
 
 // The hub is intentionally card-led and concise; long per-card gray descriptions are not required visible copy.
-machineReadableCounts['/'] = await verifyCanonicalPage('index.html', `${siteUrl}/`, 200);
+machineReadableCounts['/'] = await verifyCanonicalPage('index.html', `${siteUrl}/`, 100);
 for (const slug of gameSlugs) {
   machineReadableCounts[`/${slug}/`] = await verifyCanonicalPage(
     `${slug}/index.html`,

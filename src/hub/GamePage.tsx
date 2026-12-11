@@ -7,7 +7,7 @@ import {
   gameSchema,
   playPath,
 } from './catalog.ts';
-import { Document, HubFooter, renderDocument } from './Document.tsx';
+import { Document, renderDocument } from './Document.tsx';
 
 function gameBootScript(): string {
   return `(() => {
@@ -165,7 +165,6 @@ export function GamePage({ game }: GamePageProps) {
           </aside>
         </div>
 
-        <HubFooter />
       </main>
     </Document>
   );

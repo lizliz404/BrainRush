@@ -1,6 +1,6 @@
 import React from 'react';
 import { canonicalPath, games, notFoundSchema, siteUrl } from './catalog.ts';
-import { Document, HubFooter, renderDocument } from './Document.tsx';
+import { Document, renderDocument } from './Document.tsx';
 
 export function NotFoundPage() {
   return (
@@ -34,8 +34,6 @@ export function NotFoundPage() {
             ))}
           </nav>
         </main>
-
-        <HubFooter />
       </div>
     </Document>
   );

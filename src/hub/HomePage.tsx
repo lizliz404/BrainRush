@@ -1,6 +1,6 @@
 import React from 'react';
 import { canonicalPath, games, homeSchema, siteUrl } from './catalog.ts';
-import { Document, HubFooter, renderDocument } from './Document.tsx';
+import { Document, renderDocument } from './Document.tsx';
 
 const hubOriginScript = `(() => {
   document.addEventListener('click', (event) => {
@@ -32,9 +32,6 @@ export function HomePage() {
         </header>
 
         <main className="hub-main">
-          <p className="hub-intro">
-            我是 Liz，这里放我做的网页小游戏。不用注册、不用下载，点开就能玩。
-          </p>
           <section className="hub-grid" aria-label="Browser games">
             {games.map((game, index) => (
               <a
@@ -62,7 +59,6 @@ export function HomePage() {
           </section>
         </main>
 
-        <HubFooter />
       </div>
       <script dangerouslySetInnerHTML={{ __html: hubOriginScript }} />
     </Document>
