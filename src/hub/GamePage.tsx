@@ -81,7 +81,7 @@ export function GamePage({ game }: GamePageProps) {
 
       <script dangerouslySetInnerHTML={{ __html: gameBootScript() }} />
 
-      <main className="guide-shell machine-only" id="guide" hidden aria-hidden="true">
+      <main className="guide-shell" id="guide">
           <nav className="guide-crumb" aria-label="Breadcrumb">
             <a href="/">BrainRush</a>
             <span aria-hidden="true">/</span>
@@ -90,10 +90,10 @@ export function GamePage({ game }: GamePageProps) {
 
           <header className="guide-hero">
             <h1 id="game-title">
-              {game.h1En}
-              {game.h1Zh ? (
+              {game.cardTitle}
+              {game.zhName ? (
                 <span className="guide-h1-zh" lang="zh-CN">
-                  {game.h1Zh}
+                  {game.zhName}
                 </span>
               ) : null}
             </h1>
@@ -101,17 +101,6 @@ export function GamePage({ game }: GamePageProps) {
             <p className="guide-zh" lang="zh-CN">
               {game.summaryZh}
             </p>
-            <dl className="guide-facts">
-              {game.facts.map(([term, en, zh]) => (
-                <div key={term}>
-                  <dt>{term}</dt>
-                  <dd>
-                    {en}
-                    <span lang="zh-CN">{zh}</span>
-                  </dd>
-                </div>
-              ))}
-            </dl>
           </header>
 
           <div className="guide-grid">
@@ -178,21 +167,6 @@ export function GamePage({ game }: GamePageProps) {
                   <p className="guide-zh" lang="zh-CN">
                     {game.devNoteZh}
                   </p>
-                </div>
-              </section>
-
-              <section className="guide-section" aria-labelledby="faq-title">
-                <h2 id="faq-title">Questions</h2>
-                <div className="guide-faq">
-                  {game.faq.map((item) => (
-                    <div key={item.question}>
-                      <h3>{item.question}</h3>
-                      <p>{item.answerEn}</p>
-                      <p className="guide-zh" lang="zh-CN">
-                        {item.answerZh}
-                      </p>
-                    </div>
-                  ))}
                 </div>
               </section>
             </div>

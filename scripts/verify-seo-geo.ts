@@ -303,8 +303,8 @@ async function verifyCanonicalPage(
           `${file}: alternateName ${JSON.stringify(declaredAliases)} does not match the expected alias set ${JSON.stringify(expectedAliases)}`,
         );
       }
-      if (!gameNode.image || !String(gameNode.image).startsWith(`${siteUrl}/${gameSlug}/`)) {
-        fail(`${file}: image is not aligned under the canonical game subpath`);
+      if (!gameNode.image || !new RegExp(`^${siteUrl}/(og/)?${gameSlug}/|^${siteUrl}/og/${gameSlug}\.png`).test(String(gameNode.image))) {
+        fail(`${file}: image is not aligned under the canonical game subpath or /og/${gameSlug}.png`);
       }
       if ('aggregateRating' in gameNode || 'review' in gameNode) {
         fail(`${file}: contains fabricated or unsupported ratings/reviews`);
@@ -350,16 +350,16 @@ async function verifyCanonicalPage(
 
     const guideTag = machineReadableHtml.match(/<main\b[^>]*id=["']guide["'][^>]*>/i)?.[0];
     if (!guideTag) {
-      fail(`${file}: missing machine-readable <main id="guide">`);
+      fail(`${file}: missing <main id="guide"> holding the game's own guide`);
     } else {
-      if (!/\bhidden(?:\s*=|\s|>)/i.test(guideTag)) {
-        fail(`${file}: #guide must carry the hidden attribute so humans never enter SEO copy`);
+      if (/\bhidden(?:\s*=|\s|>)/i.test(guideTag) || /aria-hidden=["']true["']/i.test(guideTag)) {
+        fail(`${file}: #guide must stay visible to humans (no hidden/aria-hidden)`);
       }
-      if (!/aria-hidden=["']true["']/i.test(guideTag)) {
-        fail(`${file}: #guide must be aria-hidden because it is machine-only copy`);
+      if (/\bmachine-only\b/i.test(guideTag)) {
+        fail(`${file}: #guide must not be labelled machine-only; humans and crawlers read the same copy`);
       }
-      if (!/class=["'][^"']*\bmachine-only\b[^"']*["']/i.test(guideTag)) {
-        fail(`${file}: #guide must use the explicit machine-only class`);
+      if (!html.slice(html.search(/class="game-stage"/)).includes('id="guide"')) {
+        fail(`${file}: #guide must follow .game-stage in normal document flow`);
       }
     }
 
@@ -368,7 +368,7 @@ async function verifyCanonicalPage(
         fail(`${file}: missing machine-readable cross-link to /${otherSlug}/`);
       }
     }
-    pass(`${file}: pure full-bleed stage with non-human machine-only #guide & cross-links`);
+    pass(`${file}: full-bleed stage plus the same guide humans and crawlers both read`);
   }
 
   return machineReadableCount;
@@ -461,19 +461,19 @@ async function verifyRushRuntime() {
 
 async function verifyHubCssAndIcons() {
   const hubCss = await readFile(path.join(root, 'src', 'hub', 'hub.css'), 'utf8');
+  if (/\.machine-only/i.test(hubCss)) {
+    fail('src/hub/hub.css: must not reintroduce .machine-only rules (hidden SEO copy is cloaking)');
+  }
   const gamePageRules = [...hubCss.matchAll(/([^{}]*is-game-page[^{}]*)\{([^}]*)\}/gi)];
   const locksGamePageScroll = gamePageRules.some(([, selector, body]) =>
     /html:has\(body\.is-game-page\)/i.test(selector)
     && /body\.is-game-page/i.test(selector)
     && /\boverflow\s*:\s*hidden\b/i.test(body),
   );
-  if (!locksGamePageScroll) {
-    fail('src/hub/hub.css: html/body.is-game-page must lock overflow so machine-only copy can never become a scrollable human guide');
+  if (locksGamePageScroll) {
+    fail('src/hub/hub.css: html/body.is-game-page must not lock overflow; the guide below the stage must stay scrollable');
   }
-  if (!/\.machine-only(?:\s*,|\s*\{)[\s\S]*?display\s*:\s*none\s*!important/i.test(hubCss)) {
-    fail('src/hub/hub.css: missing .machine-only display:none !important guard');
-  }
-  pass('src/hub/hub.css: game pages lock human scroll and hide machine-only copy');
+  pass('src/hub/hub.css: no machine-only rules and the guide below the stage stays reachable');
 
   for (const iconFile of ['favicon.ico', 'apple-touch-icon.png']) {
     const full = path.join(distDir, iconFile);

@@ -19,7 +19,6 @@ export function NotFoundPage() {
               <span>BrainRush</span>
             </a>
           </div>
-          <p className="hub-tagline">Arcade / 07</p>
         </header>
 
         <main className="not-found-main">

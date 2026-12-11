@@ -338,7 +338,7 @@ export const games: GameEntry[] = [
     altNames: ['BrainRush'],
     cardTitle: 'Brain Rush',
     cardImage: '/cards/rush.webp',
-    image: `${siteUrl}/rush/brain-rush-social.png`,
+    image: `${siteUrl}/og/rush.png`,
     genre: ['Educational game', 'Mental math', 'Vocabulary'],
     seoTitle: 'Brain Rush — 60 Second Math Game & Mental Math Speed Test',
     seoDescription:
@@ -523,7 +523,7 @@ export const games: GameEntry[] = [
     zhName: '创伤',
     cardTitle: 'Trauma',
     cardImage: '/cards/trauma.webp',
-    image: `${siteUrl}/trauma/og.png`,
+    image: `${siteUrl}/og/trauma.png`,
     genre: ['Interactive fiction', 'Narrative game'],
     seoTitle: 'Trauma · 创伤 — Interactive Paper-Ink Narrative (Free Browser)',
     seoDescription:
@@ -618,7 +618,7 @@ export const games: GameEntry[] = [
     zhName: '',
     cardTitle: 'GRID-7 · Pocket Shell',
     cardImage: '/cards/pocket.webp',
-    image: `${siteUrl}/pocket/og.png`,
+    image: `${siteUrl}/og/pocket.png`,
     genre: ['Puzzle', 'Logic'],
     seoTitle: 'GRID-7 · Pocket Shell — Tactile Number-Chain Puzzle (Free Browser)',
     seoDescription:
@@ -879,7 +879,7 @@ export function llmsTxt(): string {
 
   return `# BrainRush
 
-> BrainRush (${siteUrl}/) is a collection of seven free, ad-free, instant-play browser games built by Liz (indie maker, https://lizliz.xyz/). No account, download, or cloud save is required; game progress and scores stay locally on your device (anonymous page analytics only). Each game URL renders a full-bleed 100dvh playable game stage above the fold, with its visible bilingual guide, controls, mechanics, tips, FAQ, and links to the other six games in normal document flow directly below.
+> BrainRush (${siteUrl}/) is a collection of seven free, ad-free, instant-play browser games built by Liz (indie maker, https://lizliz.xyz/). No account, download, or cloud save is required; game progress and scores stay locally on your device (anonymous page analytics only). Each game URL plays the game full-bleed above the fold, then shows the same short guide a human reads — what it is, how it plays, the controls, a few tips, and the developer's note — plus links to the other six games. Nothing on the page is written for crawlers only.
 
 ## Key Highlights
 

@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: 'CardSerif'; src: url('/public/og/serif-latin.woff2') format('woff2'); }
+
+  html, body { margin: 0; padding: 0; }
+  body { width: 1200px; height: 630px; overflow: hidden; }
+  .card {
+    position: relative;
+    width: 1200px; height: 630px;
+    background: #e7e2d8;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+  .art {
+    position: absolute;
+    top: 0; right: 0;
+    height: 630px;
+  }
+  .blend {
+    position: absolute; inset: 0;
+    background: linear-gradient(90deg, #e7e2d8 0%, #e7e2d8 30%, rgba(231,226,216,0.86) 42%, rgba(231,226,216,0) 58%);
+  }
+  .type {
+    position: absolute;
+    left: 76px; top: 158px;
+    width: 430px;
+    color: #241f1b;
+  }
+  .wordmark {
+    font-family: 'CardSerif', Georgia, serif;
+    font-size: 74px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    line-height: 1;
+    margin: 0 0 26px;
+  }
+  .rule { width: 40px; height: 3px; background: #a5342a; margin: 0 0 26px; }
+  .line {
+    font-family: 'CardSerif', Georgia, serif;
+    font-size: 28px;
+    line-height: 1.5;
+    margin: 0;
+    color: #2b2621;
+  }
+  .by {
+    position: absolute; left: 78px; bottom: 46px;
+    font-family: 'CardSerif', Georgia, serif;
+    font-size: 15px;
+    color: #6f665c;
+  }
+</style>
+</head>
+<body>
+  <div class="card">
+    <img class="art" src="/public/og/art/trauma.png" alt="">
+    <div class="blend"></div>
+    <div class="type">
+      <p class="wordmark">Trauma</p>
+      <div class="rule"></div>
+      <p class="line">Hold to swallow what you<br>want to say. Let go to listen.</p>
+    </div>
+    <p class="by">an interactive story by Liz</p>
+  </div>
+</body>
+</html>

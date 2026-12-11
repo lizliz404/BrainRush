@@ -12,10 +12,12 @@ const rushStorefrontDir = path.join(distDir, 'rush');
 
 async function copyPublicAssets() {
   const cardsDistDir = path.join(distDir, 'cards');
+  const ogDistDir = path.join(distDir, 'og');
   const fontsDistDir = path.join(distDir, 'fonts');
   await mkdir(playRushDistDir, { recursive: true });
   await mkdir(rushStorefrontDir, { recursive: true });
   await mkdir(cardsDistDir, { recursive: true });
+  await mkdir(ogDistDir, { recursive: true });
   await mkdir(fontsDistDir, { recursive: true });
 
   const hubFontAssets: Array<[source: string, fileName: string]> = [
@@ -71,6 +73,12 @@ async function copyPublicAssets() {
       path.join(root, 'public', 'cards', `${game.slug}.webp`),
       path.join(cardsDistDir, `${game.slug}.webp`),
     );
+  }
+
+  // Hand-authored share cards: one 1200x630 poster per game, also used as the hub card art.
+  const ogCards = ['rush', 'pocket', 'trauma'];
+  for (const slug of ogCards) {
+    await copyFile(path.join(root, 'public', 'og', `${slug}.png`), path.join(ogDistDir, `${slug}.png`));
   }
 }
 

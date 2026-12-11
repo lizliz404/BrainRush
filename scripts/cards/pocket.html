@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: 'Silkscreen'; src: url('/public/og/silkscreen-latin-700-normal.woff2') format('woff2'); font-weight: 700; }
+  @font-face { font-family: 'CardSerif'; src: url('/public/og/serif-latin.woff2') format('woff2'); }
+
+  html, body { margin: 0; padding: 0; }
+  body { width: 1200px; height: 630px; overflow: hidden; }
+  .card {
+    position: relative;
+    width: 1200px; height: 630px;
+    background: #efe7da;
+    overflow: hidden;
+    font-kerning: normal;
+    -webkit-font-smoothing: antialiased;
+  }
+  .art {
+    position: absolute;
+    top: 50%; right: -70px;
+    height: 840px;
+    transform: translateY(-50%);
+  }
+  .blend {
+    position: absolute; inset: 0;
+    background: linear-gradient(90deg, #efe7da 0%, #efe7da 38%, rgba(239,231,218,0.92) 52%, rgba(239,231,218,0) 72%);
+  }
+  .grain {
+    position: absolute; inset: 0;
+    background: radial-gradient(120% 90% at 12% 24%, rgba(255,255,255,0.55), rgba(255,255,255,0) 60%);
+    mix-blend-mode: screen;
+    opacity: 0.5;
+  }
+  .type {
+    position: absolute;
+    left: 72px; top: 168px;
+    width: 470px;
+    color: #1d2b2a;
+  }
+  .wordmark {
+    font-family: 'Silkscreen', monospace;
+    font-size: 82px;
+    font-weight: 700;
+    letter-spacing: -1.5px;
+    line-height: 0.98;
+    margin: 0 0 22px;
+    color: #147d78;
+  }
+  .rule { width: 46px; height: 5px; background: #e8643c; border-radius: 3px; margin: 0 0 20px; }
+  .line {
+    font-family: 'CardSerif', Georgia, serif;
+    font-size: 27px;
+    line-height: 1.42;
+    margin: 0 0 14px;
+    color: #1d2b2a;
+  }
+  .by {
+    position: absolute; left: 74px; bottom: 46px;
+    font-family: 'CardSerif', Georgia, serif;
+    font-size: 15px;
+    letter-spacing: 0.01em;
+    color: #8a7c68;
+  }
+</style>
+</head>
+<body>
+  <div class="card">
+    <img class="art" src="/public/og/art/pocket.png" alt="">
+    <div class="blend"></div>
+    <div class="grain"></div>
+    <div class="type">
+      <p class="wordmark">GRID-7</p>
+      <div class="rule"></div>
+      <p class="line">A number-chain puzzle<br>inside a pocket machine.</p>
+    </div>
+    <p class="by">a game by Liz</p>
+  </div>
+</body>
+</html>

@@ -29,10 +29,12 @@ export function HomePage() {
               <span>BrainRush</span>
             </a>
           </h1>
-          <p className="hub-tagline">Arcade / 07</p>
         </header>
 
         <main className="hub-main">
+          <p className="hub-intro">
+            我是 Liz，这里放我做的网页小游戏。不用注册、不用下载，点开就能玩。
+          </p>
           <section className="hub-grid" aria-label="Browser games">
             {games.map((game, index) => (
               <a
