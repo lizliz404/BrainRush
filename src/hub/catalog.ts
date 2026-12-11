@@ -18,6 +18,8 @@ export interface GameEntry {
   slug: GameSlug;
   name: string;
   zhName: string;
+  /** English/joined aliases the game is also known by, e.g. "BrainRush" for "Brain Rush". */
+  altNames?: string[];
   cardTitle: string;
   cardImage: string;
   image: string;
@@ -38,6 +40,17 @@ export interface GameEntry {
   facts: Array<[term: string, en: string, zh: string]>;
   faq: FaqItem[];
 }
+
+/**
+ * Every name a game is legitimately known by, or undefined when it has none — so a game without
+ * aliases omits the property instead of emitting an empty array. Single source for structured
+ * data: the canonical page and the noindex play shell must not describe the same `#game` entity
+ * differently.
+ */
+export const gameAlternateNames = (game: GameEntry): string[] | undefined => {
+  const names = [game.zhName, ...(game.altNames ?? [])].filter((name): name is string => Boolean(name));
+  return names.length > 0 ? names : undefined;
+};
 
 export const games: GameEntry[] = [
   {
@@ -322,6 +335,7 @@ export const games: GameEntry[] = [
     slug: 'rush',
     name: 'Brain Rush',
     zhName: '速算狂飙',
+    altNames: ['BrainRush'],
     cardTitle: 'Brain Rush',
     cardImage: '/cards/rush.webp',
     image: `${siteUrl}/rush/brain-rush-social.png`,
@@ -779,7 +793,7 @@ export function gameSchema(game: GameEntry) {
         '@type': ['VideoGame', 'WebApplication'],
         '@id': `${canonical}#game`,
         name: game.cardTitle,
-        alternateName: game.zhName || undefined,
+        alternateName: gameAlternateNames(game),
         description: game.summaryEn,
         url: canonical,
         mainEntityOfPage: canonical,

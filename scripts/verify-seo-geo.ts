@@ -3,6 +3,21 @@ import path from 'node:path';
 import { canonicalPath, games, gameSlugs, playPath, siteUrl, type GameSlug } from '../src/hub/catalog.ts';
 
 const root = process.cwd();
+
+/**
+ * Independent oracle, hard-coded on purpose. The `#game` entity is shared between the canonical
+ * page and the noindex play shell, so a catalog edit that silently drops an alias must fail here
+ * instead of shipping aliases only on the page search engines never index.
+ */
+const EXPECTED_GAME_ALIASES: Record<GameSlug, string[]> = {
+  flappy: [],
+  afterbell: ['下课铃后'],
+  rewire: ['重连之城'],
+  rush: ['速算狂飙', 'BrainRush'],
+  holopinch: [],
+  trauma: ['创伤'],
+  pocket: [],
+};
 const distDir = path.join(root, 'dist');
 
 const failures: string[] = [];
@@ -276,6 +291,17 @@ async function verifyCanonicalPage(
       }
       if (gameNode.operatingSystem !== 'Any (Web Browser)') {
         fail(`${file}: operatingSystem is ${String(gameNode.operatingSystem)}, expected Any (Web Browser)`);
+      }
+
+      // The `#game` entity is shared with the noindex play shell, so the canonical page must
+      // declare every name the game is known by — not just the Chinese one.
+      const expectedAliases = EXPECTED_GAME_ALIASES[gameSlug];
+      const declared = gameNode.alternateName;
+      const declaredAliases = (Array.isArray(declared) ? declared : declared == null ? [] : [declared]).map(String);
+      if (declaredAliases.join('|') !== expectedAliases.join('|')) {
+        fail(
+          `${file}: alternateName ${JSON.stringify(declaredAliases)} does not match the expected alias set ${JSON.stringify(expectedAliases)}`,
+        );
       }
       if (!gameNode.image || !String(gameNode.image).startsWith(`${siteUrl}/${gameSlug}/`)) {
         fail(`${file}: image is not aligned under the canonical game subpath`);
