@@ -80,7 +80,7 @@ export class RushShellController {
       mistakeBook: loaded.mistakeBook, timedRunHistory: loaded.timedRunHistory,
       sessionMistakes: [], rivalChallenge: null, activeRivalRun: null,
       newlyUnlockedWorlds: [], newlyUnlockedChars: [], equippedUnlockKeys: {},
-      dockTab: 'heroes', dockOpen: false, tuningOpen: false, rankModalOpen: false, surpassBannerActive: false,
+      dockTab: 'heroes', dockOpen: false, tuningOpen: false, tuningAdvancedOpen: false, rankModalOpen: false, surpassBannerActive: false,
       rescueUsedThisRun: false, isNewRecord: false, endReason: 'time', gameOverAtMs: 0, menuCheerUntil: 0,
       inputDevice: initialViewport.isTouch ? 'touch' : 'pointer',
       hoverHitId: null, pressedHitId: null, difficultyDrag: null, toast: null, loadingWordPack: false,
@@ -475,6 +475,7 @@ export class RushShellController {
         onOpenTuning: () => {
           this.platform.prepareTuningOverlay?.();
           this.state.tuningOpen = true;
+          this.state.tuningAdvancedOpen = false;
         },
         onOpenNativeModal: (kind) => this.platform.openNativeModal?.(kind),
         onOpenRankModal: () => {
@@ -500,6 +501,7 @@ export class RushShellController {
           onChangeTuning: (next) => { this.state.tuning = next; this.platform.storage.setItem(this.platform.storageKeys.tuning, JSON.stringify(next)); },
           onChangeWordTuning: (next) => { this.state.wordTuning = next; this.platform.storage.setItem(this.platform.storageKeys.wordTuning, JSON.stringify(next)); },
           onChangeFeelTuning: (next) => { this.state.feelTuning = next; this.platform.storage.setItem(this.platform.storageKeys.feelTuning, JSON.stringify(next)); },
+          onToggleAdvanced: () => { this.state.tuningAdvancedOpen = !this.state.tuningAdvancedOpen; },
           onClose: () => { this.state.tuningOpen = false; },
         });
       }

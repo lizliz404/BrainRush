@@ -133,6 +133,11 @@ class ShimElement {
     this.dispatch('click');
   }
 
+  /** A press landing on this element, as the browser retargets a gesture that outlives its target. */
+  public pointerDown(): void {
+    this.dispatch('pointerdown');
+  }
+
   public showModal(): void {
     this.open = true;
   }
@@ -155,6 +160,32 @@ const documentShim = {
   createElement: (tagName: string): ShimElement => new ShimElement(tagName.toUpperCase()),
 };
 
+/**
+ * The page-level pointer stream the modal layer watches: it opens panels on pointerdown, so
+ * it has to know whether that pointer is still held when open() runs.
+ */
+class WindowShim {
+  private readonly listeners = new Map<string, Set<() => void>>();
+
+  public addEventListener(type: string, listener: () => void): void {
+    const set = this.listeners.get(type) ?? new Set<() => void>();
+    set.add(listener);
+    this.listeners.set(type, set);
+  }
+  public removeEventListener(type: string, listener: () => void): void {
+    this.listeners.get(type)?.delete(listener);
+  }
+  public dispatch(type: string): void {
+    for (const listener of this.listeners.get(type) ?? []) listener();
+  }
+  /** Each harness owns the page: earlier panels are gone by the time a new one mounts. */
+  public reset(): void {
+    this.listeners.clear();
+  }
+}
+
+const windowShim = new WindowShim();
+
 // Node exposes a lazy `localStorage` that warns when merely probed, and
 // game/storage.ts probes it at module load. An in-memory map keeps the run quiet
 // and hermetic — the modal layer never reads it.
@@ -168,8 +199,11 @@ const localStorageShim = {
 
 // The module reads `document` at call time, so installing it after the imports
 // above have run is enough.
-(globalThis as unknown as { document: unknown; localStorage: unknown }).document = documentShim;
-(globalThis as unknown as { document: unknown; localStorage: unknown }).localStorage = localStorageShim;
+(globalThis as unknown as { document: unknown; localStorage: unknown; window: unknown }).document =
+  documentShim;
+(globalThis as unknown as { document: unknown; localStorage: unknown }).localStorage =
+  localStorageShim;
+(globalThis as unknown as { window: unknown }).window = windowShim;
 
 // ---------------------------------------------------------------------------
 // Tree lookups: find a control the way a player does, by its visible label.
@@ -248,6 +282,8 @@ async function createHarness(): Promise<Harness> {
   // Dynamic on purpose: the CSS load hook and the DOM shim above must be in place
   // before this module (and its stylesheet import) is evaluated.
   const { WebNativeModals } = await import('../src/web/nativeModals');
+
+  windowShim.reset();
 
   const shell: ShellStub = {
     state: {
@@ -454,6 +490,61 @@ async function testSwitchingSubjectDisarms(): Promise<string> {
 }
 
 // ---------------------------------------------------------------------------
+// 7 + 8. The tap that opens a panel cannot be the tap that closes it.
+//
+// A phone opens these panels from a canvas pointerdown, so the dialog appears under a
+// finger that is still down. When it lifts, the browser replays that gesture's click onto
+// the backdrop, and the panel used to vanish before it could be read. The contract lives in
+// the modal layer itself, so these run against the data panel: the info page needs layout
+// APIs (matchMedia, geometry) that this shim deliberately does not fake.
+// ---------------------------------------------------------------------------
+
+/** One finger, held down while the panel opens — the sequence a phone actually produces. */
+function openMidGesture(h: Harness): void {
+  windowShim.dispatch('pointerdown');
+  h.modals.open('data');
+}
+
+async function testOpeningGestureCannotDismiss(): Promise<string> {
+  // Retargeted gesture: the browser hands the same press to the fresh dialog.
+  const h = await createHarness();
+  openMidGesture(h);
+  h.dialog().pointerDown();
+  windowShim.dispatch('pointerup');
+  h.dialog().click();
+  assert.equal(
+    h.modals.isOpen(),
+    true,
+    'the tap that opened the panel must leave it open — its own gesture is not a dismiss',
+  );
+
+  // Plain gesture: no retarget, and the release still replays a click onto the backdrop.
+  const plain = await createHarness();
+  openMidGesture(plain);
+  windowShim.dispatch('pointerup');
+  plain.dialog().click();
+  assert.equal(plain.modals.isOpen(), true, 'the click replayed by that same release must not close it');
+
+  return 'modals: the opening tap leaves the panel open';
+}
+
+async function testLaterBackdropTapCloses(): Promise<string> {
+  const h = await createHarness();
+  openMidGesture(h);
+  windowShim.dispatch('pointerup');
+  h.dialog().click();
+  assert.equal(h.modals.isOpen(), true, 'precondition: the panel survived the opening tap');
+
+  // A deliberate tap later: a press of its own on the backdrop, then its click.
+  windowShim.dispatch('pointerdown');
+  h.dialog().pointerDown();
+  h.dialog().click();
+  assert.equal(h.modals.isOpen(), false, 'a later tap on the backdrop still closes the panel');
+
+  return 'modals: a later backdrop tap still closes';
+}
+
+// ---------------------------------------------------------------------------
 
 async function main(): Promise<void> {
   const receipts = [
@@ -463,9 +554,11 @@ async function main(): Promise<void> {
     await testReopenStartsUnarmed(),
     await testClearMistakesNeedsTwoTaps(),
     await testSwitchingSubjectDisarms(),
+    await testOpeningGestureCannotDismiss(),
+    await testLaterBackdropTapCloses(),
   ];
   for (const receipt of receipts) console.log(`ok - ${receipt}`);
-  console.log('Native modal destructive flows passed (6 checks).');
+  console.log('Native modal destructive flows passed (8 checks).');
 }
 
 main().catch((error: unknown) => {

@@ -18,10 +18,8 @@ export interface ShellCopy {
   heroesTab: string;
   worldsTab: string;
   customizeBtn: string;
-  tuneBtn: string;
   /** A nav label. The count belongs in the mistake book's own tabs, not here. */
   mistakesBtn: string;
-  feedbackBtn: string;
   rankBtn: string;
   langToggle: string;
   rivalBannerTitle: string;
@@ -85,8 +83,8 @@ export interface ShellCopy {
   on: string;
   off: string;
   feelSection: string;
-  dropPace: string;
-  moveSpeed: string;
+  more: string;
+  less: string;
   lanes: string;
   slow: string;
   normal: string;
@@ -109,9 +107,7 @@ const EN_COPY: ShellCopy = {
   heroesTab: 'Heroes',
   worldsTab: 'Worlds',
   customizeBtn: 'Style',
-  tuneBtn: 'Settings',
   mistakesBtn: 'Mistakes',
-  feedbackBtn: 'About',
   rankBtn: 'Friends',
   langToggle: '中文',
   rivalBannerTitle: 'Friend challenge',
@@ -175,8 +171,8 @@ const EN_COPY: ShellCopy = {
   on: 'ON',
   off: 'OFF',
   feelSection: 'Arena Feel',
-  dropPace: 'Drop',
-  moveSpeed: 'Move',
+  more: 'More',
+  less: 'Less',
   lanes: 'Answers',
   slow: 'Chill',
   normal: 'Snappy',
@@ -199,9 +195,7 @@ const ZH_COPY: ShellCopy = {
   heroesTab: '像素角色',
   worldsTab: '场景皮肤',
   customizeBtn: '外观',
-  tuneBtn: '设置',
   mistakesBtn: '错题本',
-  feedbackBtn: '关于',
   rankBtn: '好友榜',
   langToggle: 'EN',
   rivalBannerTitle: '好友挑战',
@@ -265,8 +259,8 @@ const ZH_COPY: ShellCopy = {
   on: '开',
   off: '关',
   feelSection: '手感调节',
-  dropPace: '下落',
-  moveSpeed: '移动',
+  more: '更多',
+  less: '收起',
   lanes: '答案数',
   slow: '舒缓',
   normal: '爽快',

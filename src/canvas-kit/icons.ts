@@ -7,6 +7,7 @@ export type CanvasIconName =
   | 'word'
   | 'rank'
   | 'tune'
+  | 'info'
   | 'timer'
   | 'daily'
   | 'flag';
@@ -114,6 +115,13 @@ export function drawCanvasIcon(
     rect(5, 2.8, 3, 3);
     rect(9, 6.8, 3, 3);
     rect(3, 10.8, 3, 3);
+  } else if (name === 'info') {
+    ctx.beginPath();
+    ctx.arc(px(8), py(8), 6.2 * u, 0, Math.PI * 2);
+    ctx.stroke();
+    // A lowercase i: dot, then stem.
+    rect(7.2, 6.6, 1.6, 1);
+    rect(7.2, 8.8, 1.6, 4);
   } else if (name === 'timer') {
     rect(6, 1, 4, 1);
     rect(7, 2, 2, 2);

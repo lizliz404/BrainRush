@@ -356,19 +356,15 @@ export function renderMenuView(
       ...opts,
     });
     let lx = pad;
-    const tuneW = isWide ? 62 : 52;
-    topButton('top-tune', lx, tuneW, copy.tuneBtn, actions.onOpenTuning);
-    lx += tuneW + 8;
+    smallIconButton('top-tune', lx, 'tune', theme.uiMuted, actions.onOpenTuning);
+    lx += 36 + 8;
 
     const mW = isWide ? 94 : 70;
     topButton('top-mistakes', lx, mW, copy.mistakesBtn, () => actions.onOpenNativeModal('mistakes'));
 
     let rx = vp.width - pad;
-    const infoW = isWide ? 56 : 48;
-    rx -= infoW;
-    topButton('top-feedback', rx, infoW, copy.feedbackBtn, () => actions.onOpenNativeModal('feedback'), {
-      textColor: theme.uiMuted,
-    });
+    rx -= 36;
+    smallIconButton('top-feedback', rx, 'info', theme.uiMuted, () => actions.onOpenNativeModal('feedback'));
     rx -= 8;
 
     if (platform.allowLangToggle) {
