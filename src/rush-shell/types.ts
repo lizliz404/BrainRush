@@ -148,6 +148,7 @@ export interface ShellPlatformAdapter {
       onChangeTuning: (next: GameTuning) => void;
       onChangeWordTuning: (next: WordTuning) => void;
       onChangeFeelTuning: (next: GameFeelTuning) => void;
+      onToggleAdvanced: () => void;
       onClose: () => void;
     },
   ) => void;
@@ -205,6 +206,8 @@ export interface ShellViewState {
   dockTab: 'heroes' | 'worlds';
   dockOpen: boolean;
   tuningOpen: boolean;
+  /** The arithmetic rows behind "More" in the settings panel; collapsed until asked for. */
+  tuningAdvancedOpen: boolean;
   rankModalOpen: boolean;
   surpassBannerActive: boolean;
   rescueUsedThisRun: boolean;
