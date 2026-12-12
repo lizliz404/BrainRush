@@ -23,6 +23,12 @@ export class WebNativeModals {
   /** Whether the data panel is asking the player to confirm the reset. */
   private resetConfirm = false;
   private backdropDown = false;
+  /** Pointers held down anywhere on the page; the canvas opens these panels on pointerdown. */
+  private pointersDown = 0;
+  /** The gesture that opened the dialog is still held, so it cannot dismiss it. */
+  private openingPointerHeld = false;
+  /** The click the browser replays when that gesture releases; swallowed once. */
+  private openingClickPending = false;
   /** Live listeners owned by the current render (the Info page's scroll spy). */
   private pageCleanup: (() => void) | null = null;
 
@@ -32,24 +38,48 @@ export class WebNativeModals {
   ) {
     this.dialog = document.createElement('dialog');
     this.dialog.className = 'br-dialog';
-    // Only dismiss when the pointerdown itself began on the backdrop.
-    // Prevents canvas pointerdown -> showModal() -> finger-up synthetic click from closing immediately on mobile.
+    // A tap opens this panel while the finger is still down, so the dialog lands under the
+    // pointer and that same gesture's release replays a click onto the backdrop. Dismissal
+    // therefore needs a gesture of its own: one that press-es on the backdrop, later.
     this.dialog.addEventListener('pointerdown', (e) => {
-      this.backdropDown = e.target === this.dialog;
+      this.openingClickPending = false;
+      this.backdropDown = !this.openingPointerHeld && e.target === this.dialog;
     });
     this.dialog.addEventListener('click', (e) => {
+      if (this.openingClickPending) {
+        this.openingClickPending = false;
+        return;
+      }
       if (this.backdropDown && e.target === this.dialog) this.dialog.close();
       this.backdropDown = false;
     });
     this.dialog.addEventListener('close', () => this.resetPage());
+    // Capture phase: the count must be right before the canvas handler calls open().
+    window.addEventListener('pointerdown', this.onPagePointerDown, true);
+    window.addEventListener('pointerup', this.onPagePointerUp, true);
+    window.addEventListener('pointercancel', this.onPagePointerUp, true);
     container.appendChild(this.dialog);
   }
+
+  private readonly onPagePointerDown = (): void => {
+    this.pointersDown += 1;
+  };
+
+  private readonly onPagePointerUp = (): void => {
+    this.pointersDown = Math.max(0, this.pointersDown - 1);
+    if (!this.openingPointerHeld) return;
+    this.openingPointerHeld = false;
+    this.openingClickPending = true;
+  };
 
   public isOpen(): boolean {
     return this.dialog.open;
   }
 
   public open(kind: 'mistakes' | 'data' | 'feedback'): void {
+    // Opened mid-gesture: hold the backdrop shut until that gesture releases and its click passes.
+    this.openingPointerHeld = this.pointersDown > 0;
+    this.openingClickPending = false;
     this.backdropDown = false;
     this.clearConfirm = null;
     this.resetConfirm = false;
