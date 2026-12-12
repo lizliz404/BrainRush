@@ -83,6 +83,7 @@ const view = (width: number, height: number, patch: Partial<ShellViewState> = {}
   dockTab: 'heroes',
   dockOpen: false,
   tuningOpen: false,
+  tuningAdvancedOpen: false,
   rankModalOpen: false,
   surpassBannerActive: false,
   rescueUsedThisRun: true,
