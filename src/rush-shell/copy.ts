@@ -57,10 +57,8 @@ export interface ShellCopy {
   playAgain: string;
   duelFriend: string;
   shareGroup: string;
-  saveCard: string;
   shareCopiedToast: string;
   shareDoneToast: string;
-  cardSavedToast: string;
   favoritesToast: string;
   tuningTitle: string;
   presets: string;
@@ -147,10 +145,8 @@ const EN_COPY: ShellCopy = {
   playAgain: 'Play Again',
   duelFriend: 'Challenge a friend',
   shareGroup: 'Group Rank',
-  saveCard: 'Save image',
   shareCopiedToast: 'Challenge link copied — send to a friend!',
   shareDoneToast: 'Challenge shared!',
-  cardSavedToast: 'Image saved.',
   favoritesToast: 'Add to Favorites for instant daily sprints!',
   tuningTitle: 'Practice & Arena Feel',
   presets: 'Quick Presets',
@@ -237,10 +233,8 @@ const ZH_COPY: ShellCopy = {
   playAgain: '再来一局',
   duelFriend: '好友同题 PK',
   shareGroup: '发到群里比一比',
-  saveCard: '存战绩图',
   shareCopiedToast: '同题挑战链接已复制，快发给好友！',
   shareDoneToast: '已分享同题挑战！',
-  cardSavedToast: '战绩图已保存！',
   favoritesToast: '点右上角「···」添加到我的小程序，明天秒开！',
   tuningTitle: '题型与手感设置',
   presets: '快捷方案',

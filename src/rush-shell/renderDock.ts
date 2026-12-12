@@ -124,50 +124,32 @@ export function renderHeroWorldDock(
   const activeChar = resolveCharacter(state.avatar);
   const isHovered = (id: string) => state.hoverHitId === id;
 
-  // Default collapsed state: one sleek, quiet bottom trigger bar so the stage breathes!
+  // Collapsed: one row. The stage already shows the character and the sky,
+  // so the bar does not draw them again.
   if (!state.dockOpen) {
     const barW = isWide ? Math.min(340, panelW) : panelW;
-    const barH = 64;
+    const barH = 48;
     const barX = (vp.width - barW) / 2;
-    const barY = vp.height - vp.safeBottom - barH - (isWide ? 14 : 12);
+    const barY = vp.height - vp.safeBottom - barH - (isWide ? 16 : 12);
     const hovered = isHovered('dock-toggle');
 
     drawPanel(ctx, barX, barY, barW, barH, {
       fill: theme.uiPanelBg,
       border: hovered ? theme.accent : theme.uiPanelBorder,
       lineWidth: 1,
-      radius: 16,
+      radius: 14,
     });
 
-    drawPanel(ctx, barX + 10, barY + 10, 44, 44, {
-      fill: theme.uiSurfaceBg,
-      border: theme.uiSurfaceBorder,
-      lineWidth: 1,
-      radius: 11,
-    });
-    drawStudioCharacter(ctx as unknown as CanvasRenderingContext2D, {
-      x: barX + 32,
-      y: barY + 49,
-      size: 30,
-      avatar: activeChar.avatar,
-      mood: 'idle',
-      timeMs,
-      showShadow: false,
-    });
-
+    const chipW = 72;
+    const chipH = 32;
+    const chipX = barX + barW - chipW - 8;
+    const chipY = barY + (barH - chipH) / 2;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = theme.uiText;
-    ctx.font = `700 13px ${SANS_FONT}`;
-    ctx.fillText(activeChar.label[lang], barX + 64, barY + 24, barW - 156);
-    ctx.fillStyle = theme.uiMuted;
-    ctx.font = `500 11px ${SANS_FONT}`;
-    ctx.fillText(theme.label[lang], barX + 64, barY + 42, barW - 156);
+    ctx.font = `700 14px ${SANS_FONT}`;
+    ctx.fillText(activeChar.label[lang], barX + 16, barY + barH / 2 + 0.5, chipX - barX - 24);
 
-    const chipW = 64;
-    const chipH = 30;
-    const chipX = barX + barW - chipW - 10;
-    const chipY = barY + (barH - chipH) / 2;
     drawPanel(ctx, chipX, chipY, chipW, chipH, {
       fill: theme.uiSurfaceBg,
       border: theme.uiSurfaceBorder,
@@ -175,7 +157,7 @@ export function renderHeroWorldDock(
       radius: 9,
     });
     ctx.fillStyle = theme.accent;
-    ctx.font = `600 12px ${SANS_FONT}`;
+    ctx.font = `600 13px ${SANS_FONT}`;
     ctx.textAlign = 'center';
     ctx.fillText(copy.customizeBtn, chipX + chipW / 2, chipY + chipH / 2 + 0.5);
 

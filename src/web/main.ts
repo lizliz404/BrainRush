@@ -206,9 +206,6 @@ export function bootWebRush(): { destroy: () => void } {
     getWordProviderSync: () => wordProvider,
     shareRivalDuel: (payload) =>
       import('./share').then((m) => m.shareOrCopyWebDuel(payload)),
-    saveScoreCard: (payload) => {
-      void import('../game/scoreCard').then((m) => m.downloadScoreCardPng(payload));
-    },
     openNativeModal: openModalLazy,
     prepareTuningOverlay,
     renderTuningOverlay: (c, reg, st, acts) => {

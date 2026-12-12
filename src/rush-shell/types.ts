@@ -71,7 +71,6 @@ export type ShellTelemetry = (
 export interface GameOverModalActions {
   onPlayAgain: () => void;
   onShareDuel: () => void;
-  onSaveCard: () => void;
   onPracticeMistakes: () => void;
   onEquipWorld: (wid: WorldId) => void;
   onEquipChar: (cid: CharacterId) => void;
@@ -90,18 +89,6 @@ export interface ShellSharePayload {
   charId: string;
   appTitle: string;
   lang: ShellLang;
-}
-
-export interface ShellScoreCardPayload {
-  score: number;
-  accuracy: number;
-  bestStreak: number;
-  playMode: PlayMode;
-  subjectMode: SubjectMode;
-  avatar: AvatarConfig;
-  worldId: WorldId;
-  beatRival?: boolean;
-  rivalScore?: number;
 }
 
 export interface ShellStorageKeys {
@@ -148,7 +135,6 @@ export interface ShellPlatformAdapter {
   shareRivalDuel: (payload: ShellSharePayload) => Promise<'shared' | 'copied' | 'cancelled'>;
   updateDefaultShare?: (payload: ShellSharePayload) => void;
   vibrate?: (level: 'light' | 'medium') => void;
-  saveScoreCard?: (payload: ShellScoreCardPayload) => void;
   openNativeModal?: (kind: 'mistakes' | 'data' | 'feedback') => void;
   setScreenReaderStatus?: (text: string) => void;
   onLangChange?: (lang: ShellLang) => void;

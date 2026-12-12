@@ -75,120 +75,125 @@ export function renderGameplayView(
   const isDrill = state.playMode === PlayMode.MISTAKE_DRILL;
   const hudY = bands.hudTop;
   const edgePad = bands.contentInset;
+  const roundOver = state.gameState === GameState.GAME_OVER;
 
-  // 2. Top-Left HUD: Back + Score / Fever Pill
-  drawArcadeButton(ctx, registry, {
-    id: 'hud-exit',
-    x: edgePad,
-    y: hudY,
-    w: 34,
-    h: 32,
-    label: '‹',
-    fill: theme.uiPanelBg,
-    textColor: theme.uiText,
-    border: theme.uiPanelBorder,
-    radius: 9,
-    fontSize: 20,
-    hovered: state.hoverHitId === 'hud-exit',
-    onTap: actions.onExit,
-  });
+  // Once the round is over the result card is the only UI. The back button,
+  // the timer and the question are the round, and they stop drawing with it.
+  if (!roundOver) {
+    // 2. Top-Left HUD: Back + Score / Fever Pill
+    drawArcadeButton(ctx, registry, {
+      id: 'hud-exit',
+      x: edgePad,
+      y: hudY,
+      w: 34,
+      h: 32,
+      label: '‹',
+      fill: theme.uiPanelBg,
+      textColor: theme.uiText,
+      border: theme.uiPanelBorder,
+      radius: 9,
+      fontSize: 20,
+      hovered: state.hoverHitId === 'hud-exit',
+      onTap: actions.onExit,
+    });
 
-  const scorePillW = snap.streak >= 3 ? 112 : 86;
-  drawPanel(ctx, edgePad + 40, hudY, scorePillW, 32, {
-    fill: theme.uiPanelBg,
-    border: snap.feverLevel >= 2 ? theme.gold : theme.uiPanelBorder,
-    lineWidth: snap.feverLevel >= 2 ? 1.5 : 1,
-    radius: 9,
-  });
-  ctx.fillStyle = snap.feverLevel >= 2 ? theme.gold : theme.uiText;
-  ctx.font = `700 14px ${MONO_FONT}`;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  const scoreStr =
-    snap.streak >= 3
-      ? `${snap.score} 🔥×${snap.streak}`
-      : String(snap.score);
-  ctx.fillText(scoreStr, edgePad + 40 + scorePillW / 2, hudY + 16.5, scorePillW - 10);
+    const scorePillW = snap.streak >= 3 ? 112 : 86;
+    drawPanel(ctx, edgePad + 40, hudY, scorePillW, 32, {
+      fill: theme.uiPanelBg,
+      border: snap.feverLevel >= 2 ? theme.gold : theme.uiPanelBorder,
+      lineWidth: snap.feverLevel >= 2 ? 1.5 : 1,
+      radius: 9,
+    });
+    ctx.fillStyle = snap.feverLevel >= 2 ? theme.gold : theme.uiText;
+    ctx.font = `700 14px ${MONO_FONT}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const scoreStr =
+      snap.streak >= 3
+        ? `${snap.score} 🔥×${snap.streak}`
+        : String(snap.score);
+    ctx.fillText(scoreStr, edgePad + 40 + scorePillW / 2, hudY + 16.5, scorePillW - 10);
 
-  // 3. Top-Right HUD (capsule-safe on WeChat; timer + pause only)
-  const rightEdge =
-    platform.platform === 'wechat'
-      ? Math.min(vp.capsuleLeft - 8, vp.width - edgePad)
-      : vp.width - edgePad;
+    // 3. Top-Right HUD (capsule-safe on WeChat; timer + pause only)
+    const rightEdge =
+      platform.platform === 'wechat'
+        ? Math.min(vp.capsuleLeft - 8, vp.width - edgePad)
+        : vp.width - edgePad;
 
-  let rx = rightEdge;
-  rx -= 32;
-  drawArcadeButton(ctx, registry, {
-    id: 'hud-pause',
-    x: rx,
-    y: hudY,
-    w: 32,
-    h: 32,
-    label: '❚❚',
-    fill: theme.uiPanelBg,
-    textColor: theme.uiText,
-    border: theme.uiPanelBorder,
-    radius: 9,
-    fontSize: 12,
-    hovered: state.hoverHitId === 'hud-pause',
-    onTap: actions.onTogglePause,
-  });
-  rx -= 6;
+    let rx = rightEdge;
+    rx -= 32;
+    drawArcadeButton(ctx, registry, {
+      id: 'hud-pause',
+      x: rx,
+      y: hudY,
+      w: 32,
+      h: 32,
+      label: '❚❚',
+      fill: theme.uiPanelBg,
+      textColor: theme.uiText,
+      border: theme.uiPanelBorder,
+      radius: 9,
+      fontSize: 12,
+      hovered: state.hoverHitId === 'hud-pause',
+      onTap: actions.onTogglePause,
+    });
+    rx -= 6;
 
-  const timerW = 74;
-  rx -= timerW;
-  const urgent = isTimed && snap.timeLeftSec <= 10;
-  drawPanel(ctx, rx, hudY, timerW, 32, {
-    fill: urgent ? theme.coral : theme.uiPanelBg,
-    border: urgent ? theme.coral : theme.uiPanelBorder,
-    lineWidth: 1,
-    radius: 9,
-  });
-  ctx.fillStyle = urgent ? '#FFFFFF' : theme.uiText;
-  ctx.font = `700 14px ${MONO_FONT}`;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  const statusText = isTimed
-    ? `${snap.timeLeftSec}s`
-    : isDrill
-      ? `${snap.drillRemaining}/${snap.drillTotal}`
-      : `♥ ${snap.lives}`;
-  ctx.fillText(statusText, rx + timerW / 2, hudY + 16.5, timerW - 8);
+    const timerW = 74;
+    rx -= timerW;
+    const urgent = isTimed && snap.timeLeftSec <= 10;
+    drawPanel(ctx, rx, hudY, timerW, 32, {
+      fill: urgent ? theme.coral : theme.uiPanelBg,
+      border: urgent ? theme.coral : theme.uiPanelBorder,
+      lineWidth: 1,
+      radius: 9,
+    });
+    ctx.fillStyle = urgent ? '#FFFFFF' : theme.uiText;
+    ctx.font = `700 14px ${MONO_FONT}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const statusText = isTimed
+      ? `${snap.timeLeftSec}s`
+      : isDrill
+        ? `${snap.drillRemaining}/${snap.drillTotal}`
+        : `♥ ${snap.lives}`;
+    ctx.fillText(statusText, rx + timerW / 2, hudY + 16.5, timerW - 8);
 
-  // 4. Center Question Prompt Board (clears top bar cleanly + clipped 60s progress bar)
-  const pW = isWide ? Math.min(360, vp.width - 380) : Math.min(296, vp.width - bands.contentInset * 2);
-  const pX = (vp.width - pW) / 2;
-  const pH = bands.questionBottom - bands.questionTop;
-  const pY = bands.questionTop;
+    // 4. Center Question Prompt Board (clears top bar cleanly + clipped 60s progress bar)
+    const pW = isWide ? Math.min(360, vp.width - 380) : Math.min(296, vp.width - bands.contentInset * 2);
+    const pX = (vp.width - pW) / 2;
+    const pH = bands.questionBottom - bands.questionTop;
+    const pY = bands.questionTop;
 
-  drawRoundRect(ctx, pX, pY, pW, pH, 13);
-  ctx.fillStyle = theme.promptBg;
-  ctx.fill();
-
-  if (isTimed) {
-    const pct = Math.max(0, Math.min(1, snap.timeLeftMs / 60000));
-    ctx.save();
     drawRoundRect(ctx, pX, pY, pW, pH, 13);
-    ctx.clip();
-    ctx.fillStyle = 'rgba(255,255,255,0.12)';
-    ctx.fillRect(pX, pY + pH - 4, pW, 4);
-    ctx.fillStyle = urgent ? theme.coral : theme.gold;
-    ctx.fillRect(pX, pY + pH - 4, pW * pct, 4);
-    ctx.restore();
+    ctx.fillStyle = theme.promptBg;
+    ctx.fill();
+
+    if (isTimed) {
+      const pct = Math.max(0, Math.min(1, snap.timeLeftMs / 60000));
+      ctx.save();
+      drawRoundRect(ctx, pX, pY, pW, pH, 13);
+      ctx.clip();
+      ctx.fillStyle = 'rgba(255,255,255,0.12)';
+      ctx.fillRect(pX, pY + pH - 4, pW, 4);
+      ctx.fillStyle = urgent ? theme.coral : theme.gold;
+      ctx.fillRect(pX, pY + pH - 4, pW * pct, 4);
+      ctx.restore();
+    }
+
+    drawRoundRect(ctx, pX, pY, pW, pH, 13);
+    ctx.strokeStyle = snap.feverLevel >= 2 ? theme.gold : theme.promptBorder;
+    ctx.lineWidth = snap.feverLevel >= 2 ? 2 : 1.5;
+    ctx.stroke();
+
+    const qText = snap.questionText || '…';
+    const qFontSize = fitFontPx(ctx, qText, MONO_FONT, pW - 24, isWide ? 26 : 23, 14, 700);
+    ctx.fillStyle = theme.promptText;
+    ctx.font = `700 ${qFontSize}px ${MONO_FONT}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(qText, vp.width / 2, pY + pH / 2 - (isTimed ? 1 : 0), pW - 20);
   }
-
-  drawRoundRect(ctx, pX, pY, pW, pH, 13);
-  ctx.strokeStyle = snap.feverLevel >= 2 ? theme.gold : theme.promptBorder;
-  ctx.lineWidth = snap.feverLevel >= 2 ? 2 : 1.5;
-  ctx.stroke();
-
-  const qText = snap.questionText || '…';
-  const qFontSize = fitFontPx(ctx, qText, MONO_FONT, pW - 24, isWide ? 26 : 23, 14, 700);
-  ctx.fillStyle = theme.promptText;
-  ctx.font = `700 ${qFontSize}px ${MONO_FONT}`;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(qText, vp.width / 2, pY + pH / 2 - (isTimed ? 1 : 0), pW - 20);
 
   // 5. No live rival pace strip. A ghost score computed from the challenge target
   // and elapsed time tells a player nothing they can act on mid-run: the rival is
@@ -203,9 +208,9 @@ export function renderGameplayView(
   if (showCue) {
     const hintText = state.inputDevice === 'wasd' ? copy.hintWasd : copy.hintArrows;
     ctx.save();
-    ctx.globalAlpha = 0.4;
+    ctx.globalAlpha = 0.72;
     ctx.fillStyle = theme.uiMuted;
-    ctx.font = `600 10px ${SANS_FONT}`;
+    ctx.font = `600 12px ${SANS_FONT}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'bottom';
     ctx.fillText(hintText, vp.width / 2, bands.cueBaseline, vp.width - bands.contentInset * 2);
@@ -217,7 +222,7 @@ export function renderGameplayView(
     registry.clear();
     drawModalScrim(ctx, vp.width, vp.height, 0.62);
     const mw = Math.min(300, vp.width - 40);
-    const mh = 208;
+    const mh = 228;
     const mx = (vp.width - mw) / 2;
     const my = (vp.height - mh) / 2;
 
@@ -254,9 +259,9 @@ export function renderGameplayView(
     drawArcadeButton(ctx, registry, {
       id: 'pause-restart',
       x: mx + 18,
-      y: my + 118,
+      y: my + 116,
       w: mw - 36,
-      h: 38,
+      h: 44,
       label: copy.restart,
       fill: theme.uiSurfaceBg,
       textColor: theme.uiText,
@@ -270,12 +275,13 @@ export function renderGameplayView(
     drawArcadeButton(ctx, registry, {
       id: 'pause-menu',
       x: mx + 18,
-      y: my + 164,
+      y: my + 168,
       w: mw - 36,
-      h: 34,
+      h: 44,
       label: copy.mainMenu,
-      fill: 'transparent',
+      fill: theme.uiSurfaceBg,
       textColor: theme.uiMuted,
+      border: theme.uiSurfaceBorder,
       radius: 9,
       fontSize: 12,
       hovered: state.hoverHitId === 'pause-menu',
