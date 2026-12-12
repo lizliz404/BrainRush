@@ -31,7 +31,6 @@ UI_SOURCES = [
     ROOT / "src/game/progression.ts",
     ROOT / "src/game/constants.ts",
     ROOT / "src/web/nativeModals.ts",
-    ROOT / "src/game/scoreCard.ts",
 ]
 WORD_SOURCES = [
     ROOT / "src/data/word-pack.generated.ts",

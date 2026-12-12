@@ -5,12 +5,10 @@ import {
   drawArcadeButton,
   drawModalScrim,
   drawPanel,
-  drawRoundRect,
   HitRegistry,
   MONO_FONT,
   SANS_FONT,
 } from '../canvas-kit/primitives';
-import { drawStudioCharacter } from '../game/characterSprites';
 import { CharacterId, getCharacterById } from '../game/constants';
 import { computeRunRank } from '../game/progression';
 import type { SimHudSnapshot } from '../game/simulation';
@@ -18,10 +16,13 @@ import { ARENA_THEMES, getArenaTheme } from '../game/themes';
 import { getShellCopy } from './copy';
 import type { GameOverModalActions, ShellPlatformAdapter, ShellViewState } from './types';
 
-/** Panel padding and the rhythm between groups. One scale, used everywhere. */
-const PAD = 18;
+/** Card padding, the gap between groups, and the gap inside a group.
+ *  A 24px group gap clips the full end card on a 568-tall phone, so the
+ *  group gap stays 16 and the related pair (nudge, the two quiet actions) is 8.
+ */
+const PAD = 16;
 const GAP_BLOCK = 16;
-const GAP_TIGHT = 12;
+const GAP_TIGHT = 8;
 
 /** One row of the overlay, in reading order. */
 interface OverlayRow {
@@ -73,7 +74,6 @@ export function renderGameOverModal(
   const hasMistakes = state.sessionMistakes.length > 0;
   const shared = platform.getSharedOverlayCanvas?.();
   const hasSurpass = Boolean(shared && state.surpassBannerActive && shared.width > 0 && shared.height > 0);
-  const hasBottomCards = Boolean(platform.saveScoreCard);
 
   const mw = Math.min(410, vp.width - 28);
   const mx = (vp.width - mw) / 2;
@@ -95,47 +95,21 @@ export function renderGameOverModal(
           ? copy.runComplete
           : copy.outOfLives;
     rows.push({
-      height: 54,
+      height: 48,
       gap: 0,
       render: (top) => {
-        drawPanel(ctx, innerX, top, 54, 54, {
-          fill: theme.uiSurfaceBg,
-          border: theme.uiSurfaceBorder,
-          radius: 13,
-        });
-        const sinceGameOverMs = state.gameOverAtMs > 0 ? Math.max(0, platform.nowMs() - state.gameOverAtMs) : 0;
-        const heroCelebrating =
-          sinceGameOverMs < 3000 &&
-          snap.score > 0 &&
-          (state.isNewRecord || beatRival || snap.accuracy >= 85);
-        // The celebration pose draws sparks past the sprite box; keep them in
-        // the tile so the header stays a quiet badge.
-        ctx.save();
-        drawRoundRect(ctx, innerX, top, 54, 54, 13);
-        ctx.clip();
-        drawStudioCharacter(ctx as unknown as CanvasRenderingContext2D, {
-          x: innerX + 27,
-          y: top + 46,
-          size: 36,
-          avatar: state.avatar,
-          mood: heroCelebrating ? 'happy' : 'waiting',
-          timeMs,
-          showShadow: false,
-        });
-        ctx.restore();
-
-        const textX = innerX + 68;
-        const textW = innerW - 68 - 68;
+        const textX = innerX;
+        const textW = innerW - 64;
         ctx.textAlign = 'left';
         ctx.textBaseline = 'top';
         ctx.fillStyle = theme.uiText;
         ctx.font = `700 18px ${SANS_FONT}`;
-        ctx.fillText(heading, textX, top + 10, textW);
+        ctx.fillText(heading, textX, top + 2, textW);
 
         if (state.isNewRecord && snap.score > 0) {
-          ctx.font = `700 9px ${MONO_FONT}`;
-          const chipW = Math.max(52, ctx.measureText(copy.newBest).width + 16);
-          drawPanel(ctx, textX, top + 36, chipW, 17, {
+          ctx.font = `700 12px ${MONO_FONT}`;
+          const chipW = Math.max(64, ctx.measureText(copy.newBest).width + 16);
+          drawPanel(ctx, textX, top + 26, chipW, 20, {
             fill: `${theme.gold}24`,
             border: theme.gold,
             lineWidth: 1,
@@ -144,25 +118,24 @@ export function renderGameOverModal(
           ctx.fillStyle = theme.gold;
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
-          ctx.fillText(copy.newBest, textX + chipW / 2, top + 45);
+          ctx.fillText(copy.newBest, textX + chipW / 2, top + 36);
         } else {
           ctx.fillStyle = theme.uiMuted;
-          ctx.font = `600 12px ${SANS_FONT}`;
-          ctx.fillText(rank.label[lang], textX, top + 36, textW);
+          ctx.font = `600 13px ${SANS_FONT}`;
+          ctx.fillText(rank.label[lang], textX, top + 28, textW);
         }
 
-        // Rank stamp: the run's one stamp of judgement, kept quiet in the corner.
-        drawPanel(ctx, innerX + innerW - 56, top, 56, 54, {
+        drawPanel(ctx, innerX + innerW - 48, top, 48, 48, {
           fill: `${rank.color}1A`,
           border: `${rank.color}CC`,
           lineWidth: 1.2,
-          radius: 13,
+          radius: 12,
         });
         ctx.fillStyle = rank.color;
         ctx.font = `700 24px ${DISPLAY_FONT}`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(rank.grade, innerX + innerW - 28, top + 28);
+        ctx.fillText(rank.grade, innerX + innerW - 24, top + 24);
       },
     });
   };
@@ -225,7 +198,7 @@ export function renderGameOverModal(
       stats.forEach((st, i) => {
         const cx = innerX + colW * i + colW / 2;
         ctx.fillStyle = theme.uiMuted;
-        ctx.font = `600 10px ${SANS_FONT}`;
+        ctx.font = `600 12px ${SANS_FONT}`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'top';
         ctx.fillText(st.k, cx, top + 13);
@@ -242,7 +215,7 @@ export function renderGameOverModal(
       gap: GAP_TIGHT,
       render: (top) => {
         ctx.fillStyle = theme.accent;
-        ctx.font = `600 11.5px ${SANS_FONT}`;
+        ctx.font = `600 12px ${SANS_FONT}`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(nudgeText, mx + mw / 2, top + 9, innerW);
@@ -256,7 +229,7 @@ export function renderGameOverModal(
       gap: GAP_BLOCK,
       render: (top) => {
         ctx.fillStyle = theme.gold;
-        ctx.font = `700 10px ${SANS_FONT}`;
+        ctx.font = `700 12px ${SANS_FONT}`;
         ctx.textAlign = 'left';
         ctx.textBaseline = 'top';
         ctx.fillText(`★ ${copy.unlockedBanner}`, innerX + 2, top);
@@ -294,7 +267,7 @@ export function renderGameOverModal(
 
   if (hasMistakes) {
     rows.push({
-      height: 38,
+      height: 44,
       gap: GAP_BLOCK,
       render: (top) => {
         drawArcadeButton(ctx, registry, {
@@ -302,7 +275,7 @@ export function renderGameOverModal(
           x: innerX,
           y: top,
           w: innerW,
-          h: 38,
+          h: 44,
           label: copy.revengeDrill(state.sessionMistakes.length),
           fill: `${theme.gold}14`,
           textColor: theme.gold,
@@ -365,100 +338,46 @@ export function renderGameOverModal(
     },
   });
 
-  // Secondary actions stay below the primary one and lose their fills, so the
-  // overlay has exactly one loud control.
+  // One primary above. Two quiet actions below, each wide enough to read.
+  // The score image is a poster of numbers the card already shows.
   rows.push({
-    height: 38,
+    height: 44,
     gap: GAP_TIGHT,
     render: (top) => {
       const gap = 8;
-      if (hasBottomCards) {
-        const wDuel = Math.round(innerW * 0.42);
-        const wCard = Math.round(innerW * 0.3);
-        const wMenu = innerW - wDuel - wCard - gap * 2;
-        drawArcadeButton(ctx, registry, {
-          id: 'go-share',
-          x: innerX,
-          y: top,
-          w: wDuel,
-          h: 38,
-          label: copy.duelFriend,
-          fill: `${theme.gold}14`,
-          textColor: theme.gold,
-          border: `${theme.gold}AA`,
-          radius: 10,
-          fontSize: 12,
-          hovered: state.hoverHitId === 'go-share',
-          pressed: state.pressedHitId === 'go-share',
-          onTap: actions.onShareDuel,
-        });
-        drawArcadeButton(ctx, registry, {
-          id: 'go-save-card',
-          x: innerX + wDuel + gap,
-          y: top,
-          w: wCard,
-          h: 38,
-          label: copy.saveCard,
-          fill: theme.uiSurfaceBg,
-          textColor: theme.uiText,
-          border: theme.uiSurfaceBorder,
-          radius: 10,
-          fontSize: 12,
-          hovered: state.hoverHitId === 'go-save-card',
-          pressed: state.pressedHitId === 'go-save-card',
-          onTap: actions.onSaveCard,
-        });
-        drawArcadeButton(ctx, registry, {
-          id: 'go-menu',
-          x: innerX + wDuel + wCard + gap * 2,
-          y: top,
-          w: wMenu,
-          h: 38,
-          label: copy.mainMenu,
-          fill: theme.uiSurfaceBg,
-          textColor: theme.uiText,
-          border: theme.uiSurfaceBorder,
-          radius: 10,
-          fontSize: 12,
-          hovered: state.hoverHitId === 'go-menu',
-          pressed: state.pressedHitId === 'go-menu',
-          onTap: actions.onMainMenu,
-        });
-      } else {
-        const halfW = (innerW - gap) / 2;
-        drawArcadeButton(ctx, registry, {
-          id: 'go-share',
-          x: innerX,
-          y: top,
-          w: halfW,
-          h: 38,
-          label: copy.duelFriend,
-          fill: `${theme.gold}14`,
-          textColor: theme.gold,
-          border: `${theme.gold}AA`,
-          radius: 10,
-          fontSize: 13,
-          hovered: state.hoverHitId === 'go-share',
-          pressed: state.pressedHitId === 'go-share',
-          onTap: actions.onShareDuel,
-        });
-        drawArcadeButton(ctx, registry, {
-          id: 'go-menu',
-          x: innerX + halfW + gap,
-          y: top,
-          w: halfW,
-          h: 38,
-          label: copy.mainMenu,
-          fill: theme.uiSurfaceBg,
-          textColor: theme.uiText,
-          border: theme.uiSurfaceBorder,
-          radius: 10,
-          fontSize: 13,
-          hovered: state.hoverHitId === 'go-menu',
-          pressed: state.pressedHitId === 'go-menu',
-          onTap: actions.onMainMenu,
-        });
-      }
+      const halfW = (innerW - gap) / 2;
+      drawArcadeButton(ctx, registry, {
+        id: 'go-share',
+        x: innerX,
+        y: top,
+        w: halfW,
+        h: 44,
+        label: copy.duelFriend,
+        fill: theme.uiSurfaceBg,
+        textColor: theme.uiText,
+        border: theme.uiSurfaceBorder,
+        radius: 10,
+        fontSize: 14,
+        hovered: state.hoverHitId === 'go-share',
+        pressed: state.pressedHitId === 'go-share',
+        onTap: actions.onShareDuel,
+      });
+      drawArcadeButton(ctx, registry, {
+        id: 'go-menu',
+        x: innerX + halfW + gap,
+        y: top,
+        w: halfW,
+        h: 44,
+        label: copy.mainMenu,
+        fill: theme.uiSurfaceBg,
+        textColor: theme.uiText,
+        border: theme.uiSurfaceBorder,
+        radius: 10,
+        fontSize: 14,
+        hovered: state.hoverHitId === 'go-menu',
+        pressed: state.pressedHitId === 'go-menu',
+        onTap: actions.onMainMenu,
+      });
     },
   });
 

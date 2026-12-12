@@ -523,21 +523,11 @@ export class RushShellController {
       if (this.state.gameState === GameState.GAME_OVER) {
         const snap = this.sim.getHudSnapshot();
         const rank = computeRunRank(snap.score, snap.accuracy);
-        const beatRival = this.state.activeRivalRun ? snap.score > this.state.activeRivalRun.targetScore : false;
         views.renderGameOverModal(ctx, this.registry, this.state, snap, this.platform, {
           onPlayAgain: () => this.restartCurrentRun(true),
           onShareDuel: () => {
             const payload = buildShellSharePayload(this.state, this.platform, snap.runSeed, snap.score, snap.accuracy, snap.bestStreak, rank.grade);
             void executeShareDuel(this.state, this.platform, payload, (t, ms) => this.showToast(t, ms));
-          },
-          onSaveCard: () => {
-            this.platform.saveScoreCard?.({
-              score: snap.score, accuracy: snap.accuracy, bestStreak: snap.bestStreak,
-              playMode: this.state.playMode, subjectMode: this.state.subjectMode,
-              avatar: this.state.avatar, worldId: this.state.progress.selectedWorld,
-              beatRival, rivalScore: this.state.activeRivalRun?.targetScore,
-            });
-            this.showToast(getShellCopy(this.state.lang).cardSavedToast);
           },
           onPracticeMistakes: () => this.startMistakeDrill(this.state.subjectMode, this.state.sessionMistakes),
           onEquipWorld: (wid) => { this.selectWorld(wid); this.state.equippedUnlockKeys[`world:${wid}`] = true; },

@@ -358,7 +358,6 @@ const drawArcadeTile = (
     inDanger,
     laneNum,
     showLaneKey,
-    dangerPulse,
     textLines,
     fontPxOverride,
     lineHeightPxOverride,
@@ -374,7 +373,6 @@ const drawArcadeTile = (
     inDanger: boolean;
     laneNum: number;
     showLaneKey: boolean;
-    dangerPulse: number;
     textLines?: string[];
     fontPxOverride?: number;
     lineHeightPxOverride?: number;
@@ -415,14 +413,15 @@ const drawArcadeTile = (
   ctx.stroke();
   ctx.restore();
 
-  // Outer rim highlight (glows with theme accent when targeted, pulses coral in danger zone)
+  // Steady coral rim once the tile is about to miss. A pulsing stroke
+  // moves the edge the player is trying to read.
   drawRoundedRect(ctx, left, y, w, h, radius);
   ctx.strokeStyle = inDanger
     ? theme.coral
     : isTargeted
       ? theme.tileBorderActive
       : theme.tileBorder;
-  ctx.lineWidth = isTargeted ? 2.5 : inDanger ? 2 + dangerPulse : 1.5;
+  ctx.lineWidth = isTargeted ? 2.5 : inDanger ? 2 : 1.5;
   ctx.stroke();
 
   // Desktop lane shortcut pip (1..5) — cleanly suppressed on touch/mobile
@@ -474,13 +473,11 @@ export const renderMenuBackdrop = ({
   width,
   height,
   avatar,
-  subjectMode,
   worldId,
   mood,
   timeMs,
 }: RenderMenuBackdropOptions): void => {
   const theme = getArenaTheme(worldId);
-  const t = timeMs / 1000;
   const isPortrait = height > width;
   const floorY = isPortrait ? height * 0.635 : height * 0.775;
 
@@ -503,86 +500,18 @@ export const renderMenuBackdrop = ({
   ctx.stroke();
   ctx.restore();
 
-  // Ambient gently floating sample tiles in the far corners on wide desktop only (never cluttering center!)
-  if (!isPortrait && width >= 980) {
-    const samples =
-      subjectMode === SubjectMode.MATH
-        ? [
-            { label: '84', x: width * 0.13, baseY: height * 0.28, target: true },
-            { label: '72', x: width * 0.87, baseY: height * 0.34, target: false },
-            { label: '56', x: width * 0.16, baseY: height * 0.6, target: false },
-            { label: '96', x: width * 0.84, baseY: height * 0.62, target: true },
-          ]
-        : [
-            { label: '敏捷', x: width * 0.13, baseY: height * 0.28, target: true },
-            { label: 'swift', x: width * 0.87, baseY: height * 0.34, target: false },
-            { label: 'spark', x: width * 0.16, baseY: height * 0.6, target: false },
-            { label: '清晰', x: width * 0.84, baseY: height * 0.62, target: true },
-          ];
-
-    ctx.save();
-    ctx.globalAlpha = theme.isLight ? 0.52 : 0.34;
-    samples.forEach((s, i) => {
-      const bob = Math.sin(t * 1.15 + i * 1.7) * 9;
-      drawArcadeTile(ctx, theme, {
-        x: s.x,
-        y: s.baseY + bob,
-        w: 96,
-        h: 50,
-        label: s.label,
-        isMath: subjectMode === SubjectMode.MATH,
-        isTargeted: s.target,
-        inDanger: false,
-        laneNum: i + 1,
-        showLaneKey: false,
-        dangerPulse: 0,
-      });
-    });
-    ctx.restore();
-  }
-
-  // Live animated Pixel Character patrolling or standing proudly on the world floor!
+  // The character waits. A patrol walks the eye off the start control,
+  // and sample answer tiles on the menu are answers you cannot catch.
   const charSize = isPortrait ? 52 : 66;
-  const patrolSpan = isPortrait ? width * 0.22 : Math.min(260, width * 0.2);
-  // Smooth cycle: patrol smoothly for 2.2s, pause & idle-breathe for 2.2s!
-  const cycle = t % 6.4;
-  let charX = width * 0.5;
-  let vx = 0;
-  let facing: 1 | -1 = 1;
-  if (mood === 'happy') {
-    charX = width * 0.5;
-    vx = 0;
-  } else if (cycle < 1.8) {
-    const p = cycle / 1.8;
-    const ease = 0.5 - 0.5 * Math.cos(p * Math.PI);
-    charX = width * 0.5 - patrolSpan * 0.5 + ease * patrolSpan;
-    vx = 0.55;
-    facing = 1;
-  } else if (cycle < 3.2) {
-    charX = width * 0.5 + patrolSpan * 0.5;
-    vx = 0;
-    facing = -1;
-  } else if (cycle < 5.0) {
-    const p = (cycle - 3.2) / 1.8;
-    const ease = 0.5 - 0.5 * Math.cos(p * Math.PI);
-    charX = width * 0.5 + patrolSpan * 0.5 - ease * patrolSpan;
-    vx = -0.55;
-    facing = -1;
-  } else {
-    charX = width * 0.5 - patrolSpan * 0.5;
-    vx = 0;
-    facing = 1;
-  }
-
   drawStudioCharacter(ctx, {
-    x: charX,
+    x: width * 0.5,
     y: floorY,
     size: charSize,
     avatar,
-    mood: mood === 'happy' ? 'happy' : Math.abs(vx) > 0.1 ? 'run' : 'waiting',
+    mood: mood === 'happy' ? 'happy' : 'waiting',
     timeMs,
-    vx,
-    facing,
+    vx: 0,
+    facing: 1,
     showShadow: true,
     shadowColor: theme.isLight ? 'rgba(15, 23, 42, 0.16)' : 'rgba(0, 0, 0, 0.45)',
     feverColor: theme.gold,
@@ -710,7 +639,6 @@ export const renderArena = ({
     );
     const isTargeted = block.laneIndex === activeLane;
     const inDanger = block.y > 66;
-    const dangerPulse = inDanger ? 0.6 + 0.4 * Math.sin(t * 20) : 0;
 
     // Slam velocity trail
     if (sim.slamActive) {
@@ -732,7 +660,6 @@ export const renderArena = ({
       inDanger,
       laneNum: block.laneIndex + 1,
       showLaneKey: showLaneKeys,
-      dangerPulse,
       textLines: textLayout.lines,
       fontPxOverride: textLayout.fontPx,
       lineHeightPxOverride: textLayout.lineHeightPx,
