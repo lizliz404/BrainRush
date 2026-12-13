@@ -3,16 +3,16 @@ import {
   absolute,
   canonicalPath,
   type GameEntry,
-  games,
+  gameMarkdownPath,
   gameSchema,
   playPath,
 } from './catalog.ts';
 import { Document, minifyCss, renderDocument } from './Document.tsx';
 
-const gameBootScript = `(()=>{const f=document.querySelector('[data-game-frame]');if(!f)return;if(location.search){const s=f.getAttribute('src')||'';f.src=s+(s.includes('?')?'&':'?')+location.search.slice(1);}f.addEventListener('load',()=>{if(matchMedia('(pointer: fine)').matches){try{f.focus({preventScroll:true});}catch(_){f.focus();}}});const k=new Set([' ','Spacebar','ArrowDown','ArrowUp','PageDown','PageUp']);addEventListener('keydown',(e)=>{if(scrollY!==0)return;if(!k.has(e.key)&&e.code!=='Space')return;const a=document.getElementById('about');if(a&&document.activeElement&&a.contains(document.activeElement))return;e.preventDefault();},{passive:false});})();`;
+const gameBootScript = `(()=>{const f=document.querySelector('[data-game-frame]');if(!f)return;if(location.search){const s=f.getAttribute('src')||'';f.src=s+(s.includes('?')?'&':'?')+location.search.slice(1);}f.addEventListener('load',()=>{if(matchMedia('(pointer: fine)').matches){try{f.focus({preventScroll:true});}catch(_){f.focus();}}});const k=new Set([' ','Spacebar','ArrowDown','ArrowUp','PageDown','PageUp']);addEventListener('keydown',(e)=>{if(k.has(e.key)||e.code==='Space')e.preventDefault();},{passive:false});})();`;
 
 const rushBootCss = minifyCss(`
-html, body { margin: 0; padding: 0; background: #070b18; }
+html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #070b18; }
 .br-boot {
   position: fixed;
   inset: 0;
@@ -38,7 +38,6 @@ export interface GamePageProps {
 
 export function GamePage({ game }: GamePageProps) {
   const canonical = absolute(canonicalPath(game.slug));
-  const relatedGames = games.filter((candidate) => candidate.slug !== game.slug);
 
   return (
     <Document
@@ -47,9 +46,15 @@ export function GamePage({ game }: GamePageProps) {
       canonical={canonical}
       image={game.image}
       schema={gameSchema(game)}
+      themeColor={game.slug === 'pocket' ? '#efece5' : '#0b1120'}
+      markdownAlternate={gameMarkdownPath(game.slug)}
       pageCss="game"
       bodyClass="is-game-page"
     >
+      <h1 className="sr-only">
+        {game.cardTitle}
+        {game.zhName ? ` · ${game.zhName}` : ''}
+      </h1>
       <section className="game-stage" data-game-slug={game.slug} aria-label={`Play ${game.cardTitle}`}>
         <iframe
           className="game-frame"
@@ -68,35 +73,7 @@ export function GamePage({ game }: GamePageProps) {
           </div>
         ) : null}
       </section>
-
       <script dangerouslySetInnerHTML={{ __html: gameBootScript }} />
-
-      <main className="game-note" id="about">
-        <div className="game-note-head">
-          <a className="game-note-home" href="/">BrainRush</a>
-          <span aria-hidden="true">/</span>
-          <h1 id="game-title">
-            {game.cardTitle}
-            {game.zhName ? (
-              <span className="game-note-zh" lang="zh-CN">
-                {game.zhName}
-              </span>
-            ) : null}
-          </h1>
-        </div>
-
-        <p className="game-note-summary" lang="zh-CN">
-          {game.summaryZh}
-        </p>
-
-        <nav className="game-note-more" aria-label="More games on BrainRush">
-          {relatedGames.map((candidate) => (
-            <a key={candidate.slug} href={canonicalPath(candidate.slug)}>
-              {candidate.cardTitle}
-            </a>
-          ))}
-        </nav>
-      </main>
     </Document>
   );
 }
@@ -117,16 +94,18 @@ export function RushDirectPage({ game }: GamePageProps) {
       schema={gameSchema(game)}
       themeColor="#070b18"
       viewport="width=device-width, initial-scale=1.0, viewport-fit=cover"
+      markdownAlternate={gameMarkdownPath(game.slug)}
       inlineCss={rushBootCss}
     >
+      <h1 className="br-boot-sr">
+        {game.cardTitle}
+        {game.zhName ? ` · ${game.zhName}` : ''}
+      </h1>
       <div id="root">
         <div className="br-boot" role="status">
           <img className="br-boot-mark" src="/brain-rush-icon.svg" width={64} height={64} alt="" />
           <span className="br-boot-dot" aria-hidden="true" />
-          <h1 className="br-boot-sr">
-            {game.cardTitle}
-            {game.zhName ? ` · ${game.zhName}` : ''}
-          </h1>
+          <span className="br-boot-sr">Loading Brain Rush</span>
         </div>
       </div>
       <noscript>

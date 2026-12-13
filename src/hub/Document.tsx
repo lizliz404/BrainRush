@@ -45,6 +45,7 @@ export interface DocumentProps {
   themeColor?: string;
   viewport?: string;
   preloadDisplayFont?: boolean;
+  markdownAlternate?: string;
   pageCss?: PageCssKind;
   inlineCss?: string;
   bodyClass?: string;
@@ -61,12 +62,14 @@ export function Document({
   themeColor = '#f7f3ec',
   viewport = 'width=device-width, initial-scale=1.0',
   preloadDisplayFont = false,
+  markdownAlternate,
   pageCss = 'home',
   inlineCss,
   bodyClass,
   children,
 }: DocumentProps) {
   const resolvedCss = inlineCss ?? pageCssMap[pageCss];
+
   return (
     <html lang="en">
       <head>
@@ -77,6 +80,9 @@ export function Document({
         <meta name="robots" content={robots} />
         <meta name="theme-color" content={themeColor} />
         {canonical ? <link rel="canonical" href={canonical} /> : null}
+        {markdownAlternate ? (
+          <link rel="alternate" type="text/markdown" href={markdownAlternate} />
+        ) : null}
         {preloadDisplayFont ? (
           <link
             rel="preload"
@@ -101,15 +107,17 @@ export function Document({
         <meta name="twitter:title" content={title} />
         <meta name="twitter:description" content={description} />
         <meta name="twitter:image" content={image} />
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: safeJsonLd(schema) }}
-        />
         <script async src="https://www.googletagmanager.com/gtag/js?id=G-TXVLTJJ878" />
         <script dangerouslySetInnerHTML={{ __html: gtagInit }} />
         <style dangerouslySetInnerHTML={{ __html: resolvedCss }} />
       </head>
-      <body className={bodyClass}>{children}</body>
+      <body className={bodyClass}>
+        {children}
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: safeJsonLd(schema) }}
+        />
+      </body>
     </html>
   );
 }

@@ -1,6 +1,6 @@
 import { copyFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { games, llmsTxt, robotsTxt, sitemapXml } from '../src/hub/catalog.ts';
+import { games, llmsTxt, renderGameMarkdown, robotsTxt, sitemapXml } from '../src/hub/catalog.ts';
 import { renderGamePage, renderRushDirectPage } from '../src/hub/GamePage.tsx';
 import { renderHomePage } from '../src/hub/HomePage.tsx';
 import { renderNotFoundPage } from '../src/hub/NotFoundPage.tsx';
@@ -102,11 +102,14 @@ async function main() {
   const rushRuntimeHeadHtml = extractRushRuntimeHeadTags(playRushHtml);
 
   await writeFile(path.join(distDir, 'index.html'), renderHomePage());
+  const gamesMdDir = path.join(distDir, 'games');
+  await mkdir(gamesMdDir, { recursive: true });
   for (const game of games) {
     const dir = path.join(distDir, game.slug);
     await mkdir(dir, { recursive: true });
     const html = game.slug === 'rush' ? renderRushDirectPage(game, rushRuntimeHeadHtml) : renderGamePage(game);
     await writeFile(path.join(dir, 'index.html'), html);
+    await writeFile(path.join(gamesMdDir, `${game.slug}.md`), renderGameMarkdown(game));
   }
   await writeFile(path.join(distDir, '404.html'), renderNotFoundPage());
   await writeFile(path.join(distDir, 'sitemap.xml'), sitemapXml());
