@@ -2,15 +2,7 @@ import React from 'react';
 import { canonicalPath, games, homeSchema, siteUrl } from './catalog.ts';
 import { Document, renderDocument } from './Document.tsx';
 
-const hubOriginScript = `(() => {
-  document.addEventListener('click', (event) => {
-    const link = event.target && event.target.closest && event.target.closest('a[data-hub-game]');
-    if (!link) return;
-    try {
-      sessionStorage.setItem('br_from_hub', link.getAttribute('data-hub-game') || '');
-    } catch (_) {}
-  });
-})();`;
+const hubOriginScript = `(()=>{document.addEventListener('click',(e)=>{const l=e.target&&e.target.closest&&e.target.closest('a[data-hub-game]');if(!l)return;try{sessionStorage.setItem('br_from_hub',l.getAttribute('data-hub-game')||'');}catch(_){}});})();`;
 
 export function HomePage() {
   return (
@@ -20,6 +12,8 @@ export function HomePage() {
       canonical={`${siteUrl}/`}
       image={`${siteUrl}/brain-rush-social.png`}
       schema={homeSchema()}
+      pageCss="home"
+      preloadDisplayFont
     >
       <div className="hub-shell">
         <header className="hub-header">

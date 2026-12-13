@@ -478,13 +478,13 @@ async function testPocketCanonicalDirectComposition() {
   assert.ok(!body.includes('.webmcp/bridge.js'), 'child/injected runtime-adjacent scripts must not be duplicated');
   assert.ok(body.includes('<link rel="canonical" href="https://brainrush.run/pocket/"/>'), 'canonical link missing or changed');
   assert.ok(body.includes('https://brainrush.run/pocket/#game'), 'parent game schema missing');
-  const guideTag = body.match(/<main\b[^>]*id=["']guide["'][^>]*>/i)?.[0] ?? '';
-  assert.ok(guideTag, 'guide missing from composed HTML source');
-  assert.ok(!/\bhidden(?:\s*=|\s|>)/i.test(guideTag), 'guide must stay visible to humans (no hidden attribute)');
-  assert.ok(!/aria-hidden=["']true["']/i.test(guideTag), 'guide must not be aria-hidden');
-  assert.ok(!/\bmachine-only\b/i.test(guideTag), 'guide must not be labelled machine-only; humans and crawlers read the same copy');
-  assert.ok(body.includes('密封壳里藏着数字'), 'Chinese guide copy missing from composed HTML source');
-  assert.ok(body.includes('怎么玩') && body.includes('操作'), 'guide sections missing from composed document');
+  const noteTag = body.match(/<main\b[^>]*id=["']about["'][^>]*>/i)?.[0] ?? '';
+  assert.ok(noteTag, 'colophon <main id="about"> missing from composed HTML source');
+  assert.ok(!/\bhidden(?:\s*=|\s|>)/i.test(noteTag), 'colophon must stay visible to humans (no hidden attribute)');
+  assert.ok(!/aria-hidden=["']true["']/i.test(noteTag), 'colophon must not be aria-hidden');
+  assert.ok(!/\bmachine-only\b/i.test(noteTag), 'colophon must not be labelled machine-only');
+  assert.ok(body.includes(pocketGame.summaryZh), 'concise game summary missing from composed HTML source');
+  assert.ok(!body.includes('<h2>这是什么</h2>') && !body.includes('<h2>几点技巧</h2>'), 'AI template manual sections must stay removed');
   assert.ok(/<h1\b/i.test(body), 'H1 missing from composed HTML source');
   assert.ok(!body.includes('.machine-only'), 'machine-only display guard must not be reintroduced');
 
@@ -662,12 +662,56 @@ async function testReal404() {
   console.log('✓ unknown paths and direct /404(/404.html) return real HTTP 404 with >500 B HTML body and no-store');
 }
 
+async function testFontAndCardCaching() {
+  const assets: Fetcher = {
+    fetch: async (input) => {
+      const url = urlOf(input);
+      if (url.pathname === '/fonts/silkscreen-latin-700-normal.woff2') {
+        return new Response('woff2', {
+          status: 200,
+          headers: { 'Content-Type': 'font/woff2', 'Cache-Control': 'public, max-age=0, must-revalidate' },
+        });
+      }
+      if (url.pathname === '/cards/trauma.webp') {
+        return new Response('webp', {
+          status: 200,
+          headers: { 'Content-Type': 'image/webp', 'Cache-Control': 'public, max-age=0, must-revalidate' },
+        });
+      }
+      return new Response('missing', { status: 404 });
+    },
+  };
+
+  const fontRes = await handleRequest(
+    new Request('https://brainrush.run/fonts/silkscreen-latin-700-normal.woff2'),
+    makeEnv({ ASSETS: assets }),
+  );
+  assert.equal(fontRes.status, 200);
+  assert.equal(fontRes.headers.get('Cache-Control'), 'public, max-age=31536000, immutable');
+
+  const cardRes = await handleRequest(
+    new Request('https://brainrush.run/cards/trauma.webp'),
+    makeEnv({ ASSETS: assets }),
+  );
+  assert.equal(cardRes.status, 200);
+  assert.equal(cardRes.headers.get('Cache-Control'), 'public, max-age=604800, stale-while-revalidate=86400');
+
+  const missingFont = await handleRequest(
+    new Request('https://brainrush.run/fonts/missing.woff2'),
+    makeEnv({ ASSETS: assets }),
+  );
+  assert.equal(missingFont.status, 404);
+  assert.equal(missingFont.headers.get('Cache-Control'), 'no-store');
+  console.log('✓ /fonts/* receives immutable cache, /cards/* receives 7d SWR cache, and 404s receive no-store');
+}
+
 await testHttpsAndWwwCanonicalization();
 await testLegacyHostRedirects();
 await testGamesAndLocaleRedirects();
 await testPlayServicePrefixStripping();
 await testPlayHeadersAndFramePolicy();
 await testPlay404AssetsNeverReceiveImmutableCache();
+await testFontAndCardCaching();
 await testRushPlayServedFromAssets();
 await testStorefrontAssetProxy();
 await testPocketCanonicalDirectComposition();

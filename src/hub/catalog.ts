@@ -719,64 +719,25 @@ export const canonicalPath = (slug: GameSlug): string => `/${slug}/`;
 export const playPath = (slug: GameSlug): string => `/play/${slug}/`;
 export const absolute = (pathName: string): string => `${siteUrl}${pathName}`;
 
-function organizationSchema() {
-  return {
-    '@type': 'Organization',
-    '@id': `${siteUrl}/#organization`,
-    name: 'BrainRush',
-    url: `${siteUrl}/`,
-    logo: `${siteUrl}/apple-touch-icon.png`,
-    sameAs: ['https://lizliz.xyz/', 'https://github.com/lizliz404/BrainRush'],
-  };
-}
-
 export function homeSchema() {
-  const itemListId = `${siteUrl}/#game-list`;
   return {
     '@context': 'https://schema.org',
     '@graph': [
-      organizationSchema(),
       {
         '@type': 'WebSite',
         '@id': `${siteUrl}/#website`,
         name: 'BrainRush',
-        alternateName: ['Brain Rush'],
         url: `${siteUrl}/`,
-        inLanguage: ['en', 'zh-CN'],
-        publisher: { '@id': `${siteUrl}/#organization` },
-      },
-      {
-        '@type': 'CollectionPage',
-        '@id': `${siteUrl}/#collection`,
-        name: 'BrainRush — 7 Free Ad-Free Browser Games (Instant Play)',
-        description:
-          'Seven free, ad-free browser games by Liz: Flappy FPV, Afterbell, Rewire City, Brain Rush, HoloPinch, Trauma, and GRID-7 · Pocket Shell.',
-        url: `${siteUrl}/`,
-        isPartOf: { '@id': `${siteUrl}/#website` },
-        about: { '@id': `${siteUrl}/#organization` },
-        mainEntity: { '@id': itemListId },
-        inLanguage: ['en', 'zh-CN'],
       },
       {
         '@type': 'ItemList',
-        '@id': itemListId,
+        '@id': `${siteUrl}/#games`,
         numberOfItems: games.length,
-        itemListOrder: 'https://schema.org/ItemListOrderAscending',
         itemListElement: games.map((game, index) => ({
           '@type': 'ListItem',
           position: index + 1,
           name: game.cardTitle,
           url: absolute(canonicalPath(game.slug)),
-          item: {
-            '@type': ['VideoGame', 'WebApplication'],
-            name: game.cardTitle,
-            url: absolute(canonicalPath(game.slug)),
-            image: game.image,
-            genre: game.genre,
-            gamePlatform: 'Web Browser',
-            applicationCategory: 'GameApplication',
-            isAccessibleForFree: true,
-          },
         })),
       },
     ],
@@ -787,56 +748,30 @@ export function gameSchema(game: GameEntry) {
   const canonical = absolute(canonicalPath(game.slug));
   return {
     '@context': 'https://schema.org',
-    '@graph': [
-      organizationSchema(),
-      {
-        '@type': ['VideoGame', 'WebApplication'],
-        '@id': `${canonical}#game`,
-        name: game.cardTitle,
-        alternateName: gameAlternateNames(game),
-        description: game.summaryEn,
-        url: canonical,
-        mainEntityOfPage: canonical,
-        image: game.image,
-        genre: game.genre,
-        playMode: 'SinglePlayer',
-        gamePlatform: 'Web Browser',
-        applicationCategory: 'GameApplication',
-        operatingSystem: 'Any (Web Browser)',
-        browserRequirements: 'Requires JavaScript and a modern browser',
-        inLanguage: ['en', 'zh-CN'],
-        isAccessibleForFree: true,
-        author: {
-          '@type': 'Person',
-          name: 'Liz',
-          url: 'https://lizliz.xyz/',
-        },
-        publisher: { '@id': `${siteUrl}/#organization` },
-        offers: {
-          '@type': 'Offer',
-          price: 0,
-          priceCurrency: 'USD',
-        },
-      },
-      {
-        '@type': 'BreadcrumbList',
-        '@id': `${canonical}#breadcrumb`,
-        itemListElement: [
-          {
-            '@type': 'ListItem',
-            position: 1,
-            name: 'BrainRush',
-            item: `${siteUrl}/`,
-          },
-          {
-            '@type': 'ListItem',
-            position: 2,
-            name: game.cardTitle,
-            item: canonical,
-          },
-        ],
-      },
-    ],
+    '@type': ['VideoGame', 'WebApplication'],
+    '@id': `${canonical}#game`,
+    name: game.cardTitle,
+    alternateName: gameAlternateNames(game),
+    description: game.summaryEn,
+    url: canonical,
+    mainEntityOfPage: canonical,
+    image: game.image,
+    genre: game.genre,
+    playMode: 'SinglePlayer',
+    gamePlatform: 'Web Browser',
+    applicationCategory: 'GameApplication',
+    operatingSystem: 'Any (Web Browser)',
+    isAccessibleForFree: true,
+    author: {
+      '@type': 'Person',
+      name: 'Liz',
+      url: 'https://lizliz.xyz/',
+    },
+    offers: {
+      '@type': 'Offer',
+      price: 0,
+      priceCurrency: 'USD',
+    },
   };
 }
 
@@ -879,7 +814,7 @@ export function llmsTxt(): string {
 
   return `# BrainRush
 
-> BrainRush (${siteUrl}/) is a collection of seven free, ad-free, instant-play browser games built by Liz (indie maker, https://lizliz.xyz/). No account, download, or cloud save is required; game progress and scores stay locally on your device (anonymous page analytics only). Each game URL plays the game full-bleed above the fold, then shows the same short guide a human reads — what it is, how it plays, the controls, a few tips, and the developer's note — plus links to the other six games. Nothing on the page is written for crawlers only.
+> BrainRush (${siteUrl}/) is a collection of seven free, ad-free, instant-play browser games built by Liz (indie maker, https://lizliz.xyz/). No account, download, or cloud save is required; game progress and scores stay locally on your device (anonymous page analytics only). Each game URL opens directly into the playable game (with Brain Rush and GRID-7 · Pocket Shell mounted directly without an iframe). Nothing on the page is written for crawlers only.
 
 ## Key Highlights
 

@@ -199,9 +199,11 @@ function relaxFrameAncestors(csp: string): string {
 const HSTS_HEADER = 'max-age=31536000; includeSubDomains';
 
 const isImmutableAssetPath = (pathname: string) =>
-  pathname.startsWith('/assets/') || /^\/play\/[^/]+\/assets\//.test(pathname);
+  pathname.startsWith('/assets/') ||
+  pathname.startsWith('/fonts/') ||
+  /^\/play\/[^/]+\/assets\//.test(pathname);
 
-const isCacheableMediaPath = (pathname: string) => /\.(?:png|webp|jpe?g|ico|svg)$/i.test(pathname);
+const isCacheableMediaPath = (pathname: string) => /\.(?:png|webp|jpe?g|ico|svg|woff2)$/i.test(pathname);
 
 function ensureHtmlCharset(headers: Headers) {
   const contentType = headers.get('Content-Type') ?? '';
@@ -228,7 +230,7 @@ function applyImmutableAssetCache(headers: Headers, status: number, pathname: st
   if (isCacheableMediaPath(pathname)) {
     const cacheControl = headers.get('Cache-Control') ?? '';
     if (!cacheControl || cacheControl.includes('max-age=0')) {
-      headers.set('Cache-Control', 'public, max-age=86400');
+      headers.set('Cache-Control', 'public, max-age=604800, stale-while-revalidate=86400');
     }
   }
 }

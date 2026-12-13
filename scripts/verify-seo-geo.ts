@@ -258,7 +258,7 @@ async function verifyCanonicalPage(
       fail(`${file}: hoists ${imagePreloads.length} eager image preloads (max 2: icon + LCP card)`);
     }
 
-    const MAX_CARD_IMAGE_BYTES = 120 * 1024;
+    const MAX_CARD_IMAGE_BYTES = 50 * 1024;
     for (const game of games) {
       if (!machineReadableHtml.includes(`src="${game.cardImage}"`)) {
         fail(`${file}: missing card artwork ${game.cardImage}`);
@@ -267,14 +267,17 @@ async function verifyCanonicalPage(
         try {
           const info = await stat(assetFullPath);
           if (info.size > MAX_CARD_IMAGE_BYTES) {
-            fail(`${file}: card image ${game.cardImage} is ${(info.size / 1024).toFixed(1)} KB (cap 120 KB)`);
+            fail(`${file}: card image ${game.cardImage} is ${(info.size / 1024).toFixed(1)} KB (cap 50 KB)`);
           }
         } catch {
           fail(`${file}: card image file missing in dist: ${game.cardImage}`);
         }
       }
     }
-    pass(`${file}: clean header, <=2 image preloads (${imagePreloads.length}), and all ${games.length} card thumbnails <=120 KB`);
+    if (Buffer.byteLength(html) > 9 * 1024) {
+      fail(`${file}: HTML is ${Buffer.byteLength(html)} B (cap 9216 B)`);
+    }
+    pass(`${file}: clean header, ${Buffer.byteLength(html)} B HTML, <=2 image preloads (${imagePreloads.length}), and all ${games.length} card thumbnails <=50 KB`);
   } else {
     const gameNode = findGameNode(schemas);
     if (!gameNode) {
@@ -311,21 +314,7 @@ async function verifyCanonicalPage(
       }
     }
 
-    const iframeSrc = `src="/play/${gameSlug}/"`;
-    if (!html.includes(iframeSrc)) {
-      fail(`${file}: missing same-origin iframe ${iframeSrc}`);
-    }
-    if (
-      !html.includes('allow="autoplay; fullscreen; camera; microphone; gamepad"') ||
-      !/\ballowfullscreen\b/i.test(html)
-    ) {
-      fail(`${file}: iframe missing required allow/fullscreen attributes`);
-    }
-    if (!html.includes('window.location.search') || !html.includes('data-game-frame')) {
-      fail(`${file}: missing query-forwarding boot script`);
-    }
-
-    // Zero-chrome anti-slop regression gates: zero floating back arrows or info pills on human stages
+    // Zero-chrome anti-slop regression gates: zero floating back arrows, info pills, or AI manual templates
     const forbiddenChromeTokens = [
       'data-focus-game',
       '>Focus</button>',
@@ -336,39 +325,72 @@ async function verifyCanonicalPage(
       'class="br-back"',
       'guide-disclosure',
       'guide-trigger',
+      '<h2>这是什么</h2>',
+      '<h2>几点技巧</h2>',
+      '<h2>为什么做成这样</h2>',
     ];
     for (const token of forbiddenChromeTokens) {
       if (html.includes(token)) {
-        fail(`${file}: contains forbidden overlay chrome token "${token}"`);
+        fail(`${file}: contains forbidden overlay chrome or AI-manual template token "${token}"`);
       }
     }
 
-    const bodyMatch = html.match(/<body\b[^>]*>([\s\S]*?)<section\b[^>]*class="game-stage"/i);
-    if (!bodyMatch || /<header\b/i.test(bodyMatch[1])) {
-      fail(`${file}: must start with full-bleed .game-stage with zero top chrome bar`);
-    }
-
-    const guideTag = machineReadableHtml.match(/<main\b[^>]*id=["']guide["'][^>]*>/i)?.[0];
-    if (!guideTag) {
-      fail(`${file}: missing <main id="guide"> holding the game's own guide`);
+    if (gameSlug === 'rush') {
+      if (/<iframe\b/i.test(html)) {
+        fail(`${file}: /rush/ must mount directly without an iframe`);
+      }
+      if (!html.includes('src="/play/rush/assets/') && !html.includes("src='/play/rush/assets/")) {
+        fail(`${file}: direct-mount /rush/ is missing /play/rush/assets/ module script`);
+      }
+      if (!html.includes('id="root"')) {
+        fail(`${file}: direct-mount /rush/ is missing #root mount point`);
+      }
+      if (Buffer.byteLength(html) > 6 * 1024) {
+        fail(`${file}: direct-mount /rush/ HTML is ${Buffer.byteLength(html)} B (cap 6144 B)`);
+      }
+      pass(`${file}: direct-mount Brain Rush (${Buffer.byteLength(html)} B HTML, zero iframe, zero AI manual)`);
     } else {
-      if (/\bhidden(?:\s*=|\s|>)/i.test(guideTag) || /aria-hidden=["']true["']/i.test(guideTag)) {
-        fail(`${file}: #guide must stay visible to humans (no hidden/aria-hidden)`);
+      const iframeSrc = `src="/play/${gameSlug}/"`;
+      if (!html.includes(iframeSrc)) {
+        fail(`${file}: missing same-origin iframe ${iframeSrc}`);
       }
-      if (/\bmachine-only\b/i.test(guideTag)) {
-        fail(`${file}: #guide must not be labelled machine-only; humans and crawlers read the same copy`);
+      if (
+        !html.includes('allow="autoplay; fullscreen; camera; microphone; gamepad"') ||
+        !/\ballowfullscreen\b/i.test(html)
+      ) {
+        fail(`${file}: iframe missing required allow/fullscreen attributes`);
       }
-      if (!html.slice(html.search(/class="game-stage"/)).includes('id="guide"')) {
-        fail(`${file}: #guide must follow .game-stage in normal document flow`);
+      if (!html.includes('location.search') || !html.includes('data-game-frame')) {
+        fail(`${file}: missing query-forwarding boot script`);
       }
-    }
 
-    for (const otherSlug of gameSlugs.filter((slug) => slug !== gameSlug)) {
-      if (!machineReadableHtml.includes(`href="/${otherSlug}/"`)) {
-        fail(`${file}: missing machine-readable cross-link to /${otherSlug}/`);
+      const bodyMatch = html.match(/<body\b[^>]*>([\s\S]*?)<section\b[^>]*class="game-stage"/i);
+      if (!bodyMatch || /<header\b/i.test(bodyMatch[1])) {
+        fail(`${file}: must start with full-bleed .game-stage with zero top chrome bar`);
       }
+
+      const noteTag = machineReadableHtml.match(/<main\b[^>]*id=["']about["'][^>]*>/i)?.[0];
+      if (!noteTag) {
+        fail(`${file}: missing <main id="about"> colophon below .game-stage`);
+      } else {
+        if (/\bhidden(?:\s*=|\s|>)/i.test(noteTag) || /aria-hidden=["']true["']/i.test(noteTag)) {
+          fail(`${file}: #about must stay visible to humans (no hidden/aria-hidden)`);
+        }
+        if (/\bmachine-only\b/i.test(noteTag)) {
+          fail(`${file}: #about must not be labelled machine-only`);
+        }
+        if (!html.slice(html.search(/class="game-stage"/)).includes('id="about"')) {
+          fail(`${file}: #about must follow .game-stage in normal document flow`);
+        }
+      }
+
+      for (const otherSlug of gameSlugs.filter((slug) => slug !== gameSlug)) {
+        if (!machineReadableHtml.includes(`href="/${otherSlug}/"`)) {
+          fail(`${file}: missing cross-link to /${otherSlug}/`);
+        }
+      }
+      pass(`${file}: full-bleed stage + quiet paper colophon (${Buffer.byteLength(html)} B HTML, zero AI manual)`);
     }
-    pass(`${file}: full-bleed stage plus the same guide humans and crawlers both read`);
   }
 
   return machineReadableCount;
@@ -486,19 +508,19 @@ async function verifyHubCssAndIcons() {
   }
   pass('dist/favicon.ico and dist/apple-touch-icon.png present');
 
-  for (const fontFile of [
-    'fonts/silkscreen-latin-700-normal.woff2',
-    'fonts/lxgw-wenkai.woff2',
-  ]) {
-    const full = path.join(distDir, fontFile);
-    try {
-      const info = await stat(full);
-      if (info.size === 0) fail(`dist/${fontFile}: file is empty`);
-    } catch {
-      fail(`dist/${fontFile}: missing`);
+  const silkscreenPath = path.join(distDir, 'fonts', 'silkscreen-latin-700-normal.woff2');
+  try {
+    const info = await stat(silkscreenPath);
+    if (info.size === 0) fail('dist/fonts/silkscreen-latin-700-normal.woff2: file is empty');
+  } catch {
+    fail('dist/fonts/silkscreen-latin-700-normal.woff2: missing');
+  }
+  for (const retiredFont of ['fonts/lxgw-wenkai.woff2', 'fonts/zcool-huangyou-ui.woff2']) {
+    if (await exists(path.join(distDir, retiredFont))) {
+      fail(`dist/${retiredFont}: retired heavy CJK webfont must not be shipped`);
     }
   }
-  pass('dist font assets for Silkscreen, JetBrains Mono Variable, and ZCOOL display are present');
+  pass('dist/fonts: single lightweight Silkscreen font (7.5 KB); heavy CJK webfonts absent');
 
   try {
     const notFoundHtml = await readDist('404.html');
@@ -643,13 +665,13 @@ if (liveFlagIndex >= 0) {
   process.exit(0);
 }
 
-// The hub is intentionally card-led and concise; long per-card gray descriptions are not required visible copy.
+// The hub is card-led; /rush/ mounts the canvas directly; external games show a concise colophon.
 machineReadableCounts['/'] = await verifyCanonicalPage('index.html', `${siteUrl}/`, 100);
 for (const slug of gameSlugs) {
   machineReadableCounts[`/${slug}/`] = await verifyCanonicalPage(
     `${slug}/index.html`,
     `${siteUrl}${canonicalPath(slug)}`,
-    500,
+    slug === 'rush' ? 10 : 80,
     { gameSlug: slug },
   );
 }
