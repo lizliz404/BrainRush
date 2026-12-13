@@ -727,7 +727,7 @@ function organizationSchema() {
     name: 'BrainRush',
     url: `${siteUrl}/`,
     logo: `${siteUrl}/apple-touch-icon.png`,
-    sameAs: ['https://lizliz.xyz/', 'https://github.com/lizliz404/BrainRush', 'https://pep-words.lizliz.xyz/'],
+    sameAs: ['https://lizliz.xyz/', 'https://x.com/lizliz404', 'https://github.com/lizliz404/BrainRush'],
   };
 }
 

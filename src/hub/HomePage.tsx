@@ -5,11 +5,8 @@ import { Document, renderDocument } from './Document.tsx';
 const hubClientScript = `(()=>{document.addEventListener('click',(e)=>{const l=e.target&&e.target.closest&&e.target.closest('a[data-hub-game]');if(l){try{sessionStorage.setItem('br_from_hub',l.getAttribute('data-hub-game')||'');}catch(_){}}});const b=document.querySelector('[data-plant]');if(!b)return;const c=b.querySelector('[data-plant-count]');const d=new Date();const k='br_water_'+d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();let n=0;try{n=Math.max(0,parseInt(localStorage.getItem(k)||'0',10)||0);}catch(_){}const paint=()=>{b.dataset.stage=n>=6?'3':n>=3?'2':n>=1?'1':'0';if(c)c.textContent=n===0?'Water the plant':n===1?'Watered 1 time today':'Watered '+n+' times today';};paint();b.addEventListener('click',()=>{n+=1;try{localStorage.setItem(k,String(n));}catch(_){}paint();b.classList.remove('is-watered');void b.offsetWidth;b.classList.add('is-watered');});})();`;
 
 const footerLinks: Array<{ label: string; text: string; href: string }> = [
-  { label: 'Writing', text: 'lizliz.xyz', href: 'https://lizliz.xyz/' },
-  { label: 'PEP Words', text: 'pep-words.lizliz.xyz', href: 'https://pep-words.lizliz.xyz/' },
-  { label: 'GitHub', text: 'github.com/lizliz404', href: 'https://github.com/lizliz404' },
-  { label: 'Jike', text: 'okjk.co/znTaA1', href: 'https://okjk.co/znTaA1' },
-  { label: 'RSS', text: 'lizliz.xyz/rss.xml', href: 'https://lizliz.xyz/rss.xml' },
+  { label: 'Website', text: 'lizliz.xyz', href: 'https://lizliz.xyz/' },
+  { label: 'X', text: '@lizliz404', href: 'https://x.com/lizliz404' },
 ];
 
 export function HomePage() {
