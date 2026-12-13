@@ -202,6 +202,9 @@ export class RushShellController {
     );
 
     this.state.gameState = GameState.PLAYING;
+    this.platform.audio.setBgmPaused(false);
+    this.platform.audio.setStreak(0);
+    this.platform.audio.setLast5s(false);
     this.platform.audio.startBgm('game');
     this.platform.setScreenReaderStatus?.(`${mode} ${targetSubject} started`);
     if (opts?.isRematch) {
@@ -234,12 +237,16 @@ export class RushShellController {
   public pause(): void {
     if (this.state.gameState === GameState.PLAYING) {
       this.state.gameState = GameState.PAUSED;
+      this.platform.audio.setBgmPaused(true);
       this.platform.setScreenReaderStatus?.(getShellCopy(this.state.lang).pausedTitle);
     }
   }
 
   public resume(): void {
-    if (this.state.gameState === GameState.PAUSED) this.state.gameState = GameState.PLAYING;
+    if (this.state.gameState === GameState.PAUSED) {
+      this.state.gameState = GameState.PLAYING;
+      this.platform.audio.setBgmPaused(false);
+    }
   }
 
   public goMenu(): void {
@@ -374,8 +381,13 @@ export class RushShellController {
     if (this.platform.audio.isMuted()) return;
     if (this.state.gameState === GameState.MENU) {
       this.platform.audio.startBgm('menu');
-    } else if (this.state.gameState === GameState.PLAYING || this.state.gameState === GameState.PAUSED) {
+    } else if (this.state.gameState === GameState.PLAYING) {
+      this.platform.audio.setBgmPaused(false);
       this.platform.audio.startBgm('game');
+      this.platform.audio.setStreak(this.sim.getHudSnapshot().streak);
+    } else if (this.state.gameState === GameState.PAUSED) {
+      this.platform.audio.startBgm('game');
+      this.platform.audio.setBgmPaused(true);
     }
   }
 
@@ -512,6 +524,12 @@ export class RushShellController {
       if (this.state.gameState === GameState.PLAYING) {
         const evs = this.sim.step(dtMs, this.state.viewport.width, this.state.viewport.height);
         if (evs.length > 0) this.handleSimEvents(evs);
+        if (this.state.gameState === GameState.PLAYING) {
+          const isTimed =
+            this.state.playMode === PlayMode.QUICK_60 || this.state.playMode === PlayMode.DAILY_60;
+          const snap = this.sim.getHudSnapshot();
+          this.platform.audio.setLast5s(isTimed && snap.timeLeftMs > 0 && snap.timeLeftMs <= 5000);
+        }
       }
       views.renderGameplayView(ctx, this.registry, this.state, this.sim, this.platform, {
         onExit: () => this.goMenu(),

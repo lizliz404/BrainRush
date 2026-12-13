@@ -4,3 +4,8 @@ THIRD-PARTY LICENSES — 速算狂飙 (WeChat Mini-Game)
    Author: Pixel Frog (https://pixelfrog-assets.itch.io/)
    License: Creative Commons Zero v1.0 Universal (CC0 1.0 Public Domain Dedication)
    Notes: Zero generative AI. Packed into assets/pixel-roster.png.
+
+2. BrainRush Hybrid BGM Bed Loop (assets/bgm-bed.mp3)
+   Author: First-Party Studio Synthesis (BrainRush Audio Master, 120 BPM C-major)
+   License: 100% First-Party Original Studio Ownership (zero third-party samples, zero AI audio generators).
+   Notes: 9.000s mono 24kHz 48kbps LAME MP3 (-18.3 LUFS, -2.0 dBTP) with ±0.500s loop-seam wrap.

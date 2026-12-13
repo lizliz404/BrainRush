@@ -20,6 +20,8 @@ const shareCardRel = String(wechatConfig.shareCard || 'assets/share-5x4.png').re
 
 // Strict 350 KB total budget (11x below WeChat's 4 MB cap and tighter than afterbell's 512 KB!)
 const MAX_DIST_BYTES = (Number(wechatConfig.studioBudgetKb) || 350) * 1024;
+const MAX_BGM_BED_BYTES = 65 * 1024;
+const repoRoot = resolve(appRoot, '..');
 
 const FORBIDDEN_PATTERNS = [
   { regex: /\bnavigator\b/g, label: 'navigator' },
@@ -151,6 +153,20 @@ if (existsSync(sharePath)) {
   }
 }
 
+const repoBgmPath = join(repoRoot, 'src/assets/bgm-bed.mp3');
+const distBgmPath = join(distDir, 'assets/bgm-bed.mp3');
+if (existsSync(repoBgmPath) && !existsSync(distBgmPath)) {
+  failures.push('missing dist/assets/bgm-bed.mp3 even though src/assets/bgm-bed.mp3 exists');
+}
+let bgmNote = 'bgm-bed pending master';
+if (existsSync(distBgmPath)) {
+  const bgmBytes = statSync(distBgmPath).size;
+  if (bgmBytes <= 0 || bgmBytes > MAX_BGM_BED_BYTES) {
+    failures.push(`dist/assets/bgm-bed.mp3 size ${bgmBytes} B violates (0, ${MAX_BGM_BED_BYTES}] B cap`);
+  }
+  bgmNote = `bgm-bed ${(bgmBytes / 1024).toFixed(1)} KB (<= 65 KB)`;
+}
+
 const totalSize = existsSync(distDir) ? folderBytes(distDir) : 0;
 if (totalSize >= MAX_DIST_BYTES) {
   failures.push(`dist/ size ${(totalSize / 1024).toFixed(1)} KB exceeds ${(MAX_DIST_BYTES / 1024).toFixed(0)} KB cap`);
@@ -164,6 +180,6 @@ if (failures.length > 0) {
 
 const modeNote = releaseCn ? `, cn-release verified (${JSON.stringify(requiredCnTitle)} SOT, 0 forbidden leakage)` : '';
 console.log(
-  `wechat purity ok: dist/ ${(totalSize / 1024).toFixed(1)} KB (< 350 KB), ` +
+  `wechat purity ok: dist/ ${(totalSize / 1024).toFixed(1)} KB (< 350 KB), ${bgmNote}, ` +
     `0 DOM/BOM/eval globals in main + openDataContext, 5:4 share card + CC0 sprites + licenses verified${modeNote}`,
 );

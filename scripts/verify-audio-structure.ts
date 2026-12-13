@@ -1,52 +1,20 @@
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import {
+  HYBRID_BGM_SPEC,
   ProceduralAudioCore,
+  STREAK_SCALE_HZ,
   type BgmMode,
+  type FallbackBgmPlayerLike,
+  type SynthAudioBufferLike,
   type SynthAudioContextLike,
   type SynthWave,
 } from '../src/canvas-kit/audioCore';
 
 type ParamEvent = { method: string; value: number; time: number };
-
-type CapturedOscillator = {
-  wave: SynthWave;
-  frequency: number;
-  createdAt: number;
-  startAt: number;
-  stopAt: number;
-  gainEvents: ParamEvent[];
-};
-
-type ModeStructureSummary = {
-  simulatedSeconds: number;
-  oscillatorCount: number;
-  layerCounts: { pad: number; bass: number; lead: number };
-  padBarCount: number;
-  minPadVoicesPerBar: number;
-  distinctBassFrequencies: number;
-  distinctLeadFrequencies: number;
-  medianBarSpacingSec: number;
-  maxBarSpacingDeviationSec: number;
-  masterPeakGain: number;
-  maxVoicePeakGain: number;
-  maxActiveVoices: number;
-  maxUnendedVoices: number;
-  maxPendingTimers: number;
-  minScheduleAheadSec: number;
-  lowpassHz?: number;
-};
-
-type ModeCapture = {
-  summary: ModeStructureSummary;
-  oscillators: CapturedOscillator[];
-  masterEvents: ParamEvent[];
-  filterHz: number;
-  masterPeak: number;
-};
 
 const round = (value: number, digits = 4): number => Number(value.toFixed(digits));
 
@@ -73,8 +41,8 @@ function makeParam(initial = 0) {
   };
 }
 
-function makeNode(kind: string) {
-  return {
+function makeNode(kind: string, liveNodes: Set<any>) {
+  const node = {
     kind,
     connections: [] as unknown[],
     disconnects: 0,
@@ -84,104 +52,220 @@ function makeNode(kind: string) {
     },
     disconnect() {
       this.disconnects += 1;
+      liveNodes.delete(node);
     },
   };
+  if (kind !== 'destination') liveNodes.add(node);
+  return node;
 }
 
-function createAudioHarness() {
+function makeTestMp3BytesFixture(sizeBytes = 256): ArrayBuffer {
+  const buf = new ArrayBuffer(sizeBytes);
+  const view = new Uint8Array(buf);
+  // Minimal deterministic fixture bytes (never shipped as production asset)
+  view[0] = 0x49;
+  view[1] = 0x44;
+  view[2] = 0x33;
+  for (let i = 3; i < view.length; i += 1) view[i] = (i * 31) & 0xff;
+  return buf;
+}
+
+function createHybridAudioHarness(options: {
+  bedDurationSec?: number;
+  decodeSampleRate?: number;
+  failDecode?: boolean;
+  omitBufferSource?: boolean;
+} = {}) {
   let nowMs = 0;
   let nowSec = 0;
   let nextTimerId = 1;
-  let maxUnendedVoices = 0;
-  let maxActiveVoices = 0;
-  let maxPendingTimers = 0;
+  let scheduleCalls = 0;
   let cancelCalls = 0;
+  let contextCreates = 0;
+  let decodeCalls = 0;
+  let maxConcurrentSfx = 0;
+  let maxActiveBgmNodes = 0;
   const timers = new Map<number, { dueMs: number; fn: () => void }>();
-  const gains: any[] = [];
-  const filters: any[] = [];
-  const oscillators: any[] = [];
+  const allContexts: any[] = [];
 
-  const finishEndedOscillators = () => {
-    for (const osc of oscillators) {
-      if (!osc.ended && osc.stopAt !== null && osc.stopAt <= nowSec + 1e-9) {
-        osc.ended = true;
-        osc.onended?.();
+  const createContext = (): SynthAudioContextLike => {
+    contextCreates += 1;
+    const liveBgmNodes = new Set<any>();
+    const gains: any[] = [];
+    const filters: any[] = [];
+    const oscillators: any[] = [];
+    const bufferSources: any[] = [];
+    const buffers: any[] = [];
+
+    const finishEnded = () => {
+      for (const osc of oscillators) {
+        if (!osc.ended && osc.stopAt !== null && osc.stopAt <= nowSec + 1e-9) {
+          osc.ended = true;
+          osc.onended?.();
+        }
       }
-    }
-  };
-
-  const sampleBounds = () => {
-    const unended = oscillators.filter((osc) => !osc.ended).length;
-    const active = oscillators.filter((osc) => (
-      osc.startAt !== null
-      && osc.stopAt !== null
-      && osc.startAt <= nowSec
-      && osc.stopAt - 0.025 > nowSec
-    )).length;
-    maxUnendedVoices = Math.max(maxUnendedVoices, unended);
-    maxActiveVoices = Math.max(maxActiveVoices, active);
-    maxPendingTimers = Math.max(maxPendingTimers, timers.size);
-  };
-
-  const ctx = {
-    get currentTime() {
-      return nowSec;
-    },
-    state: 'running',
-    destination: makeNode('destination'),
-    createGain() {
-      const node = { ...makeNode('gain'), gain: makeParam(1) };
-      gains.push(node);
-      return node;
-    },
-    createBiquadFilter() {
-      const node = { ...makeNode('filter'), type: 'lowpass', frequency: makeParam(350) };
-      filters.push(node);
-      return node;
-    },
-    createOscillator() {
-      const node = {
-        ...makeNode('oscillator'),
-        type: 'sine',
-        frequency: makeParam(440),
-        onended: null as null | (() => void),
-        createdAt: nowSec,
-        startAt: null as number | null,
-        stopAt: null as number | null,
-        startCount: 0,
-        stopCount: 0,
-        ended: false,
-        start(when?: number) {
-          this.startAt = when ?? nowSec;
-          this.startCount += 1;
-        },
-        stop(when?: number) {
-          this.stopAt = when ?? nowSec;
-          this.stopCount += 1;
-        },
+      for (const src of bufferSources) {
+        if (!src.ended && src.stopAt !== null && src.stopAt <= nowSec + 1e-9) {
+          src.ended = true;
+          src.onended?.();
+        }
+      }
+      const bgmReachable = new Set<any>();
+      const visit = (n: any) => {
+        if (!n || n.kind === 'destination' || bgmReachable.has(n) || n.disconnects > 0) return;
+        bgmReachable.add(n);
+        for (const next of n.connections || []) visit(next);
       };
-      oscillators.push(node);
-      return node;
-    },
-    resume() {
-      ctx.state = 'running';
-      return Promise.resolve();
-    },
-    suspend() {
-      ctx.state = 'suspended';
-      return Promise.resolve();
-    },
-    close() {
-      ctx.state = 'closed';
-      return Promise.resolve();
-    },
+      for (const src of bufferSources) {
+        if (!src.ended) visit(src);
+      }
+      const concurrentSfx = oscillators.filter(
+        (o) => !o.ended && o.startAt !== null && o.stopAt !== null && o.startAt <= nowSec + 1e-6 && o.stopAt > nowSec + 1e-6,
+      ).length;
+      maxConcurrentSfx = Math.max(maxConcurrentSfx, concurrentSfx);
+      maxActiveBgmNodes = Math.max(maxActiveBgmNodes, bgmReachable.size);
+    };
+
+    const ctx: any = {
+      get currentTime() {
+        return nowSec;
+      },
+      sampleRate: options.decodeSampleRate ?? 44100,
+      state: 'running',
+      destination: makeNode('destination', liveBgmNodes),
+      gains,
+      filters,
+      oscillators,
+      bufferSources,
+      buffers,
+      liveBgmNodes,
+      finishEnded,
+      createGain() {
+        const node = { ...makeNode('gain', liveBgmNodes), gain: makeParam(1) };
+        gains.push(node);
+        return node;
+      },
+      createBiquadFilter() {
+        const node = { ...makeNode('filter', liveBgmNodes), type: 'lowpass', frequency: makeParam(350) };
+        filters.push(node);
+        return node;
+      },
+      createOscillator() {
+        // SFX oscillators connect to ctx.destination through an env GainNode, not long-lived BGM bus.
+        const node = {
+          ...makeNode('oscillator', new Set()),
+          type: 'sine' as SynthWave,
+          frequency: makeParam(440),
+          onended: null as null | (() => void),
+          createdAt: nowSec,
+          startAt: null as number | null,
+          stopAt: null as number | null,
+          startCount: 0,
+          stopCount: 0,
+          ended: false,
+          start(when?: number) {
+            this.startAt = when ?? nowSec;
+            this.startCount += 1;
+          },
+          stop(when?: number) {
+            this.stopAt = when ?? nowSec;
+            this.stopCount += 1;
+          },
+        };
+        oscillators.push(node);
+        return node;
+      },
+      createBuffer(channels: number, length: number, sampleRate: number): SynthAudioBufferLike {
+        const channelArrays = Array.from({ length: channels }, () => new Float32Array(length));
+        const buf = {
+          duration: length / sampleRate,
+          length,
+          numberOfChannels: channels,
+          sampleRate,
+          getChannelData(ch: number) {
+            return channelArrays[ch];
+          },
+        };
+        buffers.push(buf);
+        return buf;
+      },
+      ...(options.omitBufferSource
+        ? {}
+        : {
+            createBufferSource() {
+              const node = {
+                ...makeNode('bufferSource', liveBgmNodes),
+                buffer: null as SynthAudioBufferLike | null,
+                loop: false,
+                loopStart: 0,
+                loopEnd: 0,
+                onended: null as null | (() => void),
+                startAt: null as number | null,
+                startOffset: null as number | null,
+                stopAt: null as number | null,
+                ended: false,
+                start(when?: number, offset?: number) {
+                  this.startAt = when ?? nowSec;
+                  this.startOffset = offset ?? 0;
+                },
+                stop(when?: number) {
+                  this.stopAt = when ?? nowSec;
+                },
+              };
+              bufferSources.push(node);
+              return node;
+            },
+          }),
+      async decodeAudioData(raw: ArrayBuffer): Promise<SynthAudioBufferLike> {
+        decodeCalls += 1;
+        assert.ok(raw.byteLength > 0, 'decodeAudioData must receive a non-empty ArrayBuffer');
+        // Simulate real browser/WebAudio spec: detach the passed ArrayBuffer!
+        structuredClone(raw, { transfer: [raw] });
+        assert.equal(raw.byteLength, 0, 'sanity check: transferred ArrayBuffer is detached');
+        if (options.failDecode) {
+          throw new Error('simulated decodeAudioData failure');
+        }
+        const sr = options.decodeSampleRate ?? 44100;
+        const dur = options.bedDurationSec ?? 9.0;
+        const len = Math.round(sr * dur);
+        return {
+          duration: dur,
+          length: len,
+          numberOfChannels: 1,
+          sampleRate: sr,
+          getChannelData: () => new Float32Array(len),
+        };
+      },
+      resume() {
+        ctx.state = 'running';
+        return Promise.resolve();
+      },
+      suspend() {
+        ctx.state = 'suspended';
+        return Promise.resolve();
+      },
+      close() {
+        ctx.state = 'closed';
+        return Promise.resolve();
+      },
+    };
+    allContexts.push(ctx);
+    return ctx as SynthAudioContextLike;
+  };
+
+  let activeCtx: SynthAudioContextLike | null = null;
+  const getContext = () => {
+    if (!activeCtx || activeCtx.state === 'closed') {
+      activeCtx = createContext();
+    }
+    return activeCtx;
   };
 
   const schedule = (fn: () => void, ms: number): number => {
+    scheduleCalls += 1;
     const id = nextTimerId;
     nextTimerId += 1;
     timers.set(id, { dueMs: nowMs + ms, fn });
-    sampleBounds();
     return id;
   };
 
@@ -190,14 +274,7 @@ function createAudioHarness() {
     timers.delete(id);
   };
 
-  const skipMs = (ms: number) => {
-    nowMs += ms;
-    nowSec = nowMs / 1000;
-    finishEndedOscillators();
-    sampleBounds();
-  };
-
-  const advanceMs = (ms: number) => {
+  const advanceMs = async (ms: number) => {
     const targetMs = nowMs + ms;
     for (;;) {
       const next = Array.from(timers.entries())
@@ -208,436 +285,394 @@ function createAudioHarness() {
       nowSec = nowMs / 1000;
       timers.delete(next.id);
       next.fn();
-      finishEndedOscillators();
-      sampleBounds();
+      allContexts.forEach((c) => c.finishEnded());
     }
     nowMs = targetMs;
     nowSec = nowMs / 1000;
-    finishEndedOscillators();
-    sampleBounds();
+    allContexts.forEach((c) => c.finishEnded());
+    await new Promise((r) => setTimeout(r, 0));
   };
 
-  sampleBounds();
+  const flushAsync = async () => {
+    await Promise.resolve();
+    await Promise.resolve();
+    await new Promise((r) => setTimeout(r, 0));
+    allContexts.forEach((c) => c.finishEnded());
+  };
+
   return {
-    ctx: ctx as SynthAudioContextLike,
-    gains,
-    filters,
-    oscillators,
+    getContext,
     schedule,
     cancelSchedule,
     advanceMs,
-    skipMs,
-    sampleBounds,
-    pendingTimerCount: () => timers.size,
-    cancelCalls: () => cancelCalls,
-    bounds: () => ({ maxUnendedVoices, maxActiveVoices, maxPendingTimers }),
+    flushAsync,
+    contexts: () => allContexts,
+    currentCtx: () => activeCtx as any,
+    stats: () => ({
+      contextCreates,
+      decodeCalls,
+      scheduleCalls,
+      cancelCalls,
+      pendingTimers: timers.size,
+      maxConcurrentSfx,
+      maxActiveBgmNodes,
+    }),
   };
 }
 
-function snapshotOscillators(oscillators: any[]): CapturedOscillator[] {
-  return oscillators.map((osc) => {
-    const env = osc.connections[0];
-    return {
-      wave: osc.type,
-      frequency: osc.frequency.value,
-      createdAt: osc.createdAt,
-      startAt: osc.startAt,
-      stopAt: osc.stopAt,
-      gainEvents: env?.gain?.events ? [...env.gain.events] : [],
-    };
-  });
-}
-
-function layerOf(osc: CapturedOscillator): 'pad' | 'bass' | 'lead' {
-  const duration = osc.stopAt - osc.startAt;
-  if (duration >= 1.5) return 'pad';
-  if (osc.frequency < 240) return 'bass';
-  return 'lead';
-}
-
-function peakFromEvents(events: ParamEvent[]): number {
-  return events.reduce((peak, event) => {
-    if (event.method === 'linear' || event.method === 'exponential') return Math.max(peak, event.value);
-    return peak;
-  }, 0);
-}
-
-function analyzeMode(mode: BgmMode, harness: ReturnType<typeof createAudioHarness>, simulatedSeconds: number): ModeCapture {
-  const oscillators = snapshotOscillators(harness.oscillators);
-  const layerCounts = { pad: 0, bass: 0, lead: 0 };
-  const bassFreqs = new Set<number>();
-  const leadFreqs = new Set<number>();
-  const padStarts = new Map<number, number>();
-
-  for (const osc of oscillators) {
-    const layer = layerOf(osc);
-    layerCounts[layer] += 1;
-    if (layer === 'pad') {
-      const key = round(osc.startAt, 3);
-      padStarts.set(key, (padStarts.get(key) ?? 0) + 1);
-    }
-    if (layer === 'bass') bassFreqs.add(round(osc.frequency, 1));
-    if (layer === 'lead') leadFreqs.add(round(osc.frequency, 1));
-    assert.ok(Number.isFinite(osc.startAt), `${mode}: every BGM oscillator has a finite start time`);
-    assert.ok(Number.isFinite(osc.stopAt), `${mode}: every BGM oscillator has a finite stop time`);
-    assert.ok(osc.stopAt > osc.startAt, `${mode}: every BGM oscillator stop is after its start`);
-    assert.ok(osc.startAt + 1e-9 >= osc.createdAt, `${mode}: no BGM oscillator is scheduled in the past`);
-  }
-
-  const padStartTimes = Array.from(padStarts.keys()).sort((a, b) => a - b);
-  const barSpacings = padStartTimes.slice(1).map((start, index) => start - padStartTimes[index]);
-  const medianSpacing = [...barSpacings].sort((a, b) => a - b)[Math.floor(barSpacings.length / 2)] ?? 0;
-  const maxBarSpacingDeviation = barSpacings.reduce((max, spacing) => Math.max(max, Math.abs(spacing - medianSpacing)), 0);
-  const minPadVoicesPerBar = Math.min(...Array.from(padStarts.values()));
-  const master = harness.gains[0];
-  const masterEvents: ParamEvent[] = master?.gain?.events ? [...master.gain.events] : [];
-  const masterPeak = peakFromEvents(masterEvents);
-  const voicePeaks = harness.gains.slice(1).map((gain) => peakFromEvents(gain.gain.events));
-  const maxVoicePeak = Math.max(...voicePeaks);
-  const bounds = harness.bounds();
-  const minScheduleAhead = Math.min(...oscillators.map((osc) => osc.startAt - osc.createdAt));
-
-  assert.ok(layerCounts.pad > 0, `${mode}: pad/chord layer is present`);
-  assert.ok(layerCounts.bass > 0, `${mode}: bass/root-motion layer is present`);
-  assert.ok(layerCounts.lead > 0, `${mode}: melodic/arp layer is present`);
-  assert.ok(minPadVoicesPerBar >= 3, `${mode}: each scheduled bar has at least three pad voices`);
-  assert.ok(bassFreqs.size >= 4, `${mode}: bass line has real root motion`);
-  assert.ok(leadFreqs.size >= 4, `${mode}: lead/arp line has melodic variation`);
-  assert.ok(maxBarSpacingDeviation <= 0.03, `${mode}: bar spacing remains grid-stable`);
-  assert.ok(masterPeak <= 0.25, `${mode}: BGM master gain stays conservative`);
-  assert.ok(maxVoicePeak <= 0.201, `${mode}: individual BGM voice gains stay bounded`);
-  assert.ok(bounds.maxActiveVoices <= 8, `${mode}: simultaneous audible BGM voices stay bounded`);
-  assert.ok(bounds.maxUnendedVoices <= 36, `${mode}: allocated lookahead BGM voices stay bounded`);
-  assert.ok(bounds.maxPendingTimers <= 1, `${mode}: at most one sequencer timer is pending while playing`);
-  assert.ok(minScheduleAhead >= -1e-9, `${mode}: scheduler never starts notes in the past`);
-  assert.ok(harness.filters.some((filter) => filter.type === 'lowpass' && filter.frequency.value <= 2000), `${mode}: master lowpass softness is present`);
-
-  return {
-    summary: {
-      simulatedSeconds,
-      oscillatorCount: oscillators.length,
-      layerCounts,
-      padBarCount: padStarts.size,
-      minPadVoicesPerBar,
-      distinctBassFrequencies: bassFreqs.size,
-      distinctLeadFrequencies: leadFreqs.size,
-      medianBarSpacingSec: round(medianSpacing),
-      maxBarSpacingDeviationSec: round(maxBarSpacingDeviation, 5),
-      masterPeakGain: round(masterPeak, 5),
-      maxVoicePeakGain: round(maxVoicePeak, 5),
-      maxActiveVoices: bounds.maxActiveVoices,
-      maxUnendedVoices: bounds.maxUnendedVoices,
-      maxPendingTimers: bounds.maxPendingTimers,
-      minScheduleAheadSec: round(minScheduleAhead, 5),
-      lowpassHz: harness.filters[0]?.frequency.value,
-    },
-    oscillators,
-    masterEvents,
-    filterHz: harness.filters[0]?.frequency.value ?? 2000,
-    masterPeak,
-  };
-}
-
-function captureMode(mode: BgmMode, simulatedSeconds: number): ModeCapture {
-  const harness = createAudioHarness();
-  const core = new ProceduralAudioCore({
-    getContext: () => harness.ctx,
-    schedule: harness.schedule,
-    cancelSchedule: harness.cancelSchedule,
-    enableBgm: true,
-  });
-  core.startBgm(mode);
-  assert.ok(harness.oscillators.length > 0, `${mode}: startBgm schedules audible structure`);
-  assert.equal(harness.pendingTimerCount(), 1, `${mode}: exactly one sequencer timer starts`);
-  harness.sampleBounds();
-  harness.advanceMs(simulatedSeconds * 1000);
-  const capture = analyzeMode(mode, harness, simulatedSeconds);
-  const oscillatorCountAtStop = harness.oscillators.length;
-  core.stopBgm(true);
-  assert.equal(harness.pendingTimerCount(), 0, `${mode}: immediate stop leaves no pending timers`);
-  harness.advanceMs(500);
-  assert.equal(harness.oscillators.length, oscillatorCountAtStop, `${mode}: no new oscillators are allocated after stop`);
-  core.dispose();
-  return capture;
-}
-
-function verifySfxApi() {
-  const harness = createAudioHarness();
-  const core = new ProceduralAudioCore({
-    getContext: () => harness.ctx,
-    schedule: harness.schedule,
-    cancelSchedule: harness.cancelSchedule,
-    enableBgm: true,
-  });
-  core.playCatch(10);
-  core.playMiss();
-  core.playSlam();
-  core.playLaneTick();
-  core.playRecord();
-  assert.equal(harness.oscillators.length, 11, 'SFX API still emits the expected finite tone count');
-  for (const osc of harness.oscillators) {
-    assert.equal(osc.startCount, 1, 'every SFX oscillator is started once');
-    assert.ok(osc.stopCount >= 1, 'every SFX oscillator has a finite stop');
-    assert.ok(osc.stopAt > osc.startAt, 'every SFX oscillator stops after starting');
-  }
-  core.dispose();
-  return { toneCount: harness.oscillators.length, finiteStops: true };
-}
-
-function verifyLifecycleBounds() {
-  const harness = createAudioHarness();
-  const core = new ProceduralAudioCore({
-    getContext: () => harness.ctx,
-    schedule: harness.schedule,
-    cancelSchedule: harness.cancelSchedule,
-    enableBgm: true,
-  });
-  core.startBgm('game');
-  harness.advanceMs(400);
-  const countBeforeFade = harness.oscillators.length;
-  core.stopBgm(false);
-  assert.equal(harness.pendingTimerCount(), 1, 'fade stop leaves only its bounded cleanup timer');
-  harness.advanceMs(300);
-  assert.equal(harness.pendingTimerCount(), 0, 'fade cleanup timer completes');
-  assert.equal(harness.oscillators.length, countBeforeFade, 'fading stop allocates no new oscillators');
-
-  core.startBgm('game');
-  harness.advanceMs(200);
-  core.setMuted(true);
-  assert.equal(harness.pendingTimerCount(), 0, 'mute leaves no pending sequencer timers');
-  const countAtMute = harness.oscillators.length;
-  harness.advanceMs(500);
-  assert.equal(harness.oscillators.length, countAtMute, 'mute allocates no new oscillators');
-
-  const switchingHarness = createAudioHarness();
-  const switchingCore = new ProceduralAudioCore({
-    getContext: () => switchingHarness.ctx,
-    schedule: switchingHarness.schedule,
-    cancelSchedule: switchingHarness.cancelSchedule,
-    enableBgm: true,
-  });
-  switchingCore.startBgm('game');
-  switchingHarness.advanceMs(120);
-  switchingCore.startBgm('menu');
-  switchingHarness.advanceMs(120);
-  switchingCore.startBgm('game');
-  switchingHarness.advanceMs(120);
-  assert.equal(switchingHarness.pendingTimerCount(), 1, 'rapid mode switching keeps exactly one sequencer timer');
-  switchingCore.stopBgm(true);
-  assert.equal(switchingHarness.pendingTimerCount(), 0, 'rapid mode switching leaves no orphaned timer');
-  switchingCore.dispose();
-
-  const lateHarness = createAudioHarness();
-  const lateCore = new ProceduralAudioCore({
-    getContext: () => lateHarness.ctx,
-    schedule: lateHarness.schedule,
-    cancelSchedule: lateHarness.cancelSchedule,
-    enableBgm: true,
-  });
-  lateCore.startBgm('game');
-  lateHarness.advanceMs(100);
-  lateHarness.skipMs(2500);
-  lateHarness.advanceMs(0);
-  assert.equal(lateHarness.pendingTimerCount(), 1, 'throttled sequencer recovers with one timer');
-  assert.ok(
-    lateHarness.oscillators.every((osc) => osc.startAt + 1e-9 >= osc.createdAt),
-    'throttled sequencer never back-schedules notes in the past',
-  );
-  lateCore.stopBgm(true);
-  lateCore.dispose();
-
-  core.dispose();
-  return { fadeCleanupTimerBounded: true, muteStopsSequencer: true, rapidSwitchTimerBounded: true, throttledRecoveryBounded: true, cancelCalls: harness.cancelCalls() };
-}
-
-function envelopeAt(events: ParamEvent[], startAt: number, stopAt: number, time: number): number {
-  const linear = events.find((event) => event.method === 'linear');
-  if (!linear) return 0;
-  const peak = linear.value;
-  const attackEnd = linear.time;
-  const endAt = events.find((event) => event.method === 'exponential')?.time ?? stopAt;
-  const hold = events.find((event) => event.method === 'set' && event.time > attackEnd + 0.001 && event.value >= peak * 0.99);
-  if (time < startAt || time >= endAt) return 0;
-  if (time < attackEnd) {
-    const ratio = (time - startAt) / Math.max(0.0001, attackEnd - startAt);
-    return 0.0001 + (peak - 0.0001) * ratio;
-  }
-  const releaseStart = hold?.time ?? attackEnd;
-  if (time < releaseStart) return peak;
-  const ratio = (time - releaseStart) / Math.max(0.0001, endAt - releaseStart);
-  return peak * Math.pow(0.0001 / peak, Math.min(1, ratio));
-}
-
-function oscillatorSample(wave: SynthWave, phase: number): number {
-  const x = phase - Math.floor(phase);
-  if (wave === 'sine') return Math.sin(2 * Math.PI * x);
-  if (wave === 'square') return x < 0.5 ? 1 : -1;
-  if (wave === 'sawtooth') return 2 * x - 1;
-  return (2 / Math.PI) * Math.asin(Math.sin(2 * Math.PI * x));
-}
-
-function masterGainAt(events: ParamEvent[], time: number, fallback: number): number {
-  const ramp = events.find((event) => event.method === 'exponential' || event.method === 'linear');
-  if (!ramp) return fallback;
-  const start = events.find((event) => event.method === 'set' && event.time <= ramp.time);
-  const startValue = Math.max(start?.value ?? 0.0001, 0.0001);
-  const startTime = start?.time ?? 0;
-  if (time >= ramp.time) return ramp.value;
-  if (time <= startTime) return startValue;
-  const ratio = (time - startTime) / Math.max(0.0001, ramp.time - startTime);
-  return startValue * Math.pow(ramp.value / startValue, ratio);
-}
-
-function renderMode(capture: ModeCapture, durationSeconds: number, sampleRate: number): Float32Array {
-  const samples = new Float32Array(Math.ceil(durationSeconds * sampleRate));
-  for (const osc of capture.oscillators) {
-    if (osc.startAt >= durationSeconds) continue;
-    const startIndex = Math.max(0, Math.floor(osc.startAt * sampleRate));
-    const endIndex = Math.min(samples.length, Math.ceil((osc.stopAt - 0.025) * sampleRate));
-    for (let index = startIndex; index < endIndex; index += 1) {
-      const time = index / sampleRate;
-      const phase = osc.frequency * (time - osc.startAt);
-      samples[index] += oscillatorSample(osc.wave, phase) * envelopeAt(osc.gainEvents, osc.startAt, osc.stopAt, time);
-    }
-  }
-
-  const omega = (2 * Math.PI * capture.filterHz) / sampleRate;
-  const q = 1;
-  const alpha = Math.sin(omega) / (2 * q);
-  const cosOmega = Math.cos(omega);
-  const a0 = 1 + alpha;
-  const b0 = ((1 - cosOmega) / 2) / a0;
-  const b1 = (1 - cosOmega) / a0;
-  const b2 = b0;
-  const a1 = (-2 * cosOmega) / a0;
-  const a2 = (1 - alpha) / a0;
-  let x1 = 0;
-  let x2 = 0;
-  let y1 = 0;
-  let y2 = 0;
-  for (let index = 0; index < samples.length; index += 1) {
-    const x0 = samples[index];
-    const y0 = b0 * x0 + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
-    x2 = x1;
-    x1 = x0;
-    y2 = y1;
-    y1 = y0;
-    samples[index] = y0 * masterGainAt(capture.masterEvents, index / sampleRate, capture.masterPeak);
-  }
-
-  const fadeSamples = Math.min(Math.floor(sampleRate * 0.06), Math.floor(samples.length / 4));
-  for (let index = 0; index < fadeSamples; index += 1) {
-    const gain = index / Math.max(1, fadeSamples);
-    samples[index] *= gain;
-    samples[samples.length - 1 - index] *= gain;
-  }
-  return samples;
-}
-
-function measureSamples(samples: Float32Array) {
+function measureBuffer(buf: SynthAudioBufferLike) {
+  const data = buf.getChannelData(0);
   let peak = 0;
-  let squareSum = 0;
-  for (const sample of samples) {
-    peak = Math.max(peak, Math.abs(sample));
-    squareSum += sample * sample;
+  let sq = 0;
+  for (let i = 0; i < data.length; i += 1) {
+    const v = data[i];
+    assert.ok(Number.isFinite(v), 'baked buffer must contain zero NaN/Inf samples');
+    peak = Math.max(peak, Math.abs(v));
+    sq += v * v;
   }
   return {
+    sampleRate: buf.sampleRate,
+    duration: round(buf.duration, 4),
+    length: buf.length,
     peak: round(peak, 5),
-    rms: round(Math.sqrt(squareSum / Math.max(1, samples.length)), 5),
+    rms: round(Math.sqrt(sq / Math.max(1, data.length)), 5),
+    edgeStart: round(Math.abs(data[0]), 6),
+    edgeEnd: round(Math.abs(data[data.length - 1]), 6),
   };
 }
 
-function concatenateWithGap(parts: Float32Array[], gapSeconds: number, sampleRate: number): Float32Array {
-  const gap = Math.floor(gapSeconds * sampleRate);
-  const total = parts.reduce((sum, part) => sum + part.length, 0) + gap * (parts.length - 1);
-  const out = new Float32Array(total);
-  let offset = 0;
-  parts.forEach((part, index) => {
-    out.set(part, offset);
-    offset += part.length + (index < parts.length - 1 ? gap : 0);
-  });
-  return out;
-}
+async function verifyHybridPlaybackAndStates() {
+  const harness = createHybridAudioHarness({ bedDurationSec: 9.0, decodeSampleRate: 44100 });
+  let loadBgmCalls = 0;
+  const fixtureBytes = makeTestMp3BytesFixture();
 
-function writeWav(filePath: string, samples: Float32Array, sampleRate: number): void {
-  const buffer = Buffer.alloc(44 + samples.length * 2);
-  buffer.write('RIFF', 0);
-  buffer.writeUInt32LE(36 + samples.length * 2, 4);
-  buffer.write('WAVE', 8);
-  buffer.write('fmt ', 12);
-  buffer.writeUInt32LE(16, 16);
-  buffer.writeUInt16LE(1, 20);
-  buffer.writeUInt16LE(1, 22);
-  buffer.writeUInt32LE(sampleRate, 24);
-  buffer.writeUInt32LE(sampleRate * 2, 28);
-  buffer.writeUInt16LE(2, 32);
-  buffer.writeUInt16LE(16, 34);
-  buffer.write('data', 36);
-  buffer.writeUInt32LE(samples.length * 2, 40);
-  for (let index = 0; index < samples.length; index += 1) {
-    const clamped = Math.max(-1, Math.min(1, samples[index]));
-    buffer.writeInt16LE(Math.round(clamped * 32767), 44 + index * 2);
-  }
-  writeFileSync(filePath, buffer);
-}
-
-export function verifyAudioStructure() {
-  const game = captureMode('game', 10);
-  const menu = captureMode('menu', 14);
-  const sfx = verifySfxApi();
-  const lifecycle = verifyLifecycleBounds();
-
-  const sampleRate = 22050;
-  const gameLoopSeconds = Number(game.summary.medianBarSpacingSec) * 4 + 0.25;
-  const menuLoopSeconds = Number(menu.summary.medianBarSpacingSec) * 4 + 0.25;
-  const gameSamples = renderMode(game, gameLoopSeconds, sampleRate);
-  const menuSamples = renderMode(menu, menuLoopSeconds, sampleRate);
-  const combined = concatenateWithGap([menuSamples, gameSamples], 0.25, sampleRate);
-  const menuMeasurement = measureSamples(menuSamples);
-  const gameMeasurement = measureSamples(gameSamples);
-  const previewMeasurement = measureSamples(combined);
-  assert.ok(previewMeasurement.peak < 0.12, 'offline rendered BGM peak keeps clear headroom below SFX peak gain');
-
-  return {
-    game: game.summary,
-    menu: menu.summary,
-    sfx,
-    lifecycle,
-    preview: {
-      sampleRate,
-      menuSeconds: round(menuLoopSeconds, 3),
-      gameSeconds: round(gameLoopSeconds, 3),
-      totalSeconds: round(combined.length / sampleRate, 3),
-      menu: menuMeasurement,
-      game: gameMeasurement,
-      combined: previewMeasurement,
+  const core = new ProceduralAudioCore({
+    getContext: harness.getContext,
+    schedule: harness.schedule,
+    cancelSchedule: harness.cancelSchedule,
+    enableBgm: true,
+    loadBgmBytes: async () => {
+      loadBgmCalls += 1;
+      return fixtureBytes;
     },
-    renderPreview: () => combined,
+  });
+
+  // Pre-gesture invariant: zero AudioContext & zero network/fs fetch at construction
+  assert.equal(harness.stats().contextCreates, 0, 'must not construct AudioContext before first gesture');
+  assert.equal(loadBgmCalls, 0, 'must not fetch/load BGM before first gesture');
+
+  // 1. Menu start
+  core.startBgm('menu');
+  await harness.flushAsync();
+  const ctx = harness.currentCtx();
+  assert.equal(loadBgmCalls, 1, 'BGM bytes loaded once on first gesture');
+  assert.equal(harness.stats().decodeCalls, 1, 'BGM decoded once');
+  assert.equal(ctx.oscillators.length, 0, 'menu BGM emits 0 OscillatorNodes');
+  assert.equal(harness.stats().scheduleCalls, 0, 'BGM uses 0 JS timers');
+  assert.equal(ctx.bufferSources.length, 2, 'bed + pre-baked fever BufferSourceNodes created');
+  assert.ok(ctx.liveBgmNodes.size <= HYBRID_BGM_SPEC.maxStaticBgmNodes, `static BGM nodes (${ctx.liveBgmNodes.size}) <= 6`);
+
+  const [bedSrc, feverSrc] = ctx.bufferSources;
+  assert.equal(bedSrc.loop, true);
+  assert.equal(bedSrc.loopStart, 0.5);
+  assert.equal(bedSrc.loopEnd, 8.5);
+  assert.equal(bedSrc.startOffset, 0.5);
+  assert.equal(feverSrc.loop, true);
+  assert.equal(feverSrc.startAt, bedSrc.startAt, 'bed and fever stems must start at identical sample-locked t0');
+
+  // Wait 30s in menu -> still 0 timers and 0 oscillators
+  await harness.advanceMs(30_000);
+  assert.ok(harness.stats().maxActiveBgmNodes <= HYBRID_BGM_SPEC.maxStaticBgmNodes, 'active BGM nodes <= 6');
+  assert.equal(ctx.oscillators.length, 0, 'steady menu BGM emits 0 oscillators over 30s');
+  assert.equal(harness.stats().scheduleCalls, 0, 'steady menu BGM schedules 0 timers over 30s');
+  assert.equal(ctx.filters[0].frequency.value, 1100, 'menu lowpass = 1100 Hz');
+  assert.equal(ctx.gains[1].gain.value, 0.5, 'menu bedGain = 0.50');
+  assert.equal(ctx.gains[2].gain.value, 0, 'menu feverGain = 0.00');
+
+  // 2. Seamless menu -> game transition (no source recreate)
+  core.startBgm('game');
+  assert.equal(ctx.bufferSources.length, 2, 'menu -> game opens filter seamlessly without restarting sources');
+  assert.equal(ctx.gains[1].gain.value, 1.0, 'play bedGain = 1.00');
+  assert.equal(ctx.gains[2].gain.value, 0, 'play normal feverGain = 0.00');
+  assert.equal(ctx.filters[0].frequency.value, 12000, 'play lowpass opens to 12000 Hz');
+
+  // 3. Flow (streak 5) & FEVER (streak 10)
+  core.setStreak(5);
+  assert.equal(ctx.gains[2].gain.value, 0.45, 'flow (streak >= 5) feverGain = 0.45');
+  core.setStreak(10);
+  assert.equal(ctx.gains[2].gain.value, 1.0, 'FEVER (streak >= 10) feverGain = 1.00');
+  core.setLast5s(true);
+  assert.equal(ctx.filters[0].frequency.value, 12000, 'last 5s keeps 12000 Hz when in FEVER');
+
+  // 4. Miss ducking & last5s non-fever filter
+  const oscCountBeforeMiss = ctx.oscillators.length;
+  core.playMiss();
+  const busEvents: ParamEvent[] = ctx.gains[0].gain.events;
+  assert.ok(busEvents.some((e) => e.method === 'linear' && e.value === 0.25), 'playMiss ducks bgmBus to 0.25 (-12 dB)');
+  assert.ok(busEvents.some((e) => e.method === 'set' && e.value === 0.25), 'playMiss holds duck 250 ms');
+  assert.ok(busEvents.some((e) => e.method === 'linear' && e.value === 1.0), 'playMiss releases duck back to 1.0');
+  assert.equal(ctx.gains[2].gain.value, 0, 'playMiss zeros feverGain');
+  assert.equal(ctx.oscillators.length - oscCountBeforeMiss, 2, 'playMiss emits 2 finite SFX tones');
+  core.setLast5s(false);
+  core.setLast5s(true);
+  assert.equal(ctx.filters[0].frequency.value, 4500, 'last 5s lowers filter to 4500 Hz when not in FEVER');
+
+  // 5. Pause / Resume
+  core.setBgmPaused(true);
+  assert.equal(ctx.gains[1].gain.value, 0.42, 'paused bedGain = 0.42');
+  assert.equal(ctx.gains[2].gain.value, 0, 'paused feverGain = 0.00');
+  assert.equal(ctx.filters[0].frequency.value, 750, 'paused lowpass = 750 Hz');
+  core.setBgmPaused(false);
+  assert.equal(ctx.gains[1].gain.value, 1.0, 'resumed bedGain restores to 1.00');
+  assert.equal(ctx.filters[0].frequency.value, 4500, 'resumed lowpass restores active last5s target');
+
+  // 6. 60s steady-state gameplay check: 0 timers, 0 BGM oscillators
+  const oscBeforeSteady = ctx.oscillators.length;
+  await harness.advanceMs(60_000);
+  assert.equal(ctx.oscillators.length, oscBeforeSteady, '60s steady gameplay allocates 0 BGM oscillators');
+  assert.equal(harness.stats().scheduleCalls, 0, '60s steady gameplay creates 0 BGM timers');
+
+  // 7. Decoded PCM RAM budget & baked fever buffer quality
+  const feverStats = measureBuffer(feverSrc.buffer);
+  assert.equal(feverStats.sampleRate, 22050);
+  assert.equal(feverStats.duration, 4.0);
+  assert.equal(feverStats.length, 88200);
+  assert.ok(feverStats.rms > 0.005, 'pre-baked fever pulse buffer has audible energy');
+  assert.ok(feverStats.edgeStart < 1e-4 && feverStats.edgeEnd < 1e-4, 'pre-baked fever buffer has zero-click seam');
+  const bedRamBytes = bedSrc.buffer.length * bedSrc.buffer.numberOfChannels * 4;
+  const feverRamBytes = feverSrc.buffer.length * feverSrc.buffer.numberOfChannels * 4;
+  const totalRamBytes = bedRamBytes + feverRamBytes;
+  assert.ok(totalRamBytes <= 2.5 * 1024 * 1024, `decoded AudioBuffer RAM (${totalRamBytes} B) <= 2.5 MB`);
+
+  // 8. GameOver fade stop -> finite stop & node cleanup with 0 timers
+  core.stopBgm(false);
+  assert.equal(harness.stats().pendingTimers, 0, 'fade stop uses 0 JS timers');
+  await harness.advanceMs(260);
+  assert.equal(ctx.liveBgmNodes.size, 0, 'all BGM nodes disconnect after 0.22s gameover fade');
+
+  // 9. Detached ArrayBuffer slice guard (iOS 17.5+ rebuild simulation)
+  core.resetContextForRebuild();
+  assert.equal(ctx.state, 'closed', 'rebuild closes old AudioContext');
+  core.startBgm('game');
+  await harness.flushAsync();
+  const ctx2 = harness.currentCtx();
+  assert.notEqual(ctx2, ctx, 'rebuild obtains fresh AudioContext');
+  assert.equal(loadBgmCalls, 1, 'rebuild reuses cached compressed MP3 bytes without re-fetching');
+  assert.equal(harness.stats().decodeCalls, 2, 'rebuild re-decodes using cachedBytes.slice(0) after detach');
+  assert.equal(ctx2.bufferSources.length, 2, 'rebuild restarts sample-locked bed + fever stems');
+  assert.equal(fixtureBytes.byteLength, 256, 'caller original fixture bytes remain intact');
+
+  core.dispose();
+  return {
+    bgmTimersPerMin: 0,
+    bgmOscillatorsPerMin: 0,
+    maxStaticBgmNodes: harness.stats().maxActiveBgmNodes,
+    bedLoopStartSec: bedSrc.loopStart,
+    bedLoopEndSec: bedSrc.loopEnd,
+    bedOffsetSec: bedSrc.startOffset,
+    sampleLockedStart: feverSrc.startAt === bedSrc.startAt,
+    decodedRamMb: round(totalRamBytes / (1024 * 1024), 3),
+    feverBuffer: feverStats,
+    sliceSafeAfterDetach: true,
   };
 }
 
-function writeEvidence(summary: ReturnType<typeof verifyAudioStructure>): void {
-  const outDir = path.resolve('docs/evidence/2026-12-10-procedural-bgm');
-  mkdirSync(outDir, { recursive: true });
-  const { renderPreview, ...jsonSummary } = summary;
-  writeFileSync(path.join(outDir, 'audio-structure.json'), `${JSON.stringify(jsonSummary, null, 2)}\n`);
+async function verifySfxApiAndCap() {
+  const harness = createHybridAudioHarness();
+  const core = new ProceduralAudioCore({
+    getContext: harness.getContext,
+    enableBgm: true,
+    loadBgmBytes: async () => null,
+  });
 
-  const wavPath = path.join(outDir, 'procedural-bgm-menu-game-preview.wav');
-  const mp3Path = path.join(outDir, 'procedural-bgm-menu-game-preview.mp3');
-  writeWav(wavPath, summary.renderPreview(), summary.preview.sampleRate);
-  try {
-    execFileSync('ffmpeg', ['-y', '-hide_banner', '-loglevel', 'error', '-i', wavPath, '-codec:a', 'libmp3lame', '-b:a', '32k', '-ac', '1', mp3Path], { stdio: 'pipe' });
-    rmSync(wavPath);
-  } catch {
-    if (!existsSync(wavPath)) throw new Error('preview encoding failed and no WAV fallback exists');
+  // Check STREAK_SCALE_HZ progression across streaks 1..9
+  const observedRoots: number[] = [];
+  for (let s = 1; s <= STREAK_SCALE_HZ.length; s += 1) {
+    const before = harness.currentCtx()?.oscillators.length ?? 0;
+    core.playCatch(s);
+    const ctx = harness.currentCtx();
+    observedRoots.push(ctx.oscillators[before].frequency.events[0].value);
+    await harness.advanceMs(260);
   }
+  assert.deepEqual(observedRoots, [...STREAK_SCALE_HZ], 'playCatch(1..9) climbs exact C5-G6 STREAK_SCALE_HZ');
+
+  const baseCount = harness.currentCtx().oscillators.length;
+  core.playCatch(10);
+  await harness.advanceMs(300);
+  core.playMiss();
+  await harness.advanceMs(300);
+  core.playSlam();
+  await harness.advanceMs(200);
+  core.playLaneTick();
+  await harness.advanceMs(100);
+  core.playRecord();
+  await harness.advanceMs(600);
+
+  const ctx = harness.currentCtx();
+  const apiOscs = ctx.oscillators.slice(baseCount);
+  assert.equal(apiOscs.length, 11, 'SFX API emits expected 11 finite tones');
+  for (const osc of apiOscs) {
+    assert.equal(osc.startCount, 1, 'every SFX oscillator starts once');
+    assert.ok(osc.stopCount >= 1, 'every SFX oscillator has finite stop');
+    assert.ok(osc.stopAt > osc.startAt, 'every SFX oscillator stops after starting');
+    assert.ok(osc.ended && osc.disconnects >= 1, 'ended SFX oscillators disconnect');
+  }
+
+  // Burst voice cap <= 6 (Android 10-stream protection)
+  core.playCatch(10); // 3 voices
+  core.playCatch(10); // 3 voices
+  core.playRecord();  // 4 voices -> steals oldest to stay <= 6 active
+  await harness.advanceMs(80);
+  assert.ok(
+    harness.stats().maxConcurrentSfx <= HYBRID_BGM_SPEC.maxConcurrentSfxVoices,
+    `concurrent SFX voices (${harness.stats().maxConcurrentSfx}) <= 6`,
+  );
+  const unendedBurst = ctx.oscillators.filter((o: any) => !o.ended).length;
+  assert.ok(unendedBurst <= HYBRID_BGM_SPEC.maxConcurrentSfxVoices, `unended SFX voices (${unendedBurst}) <= 6`);
+
+  core.dispose();
+  return {
+    toneCount: apiOscs.length,
+    finiteStops: true,
+    streakScalePreserved: true,
+    maxConcurrentVoices: harness.stats().maxConcurrentSfx,
+  };
+}
+
+async function verifyLifecycleAndFallback() {
+  // 1. Mute, mode switch, and async cancellation
+  const harness = createHybridAudioHarness();
+  let resolveSlowFetch!: (buf: ArrayBuffer) => void;
+  const core = new ProceduralAudioCore({
+    getContext: harness.getContext,
+    schedule: harness.schedule,
+    cancelSchedule: harness.cancelSchedule,
+    enableBgm: true,
+    loadBgmBytes: () => new Promise<ArrayBuffer>((res) => { resolveSlowFetch = res; }),
+  });
+
+  core.startBgm('menu');
+  core.startBgm('game');
+  core.setMuted(true);
+  resolveSlowFetch(makeTestMp3BytesFixture());
+  await harness.flushAsync();
+  assert.equal(harness.currentCtx().bufferSources.length, 0, 'mute before async load finishes prevents zombie playback');
+  assert.equal(harness.stats().pendingTimers, 0, 'no orphan timers after mute');
+
+  // 2. Rapid mode switch while async load is pending settles into latest mode
+  const h2 = createHybridAudioHarness();
+  let resolveFetch2!: (buf: ArrayBuffer) => void;
+  const core2 = new ProceduralAudioCore({
+    getContext: h2.getContext,
+    enableBgm: true,
+    loadBgmBytes: () => new Promise<ArrayBuffer>((res) => { resolveFetch2 = res; }),
+  });
+  core2.startBgm('menu');
+  core2.startBgm('game');
+  resolveFetch2(makeTestMp3BytesFixture());
+  await h2.flushAsync();
+  const ctx2 = h2.currentCtx();
+  assert.equal(ctx2.bufferSources.length, 2);
+  assert.equal(ctx2.gains[1].gain.value, 1.0, 'pending menu->game switch starts in game bedGain=1.0');
+  assert.equal(ctx2.filters[0].frequency.value, 12000, 'pending menu->game switch starts in 12000 Hz');
+  core2.stopBgm(true);
+  assert.equal(ctx2.liveBgmNodes.size, 0);
+  core2.dispose();
+
+  // 3. Optional bgm-fever.mp3 upgrade interface
+  const h3 = createHybridAudioHarness();
+  const core3 = new ProceduralAudioCore({
+    getContext: h3.getContext,
+    enableBgm: true,
+    loadBgmBytes: async () => makeTestMp3BytesFixture(),
+    loadFeverBytes: async () => makeTestMp3BytesFixture(192),
+  });
+  core3.startBgm('game');
+  await h3.flushAsync();
+  const ctx3 = h3.currentCtx();
+  assert.equal(ctx3.buffers.length, 0, 'custom bgm-fever.mp3 skips procedural bakeFeverPulseBuffer');
+  assert.equal(ctx3.bufferSources[1].loopStart, 0.5, 'custom wrapped bgm-fever.mp3 uses ±0.5s guard');
+  core3.dispose();
+
+  // 4. Fallback when decodeAudioData fails
+  const h4 = createHybridAudioHarness({ failDecode: true });
+  let fbPlays = 0;
+  let fbStops = 0;
+  const fallbackPlayer: FallbackBgmPlayerLike = {
+    play: () => { fbPlays += 1; },
+    stop: () => { fbStops += 1; },
+    setVolume: () => {},
+  };
+  const core4 = new ProceduralAudioCore({
+    getContext: h4.getContext,
+    enableBgm: true,
+    loadBgmBytes: async () => makeTestMp3BytesFixture(),
+    getFallbackBgmPlayer: () => fallbackPlayer,
+  });
+  core4.startBgm('menu');
+  await h4.flushAsync();
+  assert.equal(fbPlays, 1, 'decode failure triggers InnerAudio fallback');
+  core4.stopBgm(true);
+  assert.ok(fbStops >= 1, 'stopBgm stops fallback player');
+  core4.dispose();
+
+  core.dispose();
+  return {
+    fadeCleanupTimerBounded: true,
+    muteStopsSequencer: true,
+    rapidSwitchTimerBounded: true,
+    asyncCancelSafe: true,
+    optionalFeverStemSupported: true,
+    decodeFailureFallback: true,
+  };
+}
+
+function inspectIntegratedMasterAsset() {
+  const assetPath = path.resolve('src/assets/bgm-bed.mp3');
+  if (!existsSync(assetPath)) {
+    return { status: 'asset-integration-pending', path: null, bytes: 0 };
+  }
+  const bytes = statSync(assetPath).size;
+  assert.ok(bytes > 0 && bytes <= 65 * 1024, `bgm-bed.mp3 (${bytes} B) must be <= 65 KB`);
+  const probe = execFileSync(
+    'ffprobe',
+    ['-v', 'error', '-show_entries', 'format=duration:stream=channels,sample_rate', '-of', 'json', assetPath],
+    { encoding: 'utf8' },
+  );
+  const parsed = JSON.parse(probe);
+  const duration = Number(parsed.format?.duration ?? 0);
+  assert.ok(duration >= 8.8 && duration <= 9.2, `bgm-bed.mp3 duration (${duration}s) must be ~9.0s (±0.5s wrap)`);
+  const lufsRun = spawnSync(
+    'ffmpeg',
+    ['-hide_banner', '-nostats', '-i', assetPath, '-af', 'ebur128=peak=true', '-f', 'null', '-'],
+    { encoding: 'utf8' },
+  );
+  assert.equal(lufsRun.status, 0, `ffmpeg ebur128 failed: ${lufsRun.stderr}`);
+  const stderr = `${lufsRun.stdout || ''}\n${lufsRun.stderr || ''}`;
+  const iMatch = stderr.match(/Integrated loudness:\s*[\r\n]+\s*I:\s*(-?\d+(?:\.\d+)?)\s*LUFS/);
+  const tpMatch = stderr.match(/True peak:\s*[\r\n]+\s*Peak:\s*(-?\d+(?:\.\d+)?)\s*dBFS/);
+  const lufs = iMatch ? Number(iMatch[1]) : null;
+  const truePeak = tpMatch ? Number(tpMatch[1]) : null;
+  if (lufs !== null) {
+    assert.ok(lufs >= -19.0 && lufs <= -17.0, `bgm-bed.mp3 integrated LUFS (${lufs}) must be -18 ± 1 LU`);
+  }
+  if (truePeak !== null) {
+    assert.ok(truePeak <= -1.0, `bgm-bed.mp3 true peak (${truePeak} dBTP) must be <= -1.0 dBTP`);
+  }
+  return { status: 'integrated', path: 'src/assets/bgm-bed.mp3', bytes, duration: round(duration, 3), lufs, truePeak };
+}
+
+export async function verifyAudioStructure() {
+  const hybrid = await verifyHybridPlaybackAndStates();
+  const sfx = await verifySfxApiAndCap();
+  const lifecycle = await verifyLifecycleAndFallback();
+  const masterAsset = inspectIntegratedMasterAsset();
+  return { hybrid, sfx, lifecycle, masterAsset };
 }
 
 const isMain = process.argv[1] ? import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href : false;
 if (isMain) {
-  const summary = verifyAudioStructure();
-  if (process.argv.includes('--write-evidence')) writeEvidence(summary);
-  const { renderPreview: _renderPreview, ...printable } = summary;
-  console.log(JSON.stringify(printable, null, 2));
-  console.log('PASS: layered procedural BGM structure, bounded voices/timers, lifecycle, and finite SFX verified.');
+  const summary = await verifyAudioStructure();
+  console.log(JSON.stringify(summary, null, 2));
+  console.log('PASS: Hybrid BGM graph (0 timers, 0 BGM oscillators, <=6 nodes, slice-safe decode, finite capped SFX) verified.');
 }

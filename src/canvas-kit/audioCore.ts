@@ -1,155 +1,104 @@
 /**
- * Single platform-agnostic procedural WebAudio synth core for Brain Rush.
+ * Platform-agnostic Hybrid WebAudio core for Brain Rush.
  * Shared identically by Web (AudioContext) and WeChat Mini-Game (wx.createWebAudioContext)
- * through a tiny ~20-line AudioBackendLike adapter. Zero DOM/BOM globals.
+ * through a thin AudioBackendLike adapter. Zero DOM/BOM globals.
  */
 
-export type SynthWave = 'sine' | 'square' | 'sawtooth' | 'triangle';
-export type BgmMode = 'menu' | 'game';
+import {
+  bakeFeverPulseBuffer,
+  decodeAudioBuffer,
+  HYBRID_BGM_SPEC,
+  STREAK_SCALE_HZ,
+  type AudioBackendLike,
+  type BgmMode,
+  type FallbackBgmPlayerLike,
+  type SynthAudioBufferLike,
+  type SynthAudioContextLike,
+  type SynthAudioParamLike,
+  type SynthBiquadFilterLike,
+  type SynthBufferSourceNodeLike,
+  type SynthGainNodeLike,
+  type SynthOscillatorNodeLike,
+  type SynthWave,
+} from './audioTypes';
 
-export interface SynthAudioParamLike {
-  value: number;
-  setValueAtTime(value: number, startTime: number): void;
-  linearRampToValueAtTime(value: number, endTime: number): void;
-  exponentialRampToValueAtTime(value: number, endTime: number): void;
-  cancelScheduledValues?(cancelTime: number): void;
+export * from './audioTypes';
+
+interface HybridBgmChain {
+  bedSource: SynthBufferSourceNodeLike;
+  bedGain: SynthGainNodeLike;
+  feverSource: SynthBufferSourceNodeLike | null;
+  feverGain: SynthGainNodeLike | null;
+  bgmBus: SynthGainNodeLike;
+  filter: SynthBiquadFilterLike | null;
+  cleaned: boolean;
 }
 
-export interface SynthAudioNodeLike {
-  connect(destination: SynthAudioNodeLike): unknown;
-  disconnect?(): void;
+interface ActiveSfxVoice {
+  osc: SynthOscillatorNodeLike;
+  env: SynthGainNodeLike;
+  startAt: number;
+  stopAt: number;
+  ended: boolean;
 }
-
-export interface SynthGainNodeLike extends SynthAudioNodeLike {
-  gain: SynthAudioParamLike;
-}
-
-export interface SynthOscillatorNodeLike extends SynthAudioNodeLike {
-  type: SynthWave;
-  frequency: SynthAudioParamLike;
-  onended: (() => void) | null;
-  start(when?: number): void;
-  stop(when?: number): void;
-}
-
-export interface SynthBiquadFilterLike extends SynthAudioNodeLike {
-  type: string;
-  frequency: SynthAudioParamLike;
-}
-
-export interface SynthAudioContextLike {
-  readonly currentTime: number;
-  readonly state?: string;
-  readonly destination: SynthAudioNodeLike;
-  createGain(): SynthGainNodeLike;
-  createOscillator(): SynthOscillatorNodeLike;
-  createBiquadFilter?(): SynthBiquadFilterLike;
-  resume?: () => Promise<void> | void;
-  suspend?: () => Promise<void> | void;
-  close?: () => Promise<void> | void;
-}
-
-export interface AudioBackendLike {
-  getContext: () => SynthAudioContextLike | null;
-  schedule: (fn: () => void, ms: number) => number;
-  cancelSchedule: (id: number) => void;
-  enableBgm?: boolean;
-}
-
-type BgmRecipe = readonly [
-  volume: number,
-  bpm: number,
-  filterHz: number,
-  padGain: number,
-  bassGain: number,
-  leadGain: number,
-  bassDurationSteps: number,
-  leadDurationSteps: number,
-  padAttackSec: number,
-  padWave: SynthWave,
-  bars: readonly string[],
-];
-
-type BgmChain = [
-  master: SynthGainNodeLike,
-  filter: SynthBiquadFilterLike | null,
-];
-
-// Warm bright C-major pentatonic climb for streak dopamine (zero MP3 asset files!)
-export const STREAK_SCALE_HZ: readonly number[] = [
-  523.25, // C5
-  587.33, // D5
-  659.25, // E5
-  783.99, // G5
-  880.0,  // A5
-  1046.5, // C6
-  1174.66,// D6
-  1318.51,// E6
-  1567.98,// G6
-];
-
-
-const STEPS_PER_BAR = 8;
-const BGM_TIMER_MS = 120;
-const BGM_START_DELAY_SEC = 0.06;
-const BGM_FADE_SEC = 0.22;
-const BGM_CLEANUP_MS = 260;
-// Bars are chord|bass|lead strings; dots are rests, and letters encode MIDI + 36.
-const encodedMidiCharHz = (char: string): number => 440 * 2 ** ((char.charCodeAt(0) - 105) / 12);
-
-const BGM_RECIPES: Record<BgmMode, BgmRecipe> = {
-  menu: [
-    0.15,
-    76,
-    1350,
-    0.07,
-    0.13,
-    0.08,
-    3.2,
-    1.35,
-    0.42,
-    'sine',
-    [
-      '`dg|T...[...|l.p.s.p.',
-      '_bg|O...V...|k.n.s.n.',
-      ']`d|Q...X...|i.l.p.l.',
-      ']`e|M...T...|i.l.q.l.',
-    ],
-  ],
-  game: [
-    0.24,
-    112,
-    1900,
-    0.065,
-    0.2,
-    0.13,
-    0.86,
-    0.82,
-    0.16,
-    'triangle',
-    [
-      ']`d|Q.QXQ.]X|i.lp.li.',
-      ']`e|M.MTM.YT|i..lq.l.',
-      '[`d|T.T[T.[X|l.p.spl.',
-      '[_b|O.OVO.[V|n.s.u.sn',
-    ],
-  ],
-};
 
 const swallowPromise = (result: Promise<void> | void): void => {
   (result as Promise<void> | undefined)?.catch?.(() => {});
+};
+
+const retireSfxVoice = (voice: ActiveSfxVoice, now: number): void => {
+  voice.ended = true;
+  try {
+    voice.osc.stop(Math.max(now, voice.startAt + 0.001));
+    voice.osc.disconnect?.();
+    voice.env.disconnect?.();
+  } catch { /* ignore */ }
+};
+
+const rampParam = (
+  param: SynthAudioParamLike,
+  now: number,
+  target: number,
+  endAt: number,
+  exponential = false,
+  minValue = 0,
+): void => {
+  param.cancelScheduledValues?.(now);
+  param.setValueAtTime(Math.max(param.value, minValue), now);
+  if (exponential) param.exponentialRampToValueAtTime(Math.max(target, minValue), endAt);
+  else param.linearRampToValueAtTime(target, endAt);
+};
+
+const resolveLoopWindow = (duration: number, preferWrapped: boolean) => {
+  if (preferWrapped && duration >= HYBRID_BGM_SPEC.bedLoopEndSec + 0.05) {
+    return { loopStart: HYBRID_BGM_SPEC.bedLoopStartSec, loopEnd: HYBRID_BGM_SPEC.bedLoopEndSec, offset: HYBRID_BGM_SPEC.bedLoopStartSec };
+  }
+  if (preferWrapped && duration > 1.5) {
+    return { loopStart: HYBRID_BGM_SPEC.bedLoopStartSec, loopEnd: duration - HYBRID_BGM_SPEC.bedWrapSec, offset: HYBRID_BGM_SPEC.bedLoopStartSec };
+  }
+  return { loopStart: 0, loopEnd: duration, offset: 0 };
 };
 
 export class ProceduralAudioCore {
   private ctx: SynthAudioContextLike | null = null;
   private muted = false;
   private bgm: BgmMode | null = null;
-  private chain: BgmChain | null = null;
-  private seq: number | null = null;
-  private fade: number | null = null;
+  private paused = false;
+  private streak = 0;
+  private last5s = false;
+  private chain: HybridBgmChain | null = null;
+  private fadingChains = new Set<HybridBgmChain>();
   private gen = 0;
-  private nextBar = 0;
-  private barIndex = 0;
+  private cachedBedBytes: ArrayBuffer | null = null;
+  private cachedFeverBytes: ArrayBuffer | null = null;
+  private bedBuffer: SynthAudioBufferLike | null = null;
+  private feverBuffer: SynthAudioBufferLike | null = null;
+  private feverBufferIsWrapped = false;
+  private loadPromise: Promise<void> | null = null;
+  private loadTargetCtx: SynthAudioContextLike | null = null;
+  private useFallback = false;
+  private fallbackPlayer: FallbackBgmPlayerLike | null = null;
+  private activeSfx: ActiveSfxVoice[] = [];
 
   constructor(private readonly backend: AudioBackendLike) {}
 
@@ -162,6 +111,7 @@ export class ProceduralAudioCore {
     this.muted = nextMuted;
     if (nextMuted) {
       this.stopBgm(true);
+      this.stopAllSfx(true);
       swallowPromise(this.ctx?.suspend?.());
     } else if (this.ctx && this.ctx.state === 'suspended') {
       swallowPromise(this.ctx.resume?.());
@@ -172,9 +122,59 @@ export class ProceduralAudioCore {
     return this.muted;
   }
 
+  public setBgmPaused(nextPaused: boolean): void {
+    if (this.paused === nextPaused) return;
+    this.paused = nextPaused;
+    if (this.useFallback) {
+      this.fallbackPlayer?.setVolume?.(this.targetBedGain());
+      return;
+    }
+    this.applyBgmParams(0.08);
+  }
+
+  public setStreak(nextStreak: number): void {
+    const normalized = Math.max(0, nextStreak);
+    const prevFever = this.targetFeverGain();
+    this.streak = normalized;
+    if (this.targetFeverGain() !== prevFever) {
+      this.applyBgmParams(0.15);
+    }
+  }
+
+  public setLast5s(nextLast5s: boolean): void {
+    if (this.last5s === nextLast5s) return;
+    this.last5s = nextLast5s;
+    this.applyBgmParams(0.15);
+  }
+
+  /**
+   * Release old AudioContext and decoded AudioBuffers for iOS 17.5+ high-performance
+   * onShow recovery while keeping cached compressed MP3 bytes in memory.
+   */
+  public resetContextForRebuild(): void {
+    this.stopBgmInternal(true);
+    this.stopAllSfx(true);
+    const oldCtx = this.ctx;
+    this.ctx = null;
+    this.bedBuffer = null;
+    this.feverBuffer = null;
+    this.feverBufferIsWrapped = false;
+    this.loadPromise = null;
+    this.loadTargetCtx = null;
+    this.useFallback = false;
+    if (oldCtx && oldCtx.state !== 'closed') {
+      swallowPromise(oldCtx.close?.());
+    }
+  }
+
   private ensureCtx(): SynthAudioContextLike | null {
     if (this.muted) return null;
     try {
+      if (this.ctx?.state === 'closed') {
+        this.ctx = null;
+        this.bedBuffer = null;
+        this.feverBuffer = null;
+      }
       this.ctx ??= this.backend.getContext();
       if (this.ctx?.state === 'suspended') {
         swallowPromise(this.ctx.resume?.());
@@ -185,9 +185,25 @@ export class ProceduralAudioCore {
     }
   }
 
+  private pruneAndCapSfx(now: number): void {
+    this.activeSfx = this.activeSfx.filter((v) => !v.ended && v.stopAt > now + 1e-6);
+    while (this.activeSfx.length >= HYBRID_BGM_SPEC.maxConcurrentSfxVoices) {
+      const oldest = this.activeSfx.shift();
+      if (oldest) retireSfxVoice(oldest, now);
+    }
+  }
+
+  private stopAllSfx(immediate: boolean): void {
+    if (!immediate) return;
+    const now = this.ctx?.currentTime ?? 0;
+    for (const voice of this.activeSfx) {
+      retireSfxVoice(voice, now);
+    }
+    this.activeSfx = [];
+  }
+
   private tone(
     ctx: SynthAudioContextLike,
-    destination: SynthAudioNodeLike,
     f0: number,
     startAt: number,
     durationSec: number,
@@ -197,7 +213,9 @@ export class ProceduralAudioCore {
     f1 = f0,
   ): void {
     try {
+      this.pruneAndCapSfx(ctx.currentTime);
       const endAt = startAt + durationSec;
+      const stopAt = endAt + 0.025;
       const osc = ctx.createOscillator();
       const env = ctx.createGain();
       osc.type = wave;
@@ -207,18 +225,18 @@ export class ProceduralAudioCore {
       }
       env.gain.setValueAtTime(0.0001, startAt);
       env.gain.linearRampToValueAtTime(peak, startAt + attackSec);
-      if (durationSec > 1.5) {
-        env.gain.setValueAtTime(peak, startAt + durationSec * 0.72);
-      }
       env.gain.exponentialRampToValueAtTime(0.0001, endAt);
       osc.connect(env);
-      env.connect(destination);
+      env.connect(ctx.destination);
+      const voice: ActiveSfxVoice = { osc, env, startAt, stopAt, ended: false };
+      this.activeSfx.push(voice);
       osc.onended = () => {
+        voice.ended = true;
         osc.disconnect?.();
         env.disconnect?.();
       };
       osc.start(startAt);
-      osc.stop(endAt + 0.025);
+      osc.stop(stopAt);
     } catch {
       // silent fallback
     }
@@ -234,169 +252,311 @@ export class ProceduralAudioCore {
   ): void {
     const ctx = this.ensureCtx();
     if (ctx) {
-      this.tone(ctx, ctx.destination, f0, ctx.currentTime + delaySec, durSec, gainPeak, wave, 0.012, f1);
+      this.tone(ctx, f0, ctx.currentTime + delaySec, durSec, gainPeak, wave, 0.012, f1);
     }
   }
 
   public playCatch(streak = 1): void {
+    this.setStreak(streak);
     const idx = Math.min(Math.max(0, streak - 1), STREAK_SCALE_HZ.length - 1);
     const root = STREAK_SCALE_HZ[idx];
-    this.sfx(root, root * 1.01, 0.15, 0.2, 'triangle');
-    this.sfx(root * 1.5, root * 1.5, 0.13, streak >= 5 ? 0.12 : 0.07, 'sine', 0.042);
+    this.sfx(root, root * 1.01, 0.15, 0.36, 'triangle');
+    this.sfx(root * 1.5, root * 1.5, 0.13, streak >= 5 ? 0.22 : 0.14, 'sine', 0.042);
     if (streak >= 10) {
-      this.sfx(root * 2, root * 2, 0.18, 0.09, 'sine', 0.078);
+      this.sfx(root * 2, root * 2, 0.18, 0.16, 'sine', 0.078);
     }
   }
 
   public playMiss(): void {
+    this.streak = 0;
+    this.triggerMissDuck();
     // Tactile low woodblock thud — never harsh sawtooth screech
-    this.sfx(195, 108, 0.17, 0.21, 'triangle');
-    this.sfx(130, 82, 0.15, 0.13, 'sine', 0.03);
+    this.sfx(195, 108, 0.17, 0.4, 'triangle');
+    this.sfx(130, 82, 0.15, 0.24, 'sine', 0.03);
   }
 
   public playSlam(): void {
-    this.sfx(340, 175, 0.085, 0.09, 'sine');
+    this.sfx(340, 175, 0.085, 0.19, 'sine');
   }
 
   public playLaneTick(): void {
-    this.sfx(680, 520, 0.028, 0.035, 'triangle');
+    this.sfx(680, 520, 0.028, 0.08, 'triangle');
   }
 
   public playRecord(): void {
     [523.25, 659.25, 783.99, 1046.5].forEach((frequency, index) => {
-      this.sfx(frequency, frequency, 0.24, 0.13, 'triangle', index * 0.062);
+      this.sfx(frequency, frequency, 0.24, 0.26, 'triangle', index * 0.062);
     });
   }
 
-  private write(mode: BgmMode, chain: BgmChain, startAt: number, barIndex: number): void {
-    const ctx = this.ctx;
-    if (!ctx) return;
-    const recipe = BGM_RECIPES[mode];
-    const barSec = 240 / recipe[1];
-    const stepSec = barSec / STEPS_PER_BAR;
-    const bar = recipe[10][barIndex % 4].split('|');
-    const master = chain[0];
-    for (const char of bar[0]) {
-      const frequency = encodedMidiCharHz(char);
-      this.tone(ctx, master, frequency, startAt, barSec * 0.96, recipe[3], recipe[9], recipe[8]);
+  private targetBedGain(): number {
+    if (this.bgm === 'menu') return HYBRID_BGM_SPEC.menuBedGain;
+    if (this.paused) return HYBRID_BGM_SPEC.pausedBedGain;
+    return HYBRID_BGM_SPEC.playBedGain;
+  }
+
+  private targetFeverGain(): number {
+    if (this.bgm !== 'game' || this.paused) return 0;
+    if (this.streak >= HYBRID_BGM_SPEC.feverStreakThreshold) return HYBRID_BGM_SPEC.feverFullGain;
+    if (this.streak >= HYBRID_BGM_SPEC.flowStreakThreshold) return HYBRID_BGM_SPEC.flowFeverGain;
+    return 0;
+  }
+
+  private targetLowpassHz(): number {
+    if (this.bgm === 'menu') return HYBRID_BGM_SPEC.menuLowpassHz;
+    if (this.paused) return HYBRID_BGM_SPEC.pausedLowpassHz;
+    if (this.last5s && this.streak < HYBRID_BGM_SPEC.feverStreakThreshold) {
+      return HYBRID_BGM_SPEC.last5sLowpassHz;
     }
-    const hit = (step: number, part: string, gain: number, durationSteps: number, wave: SynthWave, attackSec: number) => {
-      const note = part[step];
-      if (note !== '.') {
-        this.tone(ctx, master, encodedMidiCharHz(note), startAt + step * stepSec, stepSec * durationSteps, gain, wave, attackSec);
+    return HYBRID_BGM_SPEC.playLowpassHz;
+  }
+
+  private triggerMissDuck(): void {
+    const chain = this.chain;
+    const ctx = this.ctx;
+    if (!chain || !ctx || this.muted) return;
+    const now = ctx.currentTime;
+    try {
+      const bgmGain = chain.bgmBus.gain;
+      rampParam(bgmGain, now, HYBRID_BGM_SPEC.missDuckMultiplier, now + HYBRID_BGM_SPEC.missDuckAttackSec, false, 0.0001);
+      bgmGain.setValueAtTime(HYBRID_BGM_SPEC.missDuckMultiplier, now + HYBRID_BGM_SPEC.missDuckHoldSec);
+      bgmGain.linearRampToValueAtTime(1.0, now + HYBRID_BGM_SPEC.missDuckHoldSec + HYBRID_BGM_SPEC.missDuckReleaseSec);
+      if (chain.feverGain) rampParam(chain.feverGain.gain, now, 0, now + 0.08);
+    } catch { /* ignore */ }
+  }
+
+  private applyBgmParams(rampSec: number): void {
+    const chain = this.chain;
+    const ctx = this.ctx;
+    if (!chain || !ctx || this.muted) return;
+    const now = ctx.currentTime;
+    const endAt = now + Math.max(0.02, rampSec);
+    try {
+      rampParam(chain.bedGain.gain, now, this.targetBedGain(), endAt);
+      if (chain.feverGain) rampParam(chain.feverGain.gain, now, this.targetFeverGain(), endAt);
+      if (chain.filter) rampParam(chain.filter.frequency, now, this.targetLowpassHz(), endAt, true, 40);
+    } catch { /* ignore */ }
+  }
+
+  private activateFallback(): void {
+    this.useFallback = true;
+    this.fallbackPlayer ??= this.backend.getFallbackBgmPlayer?.() ?? null;
+    if (!this.fallbackPlayer || this.muted || this.bgm === null) return;
+    this.fallbackPlayer.setVolume?.(this.targetBedGain());
+    this.fallbackPlayer.play();
+  }
+
+  private async ensureLoadedBuffers(ctx: SynthAudioContextLike): Promise<void> {
+    if (this.bedBuffer) return;
+    if (this.loadPromise && this.loadTargetCtx === ctx) return this.loadPromise;
+
+    const task = (async () => {
+      if (!this.cachedBedBytes) {
+        this.cachedBedBytes = (await this.backend.loadBgmBytes?.()) ?? null;
       }
-    };
-    for (let step = 0; step < STEPS_PER_BAR; step += 1) {
-      hit(step, bar[1], recipe[4], recipe[6], 'sine', 0.018);
-      hit(step, bar[2], recipe[5], recipe[7], 'triangle', 0.012);
+      if (!this.cachedBedBytes) {
+        this.useFallback = true;
+        return;
+      }
+      const decodedBed = await decodeAudioBuffer(ctx, this.cachedBedBytes);
+      if (!decodedBed) {
+        this.useFallback = true;
+        return;
+      }
+      this.bedBuffer = decodedBed;
+
+      if (!this.feverBuffer) {
+        if (!this.cachedFeverBytes && this.backend.loadFeverBytes) {
+          this.cachedFeverBytes = (await this.backend.loadFeverBytes()) ?? null;
+        }
+        if (this.cachedFeverBytes) {
+          const decodedFever = await decodeAudioBuffer(ctx, this.cachedFeverBytes);
+          if (decodedFever) {
+            this.feverBuffer = decodedFever;
+            this.feverBufferIsWrapped = true;
+          }
+        }
+        if (!this.feverBuffer) {
+          this.feverBuffer = bakeFeverPulseBuffer(ctx);
+          this.feverBufferIsWrapped = false;
+        }
+      }
+    })();
+
+    this.loadTargetCtx = ctx;
+    this.loadPromise = task;
+    try {
+      await task;
+    } finally {
+      if (this.loadPromise === task) {
+        this.loadPromise = null;
+        this.loadTargetCtx = null;
+      }
     }
   }
 
-  private pump(mode: BgmMode, generation: number): void {
-    const chain = this.chain;
-    const ctx = this.ctx;
-    if (this.muted || !ctx || !chain || this.bgm !== mode || this.gen !== generation) return;
-    const barSec = 240 / BGM_RECIPES[mode][1];
+  private spawnChain(ctx: SynthAudioContextLike): void {
+    const bedBuffer = this.bedBuffer;
+    if (!bedBuffer || !ctx.createBufferSource) return;
+    this.cleanupAllFadingChains(ctx.currentTime);
+
     const now = ctx.currentTime;
-    const firstAudibleAt = now + BGM_START_DELAY_SEC;
-    if (this.nextBar < firstAudibleAt) {
-      const skippedBars = Math.ceil((firstAudibleAt - this.nextBar) / barSec);
-      this.nextBar += skippedBars * barSec;
-      this.barIndex += skippedBars;
+    const t0 = now + HYBRID_BGM_SPEC.startLookaheadSec;
+    const bedWin = resolveLoopWindow(bedBuffer.duration, true);
+
+    const bgmBus = ctx.createGain();
+    const filter = ctx.createBiquadFilter?.() ?? null;
+    const bedGain = ctx.createGain();
+    const bedSource = ctx.createBufferSource();
+    bedSource.buffer = bedBuffer;
+    bedSource.loop = true;
+    bedSource.loopStart = bedWin.loopStart;
+    bedSource.loopEnd = bedWin.loopEnd;
+    bedSource.connect(bedGain);
+    bedGain.connect(bgmBus);
+
+    let feverSource: SynthBufferSourceNodeLike | null = null;
+    let feverGain: SynthGainNodeLike | null = null;
+    let feverOffset = 0;
+    if (this.feverBuffer) {
+      feverGain = ctx.createGain();
+      feverSource = ctx.createBufferSource();
+      feverSource.buffer = this.feverBuffer;
+      feverSource.loop = true;
+      const feverWin = resolveLoopWindow(this.feverBuffer.duration, this.feverBufferIsWrapped);
+      feverSource.loopStart = feverWin.loopStart;
+      feverSource.loopEnd = feverWin.loopEnd;
+      feverOffset = feverWin.offset;
+      feverSource.connect(feverGain);
+      feverGain.connect(bgmBus);
     }
-    while (this.nextBar < now + 1.6) {
-      this.write(mode, chain, this.nextBar, this.barIndex);
-      this.nextBar += barSec;
-      this.barIndex += 1;
+
+    if (filter) {
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(this.targetLowpassHz(), now);
+      bgmBus.connect(filter);
+      filter.connect(ctx.destination);
+    } else {
+      bgmBus.connect(ctx.destination);
     }
-    if (this.bgm === mode && this.gen === generation) {
-      try {
-        this.seq = this.backend.schedule(() => {
-          this.seq = null;
-          this.pump(mode, generation);
-        }, BGM_TIMER_MS);
-      } catch {
-        this.seq = null;
-      }
-    }
+
+    bgmBus.gain.setValueAtTime(1.0, now);
+    bedGain.gain.setValueAtTime(0.0001, now);
+    bedGain.gain.linearRampToValueAtTime(this.targetBedGain(), t0 + 0.025);
+    feverGain?.gain.setValueAtTime(this.targetFeverGain(), now);
+
+    const chain: HybridBgmChain = {
+      bedSource,
+      bedGain,
+      feverSource,
+      feverGain,
+      bgmBus,
+      filter,
+      cleaned: false,
+    };
+    bedSource.onended = () => {
+      this.fadingChains.delete(chain);
+      if (this.chain === chain) this.chain = null;
+      this.cleanupChain(chain);
+    };
+
+    this.chain = chain;
+    bedSource.start(t0, bedWin.offset);
+    feverSource?.start(t0, feverOffset);
+  }
+
+  private async ensureDecodedAndStart(ctx: SynthAudioContextLike, startGen: number): Promise<void> {
+    await this.ensureLoadedBuffers(ctx);
+    if (this.muted || this.bgm === null || this.gen !== startGen || this.ctx !== ctx || this.chain !== null) return;
+    if (this.useFallback) this.activateFallback();
+    else this.spawnChain(ctx);
   }
 
   public startBgm(mode: BgmMode): void {
     if (!this.backend.enableBgm || this.muted) return;
     try {
-      const ctx = this.ensureCtx();
-      if (!ctx || this.bgm === mode) return;
-      this.stopBgm(true);
-      const generation = ++this.gen;
-      const recipe = BGM_RECIPES[mode];
-      const now = ctx.currentTime;
-      const master = ctx.createGain();
-      let filter: SynthBiquadFilterLike | null = null;
-      filter = ctx.createBiquadFilter?.() ?? null;
-      master.gain.setValueAtTime(0.0001, now);
-      master.gain.exponentialRampToValueAtTime(recipe[0], now + 0.28);
-      if (filter) {
-        filter.type = 'lowpass';
-        filter.frequency.setValueAtTime(recipe[2], now);
-        master.connect(filter);
-        filter.connect(ctx.destination);
-      } else {
-        master.connect(ctx.destination);
-      }
-      this.chain = [master, filter];
+      const prevMode = this.bgm;
       this.bgm = mode;
-      this.nextBar = now + BGM_START_DELAY_SEC;
-      this.barIndex = 0;
-      this.pump(mode, generation);
-    } catch {
-      // Audio must never break gameplay.
-    }
+      if (mode === 'menu' || prevMode !== 'game') {
+        this.paused = false;
+        this.streak = 0;
+        this.last5s = false;
+      }
+      if (this.useFallback) return this.activateFallback();
+      const ctx = this.ensureCtx();
+      if (!ctx || !ctx.createBufferSource || !ctx.decodeAudioData) return this.activateFallback();
+      if (this.chain) {
+        if (prevMode !== mode) this.applyBgmParams(0.25);
+        return;
+      }
+      if (this.bedBuffer) return this.spawnChain(ctx);
+      void this.ensureDecodedAndStart(ctx, this.gen);
+    } catch { /* Audio must never break gameplay. */ }
   }
 
-  private clean(chain: BgmChain): void {
+  private cleanupChain(chain: HybridBgmChain): void {
+    if (chain.cleaned) return;
+    chain.cleaned = true;
     try {
-      chain[1]?.disconnect?.();
-      chain[0].disconnect?.();
-    } catch {
-      // ignore
-    }
+      chain.bedSource.disconnect?.();
+      chain.bedGain.disconnect?.();
+      chain.feverSource?.disconnect?.();
+      chain.feverGain?.disconnect?.();
+      chain.bgmBus.disconnect?.();
+      chain.filter?.disconnect?.();
+    } catch { /* ignore */ }
+  }
+
+  private stopChainImmediate(chain: HybridBgmChain, now: number): void {
+    try { chain.bedSource.stop(now); } catch { /* ignore */ }
+    try { chain.feverSource?.stop(now); } catch { /* ignore */ }
+    this.cleanupChain(chain);
+  }
+
+  private cleanupAllFadingChains(now: number): void {
+    for (const old of this.fadingChains) this.stopChainImmediate(old, now);
+    this.fadingChains.clear();
   }
 
   public stopBgm(immediate = false): void {
+    this.stopBgmInternal(immediate);
+  }
+
+  private stopBgmInternal(immediate = false): void {
     this.gen += 1;
     this.bgm = null;
-    if (this.seq !== null) {
-      this.backend.cancelSchedule(this.seq);
-      this.seq = null;
-    }
+    this.paused = false;
+    this.streak = 0;
+    this.last5s = false;
+    this.fallbackPlayer?.stop();
+    const now = this.ctx?.currentTime ?? 0;
+    if (immediate) this.cleanupAllFadingChains(now);
     const chain = this.chain;
     if (!chain) return;
-    if (this.fade !== null) {
-      if (!immediate) return;
-      this.backend.cancelSchedule(this.fade);
-      this.fade = null;
-    }
+    this.chain = null;
     if (immediate) {
-      this.chain = null;
-      this.clean(chain);
+      this.stopChainImmediate(chain, now);
       return;
     }
-    const now = this.ctx!.currentTime;
-    chain[0].gain.cancelScheduledValues?.(now);
-    chain[0].gain.setValueAtTime(Math.max(chain[0].gain.value, 0.0001), now);
-    chain[0].gain.exponentialRampToValueAtTime(0.0001, now + BGM_FADE_SEC);
-    this.fade = this.backend.schedule(() => {
-      this.fade = null;
-      this.chain = null;
-      this.clean(chain);
-    }, BGM_CLEANUP_MS);
+    try {
+      const stopAt = now + HYBRID_BGM_SPEC.gameoverFadeSec + 0.01;
+      rampParam(chain.bgmBus.gain, now, 0.0001, now + HYBRID_BGM_SPEC.gameoverFadeSec, true, 0.0001);
+      if (chain.feverGain) rampParam(chain.feverGain.gain, now, 0, now + 0.08);
+      this.fadingChains.add(chain);
+      chain.bedSource.stop(stopAt);
+      chain.feverSource?.stop(stopAt);
+    } catch {
+      this.stopChainImmediate(chain, now);
+    }
   }
 
   public dispose(): void {
-    this.stopBgm(true);
-    if (this.ctx && this.ctx.state !== 'closed') {
-      swallowPromise(this.ctx.close?.());
-    }
-    this.ctx = null;
+    this.resetContextForRebuild();
+    try { this.fallbackPlayer?.dispose?.(); } catch { /* ignore */ }
+    this.fallbackPlayer = null;
+    this.cachedBedBytes = null;
+    this.cachedFeverBytes = null;
   }
 }
+
+export { ProceduralAudioCore as HybridAudioCore };

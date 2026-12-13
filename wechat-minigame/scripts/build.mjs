@@ -80,6 +80,8 @@ if (appId) projectConfig.appid = appId;
 writeFileSync(join(distDir, 'project.config.json'), `${JSON.stringify(projectConfig, null, 2)}\n`);
 
 const rosterSrc = join(repoRoot, 'src/assets/pixel-roster.png');
+const bgmBedSrc = join(repoRoot, 'src/assets/bgm-bed.mp3');
+const bgmFeverSrc = join(repoRoot, 'src/assets/bgm-fever.mp3');
 const shareCardRel = String(wechatConfig.shareCard || 'assets/share-5x4.png').replace(/^\/+/, '');
 const shareSrc = join(appRoot, shareCardRel);
 const licenseSrc = join(appRoot, 'assets/THIRD-PARTY-LICENSES.txt');
@@ -91,6 +93,8 @@ for (const reqPath of [rosterSrc, shareSrc, licenseSrc]) {
 }
 
 cpSync(rosterSrc, join(assetsOutDir, 'pixel-roster.png'));
+if (existsSync(bgmBedSrc)) cpSync(bgmBedSrc, join(assetsOutDir, 'bgm-bed.mp3'));
+if (existsSync(bgmFeverSrc)) cpSync(bgmFeverSrc, join(assetsOutDir, 'bgm-fever.mp3'));
 cpSync(shareSrc, join(distDir, shareCardRel));
 cpSync(licenseSrc, join(distDir, 'THIRD-PARTY-LICENSES.txt'));
 
