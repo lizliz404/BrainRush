@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { execFileSync, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -634,32 +634,68 @@ function inspectIntegratedMasterAsset() {
   }
   const bytes = statSync(assetPath).size;
   assert.ok(bytes > 0 && bytes <= 65 * 1024, `bgm-bed.mp3 (${bytes} B) must be <= 65 KB`);
-  const probe = execFileSync(
+
+  const raw = readFileSync(assetPath);
+  let frameOffset = 0;
+  if (raw.length >= 10 && raw.subarray(0, 3).toString('ascii') === 'ID3') {
+    const tagSize = ((raw[6] & 0x7f) << 21) | ((raw[7] & 0x7f) << 14) | ((raw[8] & 0x7f) << 7) | (raw[9] & 0x7f);
+    frameOffset = 10 + tagSize;
+  }
+  assert.ok(
+    frameOffset + 4 <= raw.length && raw[frameOffset] === 0xff && (raw[frameOffset + 1] & 0xe0) === 0xe0,
+    'bgm-bed.mp3 must begin with a valid MPEG audio frame sync',
+  );
+  const headerSlice = raw.subarray(frameOffset, Math.min(raw.length, frameOffset + 1024)).toString('latin1');
+  const hasXingOrInfo = headerSlice.includes('Xing') || headerSlice.includes('Info');
+  const hasLame = headerSlice.includes('LAME');
+  assert.ok(hasXingOrInfo && hasLame, 'bgm-bed.mp3 must preserve LAME Xing/Info gapless header');
+
+  let duration: number | null = null;
+  let lufs: number | null = null;
+  let truePeak: number | null = null;
+  const probeRun = spawnSync(
     'ffprobe',
     ['-v', 'error', '-show_entries', 'format=duration:stream=channels,sample_rate', '-of', 'json', assetPath],
     { encoding: 'utf8' },
   );
-  const parsed = JSON.parse(probe);
-  const duration = Number(parsed.format?.duration ?? 0);
-  assert.ok(duration >= 8.8 && duration <= 9.2, `bgm-bed.mp3 duration (${duration}s) must be ~9.0s (±0.5s wrap)`);
+  const probeErrCode = (probeRun.error as NodeJS.ErrnoException | undefined)?.code;
+  if (probeErrCode !== 'ENOENT') {
+    assert.equal(probeRun.status, 0, `ffprobe failed: ${probeRun.stderr}`);
+    const parsed = JSON.parse(probeRun.stdout || '{}');
+    duration = Number(parsed.format?.duration ?? 0);
+    assert.ok(duration >= 8.8 && duration <= 9.2, `bgm-bed.mp3 duration (${duration}s) must be ~9.0s (±0.5s wrap)`);
+  }
+
   const lufsRun = spawnSync(
     'ffmpeg',
     ['-hide_banner', '-nostats', '-i', assetPath, '-af', 'ebur128=peak=true', '-f', 'null', '-'],
     { encoding: 'utf8' },
   );
-  assert.equal(lufsRun.status, 0, `ffmpeg ebur128 failed: ${lufsRun.stderr}`);
-  const stderr = `${lufsRun.stdout || ''}\n${lufsRun.stderr || ''}`;
-  const iMatch = stderr.match(/Integrated loudness:\s*[\r\n]+\s*I:\s*(-?\d+(?:\.\d+)?)\s*LUFS/);
-  const tpMatch = stderr.match(/True peak:\s*[\r\n]+\s*Peak:\s*(-?\d+(?:\.\d+)?)\s*dBFS/);
-  const lufs = iMatch ? Number(iMatch[1]) : null;
-  const truePeak = tpMatch ? Number(tpMatch[1]) : null;
-  if (lufs !== null) {
-    assert.ok(lufs >= -19.0 && lufs <= -17.0, `bgm-bed.mp3 integrated LUFS (${lufs}) must be -18 ± 1 LU`);
+  const lufsErrCode = (lufsRun.error as NodeJS.ErrnoException | undefined)?.code;
+  if (lufsErrCode !== 'ENOENT') {
+    assert.equal(lufsRun.status, 0, `ffmpeg ebur128 failed: ${lufsRun.stderr}`);
+    const stderr = `${lufsRun.stdout || ''}\n${lufsRun.stderr || ''}`;
+    const iMatch = stderr.match(/Integrated loudness:\s*[\r\n]+\s*I:\s*(-?\d+(?:\.\d+)?)\s*LUFS/);
+    const tpMatch = stderr.match(/True peak:\s*[\r\n]+\s*Peak:\s*(-?\d+(?:\.\d+)?)\s*dBFS/);
+    lufs = iMatch ? Number(iMatch[1]) : null;
+    truePeak = tpMatch ? Number(tpMatch[1]) : null;
+    if (lufs !== null) {
+      assert.ok(lufs >= -19.0 && lufs <= -17.0, `bgm-bed.mp3 integrated LUFS (${lufs}) must be -18 ± 1 LU`);
+    }
+    if (truePeak !== null) {
+      assert.ok(truePeak <= -1.0, `bgm-bed.mp3 true peak (${truePeak} dBTP) must be <= -1.0 dBTP`);
+    }
   }
-  if (truePeak !== null) {
-    assert.ok(truePeak <= -1.0, `bgm-bed.mp3 true peak (${truePeak} dBTP) must be <= -1.0 dBTP`);
-  }
-  return { status: 'integrated', path: 'src/assets/bgm-bed.mp3', bytes, duration: round(duration, 3), lufs, truePeak };
+
+  return {
+    status: 'integrated',
+    path: 'src/assets/bgm-bed.mp3',
+    bytes,
+    xingLameHeader: true,
+    duration: duration !== null ? round(duration, 3) : null,
+    lufs,
+    truePeak,
+  };
 }
 
 export async function verifyAudioStructure() {
