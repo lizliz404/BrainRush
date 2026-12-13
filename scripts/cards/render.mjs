@@ -44,9 +44,9 @@ for (const slug of slugs) {
   await page.waitForTimeout(350);
   await page.screenshot({ path: `/tmp/card-${slug}.png` });
   await page.close();
-  // OG: 1200x630 PNG (share previews). Card: same art as a light webp for the hub grid.
+  // OG: 1200x630 PNG (share previews). Card: same art as a light 800x420 webp for the hub grid.
   execFileSync('magick', [`/tmp/card-${slug}.png`, '-resize', '1200x630', '-strip', `public/og/${slug}.png`]);
-  execFileSync('magick', [`/tmp/card-${slug}.png`, '-resize', '1200x630', '-strip', '-quality', '86', `public/cards/${slug}.webp`]);
+  execFileSync('cwebp', ['-quiet', '-m', '6', '-q', '76', '-resize', '800', '420', `public/og/${slug}.png`, '-o', `public/cards/${slug}.webp`]);
   if (errors.length > 0) {
     console.error(`✗ ${slug}: ${errors.join(' | ')}`);
     process.exitCode = 1;

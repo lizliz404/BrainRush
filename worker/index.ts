@@ -199,11 +199,17 @@ function relaxFrameAncestors(csp: string): string {
 const HSTS_HEADER = 'max-age=31536000; includeSubDomains';
 
 const isImmutableAssetPath = (pathname: string) =>
-  pathname.startsWith('/assets/') || /^\/play\/[^/]+\/assets\//.test(pathname);
+  pathname.startsWith('/assets/') ||
+  pathname.startsWith('/fonts/') ||
+  /^\/play\/[^/]+\/assets\//.test(pathname);
 
-const isCacheableMediaPath = (pathname: string) => /\.(?:png|webp|jpe?g|ico|svg)$/i.test(pathname);
+const isCacheableMediaPath = (pathname: string) => /\.(?:png|webp|jpe?g|ico|svg|woff2)$/i.test(pathname);
 
-function ensureHtmlCharset(headers: Headers) {
+function ensureTextCharset(headers: Headers, pathname: string) {
+  if (/\.md$/i.test(pathname)) {
+    headers.set('Content-Type', 'text/markdown; charset=utf-8');
+    return;
+  }
   const contentType = headers.get('Content-Type') ?? '';
   if (contentType.toLowerCase().includes('text/html') && !/charset=/i.test(contentType)) {
     headers.set('Content-Type', 'text/html; charset=utf-8');
@@ -228,7 +234,15 @@ function applyImmutableAssetCache(headers: Headers, status: number, pathname: st
   if (isCacheableMediaPath(pathname)) {
     const cacheControl = headers.get('Cache-Control') ?? '';
     if (!cacheControl || cacheControl.includes('max-age=0')) {
-      headers.set('Cache-Control', 'public, max-age=86400');
+      headers.set('Cache-Control', 'public, max-age=604800, stale-while-revalidate=86400');
+    }
+    return;
+  }
+
+  if (/\.md$/i.test(pathname)) {
+    const cacheControl = headers.get('Cache-Control') ?? '';
+    if (!cacheControl || cacheControl.includes('max-age=0')) {
+      headers.set('Cache-Control', 'public, max-age=3600, stale-while-revalidate=86400');
     }
   }
 }
@@ -238,7 +252,7 @@ function normalizePublicResponse(response: Response, pathname: string): Response
     headers.set('X-Content-Type-Options', 'nosniff');
     headers.set('Strict-Transport-Security', HSTS_HEADER);
     applyImmutableAssetCache(headers, response.status, pathname);
-    ensureHtmlCharset(headers);
+    ensureTextCharset(headers, pathname);
 
     if ((headers.get('Content-Type') ?? '').toLowerCase().includes('text/html')) {
       headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
@@ -258,7 +272,7 @@ function normalizePlayResponse(response: Response, pathname: string, slug: GameS
     headers.set('X-Content-Type-Options', 'nosniff');
     headers.set('Strict-Transport-Security', HSTS_HEADER);
     applyImmutableAssetCache(headers, response.status, pathname);
-    ensureHtmlCharset(headers);
+    ensureTextCharset(headers, pathname);
 
     if ((headers.get('Content-Type') ?? '').toLowerCase().includes('text/html')) {
       headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');

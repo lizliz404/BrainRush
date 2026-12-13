@@ -10,6 +10,8 @@ export function NotFoundPage() {
       image={`${siteUrl}/brain-rush-social.png`}
       schema={notFoundSchema()}
       robots="noindex, follow"
+      pageCss="404"
+      preloadDisplayFont
     >
       <div className="hub-shell">
         <header className="hub-header">

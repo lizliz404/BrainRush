@@ -143,6 +143,18 @@ function findGameNode(schemas: Array<Record<string, unknown>>): Record<string, u
   });
 }
 
+function findFaqNode(schemas: Array<Record<string, unknown>>): Record<string, unknown> | undefined {
+  return schemas.flatMap(schemaNodes).find((node) => schemaTypes(node).includes('FAQPage'));
+}
+
+function headOf(html: string): string {
+  return html.match(/<head\b[^>]*>([\s\S]*?)<\/head>/i)?.[0] ?? '';
+}
+
+function bodyOf(html: string): string {
+  return html.match(/<body\b[^>]*>([\s\S]*?)<\/body>/i)?.[0] ?? '';
+}
+
 async function readDist(file: string): Promise<string> {
   return readFile(path.join(distDir, file), 'utf8');
 }
@@ -229,13 +241,15 @@ async function verifyCanonicalPage(
     fail(`${file}: references deleted /hub/*.svg artwork`);
   }
 
-  const schemas = jsonLdBlocks(html, file);
-  if (JSON.stringify(schemas).includes('FAQPage')) {
-    fail(`${file}: contains deprecated FAQPage schema`);
+  const headHtml = headOf(html);
+  const bodyHtml = bodyOf(html);
+  if (/type=["']application\/ld\+json["']/i.test(headHtml)) {
+    fail(`${file}: JSON-LD must live at the end of <body>, not inside <head>`);
   }
+  const schemas = jsonLdBlocks(bodyHtml, file);
 
   if (!gameSlug) {
-    // Hub anti-slop regression gates
+    // Hub anti-slop & craft gates
     const headerMatch = html.match(/<header\b[^>]*>([\s\S]*?)<\/header>/i);
     if (!headerMatch) {
       fail(`${file}: missing <header> masthead`);
@@ -247,6 +261,13 @@ async function verifyCanonicalPage(
       if (headerHtml.includes('llms.txt') || headerHtml.includes('robots.txt')) {
         fail(`${file}: header must not include llms.txt or robots.txt`);
       }
+      if (!headerHtml.includes('data-plant')) {
+        fail(`${file}: header missing interactive plant micro-toy`);
+      }
+    }
+
+    if (!html.includes('class="hub-footer"') || !html.includes('https://lizliz.xyz/')) {
+      fail(`${file}: missing human sign-off footer with Liz links`);
     }
 
     if (/zero\s+ads,\s*zero\s+login/i.test(html)) {
@@ -258,7 +279,7 @@ async function verifyCanonicalPage(
       fail(`${file}: hoists ${imagePreloads.length} eager image preloads (max 2: icon + LCP card)`);
     }
 
-    const MAX_CARD_IMAGE_BYTES = 120 * 1024;
+    const MAX_CARD_IMAGE_BYTES = 50 * 1024;
     for (const game of games) {
       if (!machineReadableHtml.includes(`src="${game.cardImage}"`)) {
         fail(`${file}: missing card artwork ${game.cardImage}`);
@@ -267,18 +288,22 @@ async function verifyCanonicalPage(
         try {
           const info = await stat(assetFullPath);
           if (info.size > MAX_CARD_IMAGE_BYTES) {
-            fail(`${file}: card image ${game.cardImage} is ${(info.size / 1024).toFixed(1)} KB (cap 120 KB)`);
+            fail(`${file}: card image ${game.cardImage} is ${(info.size / 1024).toFixed(1)} KB (cap 50 KB)`);
           }
         } catch {
           fail(`${file}: card image file missing in dist: ${game.cardImage}`);
         }
       }
     }
-    pass(`${file}: clean header, <=2 image preloads (${imagePreloads.length}), and all ${games.length} card thumbnails <=120 KB`);
+    const headBytes = Buffer.byteLength(headHtml);
+    if (headBytes > 8 * 1024) {
+      fail(`${file}: <head> is ${headBytes} B (cap 8192 B; keep JSON-LD in <body>)`);
+    }
+    pass(`${file}: airy header+toy, human footer, ${headBytes} B <head>, body JSON-LD, <=2 image preloads (${imagePreloads.length}), all ${games.length} cards <=50 KB`);
   } else {
     const gameNode = findGameNode(schemas);
     if (!gameNode) {
-      fail(`${file}: JSON-LD missing co-typed VideoGame + WebApplication node`);
+      fail(`${file}: body JSON-LD missing co-typed VideoGame + WebApplication node`);
     } else {
       if (gameNode.url !== expectedCanonical) {
         fail(`${file}: VideoGame url is ${String(gameNode.url)}, expected ${expectedCanonical}`);
@@ -292,9 +317,10 @@ async function verifyCanonicalPage(
       if (gameNode.operatingSystem !== 'Any (Web Browser)') {
         fail(`${file}: operatingSystem is ${String(gameNode.operatingSystem)}, expected Any (Web Browser)`);
       }
+      if (!Array.isArray(gameNode.featureList) || gameNode.featureList.length === 0) {
+        fail(`${file}: VideoGame JSON-LD missing featureList mapped from mechanics`);
+      }
 
-      // The `#game` entity is shared with the noindex play shell, so the canonical page must
-      // declare every name the game is known by — not just the Chinese one.
       const expectedAliases = EXPECTED_GAME_ALIASES[gameSlug];
       const declared = gameNode.alternateName;
       const declaredAliases = (Array.isArray(declared) ? declared : declared == null ? [] : [declared]).map(String);
@@ -311,22 +337,28 @@ async function verifyCanonicalPage(
       }
     }
 
-    const iframeSrc = `src="/play/${gameSlug}/"`;
-    if (!html.includes(iframeSrc)) {
-      fail(`${file}: missing same-origin iframe ${iframeSrc}`);
-    }
-    if (
-      !html.includes('allow="autoplay; fullscreen; camera; microphone; gamepad"') ||
-      !/\ballowfullscreen\b/i.test(html)
-    ) {
-      fail(`${file}: iframe missing required allow/fullscreen attributes`);
-    }
-    if (!html.includes('window.location.search') || !html.includes('data-game-frame')) {
-      fail(`${file}: missing query-forwarding boot script`);
+    const faqNode = findFaqNode(schemas);
+    const faqEntities = faqNode && Array.isArray(faqNode.mainEntity) ? faqNode.mainEntity : [];
+    if (!faqNode || faqEntities.length < 4) {
+      fail(`${file}: body JSON-LD missing FAQPage with >= 4 structured Q&A entries (found ${faqEntities.length})`);
     }
 
-    // Zero-chrome anti-slop regression gates: zero floating back arrows or info pills on human stages
-    const forbiddenChromeTokens = [
+    // GEO Markdown alternate link in <head> + real dist/games/<slug>.md file
+    const mdHref = `/games/${gameSlug}.md`;
+    if (!headHtml.includes(`rel="alternate" type="text/markdown" href="${mdHref}"`)) {
+      fail(`${file}: <head> missing <link rel="alternate" type="text/markdown" href="${mdHref}">`);
+    }
+    try {
+      const mdContent = await readDist(`games/${gameSlug}.md`);
+      if (Buffer.byteLength(mdContent) < 800 || !mdContent.includes('## Controls') || !mdContent.includes('## FAQ')) {
+        fail(`dist/games/${gameSlug}.md: incomplete markdown knowledge file (${Buffer.byteLength(mdContent)} B)`);
+      }
+    } catch {
+      fail(`dist/games/${gameSlug}.md: missing GEO markdown file`);
+    }
+
+    // Zero human-visible clutter on game pages: zero chrome, zero colophon, zero AI manual, zero hidden div cloaking
+    const forbiddenGameTokens = [
       'data-focus-game',
       '>Focus</button>',
       'Raw player',
@@ -336,39 +368,61 @@ async function verifyCanonicalPage(
       'class="br-back"',
       'guide-disclosure',
       'guide-trigger',
+      'class="game-note"',
+      'id="about"',
+      'id="guide"',
+      'class="guide-shell"',
+      'machine-only',
+      '<h2>这是什么</h2>',
+      '<h2>几点技巧</h2>',
+      '<h2>为什么做成这样</h2>',
     ];
-    for (const token of forbiddenChromeTokens) {
+    for (const token of forbiddenGameTokens) {
       if (html.includes(token)) {
-        fail(`${file}: contains forbidden overlay chrome token "${token}"`);
+        fail(`${file}: contains forbidden human-visible chrome/colophon/manual token "${token}"`);
       }
     }
-
-    const bodyMatch = html.match(/<body\b[^>]*>([\s\S]*?)<section\b[^>]*class="game-stage"/i);
-    if (!bodyMatch || /<header\b/i.test(bodyMatch[1])) {
-      fail(`${file}: must start with full-bleed .game-stage with zero top chrome bar`);
+    if (/<main\b/i.test(bodyHtml)) {
+      fail(`${file}: game page must not render a visible <main> section below the stage`);
     }
 
-    const guideTag = machineReadableHtml.match(/<main\b[^>]*id=["']guide["'][^>]*>/i)?.[0];
-    if (!guideTag) {
-      fail(`${file}: missing <main id="guide"> holding the game's own guide`);
+    const headBytes = Buffer.byteLength(headHtml);
+    if (headBytes > 5 * 1024) {
+      fail(`${file}: <head> is ${headBytes} B (cap 5120 B; keep JSON-LD in <body>)`);
+    }
+
+    if (gameSlug === 'rush') {
+      if (/<iframe\b/i.test(html)) {
+        fail(`${file}: /rush/ must mount directly without an iframe`);
+      }
+      if (!html.includes('src="/play/rush/assets/') && !html.includes("src='/play/rush/assets/")) {
+        fail(`${file}: direct-mount /rush/ is missing /play/rush/assets/ module script`);
+      }
+      if (!html.includes('id="root"')) {
+        fail(`${file}: direct-mount /rush/ is missing #root mount point`);
+      }
+      pass(`${file}: direct-mount Brain Rush (${headBytes} B <head>, 0 iframe, body VideoGame+FAQPage JSON-LD, /games/rush.md)`);
     } else {
-      if (/\bhidden(?:\s*=|\s|>)/i.test(guideTag) || /aria-hidden=["']true["']/i.test(guideTag)) {
-        fail(`${file}: #guide must stay visible to humans (no hidden/aria-hidden)`);
+      const iframeSrc = `src="/play/${gameSlug}/"`;
+      if (!html.includes(iframeSrc)) {
+        fail(`${file}: missing same-origin iframe ${iframeSrc}`);
       }
-      if (/\bmachine-only\b/i.test(guideTag)) {
-        fail(`${file}: #guide must not be labelled machine-only; humans and crawlers read the same copy`);
+      if (
+        !html.includes('allow="autoplay; fullscreen; camera; microphone; gamepad"') ||
+        !/\ballowfullscreen\b/i.test(html)
+      ) {
+        fail(`${file}: iframe missing required allow/fullscreen attributes`);
       }
-      if (!html.slice(html.search(/class="game-stage"/)).includes('id="guide"')) {
-        fail(`${file}: #guide must follow .game-stage in normal document flow`);
+      if (!html.includes('location.search') || !html.includes('data-game-frame')) {
+        fail(`${file}: missing query-forwarding boot script`);
       }
-    }
 
-    for (const otherSlug of gameSlugs.filter((slug) => slug !== gameSlug)) {
-      if (!machineReadableHtml.includes(`href="/${otherSlug}/"`)) {
-        fail(`${file}: missing machine-readable cross-link to /${otherSlug}/`);
+      const bodyMatch = html.match(/<body\b[^>]*>([\s\S]*?)<section\b[^>]*class="game-stage"/i);
+      if (!bodyMatch || /<header\b/i.test(bodyMatch[1])) {
+        fail(`${file}: must start with full-bleed .game-stage with zero top chrome bar`);
       }
+      pass(`${file}: pure 100dvh stage (${headBytes} B <head>, 0 visible clutter, body VideoGame+FAQPage JSON-LD, /games/${gameSlug}.md)`);
     }
-    pass(`${file}: full-bleed stage plus the same guide humans and crawlers both read`);
   }
 
   return machineReadableCount;
@@ -423,13 +477,19 @@ async function verifyRobotsAndLlms() {
     if (missing.length > 0) {
       fail(`llms.txt: missing canonical URLs for ${missing.join(', ')}`);
     }
-    if (llms.includes(`${siteUrl}/games/`) || llms.includes(`${siteUrl}/play/`) || llms.includes('/zh/')) {
-      fail('llms.txt: contains split guide/play or fake zh URLs');
+    const missingMd = gameSlugs.filter((slug) => !llms.includes(`${siteUrl}/games/${slug}.md`));
+    if (missingMd.length > 0) {
+      fail(`llms.txt: missing /games/<slug>.md URLs for ${missingMd.join(', ')}`);
+    }
+    if (llms.includes(`${siteUrl}/play/`) || llms.includes('/zh/')) {
+      fail('llms.txt: contains internal /play/ or fake /zh/ URLs');
     }
     if (!llms.includes(`${siteUrl}/`)) {
       fail('llms.txt: missing hub URL');
     }
-    if (missing.length === 0) pass(`llms.txt: hub plus all ${games.length} canonical game URLs present`);
+    if (missing.length === 0 && missingMd.length === 0) {
+      pass(`llms.txt: hub plus all ${games.length} canonical URLs and /games/<slug>.md docs indexed`);
+    }
   } catch {
     fail('llms.txt: missing');
   }
@@ -461,8 +521,8 @@ async function verifyRushRuntime() {
 
 async function verifyHubCssAndIcons() {
   const hubCss = await readFile(path.join(root, 'src', 'hub', 'hub.css'), 'utf8');
-  if (/\.machine-only/i.test(hubCss)) {
-    fail('src/hub/hub.css: must not reintroduce .machine-only rules (hidden SEO copy is cloaking)');
+  if (/\.machine-only|\.game-note|\.guide-shell/i.test(hubCss)) {
+    fail('src/hub/hub.css: must not contain .machine-only, .game-note, or .guide-shell rules');
   }
   const gamePageRules = [...hubCss.matchAll(/([^{}]*is-game-page[^{}]*)\{([^}]*)\}/gi)];
   const locksGamePageScroll = gamePageRules.some(([, selector, body]) =>
@@ -470,10 +530,10 @@ async function verifyHubCssAndIcons() {
     && /body\.is-game-page/i.test(selector)
     && /\boverflow\s*:\s*hidden\b/i.test(body),
   );
-  if (locksGamePageScroll) {
-    fail('src/hub/hub.css: html/body.is-game-page must not lock overflow; the guide below the stage must stay scrollable');
+  if (!locksGamePageScroll) {
+    fail('src/hub/hub.css: html/body.is-game-page must lock overflow: hidden so game stages have zero vertical clutter/scroll');
   }
-  pass('src/hub/hub.css: no machine-only rules and the guide below the stage stays reachable');
+  pass('src/hub/hub.css: game pages locked to 100dvh overflow:hidden; zero machine-only/game-note/guide-shell rules');
 
   for (const iconFile of ['favicon.ico', 'apple-touch-icon.png']) {
     const full = path.join(distDir, iconFile);
@@ -486,19 +546,19 @@ async function verifyHubCssAndIcons() {
   }
   pass('dist/favicon.ico and dist/apple-touch-icon.png present');
 
-  for (const fontFile of [
-    'fonts/silkscreen-latin-700-normal.woff2',
-    'fonts/lxgw-wenkai.woff2',
-  ]) {
-    const full = path.join(distDir, fontFile);
-    try {
-      const info = await stat(full);
-      if (info.size === 0) fail(`dist/${fontFile}: file is empty`);
-    } catch {
-      fail(`dist/${fontFile}: missing`);
+  const silkscreenPath = path.join(distDir, 'fonts', 'silkscreen-latin-700-normal.woff2');
+  try {
+    const info = await stat(silkscreenPath);
+    if (info.size === 0) fail('dist/fonts/silkscreen-latin-700-normal.woff2: file is empty');
+  } catch {
+    fail('dist/fonts/silkscreen-latin-700-normal.woff2: missing');
+  }
+  for (const retiredFont of ['fonts/lxgw-wenkai.woff2', 'fonts/zcool-huangyou-ui.woff2']) {
+    if (await exists(path.join(distDir, retiredFont))) {
+      fail(`dist/${retiredFont}: retired heavy CJK webfont must not be shipped`);
     }
   }
-  pass('dist font assets for Silkscreen, JetBrains Mono Variable, and ZCOOL display are present');
+  pass('dist/fonts: single lightweight Silkscreen font (7.5 KB); heavy CJK webfonts absent');
 
   try {
     const notFoundHtml = await readDist('404.html');
@@ -602,11 +662,12 @@ async function verifyLive(baseUrl: string) {
 }
 
 async function verifyNoLegacyOutput() {
-  if (await exists(path.join(distDir, 'games'))) {
-    fail('dist/games: deprecated guide output must not exist');
-  } else {
-    pass('dist/games: absent');
+  for (const slug of gameSlugs) {
+    if (await exists(path.join(distDir, 'games', slug))) {
+      fail(`dist/games/${slug}: deprecated HTML guide directory must not exist`);
+    }
   }
+  pass(`dist/games/*.md: all ${gameSlugs.length} GEO markdown files verified; zero deprecated HTML guide dirs`);
 
   if (await exists(path.join(root, 'public', 'hub'))) {
     fail('public/hub: deleted legacy SVG directory still exists');
@@ -643,13 +704,13 @@ if (liveFlagIndex >= 0) {
   process.exit(0);
 }
 
-// The hub is intentionally card-led and concise; long per-card gray descriptions are not required visible copy.
+// Hub has masthead + plant toy + cards + human footer; game pages are pure 100dvh stages with sr-only H1 + body JSON-LD + /games/<slug>.md.
 machineReadableCounts['/'] = await verifyCanonicalPage('index.html', `${siteUrl}/`, 100);
 for (const slug of gameSlugs) {
   machineReadableCounts[`/${slug}/`] = await verifyCanonicalPage(
     `${slug}/index.html`,
     `${siteUrl}${canonicalPath(slug)}`,
-    500,
+    10,
     { gameSlug: slug },
   );
 }
@@ -673,5 +734,5 @@ if (failures.length > 0) {
 }
 
 console.log(
-  `\nPASS: all ${games.length + 1} canonical pages verified; sitemap URL count ${sitemapCount}; zero FAQPage; zero chrome slop; runtime embedded under ${gameSlugs.map((slug) => playPath(slug)).join(', ')}.`,
+  `\nPASS: all ${games.length + 1} canonical pages verified; sitemap URL count ${sitemapCount}; body VideoGame+FAQPage JSON-LD + /games/<slug>.md verified; 0 human-visible clutter on game stages.`,
 );

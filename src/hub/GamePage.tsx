@@ -3,35 +3,34 @@ import {
   absolute,
   canonicalPath,
   type GameEntry,
-  games,
+  gameMarkdownPath,
   gameSchema,
   playPath,
 } from './catalog.ts';
-import { Document, renderDocument } from './Document.tsx';
+import { Document, minifyCss, renderDocument } from './Document.tsx';
 
-function gameBootScript(): string {
-  return `(() => {
-  const frame = document.querySelector('[data-game-frame]');
-  if (!frame) return;
-  if (window.location.search) {
-    const src = frame.getAttribute('src') || '';
-    frame.src = src + (src.includes('?') ? '&' : '?') + window.location.search.slice(1);
-  }
-  frame.addEventListener('load', () => {
-    if (window.matchMedia('(pointer: fine)').matches) {
-      try { frame.focus({ preventScroll: true }); } catch (_) { frame.focus(); }
-    }
-  });
-  const scrollKeys = new Set([' ', 'Spacebar', 'ArrowDown', 'ArrowUp', 'PageDown', 'PageUp']);
-  window.addEventListener('keydown', (event) => {
-    if (window.scrollY !== 0) return;
-    if (!scrollKeys.has(event.key) && event.code !== 'Space') return;
-    const guide = document.getElementById('guide');
-    if (guide && document.activeElement && guide.contains(document.activeElement)) return;
-    event.preventDefault();
-  }, { passive: false });
-})();`;
+const gameBootScript = `(()=>{const f=document.querySelector('[data-game-frame]');if(!f)return;if(location.search){const s=f.getAttribute('src')||'';f.src=s+(s.includes('?')?'&':'?')+location.search.slice(1);}f.addEventListener('load',()=>{if(matchMedia('(pointer: fine)').matches){try{f.focus({preventScroll:true});}catch(_){f.focus();}}});const k=new Set([' ','Spacebar','ArrowDown','ArrowUp','PageDown','PageUp']);addEventListener('keydown',(e)=>{if(k.has(e.key)||e.code==='Space')e.preventDefault();},{passive:false});})();`;
+
+const rushBootCss = minifyCss(`
+html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #070b18; }
+.br-boot {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  background: linear-gradient(180deg, #070b18 0%, #0d152c 58%, #152040 100%);
 }
+.br-boot-mark { width: 64px; height: 64px; animation: br-boot-breathe 1.9s ease-in-out infinite; }
+.br-boot-dot { width: 6px; height: 6px; border-radius: 50%; background: #38bdf8; opacity: 0.5; animation: br-boot-breathe 1.9s ease-in-out infinite; }
+.br-boot-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.br-noscript { max-width: 520px; margin: 24vh auto 0; padding: 0 24px; color: #e2e8f0; font: 15px/1.7 system-ui, sans-serif; }
+.br-noscript a { color: #38bdf8; }
+@keyframes br-boot-breathe { 0%, 100% { opacity: 0.5; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .br-boot-mark, .br-boot-dot { animation: none; opacity: 0.8; } }
+`);
 
 export interface GamePageProps {
   game: GameEntry;
@@ -39,7 +38,6 @@ export interface GamePageProps {
 
 export function GamePage({ game }: GamePageProps) {
   const canonical = absolute(canonicalPath(game.slug));
-  const relatedGames = games.filter((candidate) => candidate.slug !== game.slug);
 
   return (
     <Document
@@ -48,8 +46,15 @@ export function GamePage({ game }: GamePageProps) {
       canonical={canonical}
       image={game.image}
       schema={gameSchema(game)}
+      themeColor={game.slug === 'pocket' ? '#efece5' : '#0b1120'}
+      markdownAlternate={gameMarkdownPath(game.slug)}
+      pageCss="game"
       bodyClass="is-game-page"
     >
+      <h1 className="sr-only">
+        {game.cardTitle}
+        {game.zhName ? ` · ${game.zhName}` : ''}
+      </h1>
       <section className="game-stage" data-game-slug={game.slug} aria-label={`Play ${game.cardTitle}`}>
         <iframe
           className="game-frame"
@@ -62,114 +67,58 @@ export function GamePage({ game }: GamePageProps) {
         />
         {game.slug === 'pocket' ? (
           <div className="game-boot" aria-hidden="true">
-            <div className="game-boot-inner">
-              <p className="game-boot-title">
-                GRID-<span>7</span>
-              </p>
-              <div className="game-boot-grid">
-                {Array.from({ length: 49 }, (_, index) => (
-                  <span
-                    key={index}
-                    style={{ animationDelay: `${((index % 7) + Math.floor(index / 7)) * -42}ms` }}
-                  />
-                ))}
-              </div>
-            </div>
+            <p className="game-boot-title">
+              GRID-<span>7</span>
+            </p>
           </div>
         ) : null}
       </section>
-
-      <script dangerouslySetInnerHTML={{ __html: gameBootScript() }} />
-
-      <main className="guide-shell" id="guide">
-        <nav className="guide-crumb" aria-label="Breadcrumb">
-          <a href="/">BrainRush</a>
-          <span aria-hidden="true">/</span>
-          <span>{game.cardTitle}</span>
-        </nav>
-
-        <header className="guide-hero">
-          <h1 id="game-title">
-            {game.cardTitle}
-            {game.zhName ? (
-              <span className="guide-h1-zh" lang="zh-CN">
-                {game.zhName}
-              </span>
-            ) : null}
-          </h1>
-          <p className="guide-lede" lang="zh-CN">
-            {game.summaryZh}
-          </p>
-        </header>
-
-        <div className="guide-grid">
-          <div>
-            <section className="guide-section">
-              <h2>这是什么</h2>
-              <p lang="zh-CN">{game.premiseZh}</p>
-            </section>
-
-            <section className="guide-section">
-              <h2>怎么玩</h2>
-              <ul className="guide-list">
-                {game.mechanics.map((item) => (
-                  <li key={item.zh} lang="zh-CN">
-                    {item.zh}
-                  </li>
-                ))}
-              </ul>
-            </section>
-
-            <section className="guide-section">
-              <h2>操作</h2>
-              <table className="controls-table">
-                <tbody>
-                  {game.controls.map(([input, , zh]) => (
-                    <tr key={input}>
-                      <td>{input}</td>
-                      <td lang="zh-CN">{zh}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </section>
-
-            <section className="guide-section">
-              <h2>几点技巧</h2>
-              <ul className="guide-list">
-                {game.tips.map((item) => (
-                  <li key={item.zh} lang="zh-CN">
-                    {item.zh}
-                  </li>
-                ))}
-              </ul>
-            </section>
-
-            <section className="guide-section">
-              <h2>为什么做成这样</h2>
-              <p lang="zh-CN">{game.devNoteZh}</p>
-            </section>
-          </div>
-
-          <aside className="guide-related" aria-labelledby="related-title">
-            <h2 id="related-title">还有这几个</h2>
-            <ul>
-              {relatedGames.map((candidate) => (
-                <li key={candidate.slug}>
-                  <a href={canonicalPath(candidate.slug)}>
-                    <strong>{candidate.cardTitle}</strong>
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </aside>
-        </div>
-
-      </main>
+      <script dangerouslySetInnerHTML={{ __html: gameBootScript }} />
     </Document>
   );
 }
 
 export function renderGamePage(game: GameEntry): string {
   return renderDocument(<GamePage game={game} />);
+}
+
+export function RushDirectPage({ game }: GamePageProps) {
+  const canonical = absolute(canonicalPath(game.slug));
+
+  return (
+    <Document
+      title={game.seoTitle}
+      description={game.seoDescription}
+      canonical={canonical}
+      image={game.image}
+      schema={gameSchema(game)}
+      themeColor="#070b18"
+      viewport="width=device-width, initial-scale=1.0, viewport-fit=cover"
+      markdownAlternate={gameMarkdownPath(game.slug)}
+      inlineCss={rushBootCss}
+    >
+      <h1 className="br-boot-sr">
+        {game.cardTitle}
+        {game.zhName ? ` · ${game.zhName}` : ''}
+      </h1>
+      <div id="root">
+        <div className="br-boot" role="status">
+          <img className="br-boot-mark" src="/brain-rush-icon.svg" width={64} height={64} alt="" />
+          <span className="br-boot-dot" aria-hidden="true" />
+          <span className="br-boot-sr">Loading Brain Rush</span>
+        </div>
+      </div>
+      <noscript>
+        <div className="br-noscript">
+          <p lang="zh-CN">
+            {game.summaryZh} <a href="/">BrainRush</a>
+          </p>
+        </div>
+      </noscript>
+    </Document>
+  );
+}
+
+export function renderRushDirectPage(game: GameEntry, runtimeHeadHtml: string): string {
+  return renderDocument(<RushDirectPage game={game} />, runtimeHeadHtml);
 }

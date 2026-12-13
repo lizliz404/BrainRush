@@ -2,15 +2,38 @@ import { readFileSync } from 'node:fs';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-const hubCss = readFileSync(new URL('./hub.css', import.meta.url), 'utf8');
+export function minifyCss(css: string): string {
+  return css
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/\s+/g, ' ')
+    .replace(/\s*([{}:;,>])\s*/g, '$1')
+    .replace(/;}/g, '}')
+    .trim();
+}
+
+const rawHubCss = readFileSync(new URL('./hub.css', import.meta.url), 'utf8');
+
+function parseCssSections(css: string): Record<string, string> {
+  const sections: Record<string, string> = {};
+  const parts = css.split(/\/\*\s*@section:([a-z0-9-]+)\s*\*\//i);
+  for (let i = 1; i < parts.length; i += 2) {
+    sections[parts[i]] = minifyCss(parts[i + 1] ?? '');
+  }
+  return sections;
+}
+
+const cssSections = parseCssSections(rawHubCss);
+export type PageCssKind = 'home' | 'game' | '404';
+const pageCssMap: Record<PageCssKind, string> = {
+  home: `${cssSections.base ?? ''}${cssSections.brand ?? ''}${cssSections.home ?? ''}`,
+  game: `${cssSections.base ?? ''}${cssSections.game ?? ''}`,
+  404: `${cssSections.base ?? ''}${cssSections.brand ?? ''}${cssSections['404'] ?? ''}`,
+};
 
 const safeJsonLd = (value: unknown): string =>
-  JSON.stringify(value, null, 2).replaceAll('<', '\\u003c');
+  JSON.stringify(value).replaceAll('<', '\\u003c');
 
-const gtagInit = `window.dataLayer = window.dataLayer || [];
-function gtag(){dataLayer.push(arguments);}
-gtag('js', new Date());
-gtag('config', 'G-TXVLTJJ878');`;
+const gtagInit = `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-TXVLTJJ878');`;
 
 export interface DocumentProps {
   title: string;
@@ -19,6 +42,12 @@ export interface DocumentProps {
   image: string;
   schema: unknown;
   robots?: string;
+  themeColor?: string;
+  viewport?: string;
+  preloadDisplayFont?: boolean;
+  markdownAlternate?: string;
+  pageCss?: PageCssKind;
+  inlineCss?: string;
   bodyClass?: string;
   children: React.ReactNode;
 }
@@ -30,25 +59,42 @@ export function Document({
   image,
   schema,
   robots = 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
+  themeColor = '#f7f3ec',
+  viewport = 'width=device-width, initial-scale=1.0',
+  preloadDisplayFont = false,
+  markdownAlternate,
+  pageCss = 'home',
+  inlineCss,
   bodyClass,
   children,
 }: DocumentProps) {
+  const resolvedCss = inlineCss ?? pageCssMap[pageCss];
+
   return (
     <html lang="en">
       <head>
         <meta charSet="UTF-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <meta name="viewport" content={viewport} />
         <title>{title}</title>
         <meta name="description" content={description} />
         <meta name="robots" content={robots} />
-        <meta name="theme-color" content="#070b18" />
+        <meta name="theme-color" content={themeColor} />
         {canonical ? <link rel="canonical" href={canonical} /> : null}
-        <link rel="preload" href="/fonts/silkscreen-latin-700-normal.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
-        <link rel="preload" href="/fonts/lxgw-wenkai.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+        {markdownAlternate ? (
+          <link rel="alternate" type="text/markdown" href={markdownAlternate} />
+        ) : null}
+        {preloadDisplayFont ? (
+          <link
+            rel="preload"
+            href="/fonts/silkscreen-latin-700-normal.woff2"
+            as="font"
+            type="font/woff2"
+            crossOrigin="anonymous"
+          />
+        ) : null}
         <link rel="icon" href="/favicon.ico" sizes="32x32" />
         <link rel="icon" href="/brain-rush-icon.svg" type="image/svg+xml" />
         <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
-        <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
         <meta property="og:type" content="website" />
         <meta property="og:site_name" content="BrainRush" />
         <meta property="og:title" content={title} />
@@ -61,20 +107,25 @@ export function Document({
         <meta name="twitter:title" content={title} />
         <meta name="twitter:description" content={description} />
         <meta name="twitter:image" content={image} />
+        <script async src="https://www.googletagmanager.com/gtag/js?id=G-TXVLTJJ878" />
+        <script dangerouslySetInnerHTML={{ __html: gtagInit }} />
+        <style dangerouslySetInnerHTML={{ __html: resolvedCss }} />
+      </head>
+      <body className={bodyClass}>
+        {children}
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: safeJsonLd(schema) }}
         />
-        <script async src="https://www.googletagmanager.com/gtag/js?id=G-TXVLTJJ878" />
-        <script dangerouslySetInnerHTML={{ __html: gtagInit }} />
-        <style dangerouslySetInnerHTML={{ __html: hubCss }} />
-      </head>
-      <body className={bodyClass}>{children}</body>
+      </body>
     </html>
   );
 }
 
-
-export function renderDocument(element: React.ReactElement): string {
-  return `<!doctype html>\n${renderToStaticMarkup(element)}\n`;
+export function renderDocument(element: React.ReactElement, earlyHeadHtml?: string): string {
+  let html = `<!doctype html>\n${renderToStaticMarkup(element)}\n`;
+  if (earlyHeadHtml) {
+    html = html.replace('<title>', `${earlyHeadHtml}<title>`);
+  }
+  return html;
 }
