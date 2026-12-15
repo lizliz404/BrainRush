@@ -23,9 +23,10 @@ function parseCssSections(css: string): Record<string, string> {
 }
 
 const cssSections = parseCssSections(rawHubCss);
+export const hubHomeCss = cssSections.home ?? '';
 export type PageCssKind = 'home' | 'game' | '404';
 const pageCssMap: Record<PageCssKind, string> = {
-  home: `${cssSections.base ?? ''}${cssSections.brand ?? ''}${cssSections.home ?? ''}`,
+  home: `${cssSections.base ?? ''}${cssSections.brand ?? ''}`,
   game: `${cssSections.base ?? ''}${cssSections.game ?? ''}`,
   404: `${cssSections.base ?? ''}${cssSections.brand ?? ''}${cssSections['404'] ?? ''}`,
 };
@@ -47,6 +48,7 @@ export interface DocumentProps {
   preloadDisplayFont?: boolean;
   markdownAlternate?: string;
   pageCss?: PageCssKind;
+  externalCssHref?: string;
   inlineCss?: string;
   bodyClass?: string;
   children: React.ReactNode;
@@ -64,6 +66,7 @@ export function Document({
   preloadDisplayFont = false,
   markdownAlternate,
   pageCss = 'home',
+  externalCssHref,
   inlineCss,
   bodyClass,
   children,
@@ -95,6 +98,7 @@ export function Document({
         <link rel="icon" href="/favicon.ico" sizes="32x32" />
         <link rel="icon" href="/brain-rush-icon.svg" type="image/svg+xml" />
         <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+        {externalCssHref ? <link rel="stylesheet" href={externalCssHref} /> : null}
         <meta property="og:type" content="website" />
         <meta property="og:site_name" content="BrainRush" />
         <meta property="og:title" content={title} />
