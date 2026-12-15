@@ -553,7 +553,7 @@ body.is-game-page {
 }
 
 .game-stage[data-game-slug="pocket"] {
-  background: #efece5;
+  background: #e8e4dc;
 }
 
 .game-boot {
@@ -562,19 +562,37 @@ body.is-game-page {
   z-index: 0;
   display: grid;
   place-items: center;
-  background: #efece5;
-  color: #1e2926;
+  background: #e8e4dc;
 }
 
-.game-boot-title {
-  margin: 0;
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
+.game-boot-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #e04a2e;
+  box-shadow: 0 0 0 0 rgba(224, 74, 46, 0.4);
+  animation: game-boot-pulse 1.4s cubic-bezier(0.23, 1, 0.32, 1) infinite;
 }
 
-.game-boot-title span {
-  color: #e8643c;
+@keyframes game-boot-pulse {
+  0% {
+    transform: scale(0.85);
+    box-shadow: 0 0 0 0 rgba(224, 74, 46, 0.42);
+  }
+  70% {
+    transform: scale(1);
+    box-shadow: 0 0 0 18px rgba(224, 74, 46, 0);
+  }
+  100% {
+    transform: scale(0.85);
+    box-shadow: 0 0 0 0 rgba(224, 74, 46, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game-boot-dot {
+    animation: none;
+  }
 }
 
 /* @section:404 */
