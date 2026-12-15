@@ -17,8 +17,30 @@ import {
 } from '../canvas-kit/primitives';
 import { DEFAULT_TUNING } from '../game/constants';
 import { getArenaTheme } from '../game/themes';
-import { getShellCopy } from './copy';
-import type { ShellViewState } from './types';
+import type { ShellLang, ShellViewState } from './types';
+
+const TUNING_COPY: Record<ShellLang, Record<string, string>> = {
+  en: {
+    tuningTitle: 'Practice & Arena Feel', presets: 'Quick Presets', presetBalanced: 'Balanced',
+    presetAdd20: 'Add ≤20', presetMulDiv: '× ÷ ≤20', operations: 'Operations', opMixed: 'Mixed',
+    opAddSub: '+ / −', opMulDiv: '× / ÷', range: 'Range', rangeAuto: 'Adaptive', range10: '≤ 10',
+    range20: '≤ 20', range50: 'Above 50', remainders: 'Remainders', negatives: 'Negatives',
+    wordDirection: 'Direction', dirMixed: 'Mixed', dirEnZh: 'EN → ZH', dirZhEn: 'ZH → EN',
+    on: 'ON', off: 'OFF', feelSection: 'Arena Feel', more: 'More', less: 'Less', lanes: 'Answers',
+    slow: 'Chill', normal: 'Snappy', fast: 'Turbo', done: 'Done',
+    mathClassicNote: 'Math topic filters apply in Classic (60s & Daily stay standard)',
+  },
+  zh: {
+    tuningTitle: '题型与手感设置', presets: '快捷方案', presetBalanced: '均衡',
+    presetAdd20: '20内加减', presetMulDiv: '20内乘除', operations: '运算类型', opMixed: '混合',
+    opAddSub: '加减', opMulDiv: '乘除', range: '数值范围', rangeAuto: '渐进', range10: '10以内',
+    range20: '20以内', range50: '50以上', remainders: '带余数', negatives: '含负数',
+    wordDirection: '出题方向', dirMixed: '中英混合', dirEnZh: '英 → 中', dirZhEn: '中 → 英',
+    on: '开', off: '关', feelSection: '手感调节', more: '更多', less: '收起', lanes: '答案数',
+    slow: '舒缓', normal: '爽快', fast: '极速', done: '完成',
+    mathClassicNote: '题型筛选仅作用于「经典闯关」（60秒与每日同题公平）',
+  },
+};
 
 export interface TuningModalActions {
   onChangeTuning: (next: GameTuning) => void;
@@ -48,7 +70,7 @@ export function renderTuningModal(
 ): void {
   const { viewport: vp, lang } = state;
   const theme = getArenaTheme(state.progress.selectedWorld);
-  const copy = getShellCopy(lang);
+  const copy = TUNING_COPY[lang];
 
   registry.clear();
   drawModalScrim(ctx, vp.width, vp.height, 0.66, registry, actions.onClose);
@@ -148,6 +170,17 @@ export function renderTuningModal(
         11,
       ),
     );
+    rows.push({
+      h: 15,
+      gap: 10,
+      draw: (y) => {
+        ctx.fillStyle = theme.uiMuted;
+        ctx.font = `500 11px ${SANS_FONT}`;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'top';
+        ctx.fillText(copy.mathClassicNote, innerX, y, innerW);
+      },
+    });
   } else {
     const dirs: Array<{ key: string; label: string; val: WordDirectionMode }> = [
       { key: 'mixed', label: copy.dirMixed, val: WordDirectionMode.MIXED },

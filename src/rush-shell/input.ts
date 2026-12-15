@@ -4,7 +4,7 @@ import type { ShellPlatformAdapter, ShellViewState } from './types';
 
 export interface KeyInputHooks {
   onSelectSubject: (s: SubjectMode) => void;
-  onStartQuick60: () => void;
+  onStartSelected: () => void;
   onAcceptRival: () => void;
   onRestartRematch: () => void;
   onPause: () => void;
@@ -71,7 +71,7 @@ export function dispatchShellKeyDown(
     else if (code === 'Digit2') hooks.onSelectSubject(SubjectMode.WORD);
     else if (code === 'Space' || code === 'Enter') {
       if (state.rivalChallenge) hooks.onAcceptRival();
-      else hooks.onStartQuick60();
+      else hooks.onStartSelected();
     }
     return;
   }

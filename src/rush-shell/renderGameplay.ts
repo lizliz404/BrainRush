@@ -341,15 +341,22 @@ export function renderGameplayView(
   // not on screen, cannot be checked, and the result is already stated once on the
   // game-over card. The challenge link itself says "same questions" in plain words.
 
-  // 6. Bottom Cue Band — the only text allowed below the play field.
-  // Keyboard desktops only, one short line: this is the only place the lane and slam keys
-  // are taught. A phone viewport never sees it, even when the browser mis-reports touch
-  // support, and a touch session gets no mid-run prose because "tap a tile" is self-evident.
-  const showCue = state.gameState === GameState.PLAYING && showLaneKeys && vp.isDesktop;
-  if (showCue) {
-    const hintText = state.inputDevice === 'wasd' ? copy.hintWasd : copy.hintArrows;
+  // 6. Bottom Cue Band — desktop keyboard hint, or a one-wave touch hint for brand-new players.
+  const showDesktopCue = state.gameState === GameState.PLAYING && showLaneKeys && vp.isDesktop;
+  const showFirstWaveTouchCue =
+    state.gameState === GameState.PLAYING &&
+    state.progress.totalSolved === 0 &&
+    snap.score === 0 &&
+    sim.waveId <= 1 &&
+    (!showLaneKeys || !vp.isDesktop);
+  if (showDesktopCue || showFirstWaveTouchCue) {
+    const hintText = showDesktopCue
+      ? state.inputDevice === 'wasd'
+        ? copy.hintWasd
+        : copy.hintArrows
+      : copy.hintTouchWave1;
     ctx.save();
-    ctx.globalAlpha = 0.72;
+    ctx.globalAlpha = showDesktopCue ? 0.72 : 0.78;
     ctx.fillStyle = theme.uiMuted;
     ctx.font = `600 12px ${SANS_FONT}`;
     ctx.textAlign = 'center';

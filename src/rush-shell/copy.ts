@@ -15,6 +15,14 @@ export interface ShellCopy {
   dailyMode: string;
   dailyStreak: (n: number) => string;
   classicMode: string;
+  startQuick60: string;
+  startDaily60: string;
+  startClassic: string;
+  cueFirstTime: string;
+  cueQuick60: string;
+  cueDaily60: string;
+  cueClassic: (lives: number) => string;
+  hintTouchWave1: string;
   heroesTab: string;
   worldsTab: string;
   customizeBtn: string;
@@ -26,8 +34,6 @@ export interface ShellCopy {
   rivalBannerSub: (score: number) => string;
   acceptDuel: string;
   dismiss: string;
-  rivalWon: (score: number, target: number) => string;
-  rivalLost: (score: number, target: number) => string;
   unlockToast: (req: string, prog: number, target: number) => string;
   loadingWord: string;
   hintWasd: string;
@@ -36,58 +42,10 @@ export interface ShellCopy {
   resume: string;
   restart: string;
   mainMenu: string;
-  runComplete: string;
-  outOfLives: string;
-  drillComplete: string;
-  newBest: string;
-  solved: string;
-  accuracy: string;
-  maxStreak: string;
-  best: string;
-  gapToBest: (n: number) => string;
-  gapToRank: (n: number, grade: string) => string;
-  unlockedBanner: string;
-  equip: string;
-  equipped: string;
-  revengeDrill: (n: number) => string;
-  rescueTimed: string;
-  rescueClassic: string;
-  playAgain: string;
-  duelFriend: string;
   shareGroup: string;
   shareCopiedToast: string;
   shareDoneToast: string;
   favoritesToast: string;
-  tuningTitle: string;
-  presets: string;
-  presetBalanced: string;
-  presetAdd20: string;
-  presetMulDiv: string;
-  operations: string;
-  opMixed: string;
-  opAddSub: string;
-  opMulDiv: string;
-  range: string;
-  rangeAuto: string;
-  range10: string;
-  range20: string;
-  range50: string;
-  remainders: string;
-  negatives: string;
-  wordDirection: string;
-  dirMixed: string;
-  dirEnZh: string;
-  dirZhEn: string;
-  on: string;
-  off: string;
-  feelSection: string;
-  more: string;
-  less: string;
-  lanes: string;
-  slow: string;
-  normal: string;
-  fast: string;
-  done: string;
   close: string;
   undo: string;
   dataCleared: string;
@@ -102,6 +60,14 @@ const EN_COPY: ShellCopy = {
   dailyMode: 'Daily Challenge',
   dailyStreak: (n) => `${n}d streak`,
   classicMode: 'Classic',
+  startQuick60: 'Start 60s Sprint',
+  startDaily60: 'Start Daily Challenge',
+  startClassic: 'Start Classic Run',
+  cueFirstTime: 'Pick options below & hit Start · catch right answers',
+  cueQuick60: '60s unlimited lives · mistakes saved automatically',
+  cueDaily60: 'Same daily set for everyone · compare every day',
+  cueClassic: (lives) => `${lives} lives · custom math topics apply in Settings`,
+  hintTouchWave1: 'Tap a lane below to catch · tap again to drop',
   heroesTab: 'Heroes',
   worldsTab: 'Worlds',
   customizeBtn: 'Style',
@@ -112,8 +78,6 @@ const EN_COPY: ShellCopy = {
   rivalBannerSub: (s) => `They scored ${s} in 60s · same questions`,
   acceptDuel: 'Take the challenge',
   dismiss: '×',
-  rivalWon: (s, t) => `You beat it: ${s} vs ${t}`,
-  rivalLost: (s, t) => `Didn't beat it: ${s} vs ${t}`,
   unlockToast: (req, p, t) => `Unlock: ${req} (${p}/${t})`,
   loadingWord: 'Loading words…',
   hintWasd: 'A / D move · Space slam',
@@ -122,58 +86,10 @@ const EN_COPY: ShellCopy = {
   resume: 'Resume',
   restart: 'Restart Run',
   mainMenu: 'Menu',
-  runComplete: 'Sprint Complete',
-  outOfLives: 'Out of Lives',
-  drillComplete: 'Mistakes Cleared',
-  newBest: 'NEW BEST',
-  solved: 'SOLVED',
-  accuracy: 'ACCURACY',
-  maxStreak: 'STREAK',
-  best: 'BEST',
-  gapToBest: (n) => `Only ${n} away from Personal Best!`,
-  gapToRank: (n, g) => `Only ${n} more for ${g}-Rank!`,
-  unlockedBanner: 'NEW UNLOCK!',
-  equip: 'Equip',
-  equipped: 'Active',
-  revengeDrill: (n) => `Revenge Drill (${n} ${n === 1 ? 'mistake' : 'mistakes'})`,
-  rescueTimed: '▶ Watch Ad · +15s Overtime',
-  rescueClassic: '▶ Watch Ad · Revive & Continue',
-  playAgain: 'Play Again',
-  duelFriend: 'Challenge a friend',
   shareGroup: 'Group Rank',
   shareCopiedToast: 'Challenge link copied — send to a friend!',
   shareDoneToast: 'Challenge shared!',
   favoritesToast: 'Add to Favorites for instant daily sprints!',
-  tuningTitle: 'Practice & Arena Feel',
-  presets: 'Quick Presets',
-  presetBalanced: 'Balanced',
-  presetAdd20: 'Add ≤20',
-  presetMulDiv: '× ÷ ≤20',
-  operations: 'Operations',
-  opMixed: 'Mixed',
-  opAddSub: '+ / −',
-  opMulDiv: '× / ÷',
-  range: 'Range',
-  rangeAuto: 'Adaptive',
-  range10: '≤ 10',
-  range20: '≤ 20',
-  range50: 'Above 50',
-  remainders: 'Remainders',
-  negatives: 'Negatives',
-  wordDirection: 'Direction',
-  dirMixed: 'Mixed',
-  dirEnZh: 'EN → ZH',
-  dirZhEn: 'ZH → EN',
-  on: 'ON',
-  off: 'OFF',
-  feelSection: 'Arena Feel',
-  more: 'More',
-  less: 'Less',
-  lanes: 'Answers',
-  slow: 'Chill',
-  normal: 'Snappy',
-  fast: 'Turbo',
-  done: 'Done',
   close: 'Close',
   undo: 'Undo',
   dataCleared: 'Local data reset.',
@@ -188,6 +104,14 @@ const ZH_COPY: ShellCopy = {
   dailyMode: '每日挑战',
   dailyStreak: (n) => `连签 ${n} 天`,
   classicMode: '经典闯关',
+  startQuick60: '开始 60 秒冲刺',
+  startDaily60: '开始每日挑战',
+  startClassic: '开始经典闯关',
+  cueFirstTime: '选好选项点下方开始 · 左右接住正确答案',
+  cueQuick60: '60 秒不扣命，错题自动记入错题本',
+  cueDaily60: '全员今日同题 · 每天可对比进步',
+  cueClassic: (lives) => `${lives} 条命稳打 · 支持设置里自定义题型`,
+  hintTouchWave1: '点下方轨道移动接答案 · 再点脚下加速',
   heroesTab: '像素角色',
   worldsTab: '场景皮肤',
   customizeBtn: '外观',
@@ -198,8 +122,6 @@ const ZH_COPY: ShellCopy = {
   rivalBannerSub: (s) => `60 秒答对 ${s} 题 · 同一套题`,
   acceptDuel: '接招 · 60 秒同题开冲',
   dismiss: '×',
-  rivalWon: (s, t) => `超过了：${s} : ${t}`,
-  rivalLost: (s, t) => `没超过：${s} : ${t}`,
   unlockToast: (req, p, t) => `解锁：${req}（${p}/${t}）`,
   loadingWord: '正在加载词库…',
   hintWasd: 'A / D 移动 · 空格速降',
@@ -208,58 +130,10 @@ const ZH_COPY: ShellCopy = {
   resume: '继续冲刺',
   restart: '重开本局',
   mainMenu: '返回主页',
-  runComplete: '本局结算',
-  outOfLives: '没命了',
-  drillComplete: '错题清零',
-  newBest: '破纪录',
-  solved: '答对',
-  accuracy: '正确率',
-  maxStreak: '最高连击',
-  best: '最高分',
-  gapToBest: (n) => `只差 ${n} 题打破个人纪录！`,
-  gapToRank: (n, g) => `再多答 ${n} 题冲上 ${g} 级！`,
-  unlockedBanner: '新解锁！',
-  equip: '立即换上',
-  equipped: '已装备',
-  revengeDrill: (n) => `错题复仇（${n} 题）`,
-  rescueTimed: '▶ 看视频 +15 秒加时冲刺',
-  rescueClassic: '▶ 看视频满血复活继续',
-  playAgain: '再来一局',
-  duelFriend: '好友同题 PK',
   shareGroup: '发到群里比一比',
   shareCopiedToast: '同题挑战链接已复制，快发给好友！',
   shareDoneToast: '已分享同题挑战！',
   favoritesToast: '点右上角「···」添加到我的小程序，明天秒开！',
-  tuningTitle: '题型与手感设置',
-  presets: '快捷方案',
-  presetBalanced: '均衡',
-  presetAdd20: '20内加减',
-  presetMulDiv: '20内乘除',
-  operations: '运算类型',
-  opMixed: '混合',
-  opAddSub: '加减',
-  opMulDiv: '乘除',
-  range: '数值范围',
-  rangeAuto: '渐进',
-  range10: '10以内',
-  range20: '20以内',
-  range50: '50以上',
-  remainders: '带余数',
-  negatives: '含负数',
-  wordDirection: '出题方向',
-  dirMixed: '中英混合',
-  dirEnZh: '英 → 中',
-  dirZhEn: '中 → 英',
-  on: '开',
-  off: '关',
-  feelSection: '手感调节',
-  more: '更多',
-  less: '收起',
-  lanes: '答案数',
-  slow: '舒缓',
-  normal: '爽快',
-  fast: '极速',
-  done: '完成',
   close: '关闭',
   undo: '撤销',
   dataCleared: '本机数据已重置',
