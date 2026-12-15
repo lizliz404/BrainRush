@@ -2,6 +2,7 @@ import { copyFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { games, llmsTxt, renderGameMarkdown, robotsTxt, sitemapXml } from '../src/hub/catalog.ts';
 import { renderGamePage, renderRushDirectPage } from '../src/hub/GamePage.tsx';
+import { hubHomeCss } from '../src/hub/Document.tsx';
 import { renderHomePage } from '../src/hub/HomePage.tsx';
 import { renderNotFoundPage } from '../src/hub/NotFoundPage.tsx';
 
@@ -38,11 +39,18 @@ async function copyPublicAssets() {
   await mkdir(ogDistDir, { recursive: true });
   await mkdir(fontsDistDir, { recursive: true });
 
-  // Single lightweight pixel brand font (7.5 KB). Body text uses native OS sans (0 KB).
-  await copyFile(
-    path.join(root, 'node_modules/@fontsource/silkscreen/files/silkscreen-latin-700-normal.woff2'),
-    path.join(fontsDistDir, 'silkscreen-latin-700-normal.woff2'),
-  );
+  // Brand fonts reused from the gameplay bundle: Silkscreen 400/700 (pixel display) + JetBrains Mono variable (UI mono).
+  const fontFiles: Array<[string, string]> = [
+    ['node_modules/@fontsource/silkscreen/files/silkscreen-latin-700-normal.woff2', 'silkscreen-latin-700-normal.woff2'],
+    ['node_modules/@fontsource/silkscreen/files/silkscreen-latin-400-normal.woff2', 'silkscreen-latin-400-normal.woff2'],
+    [
+      'node_modules/@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2',
+      'jetbrains-mono-latin-wght-normal.woff2',
+    ],
+  ];
+  for (const [src, dest] of fontFiles) {
+    await copyFile(path.join(root, src), path.join(fontsDistDir, dest));
+  }
 
   const rushRuntimeAssets = [
     'brain-rush-icon.svg',
@@ -102,6 +110,7 @@ async function main() {
   const rushRuntimeHeadHtml = extractRushRuntimeHeadTags(playRushHtml);
 
   await writeFile(path.join(distDir, 'index.html'), renderHomePage());
+  await writeFile(path.join(distDir, 'hub.css'), hubHomeCss);
   const gamesMdDir = path.join(distDir, 'games');
   await mkdir(gamesMdDir, { recursive: true });
   for (const game of games) {

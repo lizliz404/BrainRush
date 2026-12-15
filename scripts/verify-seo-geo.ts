@@ -261,13 +261,22 @@ async function verifyCanonicalPage(
       if (headerHtml.includes('llms.txt') || headerHtml.includes('robots.txt')) {
         fail(`${file}: header must not include llms.txt or robots.txt`);
       }
-      if (!headerHtml.includes('data-plant')) {
-        fail(`${file}: header missing interactive plant micro-toy`);
+      if (headerHtml.includes('data-plant')) {
+        fail(`${file}: plant toy must live in the footer, not the masthead header`);
       }
     }
 
-    if (!html.includes('class="hub-footer"') || !html.includes('https://lizliz.xyz/')) {
+    const footerMatch = html.match(/<footer\b[^>]*>([\s\S]*?)<\/footer>/i);
+    if (!footerMatch) {
       fail(`${file}: missing human sign-off footer with Liz links`);
+    } else {
+      const footerHtml = footerMatch[1];
+      if (!footerHtml.includes('data-plant')) {
+        fail(`${file}: footer missing interactive pixel plant toy`);
+      }
+      if (!footerHtml.includes('https://lizliz.xyz/')) {
+        fail(`${file}: footer missing Liz sign-off links`);
+      }
     }
 
     if (/zero\s+ads,\s*zero\s+login/i.test(html)) {
@@ -299,7 +308,7 @@ async function verifyCanonicalPage(
     if (headBytes > 8 * 1024) {
       fail(`${file}: <head> is ${headBytes} B (cap 8192 B; keep JSON-LD in <body>)`);
     }
-    pass(`${file}: airy header+toy, human footer, ${headBytes} B <head>, body JSON-LD, <=2 image preloads (${imagePreloads.length}), all ${games.length} cards <=50 KB`);
+    pass(`${file}: clean masthead header, footer plant toy + human links, ${headBytes} B <head>, body JSON-LD, <=2 image preloads (${imagePreloads.length}), all ${games.length} cards <=50 KB`);
   } else {
     const gameNode = findGameNode(schemas);
     if (!gameNode) {
@@ -546,19 +555,34 @@ async function verifyHubCssAndIcons() {
   }
   pass('dist/favicon.ico and dist/apple-touch-icon.png present');
 
-  const silkscreenPath = path.join(distDir, 'fonts', 'silkscreen-latin-700-normal.woff2');
-  try {
-    const info = await stat(silkscreenPath);
-    if (info.size === 0) fail('dist/fonts/silkscreen-latin-700-normal.woff2: file is empty');
-  } catch {
-    fail('dist/fonts/silkscreen-latin-700-normal.woff2: missing');
+  const hubFonts = [
+    'fonts/silkscreen-latin-700-normal.woff2',
+    'fonts/silkscreen-latin-400-normal.woff2',
+    'fonts/jetbrains-mono-latin-wght-normal.woff2',
+  ];
+  for (const fontFile of hubFonts) {
+    try {
+      const info = await stat(path.join(distDir, fontFile));
+      if (info.size === 0) fail(`dist/${fontFile}: file is empty`);
+    } catch {
+      fail(`dist/${fontFile}: missing`);
+    }
   }
   for (const retiredFont of ['fonts/lxgw-wenkai.woff2', 'fonts/zcool-huangyou-ui.woff2']) {
     if (await exists(path.join(distDir, retiredFont))) {
       fail(`dist/${retiredFont}: retired heavy CJK webfont must not be shipped`);
     }
   }
-  pass('dist/fonts: single lightweight Silkscreen font (7.5 KB); heavy CJK webfonts absent');
+  pass('dist/fonts: Silkscreen 400/700 + JetBrains Mono variable emitted; heavy CJK webfonts absent');
+
+  try {
+    const hubCss = await readDist('hub.css');
+    if (hubCss.length === 0) fail('dist/hub.css: file is empty');
+    else if (!hubCss.includes('.plant-toy')) fail('dist/hub.css: missing plant toy styles');
+    else pass(`dist/hub.css: ${Buffer.byteLength(hubCss)} B home stylesheet emitted`);
+  } catch {
+    fail('dist/hub.css: missing');
+  }
 
   try {
     const notFoundHtml = await readDist('404.html');
