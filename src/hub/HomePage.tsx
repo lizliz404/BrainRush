@@ -204,7 +204,7 @@ export function HomePage() {
   return (
     <Document
       title="BrainRush — 7 Free Ad-Free Browser Games (Instant Play)"
-      description="Seven free, ad-free browser games by Liz: Flappy FPV, Afterbell, Rewire City, Brain Rush, HoloPinch, Trauma, and GRID-7 · Pocket Shell. Zero install."
+      description="Seven free, ad-free browser games by Liz: Flappy FPV, Afterbell, Rewire City, Brain Rush, HoloPinch, Trauma, and Tilt Jar · Pocket Shell."
       canonical={`${siteUrl}/`}
       image={`${siteUrl}/brain-rush-social.png`}
       schema={homeSchema()}

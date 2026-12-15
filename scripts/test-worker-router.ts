@@ -22,23 +22,21 @@ const POCKET_CHILD_HTML = `<!doctype html>
   <title>RAW CHILD TITLE MUST NOT WIN</title>
   <meta name="description" content="raw child metadata must not win">
   <script type="module" async fetchpriority="low" src="https://brainrush.run/.webmcp/bridge.js"></script>
-  <link rel="preload" href="assets/console.glb" as="fetch" crossorigin>
+  <link rel="preload" href="assets/console.bin" as="fetch" crossorigin>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     html, body { height: 100%; overflow: hidden; touch-action: none; user-select: none; }
     #stage { position: fixed; inset: 0; width: 100%; height: 100%; opacity: 0; }
-    #boot { position: fixed; inset: 0; display: grid; place-items: center; }
-    .boot-screen { aspect-ratio: 338 / 258; }
+    #boot { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px; }
+    .boot-pulse { width: 12px; height: 12px; border-radius: 50%; background: #E04A2E; }
   </style>
   <script type="module" crossorigin src="./assets/index-test123.js"></script>
 </head>
 <body>
-  <canvas id="stage"></canvas>
-  <div id="boot" role="status">
-    <div class="boot-card">
-      <div class="boot-screen"><div class="boot-mark">GRID-7</div></div>
-      <button type="button" data-boot-key="drop">▼</button>
-    </div>
+  <canvas id="stage" aria-label="Tilt Jar pocket console. Drag to tilt, press the trigger or Space to drop."></canvas>
+  <div id="boot" role="status" aria-live="polite">
+    <div class="boot-pulse" aria-hidden="true"></div>
+    <div class="boot-word" data-boot-status>TILT JAR</div>
   </div>
 </body>
 </html>`;
@@ -469,10 +467,10 @@ async function testPocketCanonicalDirectComposition() {
   const body = await response.text();
   assert.ok(!body.includes('<iframe'), 'composed /pocket/ must not contain an iframe');
   assert.ok(body.includes('<base href="/play/pocket/">'), 'composed document needs the controlled Pocket base');
-  assert.ok(body.includes('<canvas id="stage"></canvas>'), 'Pocket runtime canvas missing');
+  assert.ok(body.includes('<canvas id="stage"'), 'Pocket runtime canvas missing');
   assert.ok(body.includes('id="boot"'), 'Pocket boot markup missing');
-  assert.ok(body.includes('data-boot-key="drop"'), 'Pocket boot controls missing');
-  assert.ok(body.includes('href="assets/console.glb"'), 'Pocket preload hint missing');
+  assert.ok(body.includes('data-boot-status>TILT JAR</div>'), 'Pocket boot status markup missing');
+  assert.ok(body.includes('href="assets/console.bin"'), 'Pocket preload hint missing');
   assert.ok(!body.includes('RAW CHILD TITLE MUST NOT WIN'), 'child title leaked into composed metadata');
   assert.ok(!body.includes('raw child metadata must not win'), 'child meta description leaked into composed metadata');
   assert.ok(!body.includes('.webmcp/bridge.js'), 'child/injected runtime-adjacent scripts must not be duplicated');
@@ -491,7 +489,7 @@ async function testPocketCanonicalDirectComposition() {
 
   const baseIndex = body.indexOf('<base href="/play/pocket/">');
   const moduleIndex = body.indexOf('src="./assets/index-test123.js"');
-  const titleIndex = body.indexOf('<title>GRID-7 · Pocket Shell');
+  const titleIndex = body.indexOf('<title>Tilt Jar · Pocket Shell');
   assert.ok(baseIndex >= 0 && moduleIndex > baseIndex, 'module script must be controlled by the Pocket base');
   assert.ok(titleIndex > moduleIndex, 'module script should be discoverable before the large inline CSS/head payload');
   const childFixedIndex = body.indexOf('#stage { position: fixed;');
@@ -513,7 +511,7 @@ async function testPocketCanonicalDirectComposition() {
   assert.match(csp, /base-uri 'self'/);
   assert.match(csp, /'sha256-/);
   const scriptDirective = csp.split(';').map((part) => part.trim()).find((part) => part.startsWith('script-src')) ?? '';
-  assert.match(scriptDirective, /'wasm-unsafe-eval'/);
+  assert.doesNotMatch(scriptDirective, /wasm-unsafe-eval/);
   assert.match(scriptDirective, /https:\/\/www\.googletagmanager\.com/);
   assert.doesNotMatch(scriptDirective, /unsafe-inline/);
   console.log('✓ /pocket/ composes Pocket boot markup, runtime discovery, hidden machine-readable guide copy, and strict hashed CSP into one document');

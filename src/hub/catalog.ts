@@ -1,5 +1,5 @@
 export const siteUrl = 'https://brainrush.run';
-export const contentUpdatedAt = '2026-12-10';
+export const contentUpdatedAt = '2026-12-15';
 
 export type GameSlug = 'flappy' | 'afterbell' | 'rewire' | 'rush' | 'holopinch' | 'trauma' | 'pocket';
 
@@ -614,101 +614,100 @@ export const games: GameEntry[] = [
   },
   {
     slug: 'pocket',
-    name: 'GRID-7 · Pocket Shell',
+    name: 'Tilt Jar · Pocket Shell',
     zhName: '',
-    cardTitle: 'GRID-7 · Pocket Shell',
+    cardTitle: 'Tilt Jar',
     cardImage: '/cards/pocket.webp',
     image: `${siteUrl}/og/pocket.png`,
-    genre: ['Puzzle', 'Logic'],
-    seoTitle: 'GRID-7 · Pocket Shell — Tactile Number-Chain Puzzle (Free Browser)',
+    genre: ['Arcade', 'Physics', 'Puzzle'],
+    seoTitle: 'Tilt Jar · Pocket Shell — Physics Merge Jar Inside a 3D Toy (Free Browser)',
     seoDescription:
-      'Play GRID-7 · Pocket Shell free online: deterministic number-chain puzzle inside a tactile 3D pocket console with four silicone keys.',
-    h1En: 'GRID-7 · Pocket Shell: a number-chain puzzle you can feel',
+      'Tilt a 3D pocket console to aim and roll cute creatures inside a glass jar. Drop twins to merge and evolve up to King Blob.',
+    h1En: 'Tilt Jar · Pocket Shell: a physics merge jar inside a 3D toy',
     h1Zh: '',
     summaryEn:
-      'A deterministic 7×7 number-chain puzzle played inside a hyperreal 3D pocket console. Drop numbered discs so each tile matches the length of its row or column segment, crack sealed shells into chain reactions, and survive the rising bottom row.',
+      'A tactile physics merge jar played inside a ceramic chalk and charcoal 3D pocket console. Tilt the machine ±26° to steer both the drop nozzle and gravity inside the glass jar, drop matching creatures with the big coral trigger, and evolve from Pebblet all the way to King Blob.',
     summaryZh:
-      '装在拟真 3D 掌机里的确定性 7×7 数字连锁解谜。投放数字圆片，让数字等于所在横向或纵向连续段长度；震开密封壳、打出连锁，并顶住不断上推的底行。',
+      '装在奶白与炭黑双色 3D 掌机里的倾斜物理合成罐。把机身左右倾斜最多 ±26°，即可同步移动投放口并改变罐内重力方向；按下大颗珊瑚红按键丢下小生物，让成对同类碰撞合成，一路进化到国王团子（King Blob）。',
     premiseEn:
-      'GRID-7 turns one exact arithmetic rule into a spatial planning game: a numbered tile pops when its value equals the length of the contiguous horizontal or vertical segment it belongs to. Because the same seed always produces the same tile sequence, every run is a deterministic puzzle of column order, hold timing, gravity, and chain setup—not reflex noise or hidden randomness.',
+      'In Tilt Jar, the 3D console pose is the controller. Tilting the pocket machine shifts the top drop nozzle and pulls gravity sideways inside the jar at the same time—so you can bank shots off the curved glass walls, roll twins together, or flick upward to shake the jar when a cluster gets stuck. Eight original pocket creatures evolve in order from Pebblet to King Blob, with optional ball-chain charms that shift weight, bounce, or twin attraction.',
     premiseZh:
-      'GRID-7 把一条精确的算术规则变成空间规划游戏：当数字等于它所在横向或纵向连续段的长度时，这枚数字片就会爆开。相同种子会给出相同棋子序列，所以每一局本质上都是关于落柱顺序、保留时机、重力和连锁铺垫的确定性谜题，不靠反应噪音或隐藏随机性。',
+      '在 Tilt Jar 里，3D 掌机本身的姿态就是控制器。倾斜机身会同时带动顶部投放轨道和罐内重力方向——你可以贴着弧形玻璃壁滑落、把两个同类滚到一起，或在卡堆时轻轻晃动罐子。八阶原创小生物从 Pebblet 一路进化到 King Blob，还可以挂上球链上的三枚实体挂饰，改变重量、弹力或同类磁吸效果。',
     mechanics: [
       {
-        en: 'Drop numbered discs into the 7×7 well. A disc pops when its value equals either its contiguous row length or its contiguous column length.',
-        zh: '把数字圆片投入 7×7 棋盘。只要数字等于它所在的横向连续段长度或纵向连续段长度，就会爆开。',
+        en: 'Drag left or right (or press A/D or ←/→) during play to tilt the console ±26°, shifting both the drop nozzle and gravity inside the glass jar.',
+        zh: '游玩时左右拖拽（或按 A/D、←/→）可让机身在 ±26° 内倾斜，同步改变顶部投放口位置与罐内重力方向。',
       },
       {
-        en: 'Cleared discs vanish, gravity pulls the column down, and newly aligned numbers can detonate again for chain-score multipliers.',
-        zh: '爆开的圆片消失后，同列棋子受重力下落；新对齐的数字可能继续引爆，连锁越深得分越高。',
+        en: 'Press the big coral silicone trigger (or Space/Enter/S/↓) to drop the poised creature. Touching twins merge into the next tier with combo multipliers; two King Blobs crown and vanish for bonus points.',
+        zh: '按下珊瑚红硅胶主按键（或按 Space/Enter/S/↓）投放当前小生物。相同等级的成对生物碰在一起会合并升级并触发连击倍率；两只 King Blob 相遇则会加冕消散并赢得高分。',
       },
       {
-        en: 'Sealed shells hide numbers. Adjacent explosions crack them open, and the revealed number can join the same chain reaction.',
-        zh: '密封壳里藏着数字。旁边发生爆炸会把壳震开，露出的数字还能接进同一条连锁反应。',
+        en: 'Flick upward, tap SHAKE, or press B/W/↑/Shift to jolt the jar using one of three amber LED charges (each recharges in 9 seconds). Rapid shaking triggers a 2-second TILT lockout.',
+        zh: '快速上划、点击屏幕上的 SHAKE 或按 B/W/↑/Shift 可消耗 1 颗琥珀色 LED 电量晃动罐子（每颗 9 秒恢复）。短时间连晃会触发 2 秒 TILT 过载锁定。',
       },
       {
-        en: 'Every fifth drop pushes a fresh sealed row up from the bottom. Plan space early; when the stack reaches the top, the run ends.',
-        zh: '每投下五枚棋子，底部就会顶上来一排新的密封壳。要提前留空间；堆到顶部时本局结束。',
+        en: 'Keep settled creatures below the dashed danger line; if any creature stays settled above the line for 2 seconds, the jar overflows and the run ends.',
+        zh: '别让落定后的小生物越过顶部虚线警戒线；若在警戒线之上停留满 2 秒，罐子就会满溢并结束本局。',
       },
     ],
     tips: [
       {
-        en: 'Read the live ROW/COL preview before dropping: a tile only detonates when its printed number matches one of those segment lengths.',
-        zh: '投放前先看实时 ROW/COL 预览：只有棋子上的数字等于其中一种连续段长度时才会引爆。',
+        en: 'Check the dotted aim path before tapping the trigger—tilting shifts both your drop point and the direction every creature inside the jar leans.',
+        zh: '按下按键前先看玻璃罐里的虚线落点预览；倾斜掌机不仅改变投放点，也会让罐底所有生物一起向低处滚动。',
       },
       {
-        en: 'Use the hold slot once per turn to save a perfect 1, 2, or 7 for the segment length you are building next.',
-        zh: '每回合可以用一次保留槽，把接下来要凑长度的关键 1、2 或 7 先存起来。',
+        en: 'Build tidy tier ladders instead of burying tiny Pebblets beneath heavy creatures. A gentle reverse tilt often rolls two separated twins straight together.',
+        zh: '尽量按进化阶梯分层摆放，别把小生物压在最底下；有时轻轻反向倾斜就能让隔开的一对同类自己滚到一起。',
       },
       {
-        en: 'Do not chase single pops only. Cracking shells beside an explosion can reveal the number that starts a deeper second wave.',
-        zh: '不要只追单次爆开。贴着爆炸震开密封壳，露出的数字常常是第二波深连锁的起点。',
+        en: 'Save your three SHAKE charges for moments when twins are wedged millimeters apart or when a creature perches above the danger line.',
+        zh: '把 3 颗 SHAKE 电量留到关键时刻，用来震开只差毫厘就能合并的一对生物，或把悬在警戒线上的家伙震下来。',
       },
       {
-        en: 'Before a run or after game over, drag the toy for free 360° inspection. During play, Focus Lock snaps the console front-and-center and ignores drags completely.',
-        zh: '开局前或结算后可以拖动掌机做 360° 检查；进入游玩后 Focus Lock 会把机身锁定在正面，并完全忽略拖拽。',
+        en: 'Try the optional ball-chain charms before a run (click a charm or press C): Lead Bell adds +40% weight, Jelly Bead boosts bounce, and Flux Core pulls matching twins together while tilted.',
+        zh: '开局前可以点击球链挂饰或按 C 切换物理增益：Lead Bell 增加 40% 重量与下落速度，Jelly Bead 提高弹性并带合并小跳，Flux Core 会在倾斜时把同类彼此吸引过来。',
       },
     ],
     devNoteEn:
-      'Pocket Shell is built as an orthogonal object: the tactile 3D console owns focus, silicone keys, sound, and the backlit LCD, while GRID-7 stays a pure deterministic puzzle simulation underneath. The point is not novelty plastic—it is making a precise ruleset feel physical enough to learn in your hands.',
+      'Pocket Shell evolved into a single-screen physical toy where the hardware pose is the input. One wide coral silicone trigger handles every drop, three amber LEDs track shake charges beside a ruby TILT lamp, and three dangling ball-chain charms tune the deterministic 120 Hz jar physics inside the backlit LCD.',
     devNoteZh:
-      'Pocket Shell 的结构是正交的：3D 掌机只负责焦点、硅胶键、声音和背光 LCD，GRID-7 在底层保持纯确定性谜题模拟。重点不是新奇外壳，而是让一套精确规则真正变得能被手指感知和记住。',
+      'Pocket Shell 演化成一台单屏实体玩具：机身本身的姿态就是游戏输入。一颗宽大的珊瑚红硅胶扳机键负责所有投放，三颗琥珀灯和一颗红灯对应晃动电量与 TILT 锁定，右上角球链挂饰还能直接改写 120 Hz 确定性罐中物理。',
     controls: [
-      ['← / → silicone keys', 'Move the drop column left or right', '左右移动投放列'],
-      ['⇄ silicone key', 'Hold or swap the active tile once per turn', '每回合保留或交换一次当前棋子'],
-      ['▼ silicone key', 'Drop the tile; also start or replay a run', '投放棋子；也用于开始或重开'],
-      ['A / D or ← / →', 'Keyboard column movement', '键盘左右移动投放列'],
-      ['W / Shift / K / X / C', 'Keyboard hold or swap', '键盘保留或交换'],
-      ['S / Space / Enter / J / Z', 'Keyboard drop, start, or replay', '键盘投放、开始或重开'],
-      ['R / Esc', 'Quick restart / return to menu', '快速重开 / 返回菜单'],
+      ['Drag left/right or A/D/←/→', 'Tilt machine and aim gravity; press 0/Home to center', '左右拖拽或按 A/D/←/→ 倾斜机身并瞄准重力；0/Home 回正'],
+      ['Red button or Space/Enter/S', 'Drop creature or start / replay', '投放小生物或开始 / 重开'],
+      ['Flick up / Shake dots / B', 'Shake jar gently (uses 1 of 3 amber LED charges)', '轻晃玻璃罐（消耗 1 颗琥珀色电量）'],
+      ['Charm toggle (chain or C)', 'Equip optional physics charm (Lead Bell, Jelly Bead, Flux Core)', '点击球链或按 C 切换可选物理挂饰'],
+      ['GUIDE · X/8 pill', 'Open the 8-tier creature merge guide on title or result screen', '在标题页或结算页打开 8 阶合成图鉴'],
+      ['R / P / Esc', 'Quick restart / save 5:4 snapshot card / return to title', '快速重开 / 保存 5:4 纪念卡 / 返回标题'],
     ],
     facts: [
-      ['Format', '3D tactile browser puzzle console', '3D 触感浏览器解谜掌机'],
-      ['Board', '7×7 deterministic number-chain well', '7×7 确定性数字连锁棋盘'],
-      ['Modes', 'Daily seed and endless fresh seeds', '每日种子与无尽新种子'],
-      ['Input', 'Four physical silicone keys plus keyboard parity', '四个实体硅胶键，并提供键盘等价操作'],
+      ['Format', '3D tactile physics browser toy', '3D 触感物理网页玩具'],
+      ['Physics', 'Deterministic 120 Hz fixed-step merge jar', '120 Hz 确定性固定步长物理合成罐'],
+      ['Creatures', '8 evolution tiers (Pebblet to King Blob)', '8 阶进化生物（Pebblet 至 King Blob）'],
+      ['Modifiers', '3 optional ball-chain charms plus SHAKE & TILT', '3 枚可选球链物理挂饰，含轻晃与 TILT 机制'],
     ],
     faq: [
       {
-        question: 'How does the GRID-7 number-chain math work?',
+        question: 'How does Tilt Jar work?',
         answerEn:
-          'Every occupied cell belongs to a contiguous horizontal segment and a contiguous vertical segment. If a numbered tile equals either segment length, it detonates; gravity then rearranges the board, which can make newly aligned numbers detonate as a chain.',
+          'Drag the 3D console (or press A/D or Left/Right) to tilt up to ±26°, which steers the overhead nozzle and tilts gravity inside the glass jar at the same time. Press the red trigger or Space to drop each creature; touching twins merge into the next tier up to #8 King Blob.',
         answerZh:
-          '每个已占用格子都同时属于一段横向连续段和一段纵向连续段。数字片只要等于其中一段的长度就会引爆；随后重力重排棋盘，可能让新对齐的数字继续连锁引爆。',
+          '拖拽 3D 掌机（或按 A/D、左右方向键）在 ±26° 内倾斜，会同步移动顶部投放口并改变罐内重力。按红色主按键或空格丢下生物，相同等级碰在一起就能合并升级，最高进化到第 8 阶 King Blob。',
       },
       {
-        question: 'What do the four silicone keys do?',
+        question: 'What do SHAKE and TILT lockout do?',
         answerEn:
-          'Left and right choose the drop column, the amber swap key holds or exchanges the active tile once per turn, and the coral down key drops it. The same logical keys are available on touch, mouse, and keyboard.',
+          'Flicking upward, tapping SHAKE, or pressing B/W/Up/Shift jolts the jar using one of three amber LED charges (recharging every 9 seconds). Triggering three shakes in rapid succession trips a 2-second TILT lockout that strobes the ruby LED and pauses drops.',
         answerZh:
-          '左右两键选择投放列，黄色交换键每回合保留或交换一次当前棋子，红色向下键投放棋子。触屏、鼠标和键盘都映射到同一组逻辑按键。',
+          '快速上划、点击 SHAKE 或按 B/W/上方向键/Shift 会消耗 1 颗琥珀色电量晃动罐子（每颗 9 秒恢复）。短时间内连晃三次会触发 2 秒 TILT 过载锁定，红灯闪烁并暂停投放。',
       },
       {
-        question: 'What is Focus Lock versus 360° inspect mode?',
+        question: 'What do the ball-chain charms change?',
         answerEn:
-          'On the title and result screens the shell is unlocked, so you can drag and inspect the object freely. Once a run starts, Focus Lock springs the camera to the front view and disables drag rotation so only the puzzle keys receive input.',
+          'Click a charm on the chain, tap the charm pill, or press C on the title or result screen to cycle three optional physics boosts: Lead Bell (+40% mass and faster drop, low bounce), Jelly Bead (high bounce and merge hop), and Flux Core (pulls matching twins together while tilted).',
         answerZh:
-          '标题页和结算页里掌机处于解锁状态，可以自由拖动检查；开始游玩后 Focus Lock 会把镜头弹回正面并禁用拖拽旋转，让输入只落在谜题按键上。',
+          '在标题页或结算页点击球链挂饰、屏幕词条按钮或按 C，可切换三枚可选物理增益：Lead Bell（+40% 重量与更快下落、低弹跳）、Jelly Bead（高弹性与合并小跳）、Flux Core（倾斜时吸引成对同类靠近）。',
       },
     ],
   },
@@ -751,7 +750,7 @@ export function homeSchema() {
         '@id': `${siteUrl}/#collection`,
         name: 'BrainRush — 7 Free Ad-Free Browser Games (Instant Play)',
         description:
-          'Seven free, ad-free browser games by Liz: Flappy FPV, Afterbell, Rewire City, Brain Rush, HoloPinch, Trauma, and GRID-7 · Pocket Shell.',
+          'Seven free, ad-free browser games by Liz: Flappy FPV, Afterbell, Rewire City, Brain Rush, HoloPinch, Trauma, and Tilt Jar · Pocket Shell.',
         url: `${siteUrl}/`,
         isPartOf: { '@id': `${siteUrl}/#website` },
         about: { '@id': `${siteUrl}/#organization` },
@@ -1001,7 +1000,7 @@ export function llmsTxt(): string {
 
   return `# BrainRush
 
-> BrainRush (${siteUrl}/) is a collection of seven free, ad-free, instant-play browser games built by Liz (indie maker, https://lizliz.xyz/). No account, download, or cloud save is required; game progress and scores stay locally on your device (anonymous page analytics only). Each game URL opens straight into a full-viewport playable experience (Brain Rush and GRID-7 · Pocket Shell mount directly without an iframe), publishes complete VideoGame + FAQPage JSON-LD structured data, and links via \`<link rel="alternate" type="text/markdown">\` to a full bilingual Markdown specification under \`/games/<slug>.md\`.
+> BrainRush (${siteUrl}/) is a collection of seven free, ad-free, instant-play browser games built by Liz (indie maker, https://lizliz.xyz/). No account, download, or cloud save is required; game progress and scores stay locally on your device (anonymous page analytics only). Each game URL opens straight into a full-viewport playable experience (Brain Rush and Tilt Jar · Pocket Shell mount directly without an iframe), publishes complete VideoGame + FAQPage JSON-LD structured data, and links via \`<link rel="alternate" type="text/markdown">\` to a full bilingual Markdown specification under \`/games/<slug>.md\`.
 
 ## Key Highlights
 
@@ -1011,7 +1010,7 @@ export function llmsTxt(): string {
 - **Rewire City (${siteUrl}/rewire/)**: Flooded-subway HD-2D physics & sokoban logic puzzle driven by steel conduction, wood insulation, and the 07:15 train.
 - **HoloPinch (${siteUrl}/holopinch/)**: MediaPipe HandLandmarker & Three.js WebGL browser AR hologram demo with optional webcam or mouse/keyboard controls.
 - **Trauma · 创伤 (${siteUrl}/trauma/)**: Paper-ink interactive dinner-table narrative (Season 1 Act I preview) where one hold/release gesture shifts from swallowing words to listening.
-- **GRID-7 · Pocket Shell (${siteUrl}/pocket/)**: Deterministic 7×7 number-chain puzzle inside a hyperreal 3D pocket console, played through four physical silicone keys with Focus Lock during runs.
+- **Tilt Jar · Pocket Shell (${siteUrl}/pocket/)**: Tilt-aim 120 Hz physics merge jar inside a ceramic chalk and charcoal 3D pocket console—roll twins together across 8 creature tiers up to King Blob.
 
 ## Directory
 

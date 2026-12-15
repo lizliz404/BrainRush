@@ -459,7 +459,7 @@ async function pocketDirectCsp(html: string): Promise<string> {
   const hashes = await inlineScriptHashes(html);
   return [
     "default-src 'self'",
-    `script-src 'self' 'wasm-unsafe-eval' blob: https://www.googletagmanager.com https://static.cloudflareinsights.com ${hashes.join(' ')}`.trim(),
+    `script-src 'self' blob: https://www.googletagmanager.com https://static.cloudflareinsights.com ${hashes.join(' ')}`.trim(),
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob: https://*.google-analytics.com https://*.googletagmanager.com https://stats.g.doubleclick.net",
     "font-src 'self' data:",

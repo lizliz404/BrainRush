@@ -46,7 +46,7 @@ export function GamePage({ game }: GamePageProps) {
       canonical={canonical}
       image={game.image}
       schema={gameSchema(game)}
-      themeColor={game.slug === 'pocket' ? '#efece5' : '#0b1120'}
+      themeColor={game.slug === 'pocket' ? '#E8E4DC' : '#0b1120'}
       markdownAlternate={gameMarkdownPath(game.slug)}
       pageCss="game"
       bodyClass="is-game-page"
@@ -67,9 +67,7 @@ export function GamePage({ game }: GamePageProps) {
         />
         {game.slug === 'pocket' ? (
           <div className="game-boot" aria-hidden="true">
-            <p className="game-boot-title">
-              GRID-<span>7</span>
-            </p>
+            <span className="game-boot-dot" />
           </div>
         ) : null}
       </section>
