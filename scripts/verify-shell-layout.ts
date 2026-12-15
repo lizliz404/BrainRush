@@ -9,10 +9,10 @@ import { HitRegistry, type Canvas2DLike } from '../src/canvas-kit/primitives';
 import { DEFAULT_AVATAR, DEFAULT_FEEL_TUNING, DEFAULT_TUNING, DEFAULT_WORD_TUNING } from '../src/game/constants';
 import { renderMenuBackdrop } from '../src/game/renderer';
 import { DEFAULT_PROGRESS } from '../src/game/progression';
-import { RushSimulation, type SimHudSnapshot } from '../src/game/simulation';
+import { resolveArenaBands, RushSimulation, type SimHudSnapshot } from '../src/game/simulation';
 import { renderHeroWorldDock } from '../src/rush-shell/renderDock';
 import { renderGameOverModal } from '../src/rush-shell/renderGameOver';
-import { renderGameplayView } from '../src/rush-shell/renderGameplay';
+import { renderGameplayView, resolveGameplayHudLayout } from '../src/rush-shell/renderGameplay';
 import type { GameOverModalActions, ShellPlatformAdapter, ShellViewState } from '../src/rush-shell/types';
 import { Difficulty, GameState, PlayMode, SubjectMode, type MistakeRecord } from '../types';
 
@@ -225,6 +225,23 @@ console.log('✓ end card fits, one primary row of tappable actions, no poster b
   const question = sim.getHudSnapshot().questionText;
   const playActions = { onExit: () => {}, onTogglePause: () => {}, onResume: () => {}, onRestart: () => {} };
 
+  const playing = new HitRegistry();
+  renderGameplayView(
+    createStub(),
+    playing,
+    view(390, 844, { gameState: GameState.PLAYING }),
+    sim,
+    platform,
+    playActions,
+    0,
+  );
+  assert.equal(playing.findById('hud-exit'), null, 'playing HUD must not draw a back button');
+  const playingPause = playing.findById('hud-pause');
+  assert.ok(playingPause, 'playing HUD missing pause button');
+  assert.ok(playingPause.x <= 24, `pause button must sit top-left (x=${playingPause.x})`);
+  assert.equal(playingPause.w, 32);
+  assert.equal(playingPause.h, 32);
+
   texts.length = 0;
   const over = new HitRegistry();
   renderGameplayView(
@@ -258,4 +275,61 @@ console.log('✓ end card fits, one primary row of tappable actions, no poster b
     assert.ok(hit.y + hit.h <= 844, `${id} runs off the screen`);
   }
   console.log('✓ round chrome leaves with the round; pause actions are tappable');
+}
+
+{
+  // Narrow WeChat viewport with a high fever streak and an urgent timer: the merged
+  // top-center pill must stay clear of the top-left pause button and the capsule.
+  const sim = new RushSimulation({
+    difficulty: Difficulty.NORMAL,
+    playMode: PlayMode.QUICK_60,
+    subjectMode: SubjectMode.MATH,
+    tuning: DEFAULT_TUNING,
+    wordTuning: DEFAULT_WORD_TUNING,
+    feelTuning: DEFAULT_FEEL_TUNING,
+    initialLives: 3,
+    seedOverride: 'shell-layout',
+  }, 390, 844);
+  sim.score = 128;
+  sim.streak = 12;
+  sim.timeLeftMs = 4_000;
+  const wechatPlatform = { ...platform, platform: 'wechat' } as unknown as ShellPlatformAdapter;
+  const state = view(390, 844, { gameState: GameState.PLAYING });
+  state.viewport = { ...state.viewport, capsuleLeft: 286 };
+  const vp = state.viewport;
+  const bands = resolveArenaBands(vp.width, vp.height, {
+    safeTop: vp.safeTop,
+    safeBottom: vp.safeBottom,
+    capsuleBottom: vp.capsuleBottom,
+  });
+  const hud = resolveGameplayHudLayout(
+    createStub(),
+    vp.width,
+    vp.capsuleLeft,
+    wechatPlatform.platform,
+    sim.getHudSnapshot(),
+    true,
+    false,
+    bands.contentInset,
+    bands.hudTop,
+  );
+  const pauseRight = hud.pause.x + hud.pause.w;
+  assert.ok(hud.pause.x <= 24, `WeChat pause must sit top-left (x=${hud.pause.x})`);
+  assert.ok(hud.pill.x >= pauseRight + 8, `WeChat pill overlaps pause (${hud.pill.x} < ${pauseRight + 8})`);
+  assert.ok(hud.pill.x + hud.pill.w <= 286 - 8, `WeChat pill crosses capsule limit (${hud.pill.x + hud.pill.w})`);
+  assert.ok(hud.showStreak, 'streak >= 3 must render the fire counter');
+  assert.ok(hud.pill.fever, 'streak 12 must set the fever border highlight');
+  assert.ok(hud.pill.urgent, '4s left must trigger the urgent timer fill');
+
+  const registry = new HitRegistry();
+  renderGameplayView(createStub(), registry, state, sim, wechatPlatform, {
+    onExit: () => {},
+    onTogglePause: () => {},
+    onResume: () => {},
+    onRestart: () => {},
+  }, 0);
+  const pause = registry.findById('hud-pause');
+  assert.ok(pause && pause.x <= 24, 'WeChat playing HUD must keep pause at top-left');
+  assert.equal(registry.findById('hud-exit'), null, 'WeChat playing HUD must not draw a back button');
+  console.log('✓ WeChat 390x844 high-fever HUD: merged pill clears pause and capsule');
 }
