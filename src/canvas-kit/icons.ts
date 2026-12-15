@@ -1,5 +1,11 @@
 import { Canvas2DLike } from './primitives';
 
+// Icon geometry from pixelarticons 2.4.2 (MIT License, Copyright (c) 2019 Gerrit Halfmann).
+// https://github.com/halfmage/pixelarticons
+// Each icon is a list of solid pixel rects on a 24×24 grid, packed as base-36
+// quadruples [x, y, w, h] (0-9 → 0-9, a-o → 10-24).
+// Rasterized with fillRect only: zero DOM, zero Path2D, zero external images.
+
 export type CanvasIconName =
   | 'speaker-on'
   | 'speaker-off'
@@ -10,11 +16,64 @@ export type CanvasIconName =
   | 'info'
   | 'timer'
   | 'daily'
-  | 'flag';
+  | 'flag'
+  | 'pause'
+  | 'play'
+  | 'heart'
+  | 'fire'
+  | 'lock'
+  | 'star'
+  | 'close'
+  | 'chevron-left'
+  | 'chevron-right';
+
+const ICON_GRID = 24;
+
+const ICON_DATA: Record<CanvasIconName, string> = {
+  tune: '5426b422h42a9662ba2a2c625e26gg62hi22',
+  'speaker-on': 'b22294427622b62cf6423842j8283a24fa243e427g22fg429i42bk22',
+  'speaker-off': 'b22294427622b62c3842f922j9223a24hb22fd22jd223e427g229i42bk22',
+  info: '42g2242gk42gb722bb264kg2',
+  math: '52e2342gj42g76a47c22bc22fc227g22bg22fg225ke2',
+  word: '2392d392052eb52em52ef752fb52ff220jo2bl22',
+  timer: '4222i2222422k42285826722g7224928b924i928dd226h22gh224j228j82ij22',
+  daily: '7222f22254e23622j62238i23a2aja2a7c22bc22fc227g22bg225ke2',
+  flag: '422244g24626g622e822ga224cg24e28',
+  rank: '63c22562g56227246724g724k7244b42gb426d22gd228f82bh229j62',
+  pause: '446gc46g',
+  play: '73227542772ab722d922fb22dd22bf227h427j22',
+  heart: '5242f24234229422d422j4221626b622l6263c22jc225e22he227g22fg229i22di22bk22',
+  fire: '92247622b6245822f8223a28da22ha22jc26be229g645i22hi227ka2',
+  lock: '92627424f42458e23a2aja2a5ke2',
+  star: 'b1229324d3241782f7821922l9223b22jb225d23hd233g24ag42jg248i22ei223k52gk52',
+  close: '5522h5227722f7229922d922bb229d22dd227f22ff225h22hh22',
+  'chevron-left': 'e522c722a9228b22ad22cf22eh22',
+  'chevron-right': '8522a722c922eb22cd22af228h22',
+};
+
+type PixelRect = readonly [number, number, number, number];
+
+const decodeRects = (data: string): PixelRect[] => {
+  const rects: PixelRect[] = [];
+  for (let i = 0; i + 3 < data.length; i += 4) {
+    rects.push([
+      parseInt(data[i], 36),
+      parseInt(data[i + 1], 36),
+      parseInt(data[i + 2], 36),
+      parseInt(data[i + 3], 36),
+    ]);
+  }
+  return rects;
+};
+
+const ICON_RECTS = Object.fromEntries(
+  (Object.keys(ICON_DATA) as CanvasIconName[]).map((name) => [name, decodeRects(ICON_DATA[name])]),
+) as Record<CanvasIconName, PixelRect[]>;
 
 /**
- * Tiny original vector/pixel UI icons drawn directly in Canvas.
- * Coordinates are authored on a 16×16 grid so they stay crisp at small sizes.
+ * Draw a 24×24 pixel-grid icon with pure fillRect calls.
+ * Each rect edge snaps independently to an integer CSS pixel so adjacent
+ * pixel blocks never show a subpixel seam at small sizes.
  */
 export function drawCanvasIcon(
   ctx: Canvas2DLike,
@@ -24,135 +83,15 @@ export function drawCanvasIcon(
   size: number,
   color: string,
 ): void {
-  const u = size / 16;
-  const px = (v: number) => x + v * u;
-  const py = (v: number) => y + v * u;
-  const rect = (gx: number, gy: number, gw: number, gh: number) => {
-    ctx.fillRect(
-      Math.round(px(gx)),
-      Math.round(py(gy)),
-      Math.max(1, Math.round(gw * u)),
-      Math.max(1, Math.round(gh * u)),
-    );
-  };
-  const speakerBody = () => {
-    ctx.beginPath();
-    ctx.moveTo(px(1.5), py(6));
-    ctx.lineTo(px(5), py(6));
-    ctx.lineTo(px(9.5), py(2));
-    ctx.lineTo(px(9.5), py(14));
-    ctx.lineTo(px(5), py(10));
-    ctx.lineTo(px(1.5), py(10));
-    ctx.closePath();
-    ctx.fill();
-  };
-
+  const u = size / ICON_GRID;
   ctx.save();
   ctx.fillStyle = color;
-  ctx.strokeStyle = color;
-  ctx.lineWidth = Math.max(1.2, u * 1.55);
-
-  if (name === 'speaker-on' || name === 'speaker-off') {
-    speakerBody();
-    if (name === 'speaker-on') {
-      ctx.beginPath();
-      ctx.arc(px(9), py(8), 3.6 * u, -0.78, 0.78);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(px(9), py(8), 6 * u, -0.72, 0.72);
-      ctx.stroke();
-    } else {
-      ctx.beginPath();
-      ctx.moveTo(px(11), py(5));
-      ctx.lineTo(px(15), py(11));
-      ctx.moveTo(px(15), py(5));
-      ctx.lineTo(px(11), py(11));
-      ctx.stroke();
-    }
-  } else if (name === 'math') {
-    rect(3, 1, 10, 1);
-    rect(3, 14, 10, 1);
-    rect(2, 2, 1, 12);
-    rect(13, 2, 1, 12);
-    rect(5, 4, 6, 2);
-    rect(5, 8, 2, 2);
-    rect(8, 8, 2, 2);
-    rect(11, 8, 1, 2);
-    rect(5, 11, 2, 2);
-    rect(8, 11, 2, 2);
-    rect(11, 11, 1, 2);
-  } else if (name === 'word') {
-    ctx.beginPath();
-    ctx.moveTo(px(2), py(4));
-    ctx.lineTo(px(7), py(5));
-    ctx.lineTo(px(7), py(14));
-    ctx.lineTo(px(2), py(13));
-    ctx.closePath();
-    ctx.moveTo(px(14), py(4));
-    ctx.lineTo(px(9), py(5));
-    ctx.lineTo(px(9), py(14));
-    ctx.lineTo(px(14), py(13));
-    ctx.closePath();
-    ctx.stroke();
-    rect(7.5, 5, 1, 9);
-    rect(3.5, 7, 2.5, 0.8);
-    rect(10, 7, 2.5, 0.8);
-    rect(3.5, 9.5, 2.5, 0.8);
-    rect(10, 9.5, 2.5, 0.8);
-  } else if (name === 'rank') {
-    rect(4, 2, 8, 2);
-    rect(3, 4, 10, 4);
-    rect(2, 4, 1, 3);
-    rect(13, 4, 1, 3);
-    rect(5, 8, 6, 1);
-    rect(7, 9, 2, 3);
-    rect(5, 12, 6, 1);
-    rect(4, 13, 8, 1);
-  } else if (name === 'tune') {
-    rect(2, 4, 12, 1);
-    rect(2, 8, 12, 1);
-    rect(2, 12, 12, 1);
-    rect(5, 2.8, 3, 3);
-    rect(9, 6.8, 3, 3);
-    rect(3, 10.8, 3, 3);
-  } else if (name === 'info') {
-    ctx.beginPath();
-    ctx.arc(px(8), py(8), 6.2 * u, 0, Math.PI * 2);
-    ctx.stroke();
-    // A lowercase i: dot, then stem.
-    rect(7.2, 6.6, 1.6, 1);
-    rect(7.2, 8.8, 1.6, 4);
-  } else if (name === 'timer') {
-    rect(6, 1, 4, 1);
-    rect(7, 2, 2, 2);
-    ctx.beginPath();
-    ctx.arc(px(8), py(9.2), 5.2 * u, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(px(8), py(9.2));
-    ctx.lineTo(px(8), py(5.9));
-    ctx.moveTo(px(8), py(9.2));
-    ctx.lineTo(px(10.6), py(10.4));
-    ctx.stroke();
-  } else if (name === 'daily') {
-    ctx.strokeRect(px(2.5), py(3.5), 11 * u, 10.5 * u);
-    ctx.beginPath();
-    ctx.moveTo(px(2.5), py(6.5));
-    ctx.lineTo(px(13.5), py(6.5));
-    ctx.stroke();
-    rect(4.5, 1.5, 1.5, 3);
-    rect(10, 1.5, 1.5, 3);
-    ctx.beginPath();
-    ctx.moveTo(px(5), py(9.3));
-    ctx.lineTo(px(7.1), py(11.5));
-    ctx.lineTo(px(11), py(8));
-    ctx.stroke();
-  } else if (name === 'flag') {
-    rect(3, 2, 1, 13);
-    rect(4, 2, 9, 2);
-    rect(4, 4, 7, 2);
-    rect(4, 6, 5, 2);
+  for (const [gx, gy, gw, gh] of ICON_RECTS[name]) {
+    const x0 = Math.round(x + gx * u);
+    const y0 = Math.round(y + gy * u);
+    const x1 = Math.round(x + (gx + gw) * u);
+    const y1 = Math.round(y + (gy + gh) * u);
+    ctx.fillRect(x0, y0, Math.max(1, x1 - x0), Math.max(1, y1 - y0));
   }
-
   ctx.restore();
 }

@@ -1,4 +1,5 @@
 import { PlayMode, WorldId } from '../../types';
+import { drawCanvasIcon } from '../canvas-kit/icons';
 import {
   Canvas2DLike,
   DISPLAY_FONT,
@@ -232,7 +233,8 @@ export function renderGameOverModal(
         ctx.font = `700 12px ${SANS_FONT}`;
         ctx.textAlign = 'left';
         ctx.textBaseline = 'top';
-        ctx.fillText(`★ ${copy.unlockedBanner}`, innerX + 2, top);
+        drawCanvasIcon(ctx, 'star', innerX + 2, top, 12, theme.gold);
+        ctx.fillText(copy.unlockedBanner, innerX + 18, top, innerW - 20);
 
         unlockItems.forEach((item, idx) => {
           const rowTop = top + 20 + idx * 30;
