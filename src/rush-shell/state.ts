@@ -1,31 +1,7 @@
-import {
-  Difficulty,
-  GameState,
-  MistakeRecord,
-  PlayMode,
-  RivalChallenge,
-  SubjectMode,
-  WorldId,
-} from '../../types';
-import {
-  applyDprTransform,
-  Canvas2DLike,
-  drawToastBanner,
-  HitRegistry,
-} from '../canvas-kit/primitives';
-import {
-  CharacterId,
-  DIFFICULTY_CONFIG,
-  getCharacterById,
-  QUICK_60_MATH_TUNING,
-} from '../game/constants';
-import {
-  computeRunRank,
-  getCharacterUnlockStatus,
-  getWorldUnlockStatus,
-  parseChallengeParam,
-  savePlayerProgress,
-} from '../game/progression';
+import { Difficulty, GameState, MistakeRecord, PlayMode, RivalChallenge, SubjectMode, WorldId } from '../../types';
+import { applyDprTransform, Canvas2DLike, drawToastBanner, HitRegistry } from '../canvas-kit/primitives';
+import { CharacterId, DIFFICULTY_CONFIG, getCharacterById, QUICK_60_MATH_TUNING } from '../game/constants';
+import { computeRunRank, getCharacterUnlockStatus, getWorldUnlockStatus, parseChallengeParam, savePlayerProgress } from '../game/progression';
 import { RushSimulation, SimEvent } from '../game/simulation';
 import { getArenaTheme } from '../game/themes';
 import { getLocalDateSeed } from '../../utils/random';
@@ -83,7 +59,8 @@ export class RushShellController {
       dockTab: 'heroes', dockOpen: false, tuningOpen: false, tuningAdvancedOpen: false, rankModalOpen: false, surpassBannerActive: false,
       rescueUsedThisRun: false, isNewRecord: false, endReason: 'time', gameOverAtMs: 0, menuCheerUntil: 0,
       inputDevice: initialViewport.isTouch ? 'touch' : 'pointer',
-      hoverHitId: null, pressedHitId: null, difficultyDrag: null, toast: null, loadingWordPack: false,
+      hoverHitId: null, pressedHitId: null, toast: null, loadingWordPack: false,
+      stage3d: { yaw: 0.52, pitch: 0.34, vyaw: 0, vpitch: 0, bounce: 0, vbounce: 0, lastMs: 0, drag: null },
     };
     this.sim = new RushSimulation({
       difficulty: this.state.difficulty, playMode: this.state.playMode, subjectMode: this.state.subjectMode,
@@ -129,8 +106,14 @@ export class RushShellController {
     });
   }
 
+  private kick3d(vyaw = 2.6, vbounce = 4.2): void {
+    this.state.stage3d.vyaw += vyaw;
+    this.state.stage3d.vbounce = Math.max(this.state.stage3d.vbounce, vbounce);
+  }
+
   public selectSubject(subject: SubjectMode): void {
     this.state.subjectMode = subject;
+    this.kick3d(2.6, 3.8);
     if (subject === SubjectMode.WORD && !this.platform.getWordProviderSync()) {
       this.state.loadingWordPack = true;
       const seq = ++this.wordLoadSeq;
@@ -310,6 +293,7 @@ export class RushShellController {
       }
     } else if (this.state.gameState === GameState.MENU && !this.state.dockOpen && !this.state.tuningOpen && !this.state.rankModalOpen) {
       this.state.menuCheerUntil = this.platform.nowMs() + 620;
+      this.kick3d(2.2, 3.6);
       this.platform.vibrate?.('light');
     } else if (this.state.gameState === GameState.PLAYING) {
       this.pointerDownInPlay = true;
@@ -354,7 +338,7 @@ export class RushShellController {
     this.platform.audio.unlock();
     dispatchShellKeyDown(code, isRepeat, this.state, this.sim, {
       onSelectSubject: (s) => this.selectSubject(s),
-      onStartQuick60: () => void this.startRun(PlayMode.QUICK_60),
+      onStartSelected: () => void this.startRun(this.state.playMode),
       onAcceptRival: () =>
         this.state.rivalChallenge && void this.startRun(PlayMode.QUICK_60, { rival: this.state.rivalChallenge }),
       onRestartRematch: () => this.restartCurrentRun(true),
@@ -412,6 +396,7 @@ export class RushShellController {
       this.state.avatar = getCharacterById(charId).avatar;
       this.platform.storage.setItem(this.platform.storageKeys.avatar, JSON.stringify(this.state.avatar));
       this.state.menuCheerUntil = this.platform.nowMs() + 620;
+      this.kick3d(2.2, 3.6);
       this.platform.vibrate?.('light');
     } else {
       this.showToast(getShellCopy(this.state.lang).unlockToast(st.requirement[this.state.lang], st.progress, st.target));
@@ -425,6 +410,7 @@ export class RushShellController {
       savePlayerProgress(this.state.progress, this.platform.storage);
       this.platform.onWorldChange?.(worldId);
       this.state.menuCheerUntil = this.platform.nowMs() + 620;
+      this.kick3d(2.2, 3.6);
       this.platform.vibrate?.('light');
     } else {
       this.showToast(getShellCopy(this.state.lang).unlockToast(st.requirement[this.state.lang], st.progress, st.target));
@@ -472,11 +458,13 @@ export class RushShellController {
     if (this.state.gameState === GameState.MENU) {
       renderMenuView(ctx, this.registry, this.state, this.platform, {
         onSelectSubject: (s) => this.selectSubject(s),
-        onStartMode: (m) => void this.startRun(m),
+        onSelectMode: (m) => { this.state.playMode = m; this.kick3d(2.5, 4.0); },
+        onStartSelected: () => void this.startRun(this.state.playMode),
+        onTapCube: () => { this.state.menuCheerUntil = this.platform.nowMs() + 700; this.platform.vibrate?.('light'); },
         onAcceptRival: () =>
           this.state.rivalChallenge && void this.startRun(PlayMode.QUICK_60, { rival: this.state.rivalChallenge }),
         onDismissRival: () => { this.state.rivalChallenge = null; },
-        onSelectDifficulty: (d) => { this.state.difficulty = d; },
+        onSelectDifficulty: (d) => { this.state.difficulty = d; this.kick3d(2.0, 3.2); },
         onSetDockTab: (tab) => { this.state.dockTab = tab; this.state.dockOpen = true; this.screens.preloadDock(); },
         onToggleDock: () => { this.state.dockOpen = !this.state.dockOpen; this.screens.preloadDock(); },
         onCloseDock: () => { this.state.dockOpen = false; },

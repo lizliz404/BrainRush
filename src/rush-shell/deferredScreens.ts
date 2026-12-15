@@ -61,10 +61,11 @@ export class DeferredScreens {
   public ensureDock(): Promise<ShellDockRenderers> {
     if (this.dockRenderers) return Promise.resolve(this.dockRenderers);
     if (!this.dockPromise) {
-      this.dockPromise = import('./renderDock').then((mod) => {
+      this.dockPromise = Promise.all([import('./renderDock'), import('./stage3d')]).then(([mod, stage]) => {
         this.dockRenderers = {
           renderHeroWorldDock: mod.renderHeroWorldDock,
           renderRankModal: mod.renderRankModal,
+          renderMenu3DStage: stage.renderMenu3DStage,
         };
         return this.dockRenderers;
       });

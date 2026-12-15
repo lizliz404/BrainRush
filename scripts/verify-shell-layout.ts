@@ -10,9 +10,11 @@ import { DEFAULT_AVATAR, DEFAULT_FEEL_TUNING, DEFAULT_TUNING, DEFAULT_WORD_TUNIN
 import { renderMenuBackdrop } from '../src/game/renderer';
 import { DEFAULT_PROGRESS } from '../src/game/progression';
 import { resolveArenaBands, RushSimulation, type SimHudSnapshot } from '../src/game/simulation';
-import { renderHeroWorldDock } from '../src/rush-shell/renderDock';
+import { renderHeroWorldDock, renderRankModal } from '../src/rush-shell/renderDock';
 import { renderGameOverModal } from '../src/rush-shell/renderGameOver';
 import { renderGameplayView, resolveGameplayHudLayout } from '../src/rush-shell/renderGameplay';
+import { renderMenuView } from '../src/rush-shell/renderMenu';
+import { createStage3dMotion, renderMenu3DStage } from '../src/rush-shell/stage3d';
 import type { GameOverModalActions, ShellPlatformAdapter, ShellViewState } from '../src/rush-shell/types';
 import { Difficulty, GameState, PlayMode, SubjectMode, type MistakeRecord } from '../types';
 
@@ -94,7 +96,7 @@ const view = (width: number, height: number, patch: Partial<ShellViewState> = {}
   inputDevice: 'touch',
   hoverHitId: null,
   pressedHitId: null,
-  difficultyDrag: null,
+  stage3d: createStage3dMotion(),
   toast: null,
   loadingWordPack: false,
   ...patch,
@@ -102,6 +104,9 @@ const view = (width: number, height: number, patch: Partial<ShellViewState> = {}
 
 const platform = {
   platform: 'web',
+  appTitle: (lang: 'zh' | 'en') => (lang === 'zh' ? '速算狂飙' : 'Brain Rush'),
+  allowLangToggle: true,
+  audio: { isMuted: () => false },
   nowMs: () => 5_000,
   canOfferRescueAd: () => false,
   getSharedOverlayCanvas: () => null,
@@ -332,4 +337,126 @@ console.log('✓ end card fits, one primary row of tappable actions, no poster b
   assert.ok(pause && pause.x <= 24, 'WeChat playing HUD must keep pause at top-left');
   assert.equal(registry.findById('hud-exit'), null, 'WeChat playing HUD must not draw a back button');
   console.log('✓ WeChat 390x844 high-fever HUD: merged pill clears pause and capsule');
+}
+
+{
+  // Guiding-Companion menu + 3D stage layout across 390x844, 390x700 (+rival), WeChat 390x844 (+capsule +rival), and 1280x800
+  const dockView = { renderHeroWorldDock, renderRankModal, renderMenu3DStage };
+  const assertMenuLayout = (
+    label: string,
+    width: number,
+    height: number,
+    opts: { lang?: 'zh' | 'en'; wechat?: boolean; rival?: boolean } = {},
+  ) => {
+    texts.length = 0;
+    const registry = new HitRegistry();
+    const state = view(width, height, {
+      lang: opts.lang ?? 'zh',
+      gameState: GameState.MENU,
+      rivalChallenge: opts.rival
+        ? { subjectMode: SubjectMode.MATH, seed: '20261215', targetScore: 28, targetAccuracy: 96, rivalCharId: 'ninja' }
+        : null,
+    });
+    if (opts.wechat) {
+      state.viewport = { ...state.viewport, safeTop: 44, safeBottom: 34, capsuleBottom: 80, capsuleLeft: 286 };
+    }
+    let startedCount = 0;
+    let selectedMode: PlayMode = state.playMode;
+    let selectedDiff: Difficulty = state.difficulty;
+    const plat = opts.wechat
+      ? ({ ...platform, platform: 'wechat', allowLangToggle: false, canShowLeaderboard: true } as unknown as ShellPlatformAdapter)
+      : platform;
+    renderMenuView(
+      createStub(),
+      registry,
+      state,
+      plat,
+      {
+        onSelectSubject: () => {},
+        onSelectMode: (m) => { selectedMode = m; },
+        onStartSelected: () => { startedCount += 1; },
+        onTapCube: () => {},
+        onAcceptRival: () => {},
+        onDismissRival: () => {},
+        onSelectDifficulty: (d) => { selectedDiff = d; },
+        onSetDockTab: () => {},
+        onToggleDock: () => {},
+        onCloseDock: () => {},
+        onSelectHero: () => {},
+        onSelectWorld: () => {},
+        onToggleMute: () => {},
+        onToggleLang: () => {},
+        onOpenTuning: () => {},
+        onOpenNativeModal: () => {},
+        onOpenRankModal: () => {},
+        onCloseRankModal: () => {},
+        onShareGroupRank: () => {},
+      },
+      1_200,
+      dockView,
+    );
+
+    const requiredIds = [
+      'menu-3d-cube',
+      'world-swatch-cosmic',
+      'world-swatch-espresso',
+      'world-swatch-paper',
+      'world-swatch-neon',
+      'sub-math',
+      'sub-word',
+      'mode-60',
+      'mode-daily',
+      'mode-classic',
+      'diff-easy',
+      'diff-normal',
+      'diff-hard',
+      'diff-devil',
+      'start-primary',
+      'dock-toggle',
+    ];
+    const hits = requiredIds.map((id) => {
+      const hit = registry.findById(id);
+      assert.ok(hit, `${label} missing ${id}`);
+      assert.ok(hit.x >= 0 && hit.y >= 0, `${label} ${id} starts offscreen`);
+      assert.ok(hit.x + hit.w <= width + 0.5, `${label} ${id} overflows right edge`);
+      assert.ok(hit.y + hit.h <= height + 0.5, `${label} ${id} overflows bottom edge`);
+      return hit;
+    });
+    assert.equal(registry.findById('diff-roller'), null, `${label} must not render old diff-roller`);
+    const cta = registry.findById('start-primary')!;
+    const dock = registry.findById('dock-toggle')!;
+    assert.ok(cta.h >= 48, `${label} start-primary height ${cta.h} < 48`);
+    assert.ok(cta.y + cta.h < dock.y, `${label} start-primary (${cta.y + cta.h}) must clear bottom dock (${dock.y})`);
+
+    for (const wid of ['cosmic', 'espresso', 'paper', 'neon']) {
+      const sw = registry.findById(`world-swatch-${wid}`)!;
+      assert.ok(sw.w >= 28 && sw.h >= 28, `${label} swatch ${wid} smaller than 28px`);
+    }
+    for (let i = 0; i < hits.length; i += 1) {
+      for (let j = i + 1; j < hits.length; j += 1) {
+        assert.ok(!overlaps(hits[i], hits[j]), `${label} ${hits[i].id} overlaps ${hits[j].id}`);
+      }
+    }
+    for (const fake of ['84', '72', '56', '96', 'swift', 'spark']) {
+      assert.ok(!texts.includes(fake), `${label} must not draw fake answer ${fake}`);
+    }
+
+    // Pure mode selection & 4-pill difficulty stay on menu; only start-primary starts gameplay
+    registry.findById('mode-daily')!.onTap();
+    assert.equal(selectedMode, PlayMode.DAILY_60);
+    assert.equal(startedCount, 0, `${label} mode tap must not launch gameplay`);
+    registry.findById('diff-devil')!.onTap();
+    assert.equal(selectedDiff, Difficulty.DEVIL);
+    assert.equal(startedCount, 0, `${label} difficulty tap must not launch gameplay`);
+    cta.onTap();
+    assert.equal(startedCount, 1, `${label} start-primary must launch gameplay`);
+  };
+
+  assertMenuLayout('web 390x844 zh', 390, 844, { lang: 'zh' });
+  assertMenuLayout('web 390x844 en', 390, 844, { lang: 'en' });
+  assertMenuLayout('web 390x700 +rival', 390, 700, { rival: true });
+  assertMenuLayout('wechat 390x844 +capsule +rival', 390, 844, { wechat: true, rival: true });
+  assertMenuLayout('desktop 1280x800 zh', 1280, 800, { lang: 'zh' });
+  assertMenuLayout('desktop 1280x800 en +rival', 1280, 800, { lang: 'en', rival: true });
+  console.log('✓ Guiding-Companion menu + 3D stage verified across 390x844, 390x700, WeChat capsule, and 1280x800');
 }

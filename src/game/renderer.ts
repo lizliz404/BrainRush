@@ -44,6 +44,8 @@ export interface RenderMenuBackdropOptions {
   worldId: WorldId;
   mood: CharacterMood;
   timeMs: number;
+  /** When false, renders only the living sky/world atmosphere (3D stage draws its own runway & hero). */
+  showStage?: boolean;
 }
 
 interface StarSeed {
@@ -476,12 +478,14 @@ export const renderMenuBackdrop = ({
   worldId,
   mood,
   timeMs,
+  showStage = true,
 }: RenderMenuBackdropOptions): void => {
   const theme = getArenaTheme(worldId);
   const isPortrait = height > width;
   const floorY = isPortrait ? height * 0.635 : height * 0.775;
 
   drawWorldBackdrop(ctx, theme, width, height, floorY, timeMs, 0);
+  if (!showStage) return;
 
   // Subtle decorative arcade runway floor rail across the bottom band
   ctx.save();

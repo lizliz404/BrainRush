@@ -783,21 +783,27 @@ function runCompiledGame(launchQuery: Record<string, string>, options: { withAud
   );
 
   const latest = (text: string) => game.textRuns.filter((run) => run.text === text).slice(-1)[0];
-  const normal = latest('普通');
-  assert.ok(normal, 'difficulty roller must render the active label');
-  assert.ok(latest('困难'), 'neighbour difficulties stay visible');
-  assert.equal(latest('地狱'), undefined, 'a difficulty the clip would cut is not drawn at all');
-  assert.ok(game.texts.includes('›'), 'roller must signal that one more difficulty sits to the right');
-  game.drag(normal.x, normal.y, normal.x - 150, normal.y);
+  for (const label of ['简单', '普通', '困难', '地狱']) {
+    assert.ok(latest(label), `4-pill difficulty row must render ${label} visibly`);
+  }
+  const devil = latest('地狱')!;
+  game.tap(devil.x, devil.y);
   game.step(116);
   const devilAfter = latest('地狱');
-  assert.equal(devilAfter?.fillStyle, '#38BDF8', 'touch dragging must move difficulty to 地狱');
-  assert.equal(
-    game.texts.some((t) => t.includes('条命')),
-    false,
-    'no lives line to follow the selection',
-  );
-  console.log('✓ invalid challenge fallback, self-explanatory menu copy, and touch-drag roller difficulty verified');
+  assert.equal(devilAfter?.fillStyle, '#38BDF8', 'tapping 地狱 pill must select 地狱 difficulty without launching');
+  assert.equal(game.reportedEvents.includes('run_start'), false, 'tapping difficulty must stay on menu');
+
+  const dailyTile = latest('每日挑战')!;
+  game.tap(dailyTile.x, dailyTile.y);
+  game.step(132);
+  assert.equal(game.reportedEvents.includes('run_start'), false, 'tapping mode tile must select mode without launching');
+  assert.ok(latest('开始每日挑战'), 'selecting 每日挑战 must update primary CTA label');
+
+  const cta = latest('开始每日挑战')!;
+  game.tap(cta.x, cta.y);
+  game.step(148);
+  assert.ok(game.reportedEvents.includes('run_start'), 'tapping start-primary CTA must launch gameplay');
+  console.log('✓ invalid challenge fallback, pure mode selection, 4-pill difficulty, and start-primary CTA verified');
 }
 
 {

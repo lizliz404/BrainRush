@@ -15,7 +15,37 @@ import { computeRunRank } from '../game/progression';
 import type { SimHudSnapshot } from '../game/simulation';
 import { ARENA_THEMES, getArenaTheme } from '../game/themes';
 import { getShellCopy } from './copy';
-import type { GameOverModalActions, ShellPlatformAdapter, ShellViewState } from './types';
+import type { GameOverModalActions, ShellLang, ShellPlatformAdapter, ShellViewState } from './types';
+
+const GO_COPY: Record<ShellLang, {
+  rivalWon: (s: number, t: number) => string; rivalLost: (s: number, t: number) => string;
+  runComplete: string; outOfLives: string; drillComplete: string; newBest: string;
+  solved: string; accuracy: string; maxStreak: string; best: string;
+  gapToBest: (n: number) => string; gapToRank: (n: number, g: string) => string;
+  unlockedBanner: string; equip: string; equipped: string; revengeDrill: (n: number) => string;
+  rescueTimed: string; rescueClassic: string; playAgain: string; duelFriend: string;
+}> = {
+  en: {
+    rivalWon: (s, t) => `You beat it: ${s} vs ${t}`, rivalLost: (s, t) => `Didn't beat it: ${s} vs ${t}`,
+    runComplete: 'Sprint Complete', outOfLives: 'Out of Lives', drillComplete: 'Mistakes Cleared',
+    newBest: 'NEW BEST', solved: 'SOLVED', accuracy: 'ACCURACY', maxStreak: 'STREAK', best: 'BEST',
+    gapToBest: (n) => `Only ${n} away from Personal Best!`, gapToRank: (n, g) => `Only ${n} more for ${g}-Rank!`,
+    unlockedBanner: 'NEW UNLOCK!', equip: 'Equip', equipped: 'Active',
+    revengeDrill: (n) => `Revenge Drill (${n} ${n === 1 ? 'mistake' : 'mistakes'})`,
+    rescueTimed: '▶ Watch Ad · +15s Overtime', rescueClassic: '▶ Watch Ad · Revive & Continue',
+    playAgain: 'Play Again', duelFriend: 'Challenge a friend',
+  },
+  zh: {
+    rivalWon: (s, t) => `超过了：${s} : ${t}`, rivalLost: (s, t) => `没超过：${s} : ${t}`,
+    runComplete: '本局结算', outOfLives: '没命了', drillComplete: '错题清零',
+    newBest: '破纪录', solved: '答对', accuracy: '正确率', maxStreak: '最高连击', best: '最高分',
+    gapToBest: (n) => `只差 ${n} 题打破个人纪录！`, gapToRank: (n, g) => `再多答 ${n} 题冲上 ${g} 级！`,
+    unlockedBanner: '新解锁！', equip: '立即换上', equipped: '已装备',
+    revengeDrill: (n) => `错题复仇（${n} 题）`,
+    rescueTimed: '▶ 看视频 +15 秒加时冲刺', rescueClassic: '▶ 看视频满血复活继续',
+    playAgain: '再来一局', duelFriend: '好友同题 PK',
+  },
+};
 
 /** Card padding, the gap between groups, and the gap inside a group.
  *  A 24px group gap clips the full end card on a 568-tall phone, so the
@@ -44,7 +74,7 @@ export function renderGameOverModal(
 ): void {
   const { viewport: vp, lang } = state;
   const theme = getArenaTheme(state.progress.selectedWorld);
-  const copy = getShellCopy(lang);
+  const copy = { ...getShellCopy(lang), ...GO_COPY[lang] };
   const isTimed = state.playMode === PlayMode.QUICK_60 || state.playMode === PlayMode.DAILY_60;
   const showKbd = !vp.isTouch && state.inputDevice !== 'touch';
   const rank = computeRunRank(snap.score, snap.accuracy);

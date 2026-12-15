@@ -30,6 +30,7 @@ export interface ShellPlayRenderers {
 export interface ShellDockRenderers {
   renderHeroWorldDock: typeof import('./renderDock').renderHeroWorldDock;
   renderRankModal: typeof import('./renderDock').renderRankModal;
+  renderMenu3DStage: typeof import('./stage3d').renderMenu3DStage;
 }
 
 /** Single-bundle platforms (WeChat) hand every screen over at boot instead of lazy-loading. */
@@ -176,6 +177,17 @@ export interface ShellPlatformAdapter {
   markFavoritesHintShown?: () => void;
 }
 
+export interface Stage3dMotion {
+  yaw: number;
+  pitch: number;
+  vyaw: number;
+  vpitch: number;
+  bounce: number;
+  vbounce: number;
+  lastMs: number;
+  drag: { startX: number; startY: number; lastX: number; lastY: number; moved: boolean } | null;
+}
+
 export interface ShellToast {
   text: string;
   untilMs: number;
@@ -218,7 +230,7 @@ export interface ShellViewState {
   inputDevice: ShellInputDevice;
   hoverHitId: string | null;
   pressedHitId: string | null;
-  difficultyDrag: { startX: number; startIndex: number; position: number } | null;
+  stage3d: Stage3dMotion;
   toast: ShellToast | null;
   loadingWordPack: boolean;
 }

@@ -14,6 +14,7 @@ import {
 } from '../../src/game/characterSprites';
 import { RushShellController } from '../../src/rush-shell/state';
 import * as dockScreens from '../../src/rush-shell/renderDock';
+import { renderMenu3DStage } from '../../src/rush-shell/stage3d';
 import * as gameplayScreen from '../../src/rush-shell/renderGameplay';
 import * as gameOverScreen from '../../src/rush-shell/renderGameOver';
 import { renderTuningModal } from '../../src/rush-shell/renderTuning';
@@ -110,6 +111,7 @@ export function bootWechatMiniGame(): { destroy: () => void } {
       dock: {
         renderHeroWorldDock: dockScreens.renderHeroWorldDock,
         renderRankModal: dockScreens.renderRankModal,
+        renderMenu3DStage,
       },
     },
     vibrate: (level) => (level === 'light' ? vibrateLight(wxApi) : vibrateMedium(wxApi)),
