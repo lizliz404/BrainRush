@@ -85,6 +85,7 @@ export interface WxAudioParam {
   setValueAtTime(value: number, startTime: number): void;
   linearRampToValueAtTime(value: number, endTime: number): void;
   exponentialRampToValueAtTime(value: number, endTime: number): void;
+  cancelScheduledValues?(cancelTime: number): void;
 }
 
 export interface WxAudioNode {
@@ -104,15 +105,68 @@ export interface WxOscillatorNode extends WxAudioNode {
   stop(when?: number): void;
 }
 
+export interface WxAudioBuffer {
+  readonly duration: number;
+  readonly length: number;
+  readonly numberOfChannels: number;
+  readonly sampleRate: number;
+  getChannelData(channel: number): Float32Array;
+}
+
+export interface WxBufferSourceNode extends WxAudioNode {
+  buffer: WxAudioBuffer | null;
+  loop: boolean;
+  loopStart: number;
+  loopEnd: number;
+  onended: (() => void) | null;
+  start(when?: number, offset?: number, duration?: number): void;
+  stop(when?: number): void;
+}
+
+export interface WxBiquadFilterNode extends WxAudioNode {
+  type: string;
+  frequency: WxAudioParam;
+}
+
 export interface WxWebAudioContext {
   readonly currentTime: number;
+  readonly sampleRate?: number;
   readonly state?: string;
   readonly destination: WxAudioNode;
   createGain(): WxGainNode;
   createOscillator(): WxOscillatorNode;
+  createBiquadFilter?(): WxBiquadFilterNode;
+  createBuffer?(numberOfChannels: number, length: number, sampleRate: number): WxAudioBuffer;
+  createBufferSource?(): WxBufferSourceNode;
+  decodeAudioData?(
+    audioData: ArrayBuffer,
+    successCallback?: (decodedData: WxAudioBuffer) => void,
+    errorCallback?: (error: unknown) => void,
+  ): Promise<WxAudioBuffer> | void;
   resume?: () => Promise<void> | void;
   suspend?: () => Promise<void> | void;
   close?: () => Promise<void> | void;
+}
+
+export interface WxFileSystemManager {
+  readFile(options: {
+    filePath: string;
+    encoding?: string;
+    success?: (res: { data: ArrayBuffer | string }) => void;
+    fail?: (err: unknown) => void;
+  }): void;
+}
+
+export interface WxInnerAudioContext {
+  src: string;
+  loop: boolean;
+  volume: number;
+  autoplay?: boolean;
+  play(): void;
+  pause?(): void;
+  stop(): void;
+  destroy?(): void;
+  onError?(cb: (err: unknown) => void): void;
 }
 
 export interface WxSafeArea {
@@ -173,7 +227,9 @@ export interface WxApi {
   createImage(): WxImage;
   getWindowInfo?(): WxWindowInfo;
   getDeviceInfo?(): { platform?: string; model?: string; system?: string; benchmark?: number };
-  getAppBaseInfo?(): { language?: string; version?: string; SDKVersion?: string; theme?: string };
+  getAppBaseInfo?(): { language?: string; version?: string; SDKVersion?: string; theme?: string; isHighPerformanceMode?: boolean };
+  getFileSystemManager?(): WxFileSystemManager;
+  createInnerAudioContext?(options?: { useWebAudioImplement?: boolean }): WxInnerAudioContext;
   getMenuButtonBoundingClientRect?(): { left: number; top: number; right: number; bottom: number; width: number; height: number };
   getLaunchOptionsSync?(): WxLaunchOptions;
   onShow?(cb: (res: WxLaunchOptions) => void): void;

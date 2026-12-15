@@ -111,57 +111,158 @@ function makeRewardedAd(options: { closeResult?: { isEnded?: boolean }; loadErro
   };
 }
 
-function makeAudioContextMock() {
-  const stats = { resumes: 0, suspends: 0, oscillators: 0, frequencies: [] as number[] };
-  const makeParam = (onSet?: (value: number) => void) => ({
+function makeAudioContextMock(options: { failDecode?: boolean } = {}) {
+  const stats = {
+    contextsCreated: 0,
+    resumes: 0,
+    suspends: 0,
+    closes: 0,
+    oscillators: 0,
+    bufferSources: 0,
+    decodeCalls: 0,
+    frequencies: [] as number[],
+    filterHzHistory: [] as number[],
+    gainSetHistory: [] as number[],
+    activeContexts: [] as any[],
+  };
+  const makeParam = (onChange?: (value: number) => void) => ({
     value: 0,
-    setValueAtTime(value: number) { this.value = value; onSet?.(value); },
-    linearRampToValueAtTime(value: number) { this.value = value; },
-    exponentialRampToValueAtTime(value: number) { this.value = value; },
+    setValueAtTime(value: number) { this.value = value; onChange?.(value); },
+    linearRampToValueAtTime(value: number) { this.value = value; onChange?.(value); },
+    exponentialRampToValueAtTime(value: number) { this.value = value; onChange?.(value); },
     cancelScheduledValues() {},
   });
   const makeNode = () => ({
     connect(destination: unknown) { return destination; },
     disconnect() {},
   });
-  const ctx = {
-    currentTime: 0,
-    state: 'running',
-    destination: makeNode(),
-    createGain() {
-      return { ...makeNode(), gain: makeParam() };
-    },
-    createOscillator() {
-      stats.oscillators += 1;
-      return {
-        ...makeNode(),
-        type: 'triangle',
-        frequency: makeParam((value) => stats.frequencies.push(value)),
-        onended: null as null | (() => void),
-        start() {},
-        stop() {},
-      };
-    },
-    resume() {
-      stats.resumes += 1;
-      ctx.state = 'running';
-      return Promise.resolve();
-    },
-    suspend() {
-      stats.suspends += 1;
-      ctx.state = 'suspended';
-      return Promise.resolve();
-    },
-    close() {
-      ctx.state = 'closed';
-      return Promise.resolve();
-    },
+  const createCtx = () => {
+    stats.contextsCreated += 1;
+    const ctx: any = {
+      currentTime: 0,
+      sampleRate: 44100,
+      state: 'running',
+      gains: [] as any[],
+      filters: [] as any[],
+      sources: [] as any[],
+      destination: makeNode(),
+      createGain() {
+        const node = { ...makeNode(), gain: makeParam((v) => stats.gainSetHistory.push(v)) };
+        ctx.gains.push(node);
+        return node;
+      },
+      createBiquadFilter() {
+        const node = { ...makeNode(), type: 'lowpass', frequency: makeParam((v) => stats.filterHzHistory.push(v)) };
+        ctx.filters.push(node);
+        return node;
+      },
+      createBuffer(channels: number, length: number, sampleRate: number) {
+        const chs = Array.from({ length: channels }, () => new Float32Array(length));
+        return {
+          duration: length / sampleRate,
+          length,
+          numberOfChannels: channels,
+          sampleRate,
+          getChannelData: (i: number) => chs[i],
+        };
+      },
+      createBufferSource() {
+        stats.bufferSources += 1;
+        const node = {
+          ...makeNode(),
+          buffer: null as unknown,
+          loop: false,
+          loopStart: 0,
+          loopEnd: 0,
+          onended: null as null | (() => void),
+          startAt: null as number | null,
+          startOffset: null as number | null,
+          stopAt: null as number | null,
+          start(when?: number, offset?: number) {
+            this.startAt = when ?? ctx.currentTime;
+            this.startOffset = offset ?? 0;
+          },
+          stop(when?: number) {
+            this.stopAt = when ?? ctx.currentTime;
+          },
+        };
+        ctx.sources.push(node);
+        return node;
+      },
+      async decodeAudioData(raw: ArrayBuffer) {
+        stats.decodeCalls += 1;
+        assert.ok(raw.byteLength > 0, 'decodeAudioData must receive slice copy with byteLength > 0');
+        structuredClone(raw, { transfer: [raw] });
+        if (options.failDecode) throw new Error('simulated wx decode error');
+        const sr = 44100;
+        const dur = 9.0;
+        return {
+          duration: dur,
+          length: sr * dur,
+          numberOfChannels: 1,
+          sampleRate: sr,
+          getChannelData: () => new Float32Array(sr * dur),
+        };
+      },
+      createOscillator() {
+        stats.oscillators += 1;
+        return {
+          ...makeNode(),
+          type: 'triangle',
+          frequency: makeParam((value) => stats.frequencies.push(value)),
+          onended: null as null | (() => void),
+          start() {},
+          stop() {},
+        };
+      },
+      resume() {
+        stats.resumes += 1;
+        ctx.state = 'running';
+        return Promise.resolve();
+      },
+      suspend() {
+        stats.suspends += 1;
+        ctx.state = 'suspended';
+        return Promise.resolve();
+      },
+      close() {
+        stats.closes += 1;
+        ctx.state = 'closed';
+        return Promise.resolve();
+      },
+    };
+    stats.activeContexts.push(ctx);
+    return ctx;
   };
-  return { ctx, stats };
+  return {
+    get ctx() {
+      return stats.activeContexts[stats.activeContexts.length - 1] ?? createCtx();
+    },
+    createCtx,
+    stats,
+  };
 }
 
-function makeLifecycleWx(audioContext: unknown) {
+function makeLifecycleWx(
+  audioMock: ReturnType<typeof makeAudioContextMock>,
+  options: {
+    platform?: string;
+    system?: string;
+    isHighPerformanceMode?: boolean;
+    omitWebAudio?: boolean;
+    omitFs?: boolean;
+  } = {},
+) {
   const handlers = new Map<string, Array<() => void>>();
+  let readFileCalls = 0;
+  const innerAudios: Array<{
+    src: string;
+    loop: boolean;
+    volume: number;
+    plays: number;
+    stops: number;
+    destroys: number;
+  }> = [];
   const on = (name: string) => (cb: () => void) => {
     const list = handlers.get(name) || [];
     list.push(cb);
@@ -171,7 +272,43 @@ function makeLifecycleWx(audioContext: unknown) {
     handlers.set(name, (handlers.get(name) || []).filter((fn) => fn !== cb));
   };
   const wxApi = {
-    createWebAudioContext: () => audioContext,
+    ...(options.omitWebAudio ? {} : { createWebAudioContext: () => audioMock.createCtx() }),
+    getDeviceInfo: () => ({
+      platform: options.platform ?? 'android',
+      system: options.system ?? 'Android 14',
+    }),
+    getAppBaseInfo: () => ({
+      SDKVersion: '3.7.0',
+      isHighPerformanceMode: options.isHighPerformanceMode,
+    }),
+    ...(options.omitFs
+      ? {}
+      : {
+          getFileSystemManager: () => ({
+            readFile(opts: { filePath: string; success?: (res: { data: ArrayBuffer }) => void; fail?: (err: unknown) => void }) {
+              readFileCalls += 1;
+              assert.equal(opts.filePath, 'assets/bgm-bed.mp3');
+              const buf = new ArrayBuffer(128);
+              new Uint8Array(buf).fill(0x41);
+              opts.success?.({ data: buf });
+            },
+          }),
+        }),
+    createInnerAudioContext: () => {
+      const ctx = {
+        src: '',
+        loop: false,
+        volume: 1,
+        plays: 0,
+        stops: 0,
+        destroys: 0,
+        play() { this.plays += 1; },
+        stop() { this.stops += 1; },
+        destroy() { this.destroys += 1; },
+      };
+      innerAudios.push(ctx);
+      return ctx;
+    },
     onShow: on('Show'),
     offShow: off('Show'),
     onHide: on('Hide'),
@@ -183,6 +320,8 @@ function makeLifecycleWx(audioContext: unknown) {
   } as unknown as WxApi;
   return {
     wxApi,
+    getReadFileCalls: () => readFileCalls,
+    innerAudios,
     fire(name: string) {
       for (const cb of handlers.get(name) || []) cb();
     },
@@ -267,16 +406,22 @@ console.log('✓ adGate distinguishes completed, closed_early, and no_fill with 
 
 {
   const audioMock = makeAudioContextMock();
-  const { wxApi, fire } = makeLifecycleWx(audioMock.ctx);
+  const { wxApi, fire, getReadFileCalls } = makeLifecycleWx(audioMock, { platform: 'android', system: 'Android 14' });
   const audio = createWxAudio(wxApi);
   audio.startBgm('game');
-  const oscillatorsBeforeInterrupt = audioMock.stats.oscillators;
-  assert.ok(oscillatorsBeforeInterrupt > 0);
+  await new Promise((resolvePromise) => setTimeout(resolvePromise, 0));
+  assert.equal(getReadFileCalls(), 1);
+  assert.equal(audioMock.stats.decodeCalls, 1);
+  assert.equal(audioMock.stats.bufferSources, 2);
+  assert.equal(audioMock.stats.oscillators, 0, 'Hybrid BGM must allocate 0 oscillators');
+  const sourcesBeforeInterrupt = audioMock.stats.bufferSources;
+
   fire('AudioInterruptionBegin');
   assert.equal(audioMock.stats.suspends, 1);
-  const originalResume = audioMock.ctx.resume.bind(audioMock.ctx);
+  const ctx = audioMock.ctx;
+  const originalResume = ctx.resume.bind(ctx);
   let rejectNextResume = true;
-  audioMock.ctx.resume = () => {
+  ctx.resume = () => {
     if (rejectNextResume) {
       rejectNextResume = false;
       return Promise.reject(new Error('simulated interruption race'));
@@ -286,21 +431,64 @@ console.log('✓ adGate distinguishes completed, closed_early, and no_fill with 
   fire('AudioInterruptionEnd');
   await new Promise((resolvePromise) => setTimeout(resolvePromise, 0));
   assert.ok(audioMock.stats.resumes > 0);
-  assert.ok(audioMock.stats.oscillators > oscillatorsBeforeInterrupt);
-  const oscillatorsAfterFirstRecovery = audioMock.stats.oscillators;
-  fire('AudioInterruptionBegin');
-  fire('AudioInterruptionEnd');
-  assert.ok(audioMock.stats.oscillators > oscillatorsAfterFirstRecovery);
+  assert.ok(audioMock.stats.bufferSources > sourcesBeforeInterrupt, 'resuming restores BufferSourceNode stems');
+  assert.equal(audioMock.stats.oscillators, 0, 'resumed Hybrid BGM still allocates 0 oscillators');
+  assert.equal(getReadFileCalls(), 1, 'Android resume reuses decoded AudioBuffer without re-reading file');
   audio.dispose();
   fire('Show');
 
-  const structure = verifyAudioStructure();
-  assert.ok(structure.game.layerCounts.pad > 0);
-  assert.ok(structure.game.layerCounts.bass > 0);
-  assert.ok(structure.game.layerCounts.lead > 0);
-  assert.equal(structure.game.maxPendingTimers, 1);
+  // iOS 17.5+ High-Performance Mode: onShow must close(), recreate WebAudioContext, and re-decode rawBytes.slice(0)
+  const iosMock = makeAudioContextMock();
+  const iosEnv = makeLifecycleWx(iosMock, { platform: 'ios', system: 'iOS 18.0', isHighPerformanceMode: true });
+  const iosAudio = createWxAudio(iosEnv.wxApi);
+  iosAudio.startBgm('game');
+  await new Promise((resolvePromise) => setTimeout(resolvePromise, 0));
+  assert.equal(iosMock.stats.contextsCreated, 1);
+  assert.equal(iosEnv.getReadFileCalls(), 1);
+  assert.equal(iosMock.stats.decodeCalls, 1);
+  assert.equal(iosMock.stats.bufferSources, 2);
+
+  iosEnv.fire('Hide');
+  assert.equal(iosMock.stats.suspends, 1);
+  iosEnv.fire('Show');
+  await new Promise((resolvePromise) => setTimeout(resolvePromise, 0));
+  assert.equal(iosMock.stats.closes, 1, 'iOS 17.5+ high-perf onShow must close old WebAudioContext');
+  assert.equal(iosMock.stats.contextsCreated, 2, 'iOS 17.5+ high-perf onShow must recreate WebAudioContext');
+  assert.equal(iosEnv.getReadFileCalls(), 1, 'iOS rebuild reuses cached compressed MP3 bytes in RAM');
+  assert.equal(iosMock.stats.decodeCalls, 2, 'iOS rebuild re-decodes using rawBytes.slice(0)');
+  assert.equal(iosMock.stats.bufferSources, 4, 'iOS rebuild restarts synced BufferSourceNodes');
+  iosAudio.dispose();
+
+  // InnerAudioContext fallback when WebAudioContext absent or decode fails
+  const legacyEnv = makeLifecycleWx(makeAudioContextMock(), { omitWebAudio: true });
+  const legacyAudio = createWxAudio(legacyEnv.wxApi);
+  legacyAudio.startBgm('menu');
+  assert.equal(legacyEnv.innerAudios.length, 1);
+  assert.equal(legacyEnv.innerAudios[0].src, 'assets/bgm-bed.mp3');
+  assert.equal(legacyEnv.innerAudios[0].loop, true);
+  assert.equal(legacyEnv.innerAudios[0].plays, 1);
+  legacyAudio.startBgm('game');
+  assert.equal(legacyEnv.innerAudios.length, 1, 'fallback reuses a single InnerAudioContext instance');
+  legacyAudio.dispose();
+  assert.equal(legacyEnv.innerAudios[0].destroys, 1);
+
+  const failDecodeMock = makeAudioContextMock({ failDecode: true });
+  const failDecodeEnv = makeLifecycleWx(failDecodeMock, { platform: 'android', system: 'Android 14' });
+  const failDecodeAudio = createWxAudio(failDecodeEnv.wxApi);
+  failDecodeAudio.startBgm('game');
+  await new Promise((resolvePromise) => setTimeout(resolvePromise, 0));
+  assert.equal(failDecodeEnv.innerAudios.length, 1);
+  assert.equal(failDecodeEnv.innerAudios[0].plays, 1, 'decode failure falls back to InnerAudioContext');
+  failDecodeAudio.dispose();
+
+  const structure = await verifyAudioStructure();
+  assert.equal(structure.hybrid.bgmTimersPerMin, 0);
+  assert.equal(structure.hybrid.bgmOscillatorsPerMin, 0);
+  assert.ok(structure.hybrid.maxStaticBgmNodes <= 6);
+  assert.ok(structure.hybrid.sliceSafeAfterDetach);
+  assert.ok(structure.sfx.maxConcurrentVoices <= 6);
   assert.ok(structure.lifecycle.muteStopsSequencer);
-  console.log('✓ audio interruption lifecycle suspends, unlocks, resumes, and restores layered bounded BGM');
+  console.log('✓ audio interruption, iOS 17.5+ close/recreate/re-decode, InnerAudio fallback, and Hybrid structure verified');
 }
 
 // 1. Test compiled dist/openDataContext/index.js (Friend + Group + Surpass Friend viral banner!)
@@ -377,6 +565,7 @@ function runCompiledGame(launchQuery: Record<string, string>, options: { withAud
   let onTouchEndCb: (() => void) | null = null;
   let onKeyDownCb: ((e: { code?: string }) => void) | null = null;
 
+  let readFileCalls = 0;
   const sandbox = {
     wx: {
       createCanvas: () => mainCanvas,
@@ -385,7 +574,19 @@ function runCompiledGame(launchQuery: Record<string, string>, options: { withAud
         setImmediate(() => img.onload?.());
         return img;
       },
-      ...(options.withAudio ? { createWebAudioContext: () => audioMock.ctx } : {}),
+      ...(options.withAudio
+        ? {
+            createWebAudioContext: () => audioMock.createCtx(),
+            getFileSystemManager: () => ({
+              readFile(opts: { filePath: string; success?: (res: { data: ArrayBuffer }) => void }) {
+                readFileCalls += 1;
+                const buf = new ArrayBuffer(128);
+                new Uint8Array(buf).fill(0x41);
+                opts.success?.({ data: buf });
+              },
+            }),
+          }
+        : {}),
       getWindowInfo: () => ({
         windowWidth: 390,
         windowHeight: 844,
@@ -475,6 +676,9 @@ function runCompiledGame(launchQuery: Record<string, string>, options: { withAud
     Promise,
     Error,
     Object,
+    ArrayBuffer,
+    Float32Array,
+    Uint8Array,
   };
 
   vm.runInNewContext(gameCode, sandbox);
@@ -486,6 +690,7 @@ function runCompiledGame(launchQuery: Record<string, string>, options: { withAud
     shareMenuCalled,
     sharedPayload,
     audioMock,
+    getReadFileCalls: () => readFileCalls,
     rafCb: () => {
       assert.ok(rafCb, 'game.js must schedule requestAnimationFrame');
       return rafCb;
@@ -597,41 +802,46 @@ function runCompiledGame(launchQuery: Record<string, string>, options: { withAud
 
 {
   const game = runCompiledGame({}, { withAudio: true });
-  const frequencies = game.audioMock.stats.frequencies;
-  const closeTo = (actual: number | undefined, expected: number) =>
-    actual !== undefined && Math.abs(actual - expected) < 0.01;
-  const menuPadHz = 261.6255653005986;
-  const gamePadHz = 220;
+  const stats = game.audioMock.stats;
   const latest = (text: string) => game.textRuns.filter((run) => run.text === text).slice(-1)[0];
 
   game.step(100);
-  assert.equal(frequencies.length, 0, 'menu BGM must never autoplay before a user gesture');
+  assert.equal(stats.contextsCreated, 0, 'WebAudioContext must never be created before first user gesture');
+  assert.equal(game.getReadFileCalls(), 0, 'BGM bytes must never be read before first user gesture');
 
   game.tap(20, 600);
-  assert.ok(frequencies.length > 0, 'first menu gesture must unlock and start menu BGM');
-  assert.ok(closeTo(frequencies[0], menuPadHz), 'first gesture must start the menu BGM recipe');
+  await new Promise((resolvePromise) => setTimeout(resolvePromise, 0));
+  assert.equal(stats.contextsCreated, 1, 'first gesture creates WebAudioContext');
+  assert.equal(game.getReadFileCalls(), 1, 'first gesture reads bgm-bed.mp3');
+  assert.equal(stats.bufferSources, 2, 'first gesture starts synced bed + fever BufferSourceNodes');
+  assert.equal(stats.oscillators, 0, 'Hybrid BGM allocates 0 OscillatorNodes');
+  const ctx = game.audioMock.ctx;
+  assert.equal(ctx.filters[0].frequency.value, 1100, 'menu opens at 1100 Hz lowpass');
+  assert.equal(ctx.gains[1].gain.value, 0.5, 'menu starts at 0.50 bedGain');
 
-  const menuNoteCount = frequencies.length;
   game.pressSpace();
-  assert.ok(frequencies.length > menuNoteCount, 'starting a run must switch BGM');
-  assert.ok(closeTo(frequencies[menuNoteCount], gamePadHz), 'starting a run must switch to the game BGM recipe');
+  assert.equal(stats.bufferSources, 2, 'menu -> game keeps sample-locked BufferSourceNodes running');
+  assert.equal(ctx.filters[0].frequency.value, 12000, 'starting run opens lowpass to 12000 Hz');
+  assert.equal(ctx.gains[1].gain.value, 1.0, 'starting run raises bedGain to 1.00');
 
   game.pressKey('Escape');
+  assert.equal(ctx.filters[0].frequency.value, 750, 'pause closes lowpass to 750 Hz');
+  assert.equal(ctx.gains[1].gain.value, 0.42, 'pause sets bedGain to 0.42');
   game.step(150);
   const menuButton = latest('返回主页');
   assert.ok(menuButton, 'pause overlay must render a menu exit control');
-  const gameNoteCount = frequencies.length;
   game.tap(menuButton.x, menuButton.y);
-  assert.ok(frequencies.length > gameNoteCount, 'returning to menu must restart music');
-  assert.ok(closeTo(frequencies[gameNoteCount], menuPadHz), 'returning to menu must switch back to the menu BGM recipe');
+  assert.equal(ctx.filters[0].frequency.value, 1100, 'returning to menu sets 1100 Hz lowpass');
+  assert.equal(ctx.gains[1].gain.value, 0.5, 'returning to menu sets 0.50 bedGain');
 
   game.pressKey('KeyM');
-  const mutedNoteCount = frequencies.length;
+  assert.equal(ctx.suspends, undefined);
+  assert.equal(stats.suspends, 1, 'mute suspends context and stops BGM');
   game.pressKey('KeyM');
-  assert.ok(frequencies.length > mutedNoteCount, 'unmuting on menu must resume music');
-  assert.ok(closeTo(frequencies[mutedNoteCount], menuPadHz), 'unmuting on menu must resume the menu BGM recipe');
+  assert.equal(stats.bufferSources, 4, 'unmuting on menu restarts BufferSourceNodes cleanly');
+  assert.equal(ctx.filters[1].frequency.value, 1100, 'unmuting on menu restores 1100 Hz lowpass');
   game.pressKey('KeyM');
-  console.log('✓ menu BGM starts only after gesture, switches menu/game, and resumes correctly after unmute');
+  console.log('✓ WeChat compiled game.js Hybrid BGM gesture unlock, seamless menu/game/pause DSP, and mute/unmute verified');
 }
 
 console.log('WeChat Mini-Game smoke tests passed.');
