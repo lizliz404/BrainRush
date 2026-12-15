@@ -75,7 +75,7 @@ export function renderMenuView(
     worldId: state.progress.selectedWorld,
     mood: now < state.menuCheerUntil ? 'happy' : 'waiting',
     timeMs,
-    showStage: !dockView,
+    showStage: false,
   });
 
   // 1. Minimal top utility bar
@@ -184,7 +184,17 @@ export function renderMenuView(
   }
 
   // 4. Interactive Theme-Reactive 3D Centerpiece + Pixel Hero + World Swatches
-  dockView?.renderMenu3DStage(ctx, registry, state, stageBounds, { onTapCube: actions.onTapCube, onSelectWorld: actions.onSelectWorld }, timeMs, now);
+  if (dockView) {
+    dockView.renderMenu3DStage(ctx, registry, state, stageBounds, { onTapCube: actions.onTapCube, onSelectWorld: actions.onSelectWorld }, timeMs, now);
+  } else {
+    const fy = stageBounds.y + Math.max(36, stageBounds.h - 28);
+    ctx.strokeStyle = theme.floorLine;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(stageBounds.x + stageBounds.w * 0.12, fy);
+    ctx.lineTo(stageBounds.x + stageBounds.w * 0.88, fy);
+    ctx.stroke();
+  }
 
   // 5. Optional ?ch= Rival Duel Banner
   if (state.rivalChallenge) {
