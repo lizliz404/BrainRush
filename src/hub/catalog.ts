@@ -717,6 +717,7 @@ export const games: GameEntry[] = [
 export const gameSlugs: GameSlug[] = games.map((game) => game.slug);
 export const canonicalPath = (slug: GameSlug): string => `/${slug}/`;
 export const playPath = (slug: GameSlug): string => `/play/${slug}/`;
+export const gameMarkdownPath = (slug: GameSlug): string => `/games/${slug}.md`;
 export const absolute = (pathName: string): string => `${siteUrl}${pathName}`;
 
 function organizationSchema() {
@@ -726,7 +727,7 @@ function organizationSchema() {
     name: 'BrainRush',
     url: `${siteUrl}/`,
     logo: `${siteUrl}/apple-touch-icon.png`,
-    sameAs: ['https://lizliz.xyz/', 'https://github.com/lizliz404/BrainRush'],
+    sameAs: ['https://lizliz.xyz/', 'https://x.com/lizliz404', 'https://github.com/lizliz404/BrainRush'],
   };
 }
 
@@ -770,6 +771,8 @@ export function homeSchema() {
           item: {
             '@type': ['VideoGame', 'WebApplication'],
             name: game.cardTitle,
+            alternateName: gameAlternateNames(game),
+            description: game.summaryEn,
             url: absolute(canonicalPath(game.slug)),
             image: game.image,
             genre: game.genre,
@@ -785,6 +788,43 @@ export function homeSchema() {
 
 export function gameSchema(game: GameEntry) {
   const canonical = absolute(canonicalPath(game.slug));
+  const controlsSummary = game.controls.map(([input, en, zh]) => `${input}: ${en}（${zh}）`).join('; ');
+  const tipsSummary = game.tips.map((tip) => `${tip.en} ${tip.zh}`).join(' ');
+  const faqEntries = [
+    ...game.faq.map((item) => ({
+      '@type': 'Question',
+      name: item.question,
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: `${item.answerEn} ${item.answerZh}`,
+      },
+    })),
+    {
+      '@type': 'Question',
+      name: `What are the controls for ${game.cardTitle}?`,
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: controlsSummary,
+      },
+    },
+    {
+      '@type': 'Question',
+      name: `Tips for playing ${game.cardTitle}`,
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: tipsSummary,
+      },
+    },
+    {
+      '@type': 'Question',
+      name: `Why was ${game.cardTitle} designed this way?`,
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: `${game.devNoteEn} ${game.devNoteZh}`,
+      },
+    },
+  ];
+
   return {
     '@context': 'https://schema.org',
     '@graph': [
@@ -794,11 +834,12 @@ export function gameSchema(game: GameEntry) {
         '@id': `${canonical}#game`,
         name: game.cardTitle,
         alternateName: gameAlternateNames(game),
-        description: game.summaryEn,
+        description: `${game.summaryEn} ${game.premiseEn} ${game.summaryZh}`,
         url: canonical,
         mainEntityOfPage: canonical,
         image: game.image,
         genre: game.genre,
+        featureList: game.mechanics.map((item) => `${item.en} (${item.zh})`),
         playMode: 'SinglePlayer',
         gamePlatform: 'Web Browser',
         applicationCategory: 'GameApplication',
@@ -836,8 +877,88 @@ export function gameSchema(game: GameEntry) {
           },
         ],
       },
+      {
+        '@type': 'FAQPage',
+        '@id': `${canonical}#faq`,
+        mainEntity: faqEntries,
+      },
     ],
   };
+}
+
+export function renderGameMarkdown(game: GameEntry): string {
+  const canonical = absolute(canonicalPath(game.slug));
+  const otherGames = games.filter((candidate) => candidate.slug !== game.slug);
+  const title = game.zhName ? `${game.cardTitle} (${game.zhName})` : game.cardTitle;
+  const aliases = gameAlternateNames(game);
+
+  const lines: string[] = [
+    `# ${title}`,
+    '',
+    `- Play: ${canonical}`,
+    `- Hub: ${siteUrl}/`,
+    `- Genre: ${game.genre.join(', ')}`,
+    ...(aliases ? [`- Also known as: ${aliases.join(', ')}`] : []),
+    `- Updated: ${contentUpdatedAt}`,
+    '',
+    '## Summary',
+    '',
+    game.summaryEn,
+    '',
+    game.summaryZh,
+    '',
+    '## Premise / 这是什么',
+    '',
+    game.premiseEn,
+    '',
+    game.premiseZh,
+    '',
+    '## Quick Facts',
+    '',
+    '| Term | English | 中文 |',
+    '|---|---|---|',
+    ...game.facts.map(([term, en, zh]) => `| ${term} | ${en} | ${zh} |`),
+    '',
+    '## Mechanics / 怎么玩',
+    '',
+    ...game.mechanics.map((item) => `- ${item.en} / ${item.zh}`),
+    '',
+    '## Controls / 操作',
+    '',
+    '| Input | English | 中文 |',
+    '|---|---|---|',
+    ...game.controls.map(([input, en, zh]) => `| ${input} | ${en} | ${zh} |`),
+    '',
+    '## Tips / 技巧',
+    '',
+    ...game.tips.map((item) => `- ${item.en} / ${item.zh}`),
+    '',
+    '## Design Note / 为什么做成这样',
+    '',
+    game.devNoteEn,
+    '',
+    game.devNoteZh,
+    '',
+    '## FAQ',
+    '',
+    ...game.faq.flatMap((item) => [
+      `### ${item.question}`,
+      '',
+      item.answerEn,
+      '',
+      item.answerZh,
+      '',
+    ]),
+    '## More Games on BrainRush',
+    '',
+    ...otherGames.map(
+      (candidate) =>
+        `- ${candidate.cardTitle}: ${absolute(canonicalPath(candidate.slug))} (Markdown: ${absolute(gameMarkdownPath(candidate.slug))})`,
+    ),
+    '',
+  ];
+
+  return lines.join('\n');
 }
 
 export function notFoundSchema() {
@@ -869,7 +990,8 @@ export function llmsTxt(): string {
     .map(
       (game) => `### ${game.cardTitle}
 
-- Playable page & guide: ${absolute(canonicalPath(game.slug))}
+- Playable URL: ${absolute(canonicalPath(game.slug))}
+- Full bilingual Markdown doc: ${absolute(gameMarkdownPath(game.slug))}
 - Summary: ${game.summaryEn}
 - 中文简介: ${game.summaryZh}
 - Controls: ${game.controls.map(([input, action]) => `${input} = ${action}`).join('; ')}
@@ -879,7 +1001,7 @@ export function llmsTxt(): string {
 
   return `# BrainRush
 
-> BrainRush (${siteUrl}/) is a collection of seven free, ad-free, instant-play browser games built by Liz (indie maker, https://lizliz.xyz/). No account, download, or cloud save is required; game progress and scores stay locally on your device (anonymous page analytics only). Each game URL plays the game full-bleed above the fold, then shows the same short guide a human reads — what it is, how it plays, the controls, a few tips, and the developer's note — plus links to the other six games. Nothing on the page is written for crawlers only.
+> BrainRush (${siteUrl}/) is a collection of seven free, ad-free, instant-play browser games built by Liz (indie maker, https://lizliz.xyz/). No account, download, or cloud save is required; game progress and scores stay locally on your device (anonymous page analytics only). Each game URL opens straight into a full-viewport playable experience (Brain Rush and GRID-7 · Pocket Shell mount directly without an iframe), publishes complete VideoGame + FAQPage JSON-LD structured data, and links via \`<link rel="alternate" type="text/markdown">\` to a full bilingual Markdown specification under \`/games/<slug>.md\`.
 
 ## Key Highlights
 

@@ -1,4 +1,5 @@
 import type { WorldId } from '../../types';
+import { drawCanvasIcon } from '../canvas-kit/icons';
 import {
   Canvas2DLike,
   drawArcadeButton,
@@ -23,6 +24,44 @@ export interface DockRenderActions {
   onSelectWorld: (worldId: WorldId) => void;
   onCloseRankModal: () => void;
   onShareGroupRank: () => void;
+}
+
+function truncateToWidth(ctx: Canvas2DLike, text: string, maxWidth: number): string {
+  if (ctx.measureText(text).width <= maxWidth) return text;
+  const chars = Array.from(text);
+  while (chars.length > 1) {
+    chars.pop();
+    const next = `${chars.join('')}…`;
+    if (ctx.measureText(next).width <= maxWidth) return next;
+  }
+  return '…';
+}
+
+/** Draw a lock icon + label as one group that stays inside maxWidth. */
+function drawLockedLabel(
+  ctx: Canvas2DLike,
+  label: string,
+  x: number,
+  maxWidth: number,
+  centerX: number | null,
+  textY: number,
+  baseline: 'middle' | 'bottom',
+  fontSize: number,
+  color: string,
+): void {
+  const iconSize = fontSize;
+  const gap = 3;
+  const textMaxW = Math.max(0, maxWidth - iconSize - gap);
+  const text = truncateToWidth(ctx, label, textMaxW);
+  const textW = Math.min(textMaxW, ctx.measureText(text).width);
+  const groupW = iconSize + gap + textW;
+  const startX = centerX === null ? x : centerX - groupW / 2;
+  const middleY = baseline === 'middle' ? textY : textY - fontSize * 0.5;
+  ctx.fillStyle = color;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  drawCanvasIcon(ctx, 'lock', startX, middleY - iconSize / 2, iconSize, color);
+  ctx.fillText(text, startX + iconSize + gap, middleY + 0.5, textMaxW);
 }
 
 function drawWorldMiniScene(
@@ -272,16 +311,16 @@ export function renderHeroWorldDock(
       });
       ctx.restore();
 
-      ctx.fillStyle = sel ? theme.accent : st.unlocked ? theme.uiText : theme.uiMuted;
+      const heroColor = sel ? theme.accent : st.unlocked ? theme.uiText : theme.uiMuted;
+      ctx.fillStyle = heroColor;
       ctx.font = `600 11px ${SANS_FONT}`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'bottom';
-      ctx.fillText(
-        st.unlocked ? ch.label[lang] : `🔒 ${ch.label[lang]}`,
-        bx + cellW / 2,
-        by + cellH - 5,
-        cellW - 8,
-      );
+      if (st.unlocked) {
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'bottom';
+        ctx.fillText(ch.label[lang], bx + cellW / 2, by + cellH - 5, cellW - 8);
+      } else {
+        drawLockedLabel(ctx, ch.label[lang], bx, cellW - 8, bx + cellW / 2, by + cellH - 5, 'bottom', 11, heroColor);
+      }
 
       registry.add({
         id: `hero-${ch.id}`,
@@ -316,18 +355,30 @@ export function renderHeroWorldDock(
       const miniH = isWide ? 28 : 26;
       drawWorldMiniScene(ctx, wid, bx + 10, by + (isWide ? 10 : 16), miniW, miniH, timeMs, st.unlocked);
 
-      ctx.fillStyle = sel ? theme.accent : st.unlocked ? theme.uiText : theme.uiMuted;
-      ctx.font = `600 ${isWide ? 13 : 12}px ${SANS_FONT}`;
-      ctx.textAlign = 'left';
-      ctx.textBaseline = isWide ? 'bottom' : 'middle';
+      const worldColor = sel ? theme.accent : st.unlocked ? theme.uiText : theme.uiMuted;
+      const worldFont = isWide ? 13 : 12;
+      const worldMaxW = isWide ? cellW - 20 : cellW - miniW - 24;
       const textX = isWide ? bx + 10 : bx + miniW + 18;
       const textY = isWide ? by + cellH - 10 : by + cellH / 2 + 1;
-      ctx.fillText(
-        st.unlocked ? wTheme.label[lang] : `🔒 ${wTheme.label[lang]}`,
-        textX,
-        textY,
-        isWide ? cellW - 20 : cellW - miniW - 24,
-      );
+      ctx.fillStyle = worldColor;
+      ctx.font = `600 ${worldFont}px ${SANS_FONT}`;
+      if (st.unlocked) {
+        ctx.textAlign = 'left';
+        ctx.textBaseline = isWide ? 'bottom' : 'middle';
+        ctx.fillText(wTheme.label[lang], textX, textY, worldMaxW);
+      } else {
+        drawLockedLabel(
+          ctx,
+          wTheme.label[lang],
+          textX,
+          worldMaxW,
+          null,
+          textY,
+          isWide ? 'bottom' : 'middle',
+          worldFont,
+          worldColor,
+        );
+      }
       if (isWide) {
         ctx.fillStyle = theme.uiMuted;
         ctx.font = `600 11px ${SANS_FONT}`;

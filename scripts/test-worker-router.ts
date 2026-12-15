@@ -477,15 +477,16 @@ async function testPocketCanonicalDirectComposition() {
   assert.ok(!body.includes('raw child metadata must not win'), 'child meta description leaked into composed metadata');
   assert.ok(!body.includes('.webmcp/bridge.js'), 'child/injected runtime-adjacent scripts must not be duplicated');
   assert.ok(body.includes('<link rel="canonical" href="https://brainrush.run/pocket/"/>'), 'canonical link missing or changed');
+  assert.ok(body.includes('<link rel="alternate" type="text/markdown" href="/games/pocket.md"/>'), 'markdown alternate link missing');
   assert.ok(body.includes('https://brainrush.run/pocket/#game'), 'parent game schema missing');
-  const guideTag = body.match(/<main\b[^>]*id=["']guide["'][^>]*>/i)?.[0] ?? '';
-  assert.ok(guideTag, 'guide missing from composed HTML source');
-  assert.ok(!/\bhidden(?:\s*=|\s|>)/i.test(guideTag), 'guide must stay visible to humans (no hidden attribute)');
-  assert.ok(!/aria-hidden=["']true["']/i.test(guideTag), 'guide must not be aria-hidden');
-  assert.ok(!/\bmachine-only\b/i.test(guideTag), 'guide must not be labelled machine-only; humans and crawlers read the same copy');
-  assert.ok(body.includes('密封壳里藏着数字'), 'Chinese guide copy missing from composed HTML source');
-  assert.ok(body.includes('怎么玩') && body.includes('操作'), 'guide sections missing from composed document');
-  assert.ok(/<h1\b/i.test(body), 'H1 missing from composed HTML source');
+  assert.ok(body.includes('"@type":"FAQPage"'), 'FAQPage structured data missing');
+  const headCloseIdx = body.indexOf('</head>');
+  const jsonLdIdx = body.indexOf('type="application/ld+json"');
+  assert.ok(headCloseIdx > 0 && jsonLdIdx > headCloseIdx, 'JSON-LD must live at the end of <body>, not in <head>');
+  assert.ok(!/<main\b/i.test(body), 'human-visible <main> colophon/guide must not exist on game pages');
+  assert.ok(!body.includes('game-note') && !body.includes('guide-shell'), 'game-note/guide-shell markup must not exist');
+  assert.ok(!body.includes('<h2>这是什么</h2>') && !body.includes('<h2>几点技巧</h2>'), 'AI template manual sections must stay removed');
+  assert.ok(/<h1\b/i.test(body), 'accessible H1 missing from composed HTML source');
   assert.ok(!body.includes('.machine-only'), 'machine-only display guard must not be reintroduced');
 
   const baseIndex = body.indexOf('<base href="/play/pocket/">');
@@ -662,12 +663,83 @@ async function testReal404() {
   console.log('✓ unknown paths and direct /404(/404.html) return real HTTP 404 with >500 B HTML body and no-store');
 }
 
+async function testFontAndCardCaching() {
+  const assets: Fetcher = {
+    fetch: async (input) => {
+      const url = urlOf(input);
+      if (url.pathname === '/fonts/silkscreen-latin-700-normal.woff2') {
+        return new Response('woff2', {
+          status: 200,
+          headers: { 'Content-Type': 'font/woff2', 'Cache-Control': 'public, max-age=0, must-revalidate' },
+        });
+      }
+      if (url.pathname === '/cards/trauma.webp') {
+        return new Response('webp', {
+          status: 200,
+          headers: { 'Content-Type': 'image/webp', 'Cache-Control': 'public, max-age=0, must-revalidate' },
+        });
+      }
+      return new Response('missing', { status: 404 });
+    },
+  };
+
+  const fontRes = await handleRequest(
+    new Request('https://brainrush.run/fonts/silkscreen-latin-700-normal.woff2'),
+    makeEnv({ ASSETS: assets }),
+  );
+  assert.equal(fontRes.status, 200);
+  assert.equal(fontRes.headers.get('Cache-Control'), 'public, max-age=31536000, immutable');
+
+  const cardRes = await handleRequest(
+    new Request('https://brainrush.run/cards/trauma.webp'),
+    makeEnv({ ASSETS: assets }),
+  );
+  assert.equal(cardRes.status, 200);
+  assert.equal(cardRes.headers.get('Cache-Control'), 'public, max-age=604800, stale-while-revalidate=86400');
+
+  const missingFont = await handleRequest(
+    new Request('https://brainrush.run/fonts/missing.woff2'),
+    makeEnv({ ASSETS: assets }),
+  );
+  assert.equal(missingFont.status, 404);
+  assert.equal(missingFont.headers.get('Cache-Control'), 'no-store');
+  console.log('✓ /fonts/* receives immutable cache, /cards/* receives 7d SWR cache, and 404s receive no-store');
+}
+
+async function testGameMarkdownEndpoints() {
+  const assets: Fetcher = {
+    fetch: async (input) => {
+      const url = urlOf(input);
+      if (url.pathname === '/games/rush.md' || url.pathname === '/games/flappy.md') {
+        return new Response('# Game Doc\n', {
+          status: 200,
+          headers: { 'Content-Type': 'application/octet-stream', 'Cache-Control': 'public, max-age=0, must-revalidate' },
+        });
+      }
+      return new Response('missing', { status: 404 });
+    },
+  };
+
+  for (const slug of ['rush', 'flappy']) {
+    const res = await handleRequest(
+      new Request(`https://brainrush.run/games/${slug}.md`),
+      makeEnv({ ASSETS: assets }),
+    );
+    assert.equal(res.status, 200, slug);
+    assert.equal(res.headers.get('Content-Type'), 'text/markdown; charset=utf-8', slug);
+    assert.equal(res.headers.get('Cache-Control'), 'public, max-age=3600, stale-while-revalidate=86400', slug);
+  }
+  console.log('✓ /games/<slug>.md serves 200 text/markdown; charset=utf-8 without colliding with /games/<slug>/ redirects');
+}
+
 await testHttpsAndWwwCanonicalization();
 await testLegacyHostRedirects();
 await testGamesAndLocaleRedirects();
 await testPlayServicePrefixStripping();
 await testPlayHeadersAndFramePolicy();
 await testPlay404AssetsNeverReceiveImmutableCache();
+await testFontAndCardCaching();
+await testGameMarkdownEndpoints();
 await testRushPlayServedFromAssets();
 await testStorefrontAssetProxy();
 await testPocketCanonicalDirectComposition();
