@@ -3,31 +3,39 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <title>纸袋派对 · Paperbag Party</title>
-    <meta name="description" content="Chunky sprite-stacked toy physics arena: 6 deterministic science trials and 60-second ring-creek party brawls." />
+    <meta name="description" content="3D pixel-diorama sticky physics party brawl: lob hedgehog goo balls, weigh down rivals, dash to shake off slime, and steal dropped paperbags." />
     <link rel="canonical" href="https://brainrush.run/paperbag/" />
     <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
     <link rel="manifest" href="./manifest.webmanifest" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="纸袋派对 · Paperbag Party" />
-    <meta property="og:description" content="Pop paperbags, bridge creek circuits, slide curling barrels, and steal dropped bags in a chunky sprite-stacked toy arena." />
+    <meta property="og:description" content="Lob sticky hedgehog balls, stack physical mass drag, dash to shake off slime, and pop rival paperbags in a 3D pixel-diorama arena." />
     <meta property="og:image" content="./og.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="theme-color" content="#D8A86C" />
-    <script type="module" crossorigin src="./assets/index-XlfP2NWr.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-Bp5EStOB.css">
+    <meta name="theme-color" content="#5DBE64" />
+    <style>
+      html,body{margin:0;height:100%;overflow:hidden;background:#3a7d44}
+      #stage{position:fixed;inset:0;width:100vw;height:100vh;width:100dvw;height:100dvh;overflow:hidden;transform-origin:center center;container:stage/size}
+      @media (orientation:portrait){#stage{inset:auto;top:50%;left:50%;width:100vh;height:100vw;width:100dvh;height:100dvw;transform:translate(-50%,-50%) rotate(90deg);--sl:env(safe-area-inset-bottom,0px);--sr:env(safe-area-inset-top,0px);--st:env(safe-area-inset-left,0px);--sb:env(safe-area-inset-right,0px)}}
+    </style>
+    <script type="module" crossorigin src="./assets/index-75MqN737.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/three-C56Wh3GM.js">
+    <link rel="modulepreload" crossorigin href="./assets/rapier-ByaTtX8I.js">
+    <link rel="stylesheet" crossorigin href="./assets/index-iM0lFp6U.css">
   </head>
   <body>
-    <div id="app">
-      <div id="stage">
-        <canvas id="game-canvas" aria-label="Paperbag Party Arena"></canvas>
-        <div id="hud-root"></div>
-        <div id="toast-root" aria-live="polite"></div>
-        <div id="modal-root"></div>
-      </div>
+    <div id="stage">
+      <canvas id="game-canvas" aria-label="Paperbag Party 3D Arena"></canvas>
+      <div id="hud-root"></div>
+      <div id="toast-root" aria-live="polite"></div>
+      <div id="modal-root"></div>
     </div>
   </body>
 </html>
