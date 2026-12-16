@@ -82,6 +82,12 @@ function makeEnv(overrides: Partial<Env> = {}): Env {
       if (url.pathname === '/trauma/') return htmlResponse('<h1>trauma canonical</h1>');
       if (url.pathname === '/pocket/') return htmlResponse('<h1>pocket canonical</h1>');
       if (url.pathname === '/paperbag/') return htmlResponse('<h1>paperbag canonical</h1>');
+      if (url.pathname === '/play/paperbag/') return htmlResponse('<h1>paperbag static play</h1>');
+      if (url.pathname === '/play/paperbag/og.png') return new Response('png', { status: 200, headers: { 'Content-Type': 'image/png' } });
+      if (url.pathname.startsWith('/play/paperbag/assets/')) return new Response('paperbag-asset', {
+        status: 200,
+        headers: { 'Content-Type': 'application/javascript', 'Cache-Control': 'public, max-age=0, must-revalidate' },
+      });
       if (url.pathname === '/play/rush/') return htmlResponse('<h1>rush raw</h1>');
       if (url.pathname === '/play/rush/assets/missing.js') return new Response('asset missing', { status: 404 });
       if (url.pathname.startsWith('/play/rush/assets/')) return new Response('asset', {
@@ -276,6 +282,21 @@ async function testPlayHeadersAndFramePolicy() {
   const paperbagAsset = await handleRequest(new Request('https://brainrush.run/play/paperbag/assets/app-abc123.js'), makeEnv());
   assert.equal(paperbagAsset.status, 200);
   assert.equal(paperbagAsset.headers.get('Cache-Control'), 'public, max-age=31536000, immutable');
+
+  const paperbagStaticPlay = await handleRequest(
+    new Request('https://brainrush.run/play/paperbag/'),
+    makeEnv({ PAPERBAG_PARTY: undefined }),
+  );
+  assert.equal(paperbagStaticPlay.status, 200);
+  assert.equal(paperbagStaticPlay.headers.get('X-Robots-Tag'), 'noindex, follow');
+  assert.equal(paperbagStaticPlay.headers.get('X-Frame-Options'), 'SAMEORIGIN');
+
+  const paperbagStaticOg = await handleRequest(
+    new Request('https://brainrush.run/paperbag/og.png'),
+    makeEnv({ PAPERBAG_PARTY: undefined }),
+  );
+  assert.equal(paperbagStaticOg.status, 200);
+  assert.equal(paperbagStaticOg.headers.get('Content-Type'), 'image/png');
   console.log('✓ /play responses are noindex, frameable same-origin, immutable for hashed assets, and camera-safe for HoloPinch/Trauma/Pocket Shell/Paperbag Party');
 }
 

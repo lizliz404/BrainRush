@@ -31,10 +31,6 @@
     {
       "binding": "POCKET_SHELL",
       "service": "pocket-shell"
-    },
-    {
-      "binding": "PAPERBAG_PARTY",
-      "service": "paperbag-party"
     }
   ],
   "routes": [

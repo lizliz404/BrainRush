@@ -1,0 +1,22 @@
+{
+  "name": "Paperbag Party · 纸袋派对",
+  "short_name": "Paperbag Party",
+  "description": "Sprite-stacked toy physics party & science trials: throw elemental balls, pop paperbags, steal loot, and discover real-world laws.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#4EA85B",
+  "theme_color": "#D8A86C",
+  "icons": [
+    {
+      "src": "./apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

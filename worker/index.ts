@@ -10,7 +10,7 @@ export interface Env {
   HOLOPINCH: Fetcher;
   TRAUMA: Fetcher;
   POCKET_SHELL: Fetcher;
-  PAPERBAG_PARTY: Fetcher;
+  PAPERBAG_PARTY?: Fetcher;
   GITHUB_TOKEN?: string;
   GITHUB_REPO?: string;
   TELEGRAM_BOT_TOKEN?: string;
@@ -530,7 +530,11 @@ async function fetchChildService(
   childUrl.pathname = childUrl.pathname.slice(publicPrefix.length) || '/';
 
   const childRequest = new Request(childUrl.toString(), request);
-  const response = await env[binding].fetch(childRequest);
+  const service = env[binding];
+  if (!service) {
+    return new Response('Service unavailable', { status: 503 });
+  }
+  const response = await service.fetch(childRequest);
   const location = response.headers.get('Location');
 
   if (response.status >= 300 && response.status < 400 && location) {
@@ -544,7 +548,9 @@ async function fetchChildService(
 
 async function fetchPlayService(request: Request, env: Env, child: (typeof CHILD_SERVICES)[number]): Promise<Response> {
   const publicPrefix = `/play/${child.slug}`;
-  const response = await fetchChildService(request, env, publicPrefix, child.binding, child.redirectHosts);
+  const response = env[child.binding]
+    ? await fetchChildService(request, env, publicPrefix, child.binding, child.redirectHosts)
+    : await env.ASSETS.fetch(request);
   return normalizePlayResponse(response, new URL(request.url).pathname, child.slug);
 }
 
@@ -565,7 +571,14 @@ function storefrontAssetMatch(pathname: string): { slug: Exclude<GameSlug, 'rush
 async function fetchStorefrontAsset(request: Request, env: Env, slug: Exclude<GameSlug, 'rush'>): Promise<Response> {
   const child = CHILD_BY_SLUG.get(slug);
   if (!child) return normalizeStorefrontAssetResponse(new Response('Not found', { status: 404 }));
-  const response = await fetchChildService(request, env, `/${slug}`, child.binding, child.redirectHosts);
+  let response: Response;
+  if (env[child.binding]) {
+    response = await fetchChildService(request, env, `/${slug}`, child.binding, child.redirectHosts);
+  } else {
+    const fallbackUrl = new URL(request.url);
+    fallbackUrl.pathname = `/play${fallbackUrl.pathname}`;
+    response = await env.ASSETS.fetch(new Request(fallbackUrl.toString(), request));
+  }
   return normalizeStorefrontAssetResponse(response);
 }
 
