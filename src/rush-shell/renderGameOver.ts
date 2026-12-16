@@ -1,6 +1,7 @@
 import { PlayMode, WorldId } from '../../types';
 import { drawCanvasIcon } from '../canvas-kit/icons';
 import {
+  type ArcadeButtonOptions,
   Canvas2DLike,
   DISPLAY_FONT,
   drawArcadeButton,
@@ -47,13 +48,16 @@ const GO_COPY: Record<ShellLang, {
   },
 };
 
-/** Card padding, the gap between groups, and the gap inside a group.
- *  A 24px group gap clips the full end card on a 568-tall phone, so the
- *  group gap stays 16 and the related pair (nudge, the two quiet actions) is 8.
- */
-const PAD = 16;
-const GAP_BLOCK = 16;
-const GAP_TIGHT = 8;
+/** Spacing scale for the end card. Roomy is the default; snug is the fallback when the
+ *  roomy card would not fit the viewport (short phones, WeChat chrome, rescue + unlocks).
+ *  Every tappable row stays at least 44px tall in both. */
+interface EndCardSpacing {
+  pad: number; block: number; tight: number;
+  header: number; metric: number; unlock: number; revenge: number; cta: number; quiet: number;
+}
+const ROOMY: EndCardSpacing = { pad: 24, block: 22, tight: 12, header: 56, metric: 84, unlock: 64, revenge: 48, cta: 52, quiet: 48 };
+const SNUG: EndCardSpacing = { pad: 18, block: 14, tight: 8, header: 50, metric: 70, unlock: 54, revenge: 44, cta: 48, quiet: 44 };
+const CTA_DEPTH = 3;
 
 /** One row of the overlay, in reading order. */
 interface OverlayRow {
@@ -106,325 +110,222 @@ export function renderGameOverModal(
   const shared = platform.getSharedOverlayCanvas?.();
   const hasSurpass = Boolean(shared && state.surpassBannerActive && shared.width > 0 && shared.height > 0);
 
-  const mw = Math.min(410, vp.width - 28);
+  const mw = Math.min(420, vp.width - 24);
   const mx = (vp.width - mw) / 2;
-  const innerX = mx + PAD;
-  const innerW = mw - PAD * 2;
+  const button = (opts: Omit<ArcadeButtonOptions, 'hovered' | 'pressed'>) =>
+    drawArcadeButton(ctx, registry, { ...opts, hovered: state.hoverHitId === opts.id, pressed: state.pressedHitId === opts.id });
+  const text = (str: string, x: number, y: number, font: string, color: string, align: 'left' | 'center' = 'center', base: 'top' | 'middle' = 'middle', maxW?: number) => {
+    ctx.font = font; ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = base;
+    ctx.fillText(str, x, y, maxW);
+  };
 
   registry.clear();
   drawModalScrim(ctx, vp.width, vp.height, 0.68);
 
   // Rows are built first so the panel height and the drawing can never drift
   // apart. Every state-dependent row contributes its own exact height.
-  const rows: OverlayRow[] = [];
-
-  const pushHeader = () => {
+  const buildRows = (sp: EndCardSpacing): OverlayRow[] => {
+    const innerX = mx + sp.pad;
+    const innerW = mw - sp.pad * 2;
+    const rows: OverlayRow[] = [];
     const heading =
-      state.endReason === 'drill'
-        ? copy.drillComplete
-        : isTimed
-          ? copy.runComplete
-          : copy.outOfLives;
+      state.endReason === 'drill' ? copy.drillComplete : isTimed ? copy.runComplete : copy.outOfLives;
+
     rows.push({
-      height: 48,
+      height: sp.header,
       gap: 0,
       render: (top) => {
-        const textX = innerX;
-        const textW = innerW - 64;
-        ctx.textAlign = 'left';
-        ctx.textBaseline = 'top';
-        ctx.fillStyle = theme.uiText;
-        ctx.font = `700 18px ${SANS_FONT}`;
-        ctx.fillText(heading, textX, top + 2, textW);
-
+        const textW = innerW - sp.header - 16;
+        text(heading, innerX, top + 2, `700 20px ${SANS_FONT}`, theme.uiText, 'left', 'top', textW);
+        const subTop = top + sp.header - 22;
         if (state.isNewRecord && snap.score > 0) {
           ctx.font = `700 12px ${MONO_FONT}`;
-          const chipW = Math.max(64, ctx.measureText(copy.newBest).width + 16);
-          drawPanel(ctx, textX, top + 26, chipW, 20, {
-            fill: `${theme.gold}24`,
-            border: theme.gold,
-            lineWidth: 1,
-            radius: 5,
-          });
-          ctx.fillStyle = theme.gold;
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText(copy.newBest, textX + chipW / 2, top + 36);
+          const chipW = Math.max(64, ctx.measureText(copy.newBest).width + 20);
+          drawPanel(ctx, innerX, subTop, chipW, 22, { fill: `${theme.gold}24`, border: theme.gold, lineWidth: 1, radius: 11 });
+          text(copy.newBest, innerX + chipW / 2, subTop + 11.5, ctx.font, theme.gold);
         } else {
-          ctx.fillStyle = theme.uiMuted;
-          ctx.font = `600 13px ${SANS_FONT}`;
-          ctx.fillText(rank.label[lang], textX, top + 28, textW);
+          text(rank.label[lang], innerX, subTop + 11.5, `600 13px ${SANS_FONT}`, theme.uiMuted, 'left', 'middle', textW);
         }
-
-        drawPanel(ctx, innerX + innerW - 48, top, 48, 48, {
-          fill: `${rank.color}1A`,
-          border: `${rank.color}CC`,
-          lineWidth: 1.2,
-          radius: 12,
-        });
-        ctx.fillStyle = rank.color;
-        ctx.font = `700 24px ${DISPLAY_FONT}`;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(rank.grade, innerX + innerW - 24, top + 24);
+        const bs = sp.header;
+        drawPanel(ctx, innerX + innerW - bs, top, bs, bs, { fill: `${rank.color}1A`, border: `${rank.color}CC`, lineWidth: 1.2, radius: 14 });
+        text(rank.grade, innerX + innerW - bs / 2, top + bs / 2 + 1, `700 ${Math.round(bs * 0.46)}px ${DISPLAY_FONT}`, rank.color);
       },
     });
+
+    if (state.activeRivalRun) {
+      const target = state.activeRivalRun.targetScore;
+      rows.push({
+        height: 34,
+        gap: sp.tight,
+        render: (top) => {
+          const tone = beatRival ? theme.emerald : theme.coral;
+          drawPanel(ctx, innerX, top, innerW, 34, { fill: `${tone}1A`, border: `${tone}AA`, radius: 11 });
+          text(beatRival ? copy.rivalWon(snap.score, target) : copy.rivalLost(snap.score, target), mx + mw / 2, top + 17.5, `700 12.5px ${SANS_FONT}`, tone, 'center', 'middle', innerW - 20);
+        },
+      });
+    }
+
+    if (hasSurpass && shared) {
+      rows.push({
+        height: 44,
+        gap: sp.tight,
+        render: (top) => ctx.drawImage(shared, 0, 0, shared.width, shared.height, innerX, top, innerW, 44),
+      });
+    }
+
+    rows.push({
+      height: sp.metric,
+      gap: sp.block,
+      render: (top) => {
+        drawPanel(ctx, innerX, top, innerW, sp.metric, { fill: theme.uiSurfaceBg, border: theme.uiSurfaceBorder, radius: 16 });
+        const colW = innerW / 3;
+        const stats = [
+          { k: copy.solved, v: String(snap.score), c: theme.uiText },
+          { k: copy.accuracy, v: `${snap.accuracy}%`, c: theme.emerald },
+          { k: isTimed ? copy.maxStreak : copy.best, v: isTimed ? `×${snap.bestStreak}` : String(bestScore), c: theme.uiText },
+        ];
+        const valuePx = sp.metric >= 80 ? 25 : 22;
+        const blockH = 13 + 8 + valuePx;
+        const labelTop = top + (sp.metric - blockH) / 2;
+        ctx.fillStyle = theme.uiSurfaceBorder;
+        for (let i = 1; i < 3; i += 1) ctx.fillRect(Math.round(innerX + colW * i), top + 18, 1, sp.metric - 36);
+        stats.forEach((st, i) => {
+          const cx = innerX + colW * i + colW / 2;
+          text(st.k, cx, labelTop, `600 12px ${SANS_FONT}`, theme.uiMuted, 'center', 'top', colW - 12);
+          text(st.v, cx, labelTop + 21, `700 ${valuePx}px ${MONO_FONT}`, st.c, 'center', 'top', colW - 12);
+        });
+      },
+    });
+
+    if (nudgeText) {
+      rows.push({
+        height: 20,
+        gap: sp.tight,
+        render: (top) => text(nudgeText, mx + mw / 2, top + 10, `600 13px ${SANS_FONT}`, theme.accent, 'center', 'middle', innerW),
+      });
+    }
+
+    if (unlockItems.length > 0) {
+      const itemGap = 8;
+      rows.push({
+        height: unlockItems.length * sp.unlock + (unlockItems.length - 1) * itemGap,
+        gap: sp.block,
+        render: (top) => {
+          unlockItems.forEach((item, idx) => {
+            const rowTop = top + idx * (sp.unlock + itemGap);
+            const key = `${item.kind}:${item.id}`;
+            const id = `equip-${key}`;
+            const equipped = Boolean(state.equippedUnlockKeys[key]);
+            drawPanel(ctx, innerX, rowTop, innerW, sp.unlock, { fill: `${theme.gold}12`, border: `${theme.gold}55`, radius: 16 });
+            const tx = innerX + 16, btnW = 96, btnH = 44;
+            drawCanvasIcon(ctx, 'star', tx, rowTop + sp.unlock * 0.31 - 7, 14, theme.gold);
+            text(copy.unlockedBanner, tx + 20, rowTop + sp.unlock * 0.31 + 0.5, `700 12px ${SANS_FONT}`, theme.gold, 'left', 'middle', innerW - btnW - 56);
+            text(item.label, tx, rowTop + sp.unlock * 0.68 + 0.5, `700 15px ${SANS_FONT}`, theme.uiText, 'left', 'middle', innerW - btnW - 44);
+            button({
+              id,
+              x: innerX + innerW - btnW - (sp.unlock - btnH) / 2,
+              y: rowTop + (sp.unlock - btnH) / 2,
+              w: btnW,
+              h: btnH,
+              label: equipped ? copy.equipped : copy.equip,
+              fill: equipped ? `${theme.emerald}22` : `${theme.gold}22`,
+              textColor: equipped ? theme.emerald : theme.gold,
+              border: equipped ? theme.emerald : theme.gold,
+              radius: 12,
+              fontSize: 13,
+              onTap: () => {
+                if (item.kind === 'world') actions.onEquipWorld(item.id as WorldId);
+                else actions.onEquipChar(item.id as CharacterId);
+              },
+            });
+          });
+        },
+      });
+    }
+
+    if (hasMistakes) {
+      rows.push({
+        height: sp.revenge,
+        gap: sp.block,
+        render: (top) => {
+          button({
+            id: 'go-revenge', x: innerX, y: top, w: innerW, h: sp.revenge,
+            label: copy.revengeDrill(state.sessionMistakes.length),
+            fill: `${theme.gold}14`, textColor: theme.gold, border: `${theme.gold}99`,
+            radius: 14, fontSize: 14, onTap: actions.onPracticeMistakes,
+          });
+        },
+      });
+    }
+
+    if (canRescue) {
+      rows.push({
+        height: sp.revenge,
+        gap: sp.block,
+        render: (top) => {
+          button({
+            id: 'go-rescue-ad', x: innerX, y: top, w: innerW, h: sp.revenge,
+            label: isTimed ? copy.rescueTimed : copy.rescueClassic,
+            fill: theme.emerald, textColor: '#052E16', radius: 14, fontSize: 14, onTap: actions.onRescueAd,
+          });
+        },
+      });
+    }
+
+    rows.push({
+      height: sp.cta + CTA_DEPTH,
+      gap: sp.block,
+      render: (top) => {
+        button({
+          id: 'go-play-again', x: innerX, y: top, w: innerW, h: sp.cta,
+          label: copy.playAgain, kbdHint: showKbd ? 'Space' : undefined,
+          fill: theme.accent, textColor: theme.accentText, depthColor: theme.accentDeep,
+          radius: 15, fontSize: 17, onTap: actions.onPlayAgain,
+        });
+      },
+    });
+
+    // One primary above. Two quiet actions below, each wide enough to read.
+    // The score image is a poster of numbers the card already shows.
+    rows.push({
+      height: sp.quiet,
+      gap: sp.tight,
+      render: (top) => {
+        const gap = 10;
+        const halfW = (innerW - gap) / 2;
+        const quiet = (id: string, x: number, label: string, onTap: () => void) =>
+          button({
+            id, x, y: top, w: halfW, h: sp.quiet, label,
+            fill: theme.uiSurfaceBg, textColor: theme.uiText, border: theme.uiSurfaceBorder,
+            radius: 14, fontSize: 14, onTap,
+          });
+        quiet('go-share', innerX, copy.duelFriend, actions.onShareDuel);
+        quiet('go-menu', innerX + halfW + gap, copy.mainMenu, actions.onMainMenu);
+      },
+    });
+    return rows;
   };
 
-  pushHeader();
+  const heightOf = (sp: EndCardSpacing, rows: OverlayRow[]) =>
+    sp.pad * 2 + rows.reduce((sum, row) => sum + row.gap + row.height, 0);
+  const roomyRows = buildRows(ROOMY);
+  const fitsRoomy = heightOf(ROOMY, roomyRows) <= vp.height - vp.safeTop - vp.safeBottom - 32;
+  const sp = fitsRoomy ? ROOMY : SNUG;
+  const rows = fitsRoomy ? roomyRows : buildRows(SNUG);
+  const mh = heightOf(sp, rows);
+  const my = Math.max(vp.safeTop + 8, Math.round(vp.safeTop + (vp.height - vp.safeTop - vp.safeBottom - mh) / 2));
 
-  if (state.activeRivalRun) {
-    rows.push({
-      height: 30,
-      gap: GAP_TIGHT,
-      render: (top) => {
-        drawPanel(ctx, innerX, top, innerW, 30, {
-          fill: beatRival ? `${theme.emerald}1A` : `${theme.coral}1A`,
-          border: `${beatRival ? theme.emerald : theme.coral}AA`,
-          radius: 9,
-        });
-        ctx.fillStyle = beatRival ? theme.emerald : theme.coral;
-        ctx.font = `700 12px ${SANS_FONT}`;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(
-          beatRival
-            ? copy.rivalWon(snap.score, state.activeRivalRun!.targetScore)
-            : copy.rivalLost(snap.score, state.activeRivalRun!.targetScore),
-          mx + mw / 2,
-          top + 15.5,
-          innerW - 20,
-        );
-      },
-    });
-  }
-
-  if (hasSurpass && shared) {
-    rows.push({
-      height: 44,
-      gap: GAP_TIGHT,
-      render: (top) => ctx.drawImage(shared, 0, 0, shared.width, shared.height, innerX, top, innerW, 44),
-    });
-  }
-
-  rows.push({
-    height: 62,
-    gap: GAP_BLOCK,
-    render: (top) => {
-      drawPanel(ctx, innerX, top, innerW, 62, {
-        fill: theme.uiSurfaceBg,
-        border: theme.uiSurfaceBorder,
-        radius: 12,
-      });
-      const colW = innerW / 3;
-      const stats = [
-        { k: copy.solved, v: String(snap.score), c: theme.uiText },
-        { k: copy.accuracy, v: `${snap.accuracy}%`, c: theme.emerald },
-        {
-          k: isTimed ? copy.maxStreak : copy.best,
-          v: isTimed ? `×${snap.bestStreak}` : String(bestScore),
-          c: theme.uiText,
-        },
-      ];
-      stats.forEach((st, i) => {
-        const cx = innerX + colW * i + colW / 2;
-        ctx.fillStyle = theme.uiMuted;
-        ctx.font = `600 12px ${SANS_FONT}`;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'top';
-        ctx.fillText(st.k, cx, top + 13);
-        ctx.fillStyle = st.c;
-        ctx.font = `700 21px ${MONO_FONT}`;
-        ctx.fillText(st.v, cx, top + 29);
-      });
-    },
-  });
-
-  if (nudgeText) {
-    rows.push({
-      height: 18,
-      gap: GAP_TIGHT,
-      render: (top) => {
-        ctx.fillStyle = theme.accent;
-        ctx.font = `600 12px ${SANS_FONT}`;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(nudgeText, mx + mw / 2, top + 9, innerW);
-      },
-    });
-  }
-
-  if (unlockItems.length > 0) {
-    rows.push({
-      height: 18 + unlockItems.length * 30,
-      gap: GAP_BLOCK,
-      render: (top) => {
-        ctx.fillStyle = theme.gold;
-        ctx.font = `700 12px ${SANS_FONT}`;
-        ctx.textAlign = 'left';
-        ctx.textBaseline = 'top';
-        drawCanvasIcon(ctx, 'star', innerX + 2, top, 12, theme.gold);
-        ctx.fillText(copy.unlockedBanner, innerX + 18, top, innerW - 20);
-
-        unlockItems.forEach((item, idx) => {
-          const rowTop = top + 20 + idx * 30;
-          const key = `${item.kind}:${item.id}`;
-          const equipped = Boolean(state.equippedUnlockKeys[key]);
-          ctx.fillStyle = theme.uiText;
-          ctx.font = `700 13px ${SANS_FONT}`;
-          ctx.textAlign = 'left';
-          ctx.textBaseline = 'middle';
-          ctx.fillText(item.label, innerX + 2, rowTop + 12, innerW - 86);
-          drawArcadeButton(ctx, registry, {
-            id: `equip-${key}`,
-            x: innerX + innerW - 68,
-            y: rowTop,
-            w: 68,
-            h: 26,
-            label: equipped ? copy.equipped : copy.equip,
-            fill: equipped ? `${theme.emerald}22` : `${theme.gold}1E`,
-            textColor: equipped ? theme.emerald : theme.gold,
-            border: equipped ? theme.emerald : theme.gold,
-            radius: 7,
-            fontSize: 11,
-            onTap: () => {
-              if (item.kind === 'world') actions.onEquipWorld(item.id as WorldId);
-              else actions.onEquipChar(item.id as CharacterId);
-            },
-          });
-        });
-      },
-    });
-  }
-
-  if (hasMistakes) {
-    rows.push({
-      height: 44,
-      gap: GAP_BLOCK,
-      render: (top) => {
-        drawArcadeButton(ctx, registry, {
-          id: 'go-revenge',
-          x: innerX,
-          y: top,
-          w: innerW,
-          h: 44,
-          label: copy.revengeDrill(state.sessionMistakes.length),
-          fill: `${theme.gold}14`,
-          textColor: theme.gold,
-          border: `${theme.gold}AA`,
-          radius: 10,
-          fontSize: 12.5,
-          hovered: state.hoverHitId === 'go-revenge',
-          pressed: state.pressedHitId === 'go-revenge',
-          onTap: actions.onPracticeMistakes,
-        });
-      },
-    });
-  }
-
-  if (canRescue) {
-    rows.push({
-      height: 44,
-      gap: GAP_BLOCK,
-      render: (top) => {
-        drawArcadeButton(ctx, registry, {
-          id: 'go-rescue-ad',
-          x: innerX,
-          y: top,
-          w: innerW,
-          h: 44,
-          label: isTimed ? copy.rescueTimed : copy.rescueClassic,
-          fill: theme.emerald,
-          textColor: '#052E16',
-          radius: 11,
-          fontSize: 13,
-          hovered: state.hoverHitId === 'go-rescue-ad',
-          pressed: state.pressedHitId === 'go-rescue-ad',
-          onTap: actions.onRescueAd,
-        });
-      },
-    });
-  }
-
-  rows.push({
-    height: 48,
-    gap: GAP_BLOCK,
-    render: (top) => {
-      drawArcadeButton(ctx, registry, {
-        id: 'go-play-again',
-        x: innerX,
-        y: top,
-        w: innerW,
-        h: 48,
-        label: copy.playAgain,
-        kbdHint: showKbd ? 'Space' : undefined,
-        fill: theme.accent,
-        textColor: theme.accentText,
-        depthColor: theme.accentDeep,
-        radius: 12,
-        fontSize: 16,
-        hovered: state.hoverHitId === 'go-play-again',
-        pressed: state.pressedHitId === 'go-play-again',
-        onTap: actions.onPlayAgain,
-      });
-    },
-  });
-
-  // One primary above. Two quiet actions below, each wide enough to read.
-  // The score image is a poster of numbers the card already shows.
-  rows.push({
-    height: 44,
-    gap: GAP_TIGHT,
-    render: (top) => {
-      const gap = 8;
-      const halfW = (innerW - gap) / 2;
-      drawArcadeButton(ctx, registry, {
-        id: 'go-share',
-        x: innerX,
-        y: top,
-        w: halfW,
-        h: 44,
-        label: copy.duelFriend,
-        fill: theme.uiSurfaceBg,
-        textColor: theme.uiText,
-        border: theme.uiSurfaceBorder,
-        radius: 10,
-        fontSize: 14,
-        hovered: state.hoverHitId === 'go-share',
-        pressed: state.pressedHitId === 'go-share',
-        onTap: actions.onShareDuel,
-      });
-      drawArcadeButton(ctx, registry, {
-        id: 'go-menu',
-        x: innerX + halfW + gap,
-        y: top,
-        w: halfW,
-        h: 44,
-        label: copy.mainMenu,
-        fill: theme.uiSurfaceBg,
-        textColor: theme.uiText,
-        border: theme.uiSurfaceBorder,
-        radius: 10,
-        fontSize: 14,
-        hovered: state.hoverHitId === 'go-menu',
-        pressed: state.pressedHitId === 'go-menu',
-        onTap: actions.onMainMenu,
-      });
-    },
-  });
-
-  const bodyH = rows.reduce((sum, row) => sum + row.gap + row.height, 0);
-  const mh = PAD * 2 + bodyH;
-  const my = Math.max(vp.safeTop + 8, Math.round((vp.height - mh) / 2));
-
+  // Two passes of the translucent panel token make the card read as solid paper,
+  // so arena tiles settling behind it never bleed through the numbers.
+  drawPanel(ctx, mx, my, mw, mh, { fill: theme.uiPanelBg, radius: 24 });
   drawPanel(ctx, mx, my, mw, mh, {
     fill: theme.uiPanelBg,
     border: theme.uiPanelBorder,
     lineWidth: 1.5,
-    radius: 18,
+    radius: 24,
   });
 
-  let cursor = my + PAD;
+  let cursor = my + sp.pad;
   for (const row of rows) {
     cursor += row.gap;
     row.render(cursor);
