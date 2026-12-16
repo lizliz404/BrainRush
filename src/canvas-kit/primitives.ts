@@ -43,12 +43,12 @@ export interface Canvas2DLike {
   drawImage(...args: unknown[]): void;
 }
 
-export const DISPLAY_FONT =
-  '"Silkscreen", "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Noto Sans SC", "HarmonyOS Sans SC", "Microsoft YaHei", system-ui, sans-serif';
-export const MONO_FONT =
-  '"JetBrains Mono Variable", "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Noto Sans SC", "Microsoft YaHei", ui-monospace, monospace';
-export const SANS_FONT =
+const CJK_FALLBACK =
   '"PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Noto Sans SC", "HarmonyOS Sans SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif';
+export const DISPLAY_FONT = `"Silkscreen", "Rush Pixel 12", ${CJK_FALLBACK}`;
+export const ARCADE_FONT = `"Rush Pixel 12", "JetBrains Mono Variable", ${CJK_FALLBACK}`;
+export const MONO_FONT = `"JetBrains Mono Variable", "Rush Pixel 12", ${CJK_FALLBACK}`;
+export const SANS_FONT = CJK_FALLBACK;
 
 export interface HitRect {
   id: string;
@@ -223,7 +223,7 @@ export function drawArcadeButton(
     ctx.stroke();
   }
 
-  const fontFamily = opts.fontFamily ?? SANS_FONT;
+  const fontFamily = opts.fontFamily ?? ARCADE_FONT;
   const fontSize = opts.fontSize ?? 14;
   ctx.fillStyle = opts.textColor;
   ctx.font = `700 ${fontSize}px ${fontFamily}`;

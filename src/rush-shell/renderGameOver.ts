@@ -1,6 +1,7 @@
 import { PlayMode, WorldId } from '../../types';
 import { drawCanvasIcon } from '../canvas-kit/icons';
 import {
+  ARCADE_FONT,
   type ArcadeButtonOptions,
   Canvas2DLike,
   DISPLAY_FONT,
@@ -9,7 +10,6 @@ import {
   drawPanel,
   HitRegistry,
   MONO_FONT,
-  SANS_FONT,
 } from '../canvas-kit/primitives';
 import { CharacterId, getCharacterById } from '../game/constants';
 import { computeRunRank } from '../game/progression';
@@ -136,7 +136,7 @@ export function renderGameOverModal(
       gap: 0,
       render: (top) => {
         const textW = innerW - sp.header - 16;
-        text(heading, innerX, top + 2, `700 20px ${SANS_FONT}`, theme.uiText, 'left', 'top', textW);
+        text(heading, innerX, top + 2, `700 20px ${ARCADE_FONT}`, theme.uiText, 'left', 'top', textW);
         const subTop = top + sp.header - 22;
         if (state.isNewRecord && snap.score > 0) {
           ctx.font = `700 12px ${MONO_FONT}`;
@@ -144,7 +144,7 @@ export function renderGameOverModal(
           drawPanel(ctx, innerX, subTop, chipW, 22, { fill: `${theme.gold}24`, border: theme.gold, lineWidth: 1, radius: 11 });
           text(copy.newBest, innerX + chipW / 2, subTop + 11.5, ctx.font, theme.gold);
         } else {
-          text(rank.label[lang], innerX, subTop + 11.5, `600 13px ${SANS_FONT}`, theme.uiMuted, 'left', 'middle', textW);
+          text(rank.label[lang], innerX, subTop + 11.5, `600 13px ${ARCADE_FONT}`, theme.uiMuted, 'left', 'middle', textW);
         }
         const bs = sp.header;
         drawPanel(ctx, innerX + innerW - bs, top, bs, bs, { fill: `${rank.color}1A`, border: `${rank.color}CC`, lineWidth: 1.2, radius: 14 });
@@ -160,7 +160,7 @@ export function renderGameOverModal(
         render: (top) => {
           const tone = beatRival ? theme.emerald : theme.coral;
           drawPanel(ctx, innerX, top, innerW, 34, { fill: `${tone}1A`, border: `${tone}AA`, radius: 11 });
-          text(beatRival ? copy.rivalWon(snap.score, target) : copy.rivalLost(snap.score, target), mx + mw / 2, top + 17.5, `700 12.5px ${SANS_FONT}`, tone, 'center', 'middle', innerW - 20);
+          text(beatRival ? copy.rivalWon(snap.score, target) : copy.rivalLost(snap.score, target), mx + mw / 2, top + 17.5, `700 12.5px ${ARCADE_FONT}`, tone, 'center', 'middle', innerW - 20);
         },
       });
     }
@@ -191,7 +191,7 @@ export function renderGameOverModal(
         for (let i = 1; i < 3; i += 1) ctx.fillRect(Math.round(innerX + colW * i), top + 18, 1, sp.metric - 36);
         stats.forEach((st, i) => {
           const cx = innerX + colW * i + colW / 2;
-          text(st.k, cx, labelTop, `600 12px ${SANS_FONT}`, theme.uiMuted, 'center', 'top', colW - 12);
+          text(st.k, cx, labelTop, `600 12px ${ARCADE_FONT}`, theme.uiMuted, 'center', 'top', colW - 12);
           text(st.v, cx, labelTop + 21, `700 ${valuePx}px ${MONO_FONT}`, st.c, 'center', 'top', colW - 12);
         });
       },
@@ -201,7 +201,7 @@ export function renderGameOverModal(
       rows.push({
         height: 20,
         gap: sp.tight,
-        render: (top) => text(nudgeText, mx + mw / 2, top + 10, `600 13px ${SANS_FONT}`, theme.accent, 'center', 'middle', innerW),
+        render: (top) => text(nudgeText, mx + mw / 2, top + 10, `600 13px ${ARCADE_FONT}`, theme.accent, 'center', 'middle', innerW),
       });
     }
 
@@ -219,8 +219,8 @@ export function renderGameOverModal(
             drawPanel(ctx, innerX, rowTop, innerW, sp.unlock, { fill: `${theme.gold}12`, border: `${theme.gold}55`, radius: 16 });
             const tx = innerX + 16, btnW = 96, btnH = 44;
             drawCanvasIcon(ctx, 'star', tx, rowTop + sp.unlock * 0.31 - 7, 14, theme.gold);
-            text(copy.unlockedBanner, tx + 20, rowTop + sp.unlock * 0.31 + 0.5, `700 12px ${SANS_FONT}`, theme.gold, 'left', 'middle', innerW - btnW - 56);
-            text(item.label, tx, rowTop + sp.unlock * 0.68 + 0.5, `700 15px ${SANS_FONT}`, theme.uiText, 'left', 'middle', innerW - btnW - 44);
+            text(copy.unlockedBanner, tx + 20, rowTop + sp.unlock * 0.31 + 0.5, `700 12px ${ARCADE_FONT}`, theme.gold, 'left', 'middle', innerW - btnW - 56);
+            text(item.label, tx, rowTop + sp.unlock * 0.68 + 0.5, `700 15px ${ARCADE_FONT}`, theme.uiText, 'left', 'middle', innerW - btnW - 44);
             button({
               id,
               x: innerX + innerW - btnW - (sp.unlock - btnH) / 2,

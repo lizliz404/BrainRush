@@ -36,7 +36,11 @@ registerHooks({
 // Minimal DOM shim: only the surface nativeModals.ts / infoPage.ts touch.
 // ---------------------------------------------------------------------------
 
-type ClickListener = (event: { target: ShimElement; preventDefault: () => void }) => void;
+type ClickListener = (event: {
+  target: ShimElement;
+  preventDefault: () => void;
+  stopImmediatePropagation: () => void;
+}) => void;
 
 class ShimClassList {
   constructor(private readonly owner: ShimElement) {}
@@ -148,10 +152,20 @@ class ShimElement {
     this.dispatch('close');
   }
 
-  /** Listeners first, then the inline handler — the order a real click uses. */
+  /** Listeners first (capture before bubble, matching DOM), then inline handler. */
   private dispatch(type: string): void {
-    const event = { target: this, preventDefault: (): void => {} };
-    for (const listener of this.listeners.get(type) ?? []) listener(event);
+    let stoppedImmediate = false;
+    const event = {
+      target: this,
+      preventDefault: (): void => {},
+      stopImmediatePropagation: (): void => {
+        stoppedImmediate = true;
+      },
+    };
+    for (const listener of this.listeners.get(type) ?? []) {
+      listener(event);
+      if (stoppedImmediate) return;
+    }
     if (type === 'click' && this.onclick) this.onclick(event);
   }
 }

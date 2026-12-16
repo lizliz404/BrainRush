@@ -39,8 +39,9 @@ export class WebNativeModals {
     this.dialog = document.createElement('dialog');
     this.dialog.className = 'br-dialog';
     // A tap opens this panel while the finger is still down, so the dialog lands under the
-    // pointer and that same gesture's release replays a click onto the backdrop. Dismissal
-    // therefore needs a gesture of its own: one that press-es on the backdrop, later.
+    // pointer and that same gesture's release replays a click onto either the backdrop OR
+    // the full-screen Info page's top-right × button sitting at the exact same coordinates.
+    // Capture-phase interception swallows that single opening click before any child handler runs.
     this.dialog.addEventListener('pointerdown', (e) => {
       this.openingClickPending = false;
       this.backdropDown = !this.openingPointerHeld && e.target === this.dialog;
@@ -48,11 +49,13 @@ export class WebNativeModals {
     this.dialog.addEventListener('click', (e) => {
       if (this.openingClickPending) {
         this.openingClickPending = false;
+        (e as unknown as { stopImmediatePropagation?: () => void }).stopImmediatePropagation?.();
+        e.preventDefault();
         return;
       }
       if (this.backdropDown && e.target === this.dialog) this.dialog.close();
       this.backdropDown = false;
-    });
+    }, true);
     this.dialog.addEventListener('close', () => this.resetPage());
     // Capture phase: the count must be right before the canvas handler calls open().
     window.addEventListener('pointerdown', this.onPagePointerDown, true);
@@ -77,7 +80,11 @@ export class WebNativeModals {
   }
 
   public open(kind: 'mistakes' | 'data' | 'feedback'): void {
-    // Opened mid-gesture: hold the backdrop shut until that gesture releases and its click passes.
+    // Ignore rapid duplicate taps on the Info icon once the Info page is already open.
+    if (kind === 'feedback' && this.dialog.open && this.dialog.classList.contains('br-dialog--page')) {
+      return;
+    }
+    // Opened mid-gesture: hold the dialog & its close button shut until that gesture releases and its click passes.
     this.openingPointerHeld = this.pointersDown > 0;
     this.openingClickPending = false;
     this.backdropDown = false;

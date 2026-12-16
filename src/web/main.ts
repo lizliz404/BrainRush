@@ -76,6 +76,7 @@ function applyThemeCssVars(worldId: WorldId): void {
   const t = getArenaTheme(worldId);
   const root = document.documentElement.style;
   root.setProperty('--br-bg', t.skyTop);
+  root.setProperty('--br-info-bg', t.isLight ? '#faf7f0' : '#0f172a');
   root.setProperty('--br-panel', t.uiPanelBg);
   root.setProperty('--br-surface', t.uiSurfaceBg);
   root.setProperty('--br-border', t.uiPanelBorder);
@@ -86,6 +87,8 @@ function applyThemeCssVars(worldId: WorldId): void {
   root.setProperty('--br-gold', t.gold);
   root.setProperty('--br-emerald', t.emerald);
   root.setProperty('--br-coral', t.coral);
+  root.setProperty('--br-sans', '"Rush Pixel 12", "JetBrains Mono Variable", system-ui, sans-serif');
+  root.setProperty('--br-mono', '"JetBrains Mono Variable", "Rush Pixel 12", ui-monospace, monospace');
   document.body.style.backgroundColor = t.skyTop;
   document.body.style.color = t.uiText;
 }
@@ -164,18 +167,29 @@ export function bootWebRush(): { destroy: () => void } {
   };
   let modals: WebNativeModals | null = null;
   let modalsPromise: Promise<WebNativeModals> | null = null;
-  const openModalLazy = (kind: 'mistakes' | 'data' | 'feedback') => {
-    if (modals) {
-      modals.open(kind);
-      return;
-    }
+  let pendingModalKind: 'mistakes' | 'data' | 'feedback' | null = null;
+  const ensureModals = (): Promise<WebNativeModals> => {
+    if (modals) return Promise.resolve(modals);
     if (!modalsPromise) {
       modalsPromise = import('./nativeModals').then((m) => {
         modals = new m.WebNativeModals(root, shell);
         return modals;
       });
     }
-    void modalsPromise.then((m) => m.open(kind));
+    return modalsPromise;
+  };
+  const openModalLazy = (kind: 'mistakes' | 'data' | 'feedback') => {
+    if (modals) {
+      modals.open(kind);
+      return;
+    }
+    pendingModalKind = kind;
+    void ensureModals().then((m) => {
+      if (pendingModalKind === kind) {
+        pendingModalKind = null;
+        m.open(kind);
+      }
+    });
   };
 
   const platform: ShellPlatformAdapter = {
@@ -303,11 +317,17 @@ export function bootWebRush(): { destroy: () => void } {
       // Warm compressed BGM bytes right after Frame 0 menu paint (0 AudioContext created pre-gesture)
       // so clicking Start decodes immediately from memory with zero network RTT.
       void audio.prefetchBgmBytes();
-      // Warm gameplay + RushSimulation chunks off the critical path so Start stays synchronous.
+      // Warm gameplay, native modals, & RushSimulation chunks off the critical path so Start and Info stay synchronous.
       if (typeof window.requestIdleCallback === 'function') {
-        window.requestIdleCallback(() => shell.preloadPlayScreens(), { timeout: 600 });
+        window.requestIdleCallback(() => {
+          shell.preloadPlayScreens();
+          void ensureModals();
+        }, { timeout: 600 });
       } else {
-        window.setTimeout(() => shell.preloadPlayScreens(), 250);
+        window.setTimeout(() => {
+          shell.preloadPlayScreens();
+          void ensureModals();
+        }, 250);
       }
     }
     rafId = requestAnimationFrame(frame);

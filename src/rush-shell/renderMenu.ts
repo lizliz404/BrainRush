@@ -1,5 +1,5 @@
 import { Difficulty, PlayMode, SubjectMode, WorldId } from '../../types';
-import { Canvas2DLike, DISPLAY_FONT, drawArcadeButton, drawPanel, fitFontPx, HitRegistry, SANS_FONT } from '../canvas-kit/primitives';
+import { ARCADE_FONT, Canvas2DLike, DISPLAY_FONT, drawArcadeButton, drawPanel, fitFontPx, HitRegistry, MONO_FONT } from '../canvas-kit/primitives';
 import { drawCanvasIcon, type CanvasIconName } from '../canvas-kit/icons';
 import { CharacterId, DIFFICULTY_CONFIG } from '../game/constants';
 import { renderMenuBackdrop } from '../game/backdrop';
@@ -85,12 +85,12 @@ export function renderMenuView(
   const barY = vp.safeTop + (isWide ? 12 : 10);
   const iconBtn = (id: string, x: number, icon: CanvasIconName, color: string, onTap: () => void) => {
     const pressed = isPressed(id);
-    drawArcadeButton(ctx, registry, {
-      id, x, y: barY, w: 36, h: 32, label: '',
-      fill: theme.uiPanelBg, textColor: color, border: theme.uiPanelBorder,
-      radius: 10, hovered: isHovered(id), pressed, onTap,
-    });
+    const dy = barY + (pressed ? 1 : 0);
+    drawPanel(ctx, x, dy, 36, 32, { fill: theme.uiPanelBg, border: theme.uiPanelBorder, lineWidth: 1.4, radius: 10 });
+    if (isHovered(id) && !pressed) drawPanel(ctx, x, dy, 36, 32, { fill: 'rgba(255,255,255,0.08)', radius: 10 });
     drawCanvasIcon(ctx, icon, x + 9, barY + 7 + (pressed ? 1 : 0), 18, color);
+    // Pad touch target asymmetrically clear into the corner without overlapping neighbours.
+    registry.add({ id, x: x - 3, y: barY - 6, w: 42, h: 44, onTap });
   };
 
   if (isWechat) {
@@ -100,7 +100,7 @@ export function renderMenuView(
       drawPanel(ctx, lx, barY + sh, 84, 32, { fill: theme.uiPanelBg, border: theme.uiPanelBorder, lineWidth: 1.2, radius: 10 });
       if (isHovered('top-rank') && !sh) drawPanel(ctx, lx, barY, 84, 32, { fill: 'rgba(255,255,255,0.06)', radius: 10 });
       drawCanvasIcon(ctx, 'rank', lx + 10, barY + sh + 8.5, 15, theme.gold);
-      text(copy.rankBtn, lx + 31, barY + sh + 16.5, `700 12px ${SANS_FONT}`, theme.gold, 'left', 'middle', 45);
+      text(copy.rankBtn, lx + 31, barY + sh + 16.5, `700 12px ${ARCADE_FONT}`, theme.gold, 'left', 'middle', 45);
       registry.add({ id: 'top-rank', x: lx, y: barY, w: 84, h: 32, onTap: actions.onOpenRankModal });
       lx += 92;
     }
@@ -131,13 +131,13 @@ export function renderMenuView(
   const compact = hasRival || vp.height < 740;
   const tight = compact && (hasRival || vp.height < 640);
   const topY = isWide ? 52 : utilityBottom + (tight ? 8 : compact ? 12 : 22);
-  const titleSize = isWide ? 34 : compact ? 24 : 28;
-  text(platform.appTitle(lang), vp.width / 2, topY, `700 ${titleSize}px ${lang === 'en' ? DISPLAY_FONT : SANS_FONT}`, theme.uiText, 'center', 'top', vp.width - 32);
+  const titleSize = isWide ? 36 : compact ? 24 : 30;
+  text(platform.appTitle(lang), vp.width / 2, topY, `700 ${titleSize}px ${DISPLAY_FONT}`, theme.uiText, 'center', 'top', vp.width - 32);
 
   const streakNote = state.progress.dailyStreak > 0 ? ` · ${copy.dailyStreak(state.progress.dailyStreak)}` : '';
   const statLine = `${isWide ? `${copy.tagline} · ` : ''}${copy.bestLabel(state.bestScores[state.subjectMode])}${streakNote}`;
   const statY = topY + (isWide ? 44 : titleSize + (compact ? 6 : 8));
-  text(statLine, vp.width / 2, statY, `500 13px ${SANS_FONT}`, theme.uiMuted, 'center', 'top', vp.width - 32);
+  text(statLine, vp.width / 2, statY, `500 12px ${MONO_FONT}`, theme.uiMuted, 'center', 'top', vp.width - 32);
   const headerBottom = statY + 18;
 
   // 3. Spacing scale (4px rhythm) + responsive 2-column desktop vs portrait stack
@@ -201,7 +201,7 @@ export function renderMenuView(
   if (state.rivalChallenge) {
     const ch = state.rivalChallenge;
     drawPanel(ctx, panelX, cursorY, panelW, rivalH, { fill: theme.uiPanelBg, border: theme.gold, lineWidth: 1.5, radius: 16 });
-    text(`${copy.rivalBannerTitle} · ${copy.rivalBannerSub(ch.targetScore)}`, panelX + 14, cursorY + 9, `700 12.5px ${SANS_FONT}`, theme.gold, 'left', 'top', panelW - 48);
+    text(`${copy.rivalBannerTitle} · ${copy.rivalBannerSub(ch.targetScore)}`, panelX + 14, cursorY + 9, `700 12.5px ${ARCADE_FONT}`, theme.gold, 'left', 'top', panelW - 48);
     drawArcadeButton(ctx, registry, { id: 'rival-dismiss', x: panelX + panelW - 30, y: cursorY + 6, w: 22, h: 22, label: copy.dismiss, fill: theme.uiSurfaceBg, textColor: theme.uiMuted, radius: 6, fontSize: 13, onTap: actions.onDismissRival });
     drawArcadeButton(ctx, registry, { id: 'rival-accept', x: panelX + 14, y: cursorY + 31, w: panelW - 28, h: 25, label: copy.acceptDuel, fill: theme.gold, textColor: '#1A1204', radius: 8, fontSize: 12, hovered: isHovered('rival-accept'), pressed: isPressed('rival-accept'), onTap: actions.onAcceptRival });
     cursorY += rivalH + rivalGap;
@@ -211,8 +211,10 @@ export function renderMenuView(
   drawPanel(ctx, panelX, cursorY, panelW, cardH, { fill: theme.uiPanelBg, border: theme.uiPanelBorder, lineWidth: 1, radius: 22 });
   const ix = panelX + padIn, iw = panelW - padIn * 2;
   let ry = cursorY + padIn;
-  const thumb = (x: number, y: number, w: number, h: number, color: string, r: number) =>
-    drawPanel(ctx, x, y, w, h, { fill: `${color}1F`, border: `${color}B3`, lineWidth: 1.25, radius: r });
+  const thumb = (x: number, y: number, w: number, h: number, color: string, r: number) => {
+    drawPanel(ctx, x, y + 2, w, h, { fill: `${color}52`, radius: r });
+    drawPanel(ctx, x, y, w, h, { fill: `${color}22`, border: `${color}D9`, lineWidth: 1.4, radius: r });
+  };
 
   // Contextual 1-line Guiding-Companion Micro-Cue
   const cue = state.progress.totalSolved === 0 && state.progress.completedTimedRuns === 0
@@ -220,8 +222,8 @@ export function renderMenuView(
     : state.playMode === PlayMode.QUICK_60 ? copy.cueQuick60
       : state.playMode === PlayMode.DAILY_60 ? copy.cueDaily60
         : copy.cueClassic(DIFFICULTY_CONFIG[state.difficulty].lives);
-  const cuePx = fitFontPx(ctx, cue, SANS_FONT, iw - 14, 12.5, 10, 500);
-  ctx.font = `500 ${cuePx}px ${SANS_FONT}`;
+  const cuePx = fitFontPx(ctx, cue, MONO_FONT, iw - 14, 12, 10, 500);
+  ctx.font = `500 ${cuePx}px ${MONO_FONT}`;
   const cueStartX = panelX + (panelW - (Math.min(iw - 14, ctx.measureText(cue).width) + 12)) / 2;
   ctx.fillStyle = modeColor; ctx.beginPath(); ctx.arc(cueStartX + 3, ry + cueH / 2, 3, 0, Math.PI * 2); ctx.fill();
   text(cue, cueStartX + 12, ry + cueH / 2 + 0.5, ctx.font, theme.uiMuted, 'left', 'middle', iw - 14);
@@ -237,8 +239,8 @@ export function renderMenuView(
     else if (isHovered(id)) drawPanel(ctx, sx, sy, segW, sh, { fill: 'rgba(127,127,127,0.08)', radius: 10 });
     const label = sub === SubjectMode.WORD && state.loadingWordPack ? copy.loadingWord : sub === SubjectMode.MATH ? copy.mathBtn : copy.wordBtn;
     const color = active ? theme.accent : theme.uiMuted, maxW = Math.max(24, segW - 38);
-    const fpx = fitFontPx(ctx, label, SANS_FONT, maxW, 14, 10, 700);
-    ctx.font = `700 ${fpx}px ${SANS_FONT}`;
+    const fpx = fitFontPx(ctx, label, ARCADE_FONT, maxW, 14, 10, 700);
+    ctx.font = `700 ${fpx}px ${ARCADE_FONT}`;
     const iSz = 18, startX = sx + Math.max(8, (segW - (iSz + 8 + Math.min(maxW, ctx.measureText(label).width))) / 2);
     drawCanvasIcon(ctx, sub === SubjectMode.MATH ? 'math' : 'word', startX, sy + (sh - iSz) / 2, iSz, color);
     text(label, startX + iSz + 8, sy + sh / 2 + 0.5, ctx.font, color, 'left', 'middle', maxW);
@@ -254,10 +256,10 @@ export function renderMenuView(
     const active = state.playMode === mode, color = modeColorOf(mode, theme);
     if (active) thumb(tx, ty, tileW, modeH, color, 14);
     else drawPanel(ctx, tx, ty, tileW, modeH, { fill: theme.uiSurfaceBg, border: isHovered(id) ? `${color}66` : undefined, lineWidth: 1, radius: 14 });
-    const iSz = modeH < 62 ? 17 : 19, lPx = modeH < 62 ? 12 : 13, g = modeH < 62 ? 6 : 8;
+    const iSz = modeH < 62 ? 17 : 19, lPx = 12, g = modeH < 62 ? 6 : 8;
     const stTop = ty + (modeH - (iSz + g + lPx)) / 2;
     drawCanvasIcon(ctx, icon, tx + (tileW - iSz) / 2, stTop, iSz, active ? color : theme.uiMuted);
-    text(modeLabels[idx], tx + tileW / 2, stTop + iSz + g, `700 ${lPx}px ${SANS_FONT}`, active ? color : theme.uiText, 'center', 'top', tileW - 10);
+    text(modeLabels[idx], tx + tileW / 2, stTop + iSz + g, `700 ${lPx}px ${ARCADE_FONT}`, active ? color : theme.uiText, 'center', 'top', tileW - 10);
     registry.add({ id, x: tx, y: ry, w: tileW, h: modeH, onTap: () => actions.onSelectMode(mode) });
   });
   ry += modeH + gap;
@@ -269,7 +271,7 @@ export function renderMenuView(
     const px = ix + 4 + idx * pillW, py = ry + 4, active = state.difficulty === diff;
     if (active) thumb(px, py, pillW, pillH, modeColor, 9);
     else if (isHovered(id)) drawPanel(ctx, px, py, pillW, pillH, { fill: 'rgba(127,127,127,0.08)', radius: 9 });
-    text(DIFFICULTY_CONFIG[diff].label[lang], px + pillW / 2, py + pillH / 2 + 0.5, `700 13px ${SANS_FONT}`, active ? modeColor : theme.uiMuted, 'center', 'middle', pillW - 8);
+    text(DIFFICULTY_CONFIG[diff].label[lang], px + pillW / 2, py + pillH / 2 + 0.5, `700 12px ${ARCADE_FONT}`, active ? modeColor : theme.uiMuted, 'center', 'middle', pillW - 8);
     registry.add({ id, x: px, y: py, w: pillW, h: pillH, onTap: () => actions.onSelectDifficulty(diff) });
   });
   ry += diffH + ctaGap;
@@ -290,8 +292,8 @@ export function renderMenuView(
     hovered: isHovered('start-primary'), pressed: ctaPressed, onTap: actions.onStartSelected,
   });
   const kbdRes = showKbd ? 56 : 0, maxCtaW = Math.max(60, iw - kbdRes - 52);
-  const ctaPx = fitFontPx(ctx, ctaLabel, SANS_FONT, maxCtaW, 17, 13, 700);
-  ctx.font = `700 ${ctaPx}px ${SANS_FONT}`;
+  const ctaPx = fitFontPx(ctx, ctaLabel, ARCADE_FONT, maxCtaW, 17, 13, 700);
+  ctx.font = `700 ${ctaPx}px ${ARCADE_FONT}`;
   const ctaStartX = ix + Math.max(14, (iw - kbdRes - (26 + Math.min(maxCtaW, ctx.measureText(ctaLabel).width))) / 2);
   const ctaMidY = ry + (ctaPressed ? 2 : 0) + ctaH / 2;
   drawCanvasIcon(ctx, 'play', ctaStartX - 1, ctaMidY - 9, 18, ctaText);
