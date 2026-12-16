@@ -1,13 +1,13 @@
 import type { WorldId } from '../../types';
 import { drawCanvasIcon } from '../canvas-kit/icons';
 import {
+  ARCADE_FONT,
   Canvas2DLike,
   drawArcadeButton,
   drawModalScrim,
   drawPanel,
   drawRoundRect,
   HitRegistry,
-  SANS_FONT,
 } from '../canvas-kit/primitives';
 import { drawStudioCharacter } from '../game/characterSprites';
 import { CHARACTER_ROSTER, CharacterId, resolveCharacter } from '../game/constants';
@@ -179,14 +179,14 @@ export function renderHeroWorldDock(
       radius: 14,
     });
 
-    const chipW = 72;
+    const chipW = 84;
     const chipH = 32;
     const chipX = barX + barW - chipW - 8;
     const chipY = barY + (barH - chipH) / 2;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = theme.uiText;
-    ctx.font = `700 14px ${SANS_FONT}`;
+    ctx.font = `700 14px ${ARCADE_FONT}`;
     ctx.fillText(activeChar.label[lang], barX + 16, barY + barH / 2 + 0.5, chipX - barX - 24);
 
     drawPanel(ctx, chipX, chipY, chipW, chipH, {
@@ -195,10 +195,27 @@ export function renderHeroWorldDock(
       lineWidth: 1,
       radius: 9,
     });
+    const dotX = chipX + 15;
+    const dotY = chipY + chipH / 2;
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(dotX, dotY, 6, 0, Math.PI * 2);
+    ctx.fillStyle = theme.swatch[0];
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(dotX, dotY, 6, -Math.PI * 0.25, Math.PI * 0.75);
+    ctx.fillStyle = theme.swatch[1];
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(dotX, dotY, 6, 0, Math.PI * 2);
+    ctx.strokeStyle = theme.isLight ? 'rgba(15,23,42,0.2)' : 'rgba(255,255,255,0.28)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.restore();
     ctx.fillStyle = theme.accent;
-    ctx.font = `600 13px ${SANS_FONT}`;
+    ctx.font = `700 13px ${ARCADE_FONT}`;
     ctx.textAlign = 'center';
-    ctx.fillText(copy.customizeBtn, chipX + chipW / 2, chipY + chipH / 2 + 0.5);
+    ctx.fillText(copy.customizeBtn, chipX + 53, chipY + chipH / 2 + 0.5, chipW - 30);
 
     registry.add({
       id: 'dock-toggle',
@@ -313,7 +330,7 @@ export function renderHeroWorldDock(
 
       const heroColor = sel ? theme.accent : st.unlocked ? theme.uiText : theme.uiMuted;
       ctx.fillStyle = heroColor;
-      ctx.font = `600 11px ${SANS_FONT}`;
+      ctx.font = `700 11px ${ARCADE_FONT}`;
       if (st.unlocked) {
         ctx.textAlign = 'center';
         ctx.textBaseline = 'bottom';
@@ -361,7 +378,7 @@ export function renderHeroWorldDock(
       const textX = isWide ? bx + 10 : bx + miniW + 18;
       const textY = isWide ? by + cellH - 10 : by + cellH / 2 + 1;
       ctx.fillStyle = worldColor;
-      ctx.font = `600 ${worldFont}px ${SANS_FONT}`;
+      ctx.font = `700 ${worldFont}px ${ARCADE_FONT}`;
       if (st.unlocked) {
         ctx.textAlign = 'left';
         ctx.textBaseline = isWide ? 'bottom' : 'middle';
@@ -381,7 +398,7 @@ export function renderHeroWorldDock(
       }
       if (isWide) {
         ctx.fillStyle = theme.uiMuted;
-        ctx.font = `600 11px ${SANS_FONT}`;
+        ctx.font = `700 11px ${ARCADE_FONT}`;
         ctx.textAlign = 'left';
         ctx.textBaseline = 'top';
         ctx.fillText(

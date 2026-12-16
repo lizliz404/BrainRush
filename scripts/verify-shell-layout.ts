@@ -398,10 +398,6 @@ console.log('✓ end card fits, one primary row of tappable actions, no poster b
 
     const requiredIds = [
       'menu-3d-cube',
-      'world-swatch-cosmic',
-      'world-swatch-espresso',
-      'world-swatch-paper',
-      'world-swatch-neon',
       'sub-math',
       'sub-word',
       'mode-60',
@@ -429,8 +425,7 @@ console.log('✓ end card fits, one primary row of tappable actions, no poster b
     assert.ok(cta.y + cta.h < dock.y, `${label} start-primary (${cta.y + cta.h}) must clear bottom dock (${dock.y})`);
 
     for (const wid of ['cosmic', 'espresso', 'paper', 'neon']) {
-      const sw = registry.findById(`world-swatch-${wid}`)!;
-      assert.ok(sw.w >= 28 && sw.h >= 28, `${label} swatch ${wid} smaller than 28px`);
+      assert.equal(registry.findById(`world-swatch-${wid}`), null, `${label} must keep theme swatches inside Style dock`);
     }
     for (let i = 0; i < hits.length; i += 1) {
       for (let j = i + 1; j < hits.length; j += 1) {

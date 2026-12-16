@@ -1,13 +1,11 @@
 import { Difficulty, PlayMode, SubjectMode, WorldId } from '../../types';
-import { drawCanvasIcon } from '../canvas-kit/icons';
 import { Canvas2DLike, HitRegistry, SANS_FONT } from '../canvas-kit/primitives';
 import { drawStudioCharacter } from '../game/characterSprites';
-import { getWorldUnlockStatus } from '../game/progression';
-import { ARENA_THEMES, getArenaTheme, WORLD_ORDER } from '../game/themes';
+import { getArenaTheme } from '../game/themes';
 import type { ShellViewState, Stage3dMotion } from './types';
 
 export interface Menu3DStageBounds { x: number; y: number; w: number; h: number; compact: boolean; }
-export interface Menu3DStageActions { onTapCube: () => void; onSelectWorld: (worldId: WorldId) => void; }
+export interface Menu3DStageActions { onTapCube: () => void; onSelectWorld?: (worldId: WorldId) => void; }
 
 type V3 = readonly [number, number, number];
 type Rgb = readonly number[];
@@ -78,9 +76,9 @@ export function renderMenu3DStage(
   const ph = (t * spd) / TURN_PERIOD, turn = ph - Math.floor(ph);
   const yaw = REST_YAW + (Math.floor(ph) + (turn < TURN_SHARE ? smooth(turn / TURN_SHARE) : 1)) * QUARTER + m.yaw;
 
-  const swH = 28, visH = MX(66, h - swH - 8), floorY = y + visH - (compact ? 4 : 14);
-  const cubeR = compact ? MX(20, MN(42, visH * 0.21)) : MX(36, MN(56, MN(w, visH) * 0.16));
-  const cubeCx = compact ? x + w * 0.4 : x + w * 0.45;
+  const visH = MX(76, h - 4), floorY = y + visH - (compact ? 6 : 16);
+  const cubeR = compact ? MX(22, MN(45, visH * 0.23)) : MX(38, MN(58, MN(w, visH) * 0.17));
+  const cubeCx = compact ? x + w * 0.39 : x + w * 0.44;
   const bob = S(t * 1.7) * (compact ? 3 : 5) + m.bounce * (compact ? 9 : 14) + (hovered ? 3 : 0);
   const cubeCy = floorY - cubeR * 2.55 - bob;
   const rcx = x + w * 0.5;
@@ -223,24 +221,5 @@ export function renderMenu3DStage(
       d.lastX = px; d.lastY = py;
     },
     onRelease: () => { const tap = !m.drag?.moved; m.drag = null; if (tap) fireTap(); },
-  });
-
-  const swW = 32, swGap = 12, swX0 = rcx - (WORLD_ORDER.length * swW + (WORLD_ORDER.length - 1) * swGap) / 2, swY = y + h - swH;
-  WORLD_ORDER.forEach((wid, i) => {
-    const wt = ARENA_THEMES[wid], st = getWorldUnlockStatus(wid, state.progress);
-    const active = state.progress.selectedWorld === wid, id = `world-swatch-${wid}`;
-    const bx = swX0 + i * (swW + swGap), scx = bx + swW / 2, scy = swY + swH / 2;
-    const circ = (r: number, a0 = 0, a1 = TAU) => { ctx.beginPath(); ctx.arc(scx, scy, r, a0, a1); };
-    ctx.save();
-    if (active || state.hoverHitId === id) {
-      circ(12.5); ctx.strokeStyle = active ? theme.accent : theme.uiMuted; ctx.lineWidth = active ? 2 : 1.2; ctx.stroke();
-    }
-    if (!st.unlocked) ctx.globalAlpha = 0.45;
-    circ(9); ctx.fillStyle = wt.swatch[0]; ctx.fill();
-    circ(9, -PI * 0.25, PI * 0.75); ctx.fillStyle = wt.swatch[1]; ctx.fill();
-    circ(9); ctx.strokeStyle = theme.isLight ? 'rgba(15,23,42,0.22)' : 'rgba(255,255,255,0.28)'; ctx.lineWidth = 1; ctx.stroke();
-    ctx.restore();
-    if (!st.unlocked) drawCanvasIcon(ctx, 'lock', scx - 5, scy - 5, 10, theme.uiText);
-    registry.add({ id, x: bx, y: swY, w: swW, h: swH, onTap: () => actions.onSelectWorld(wid) });
   });
 }
