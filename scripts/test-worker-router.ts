@@ -81,6 +81,7 @@ function makeEnv(overrides: Partial<Env> = {}): Env {
       if (url.pathname === '/rush/') return htmlResponse('<h1>rush canonical</h1>');
       if (url.pathname === '/trauma/') return htmlResponse('<h1>trauma canonical</h1>');
       if (url.pathname === '/pocket/') return htmlResponse('<h1>pocket canonical</h1>');
+      if (url.pathname === '/paperbag/') return htmlResponse('<h1>paperbag canonical</h1>');
       if (url.pathname === '/play/rush/') return htmlResponse('<h1>rush raw</h1>');
       if (url.pathname === '/play/rush/assets/missing.js') return new Response('asset missing', { status: 404 });
       if (url.pathname.startsWith('/play/rush/assets/')) return new Response('asset', {
@@ -100,6 +101,7 @@ function makeEnv(overrides: Partial<Env> = {}): Env {
     HOLOPINCH: child(),
     TRAUMA: child(),
     POCKET_SHELL: child(),
+    PAPERBAG_PARTY: child(),
     ...overrides,
   };
 }
@@ -149,12 +151,15 @@ async function testGamesAndLocaleRedirects() {
     ['https://brainrush.run/games/trauma/?x=1', 'https://brainrush.run/trauma/?x=1'],
     ['https://brainrush.run/games/pocket?x=1', 'https://brainrush.run/pocket/?x=1'],
     ['https://brainrush.run/games/pocket/?x=1', 'https://brainrush.run/pocket/?x=1'],
+    ['https://brainrush.run/games/paperbag?x=1', 'https://brainrush.run/paperbag/?x=1'],
+    ['https://brainrush.run/games/paperbag/?x=1', 'https://brainrush.run/paperbag/?x=1'],
     ['https://brainrush.run/flappy/zh/?x=1', 'https://brainrush.run/flappy/?x=1'],
     ['https://brainrush.run/holopinch/zh?x=1', 'https://brainrush.run/holopinch/?x=1'],
     ['https://brainrush.run/rush?x=1', 'https://brainrush.run/rush/?x=1'],
     ['https://brainrush.run/afterbell?x=1', 'https://brainrush.run/afterbell/?x=1'],
     ['https://brainrush.run/trauma?x=1', 'https://brainrush.run/trauma/?x=1'],
     ['https://brainrush.run/pocket?x=1', 'https://brainrush.run/pocket/?x=1'],
+    ['https://brainrush.run/paperbag?x=1', 'https://brainrush.run/paperbag/?x=1'],
   ] as const;
 
   for (const [input, expected] of cases) {
@@ -173,6 +178,7 @@ async function testPlayServicePrefixStripping() {
     ['holopinch', 'HOLOPINCH'],
     ['trauma', 'TRAUMA'],
     ['pocket', 'POCKET_SHELL'],
+    ['paperbag', 'PAPERBAG_PARTY'],
   ] as const;
 
   for (const [slug, binding] of cases) {
@@ -260,7 +266,17 @@ async function testPlayHeadersAndFramePolicy() {
   const pocketAsset = await handleRequest(new Request('https://brainrush.run/play/pocket/assets/app-abc123.js'), makeEnv());
   assert.equal(pocketAsset.status, 200);
   assert.equal(pocketAsset.headers.get('Cache-Control'), 'public, max-age=31536000, immutable');
-  console.log('✓ /play responses are noindex, frameable same-origin, immutable for hashed assets, and camera-safe for HoloPinch/Trauma/Pocket Shell');
+
+  const paperbagPlay = await handleRequest(new Request('https://brainrush.run/play/paperbag/'), makeEnv());
+  assert.equal(paperbagPlay.status, 200);
+  assert.equal(paperbagPlay.headers.get('X-Robots-Tag'), 'noindex, follow');
+  assert.equal(paperbagPlay.headers.get('X-Frame-Options'), 'SAMEORIGIN');
+  assert.equal(paperbagPlay.headers.get('Permissions-Policy'), 'camera=(), microphone=()');
+
+  const paperbagAsset = await handleRequest(new Request('https://brainrush.run/play/paperbag/assets/app-abc123.js'), makeEnv());
+  assert.equal(paperbagAsset.status, 200);
+  assert.equal(paperbagAsset.headers.get('Cache-Control'), 'public, max-age=31536000, immutable');
+  console.log('✓ /play responses are noindex, frameable same-origin, immutable for hashed assets, and camera-safe for HoloPinch/Trauma/Pocket Shell/Paperbag Party');
 }
 
 async function testPlay404AssetsNeverReceiveImmutableCache() {
@@ -306,6 +322,14 @@ async function testPlay404AssetsNeverReceiveImmutableCache() {
   assert.equal(pocket404.status, 404);
   assert.equal(pocket404.headers.get('Cache-Control'), 'no-store');
   assert.doesNotMatch(pocket404.headers.get('Cache-Control') ?? '', /immutable/i);
+
+  const paperbag404 = await handleRequest(
+    new Request('https://brainrush.run/play/paperbag/assets/missing.js'),
+    makeEnv({ PAPERBAG_PARTY: missingChild }),
+  );
+  assert.equal(paperbag404.status, 404);
+  assert.equal(paperbag404.headers.get('Cache-Control'), 'no-store');
+  assert.doesNotMatch(paperbag404.headers.get('Cache-Control') ?? '', /immutable/i);
 
   console.log('✓ HTTP 404 asset responses return Cache-Control: no-store and never immutable');
 }
@@ -415,6 +439,33 @@ async function testStorefrontAssetProxy() {
   assert.equal(pocketFavicon.status, 200);
   assert.equal(pocketFavicon.headers.get('Cache-Control'), 'public, max-age=86400');
   assert.deepEqual(pocketSeen, ['/og.png', '/favicon-32.png']);
+
+  const paperbagSeen: string[] = [];
+  const paperbag: Fetcher = {
+    fetch: async (input) => {
+      paperbagSeen.push(urlOf(input).pathname);
+      return new Response('paperbag og png', {
+        status: 200,
+        headers: {
+          'Content-Type': 'image/png',
+          'Cache-Control': 'public, max-age=0, must-revalidate',
+          'Content-Security-Policy': "default-src 'self'",
+          'X-Frame-Options': 'DENY',
+        },
+      });
+    },
+  };
+  const paperbagOg = await handleRequest(
+    new Request('https://brainrush.run/paperbag/og.png'),
+    makeEnv({ PAPERBAG_PARTY: paperbag }),
+  );
+  assert.equal(paperbagOg.status, 200);
+  assert.deepEqual(paperbagSeen, ['/og.png']);
+  assert.equal(paperbagOg.headers.get('X-Robots-Tag'), null);
+  assert.equal(paperbagOg.headers.get('Cache-Control'), 'public, max-age=86400');
+  assert.equal(paperbagOg.headers.get('X-Content-Type-Options'), 'nosniff');
+  assert.equal(paperbagOg.headers.get('Content-Security-Policy'), null);
+  assert.equal(paperbagOg.headers.get('X-Frame-Options'), null);
 
   const rushAssetsSeen: string[] = [];
   const rushAssets: Fetcher = {
@@ -586,6 +637,22 @@ async function testCanonicalPageUsesAssetsNotChild() {
   assert.deepEqual(traumaChildCalls, []);
   assert.equal(traumaCanonical.headers.get('Permissions-Policy'), 'camera=(), microphone=()');
 
+  const paperbagChildCalls: string[] = [];
+  const paperbagChild: Fetcher = {
+    fetch: async (input) => {
+      paperbagChildCalls.push(urlOf(input).pathname);
+      return childResponse('<h1>wrong paperbag child</h1>');
+    },
+  };
+  const paperbagCanonical = await handleRequest(
+    new Request('https://brainrush.run/paperbag/'),
+    makeEnv({ PAPERBAG_PARTY: paperbagChild }),
+  );
+  assert.equal(paperbagCanonical.status, 200);
+  assert.equal(await paperbagCanonical.text(), '<h1>paperbag canonical</h1>');
+  assert.deepEqual(paperbagChildCalls, []);
+  assert.equal(paperbagCanonical.headers.get('Permissions-Policy'), 'camera=(), microphone=()');
+
   console.log('✓ non-Pocket canonical /<slug>/ HTML is served from static ASSETS with HSTS, UTF-8 charset, and Permissions-Policy');
 }
 
@@ -623,6 +690,10 @@ async function testPlaySlashRedirect() {
   const pocketResponse = await handleRequest(new Request('https://brainrush.run/play/pocket?x=1'), makeEnv());
   assert.equal(pocketResponse.status, 301);
   assert.equal(pocketResponse.headers.get('Location'), 'https://brainrush.run/play/pocket/?x=1');
+
+  const paperbagResponse = await handleRequest(new Request('https://brainrush.run/play/paperbag?x=1'), makeEnv());
+  assert.equal(paperbagResponse.status, 301);
+  assert.equal(paperbagResponse.headers.get('Location'), 'https://brainrush.run/play/paperbag/?x=1');
   console.log('✓ /play/<slug> without slash redirects with query preserved');
 }
 
