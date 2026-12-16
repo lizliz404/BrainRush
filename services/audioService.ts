@@ -34,7 +34,8 @@ async function fetchAudioBytes(url: string | null): Promise<ArrayBuffer | null> 
 
 /**
  * Thin Web AudioContext adapter delegating 100% of Hybrid BGM/SFX state and DSP
- * to src/canvas-kit/audioCore.ts. Lazy-fetches bgm-bed.mp3 only after first gesture.
+ * to src/canvas-kit/audioCore.ts. Supports explicit post-paint byte warm-up via
+ * core.prefetchBgmBytes() while keeping AudioContext construction strictly post-gesture.
  */
 export function createWebAudio(): ProceduralAudioCore {
   const core = new ProceduralAudioCore({

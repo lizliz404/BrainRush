@@ -2,7 +2,7 @@ import { Difficulty, PlayMode, SubjectMode, WorldId } from '../../types';
 import { Canvas2DLike, DISPLAY_FONT, drawArcadeButton, drawPanel, fitFontPx, HitRegistry, SANS_FONT } from '../canvas-kit/primitives';
 import { drawCanvasIcon, type CanvasIconName } from '../canvas-kit/icons';
 import { CharacterId, DIFFICULTY_CONFIG } from '../game/constants';
-import { renderMenuBackdrop } from '../game/renderer';
+import { renderMenuBackdrop } from '../game/backdrop';
 import { ArenaTheme, getArenaTheme } from '../game/themes';
 import { getShellCopy } from './copy';
 import type { ShellDockRenderers, ShellPlatformAdapter, ShellViewState } from './types';

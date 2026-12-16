@@ -11,25 +11,24 @@ import { Document, minifyCss, renderDocument } from './Document.tsx';
 
 const gameBootScript = `(()=>{const f=document.querySelector('[data-game-frame]');if(!f)return;if(location.search){const s=f.getAttribute('src')||'';f.src=s+(s.includes('?')?'&':'?')+location.search.slice(1);}f.addEventListener('load',()=>{if(matchMedia('(pointer: fine)').matches){try{f.focus({preventScroll:true});}catch(_){f.focus();}}});const k=new Set([' ','Spacebar','ArrowDown','ArrowUp','PageDown','PageUp']);addEventListener('keydown',(e)=>{if(k.has(e.key)||e.code==='Space')e.preventDefault();},{passive:false});})();`;
 
+const rushThemeBootScript = `<script>(function(){try{var bg='#F3F5FB',dot='#2563EB',t=localStorage.getItem('brainrush_theme');if(t==='night'||t==='cyber'||t==='sunset'||t==='dark'||t==='cosmic'||t==='neon'||t==='espresso'){bg='#070B18';dot='#38BDF8';}else if(!t){var raw=localStorage.getItem('brainRushProgress_v2');if(raw){var w=JSON.parse(raw).selectedWorld;if(w==='cosmic'){bg='#070B18';dot='#38BDF8';}else if(w==='espresso'){bg='#16100B';dot='#F5C542';}else if(w==='neon'){bg='#080514';dot='#22D3EE';}else if(w==='paper'){bg='#F4F1E8';dot='#2563EB';}}}var s=document.documentElement.style;s.setProperty('--br-boot-bg',bg);s.setProperty('--br-boot-dot',dot);var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',bg);}catch(_){}})();</script>`;
+
 const rushBootCss = minifyCss(`
-html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #070b18; }
+:root { --br-boot-bg: #F3F5FB; --br-boot-dot: #2563EB; }
+html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: var(--br-boot-bg); }
 .br-boot {
   position: fixed;
   inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 20px;
-  background: linear-gradient(180deg, #070b18 0%, #0d152c 58%, #152040 100%);
+  display: grid;
+  place-items: center;
+  background: var(--br-boot-bg);
 }
-.br-boot-mark { width: 64px; height: 64px; animation: br-boot-breathe 1.9s ease-in-out infinite; }
-.br-boot-dot { width: 6px; height: 6px; border-radius: 50%; background: #38bdf8; opacity: 0.5; animation: br-boot-breathe 1.9s ease-in-out infinite; }
+.game-boot-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--br-boot-dot); opacity: 0.45; animation: br-dot-pulse 1.4s cubic-bezier(0.23, 1, 0.32, 1) infinite; }
 .br-boot-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.br-noscript { max-width: 520px; margin: 24vh auto 0; padding: 0 24px; color: #e2e8f0; font: 15px/1.7 system-ui, sans-serif; }
-.br-noscript a { color: #38bdf8; }
-@keyframes br-boot-breathe { 0%, 100% { opacity: 0.5; } 50% { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .br-boot-mark, .br-boot-dot { animation: none; opacity: 0.8; } }
+.br-noscript { max-width: 520px; margin: 24vh auto 0; padding: 0 24px; color: #334155; font: 15px/1.7 system-ui, sans-serif; }
+.br-noscript a { color: #2563eb; }
+@keyframes br-dot-pulse { 0%, 100% { transform: scale(0.85); opacity: 0.32; } 55% { transform: scale(1); opacity: 0.72; } }
+@media (prefers-reduced-motion: reduce) { .game-boot-dot { animation: none; opacity: 0.6; } }
 `);
 
 export interface GamePageProps {
@@ -90,7 +89,7 @@ export function RushDirectPage({ game }: GamePageProps) {
       canonical={canonical}
       image={game.image}
       schema={gameSchema(game)}
-      themeColor="#070b18"
+      themeColor="#F3F5FB"
       viewport="width=device-width, initial-scale=1.0, viewport-fit=cover"
       markdownAlternate={gameMarkdownPath(game.slug)}
       inlineCss={rushBootCss}
@@ -101,8 +100,7 @@ export function RushDirectPage({ game }: GamePageProps) {
       </h1>
       <div id="root">
         <div className="br-boot" role="status">
-          <img className="br-boot-mark" src="/brain-rush-icon.svg" width={64} height={64} alt="" />
-          <span className="br-boot-dot" aria-hidden="true" />
+          <span className="game-boot-dot" aria-hidden="true" />
           <span className="br-boot-sr">Loading Brain Rush</span>
         </div>
       </div>
@@ -118,5 +116,5 @@ export function RushDirectPage({ game }: GamePageProps) {
 }
 
 export function renderRushDirectPage(game: GameEntry, runtimeHeadHtml: string): string {
-  return renderDocument(<RushDirectPage game={game} />, runtimeHeadHtml);
+  return renderDocument(<RushDirectPage game={game} />, `${rushThemeBootScript}${runtimeHeadHtml}`);
 }

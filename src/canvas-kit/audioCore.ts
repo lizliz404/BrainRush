@@ -89,18 +89,31 @@ export class ProceduralAudioCore {
   private chain: HybridBgmChain | null = null;
   private fadingChains = new Set<HybridBgmChain>();
   private gen = 0;
-  private cachedBedBytes: ArrayBuffer | null = null;
-  private cachedFeverBytes: ArrayBuffer | null = null;
+  private cachedBytes: { bed: ArrayBuffer | null; fever: ArrayBuffer | null } = { bed: null, fever: null };
+  private bytesPromises: { bed: Promise<ArrayBuffer | null> | null; fever: Promise<ArrayBuffer | null> | null } = {
+    bed: null,
+    fever: null,
+  };
   private bedBuffer: SynthAudioBufferLike | null = null;
   private feverBuffer: SynthAudioBufferLike | null = null;
   private feverBufferIsWrapped = false;
   private loadPromise: Promise<void> | null = null;
   private loadTargetCtx: SynthAudioContextLike | null = null;
+  private feverLoadPromise: Promise<void> | null = null;
+  private feverLoadCtx: SynthAudioContextLike | null = null;
   private useFallback = false;
   private fallbackPlayer: FallbackBgmPlayerLike | null = null;
   private activeSfx: ActiveSfxVoice[] = [];
 
   constructor(private readonly backend: AudioBackendLike) {}
+
+  /** Explicitly pre-warm compressed BGM bytes in RAM with zero AudioContext creation. */
+  public prefetchBgmBytes(): Promise<void> {
+    if (!this.backend.enableBgm) return Promise.resolve();
+    const tasks: Promise<unknown>[] = [this.loadBytesOnce('bed')];
+    if (this.backend.loadFeverBytes) tasks.push(this.loadBytesOnce('fever'));
+    return Promise.all(tasks).then(() => undefined);
+  }
 
   public unlock(): void {
     if (this.muted) return;
@@ -161,6 +174,8 @@ export class ProceduralAudioCore {
     this.feverBufferIsWrapped = false;
     this.loadPromise = null;
     this.loadTargetCtx = null;
+    this.feverLoadPromise = null;
+    this.feverLoadCtx = null;
     this.useFallback = false;
     if (oldCtx && oldCtx.state !== 'closed') {
       swallowPromise(oldCtx.close?.());
@@ -346,64 +361,102 @@ export class ProceduralAudioCore {
     this.fallbackPlayer.play();
   }
 
-  private async ensureLoadedBuffers(ctx: SynthAudioContextLike): Promise<void> {
+  private loadBytesOnce(kind: 'bed' | 'fever'): Promise<ArrayBuffer | null> {
+    if (this.cachedBytes[kind]) return Promise.resolve(this.cachedBytes[kind]);
+    const loader = kind === 'bed' ? this.backend.loadBgmBytes : this.backend.loadFeverBytes;
+    if (!loader) return Promise.resolve(null);
+    if (!this.bytesPromises[kind]) {
+      const task = Promise.resolve(loader())
+        .then((bytes) => { if (bytes) this.cachedBytes[kind] = bytes; return this.cachedBytes[kind]; })
+        .catch(() => null)
+        .finally(() => { if (this.bytesPromises[kind] === task) this.bytesPromises[kind] = null; });
+      this.bytesPromises[kind] = task;
+    }
+    return this.bytesPromises[kind]!;
+  }
+
+  private async ensureBedBuffer(ctx: SynthAudioContextLike): Promise<void> {
     if (this.bedBuffer) return;
     if (this.loadPromise && this.loadTargetCtx === ctx) return this.loadPromise;
-
     const task = (async () => {
-      if (!this.cachedBedBytes) {
-        this.cachedBedBytes = (await this.backend.loadBgmBytes?.()) ?? null;
-      }
-      if (!this.cachedBedBytes) {
-        this.useFallback = true;
-        return;
-      }
-      const decodedBed = await decodeAudioBuffer(ctx, this.cachedBedBytes);
-      if (!decodedBed) {
-        this.useFallback = true;
-        return;
-      }
+      const bytes = await this.loadBytesOnce('bed');
+      const decodedBed = bytes ? await decodeAudioBuffer(ctx, bytes) : null;
+      if (!decodedBed) { this.useFallback = true; return; }
       this.bedBuffer = decodedBed;
-
-      if (!this.feverBuffer) {
-        if (!this.cachedFeverBytes && this.backend.loadFeverBytes) {
-          this.cachedFeverBytes = (await this.backend.loadFeverBytes()) ?? null;
-        }
-        if (this.cachedFeverBytes) {
-          const decodedFever = await decodeAudioBuffer(ctx, this.cachedFeverBytes);
-          if (decodedFever) {
-            this.feverBuffer = decodedFever;
-            this.feverBufferIsWrapped = true;
-          }
-        }
-        if (!this.feverBuffer) {
-          this.feverBuffer = bakeFeverPulseBuffer(ctx);
-          this.feverBufferIsWrapped = false;
-        }
-      }
     })();
-
     this.loadTargetCtx = ctx;
     this.loadPromise = task;
-    try {
-      await task;
-    } finally {
-      if (this.loadPromise === task) {
-        this.loadPromise = null;
-        this.loadTargetCtx = null;
-      }
+    try { await task; } finally {
+      if (this.loadPromise === task) { this.loadPromise = null; this.loadTargetCtx = null; }
     }
+  }
+
+  private async ensureFeverBuffer(ctx: SynthAudioContextLike): Promise<void> {
+    if (this.feverBuffer) return;
+    if (this.feverLoadPromise && this.feverLoadCtx === ctx) return this.feverLoadPromise;
+    const task = (async () => {
+      if (this.backend.loadFeverBytes) {
+        const bytes = await this.loadBytesOnce('fever');
+        const decodedFever = bytes ? await decodeAudioBuffer(ctx, bytes) : null;
+        if (decodedFever) {
+          this.feverBuffer = decodedFever;
+          this.feverBufferIsWrapped = true;
+          return;
+        }
+      }
+      if (!this.feverBuffer) {
+        this.feverBuffer = bakeFeverPulseBuffer(ctx);
+        this.feverBufferIsWrapped = false;
+      }
+    })();
+    this.feverLoadCtx = ctx;
+    this.feverLoadPromise = task;
+    try { await task; } finally {
+      if (this.feverLoadPromise === task) { this.feverLoadPromise = null; this.feverLoadCtx = null; }
+    }
+  }
+
+  private attachFeverSource(ctx: SynthAudioContextLike, chain: HybridBgmChain, t0: number): void {
+    const feverBuf = this.feverBuffer;
+    if (!feverBuf || !ctx.createBufferSource || chain.cleaned || chain.feverSource) return;
+    const now = ctx.currentTime;
+    const feverGain = ctx.createGain();
+    const feverSource = ctx.createBufferSource();
+    const win = resolveLoopWindow(feverBuf.duration, this.feverBufferIsWrapped);
+    feverSource.buffer = feverBuf;
+    feverSource.loop = true;
+    feverSource.loopStart = win.loopStart;
+    feverSource.loopEnd = win.loopEnd;
+    feverSource.connect(feverGain);
+    feverGain.connect(chain.bgmBus);
+    feverGain.gain.setValueAtTime(this.targetFeverGain(), now);
+    chain.feverSource = feverSource;
+    chain.feverGain = feverGain;
+    if (now <= t0) {
+      feverSource.start(t0, win.offset);
+    } else {
+      const loopLen = Math.max(0.1, win.loopEnd - win.loopStart);
+      const startAt = now + 0.005;
+      const phase = (((startAt - t0) % loopLen) + loopLen) % loopLen;
+      feverSource.start(startAt, win.loopStart + phase);
+    }
+  }
+
+  private async scheduleFeverBake(ctx: SynthAudioContextLike, chain: HybridBgmChain, t0: number): Promise<void> {
+    await Promise.resolve();
+    if (chain.cleaned || this.chain !== chain || this.muted || this.ctx !== ctx) return;
+    await this.ensureFeverBuffer(ctx);
+    if (chain.cleaned || this.chain !== chain || this.muted || this.ctx !== ctx) return;
+    this.attachFeverSource(ctx, chain, t0);
   }
 
   private spawnChain(ctx: SynthAudioContextLike): void {
     const bedBuffer = this.bedBuffer;
     if (!bedBuffer || !ctx.createBufferSource) return;
     this.cleanupAllFadingChains(ctx.currentTime);
-
     const now = ctx.currentTime;
     const t0 = now + HYBRID_BGM_SPEC.startLookaheadSec;
     const bedWin = resolveLoopWindow(bedBuffer.duration, true);
-
     const bgmBus = ctx.createGain();
     const filter = ctx.createBiquadFilter?.() ?? null;
     const bedGain = ctx.createGain();
@@ -414,23 +467,6 @@ export class ProceduralAudioCore {
     bedSource.loopEnd = bedWin.loopEnd;
     bedSource.connect(bedGain);
     bedGain.connect(bgmBus);
-
-    let feverSource: SynthBufferSourceNodeLike | null = null;
-    let feverGain: SynthGainNodeLike | null = null;
-    let feverOffset = 0;
-    if (this.feverBuffer) {
-      feverGain = ctx.createGain();
-      feverSource = ctx.createBufferSource();
-      feverSource.buffer = this.feverBuffer;
-      feverSource.loop = true;
-      const feverWin = resolveLoopWindow(this.feverBuffer.duration, this.feverBufferIsWrapped);
-      feverSource.loopStart = feverWin.loopStart;
-      feverSource.loopEnd = feverWin.loopEnd;
-      feverOffset = feverWin.offset;
-      feverSource.connect(feverGain);
-      feverGain.connect(bgmBus);
-    }
-
     if (filter) {
       filter.type = 'lowpass';
       filter.frequency.setValueAtTime(this.targetLowpassHz(), now);
@@ -439,34 +475,24 @@ export class ProceduralAudioCore {
     } else {
       bgmBus.connect(ctx.destination);
     }
-
     bgmBus.gain.setValueAtTime(1.0, now);
     bedGain.gain.setValueAtTime(0.0001, now);
     bedGain.gain.linearRampToValueAtTime(this.targetBedGain(), t0 + 0.025);
-    feverGain?.gain.setValueAtTime(this.targetFeverGain(), now);
-
-    const chain: HybridBgmChain = {
-      bedSource,
-      bedGain,
-      feverSource,
-      feverGain,
-      bgmBus,
-      filter,
-      cleaned: false,
-    };
+    const chain: HybridBgmChain = { bedSource, bedGain, feverSource: null, feverGain: null, bgmBus, filter, cleaned: false };
     bedSource.onended = () => {
       this.fadingChains.delete(chain);
       if (this.chain === chain) this.chain = null;
       this.cleanupChain(chain);
     };
-
     this.chain = chain;
+    // Start primary bedSource IMMEDIATELY; defer fever baking/loading so first note is never blocked.
     bedSource.start(t0, bedWin.offset);
-    feverSource?.start(t0, feverOffset);
+    if (this.feverBuffer) this.attachFeverSource(ctx, chain, t0);
+    else void this.scheduleFeverBake(ctx, chain, t0);
   }
 
   private async ensureDecodedAndStart(ctx: SynthAudioContextLike, startGen: number): Promise<void> {
-    await this.ensureLoadedBuffers(ctx);
+    await this.ensureBedBuffer(ctx);
     if (this.muted || this.bgm === null || this.gen !== startGen || this.ctx !== ctx || this.chain !== null) return;
     if (this.useFallback) this.activateFallback();
     else this.spawnChain(ctx);
@@ -554,8 +580,8 @@ export class ProceduralAudioCore {
     this.resetContextForRebuild();
     try { this.fallbackPlayer?.dispose?.(); } catch { /* ignore */ }
     this.fallbackPlayer = null;
-    this.cachedBedBytes = null;
-    this.cachedFeverBytes = null;
+    this.cachedBytes = { bed: null, fever: null };
+    this.bytesPromises = { bed: null, fever: null };
   }
 }
 

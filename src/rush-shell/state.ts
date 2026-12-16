@@ -2,7 +2,7 @@ import { Difficulty, GameState, MistakeRecord, PlayMode, RivalChallenge, Subject
 import { applyDprTransform, Canvas2DLike, drawToastBanner, HitRegistry } from '../canvas-kit/primitives';
 import { CharacterId, DIFFICULTY_CONFIG, getCharacterById, QUICK_60_MATH_TUNING } from '../game/constants';
 import { computeRunRank, getCharacterUnlockStatus, getWorldUnlockStatus, parseChallengeParam, savePlayerProgress } from '../game/progression';
-import { RushSimulation, SimEvent } from '../game/simulation';
+import type { RushSimulation, SimEvent } from '../game/simulation';
 import { getArenaTheme } from '../game/themes';
 import { getLocalDateSeed } from '../../utils/random';
 import { getShellCopy } from './copy';
@@ -17,7 +17,6 @@ import {
   restoreStateFromExport,
 } from './persistence';
 import { renderMenuView } from './renderMenu';
-import { buildShellSharePayload, executeShareDuel, finalizeRunOutcome } from './runLifecycle';
 import type {
   ShellDataExport,
   ShellLang,
@@ -28,7 +27,7 @@ import type {
 
 export class RushShellController {
   public readonly state: ShellViewState;
-  public readonly sim: RushSimulation;
+  public sim: RushSimulation | null = null;
   private readonly registry = new HitRegistry();
   private lastTs = 0;
   private pointerDownInPlay = false;
@@ -36,6 +35,8 @@ export class RushShellController {
   private activeShareTicket: string | undefined;
   private undoSnapshot: ShellDataExport | null = null;
   private wordLoadSeq = 0;
+  private startRunSeq = 0;
+  private pendingRunStart = false;
   private readonly screens: DeferredScreens;
   private activeDragHitId: string | null = null;
   private lastPointerX = 0;
@@ -45,7 +46,7 @@ export class RushShellController {
     private readonly platform: ShellPlatformAdapter,
     initialViewport: ShellViewport,
   ) {
-    this.screens = new DeferredScreens(platform.eagerRunScreens);
+    this.screens = new DeferredScreens(platform.eagerRunScreens, platform.loadPlayScreens);
     const loaded = loadShellData(platform);
     platform.audio.setMuted(loaded.muted);
     this.state = {
@@ -62,14 +63,6 @@ export class RushShellController {
       hoverHitId: null, pressedHitId: null, toast: null, loadingWordPack: false,
       stage3d: { yaw: 0.52, pitch: 0.34, vyaw: 0, vpitch: 0, bounce: 0, vbounce: 0, lastMs: 0, drag: null },
     };
-    this.sim = new RushSimulation({
-      difficulty: this.state.difficulty, playMode: this.state.playMode, subjectMode: this.state.subjectMode,
-      tuning: this.state.tuning, wordTuning: this.state.wordTuning, feelTuning: this.state.feelTuning,
-      initialLives: DIFFICULTY_CONFIG[this.state.difficulty].lives,
-      wordProvider: platform.getWordProviderSync() ?? undefined,
-      masteryStorage: platform.storage,
-      masteryNowMs: platform.nowMs,
-    }, initialViewport.width, initialViewport.height);
     platform.onWorldChange?.(this.state.progress.selectedWorld);
     platform.onLangChange?.(this.state.lang);
   }
@@ -127,10 +120,20 @@ export class RushShellController {
     mode: PlayMode,
     opts?: { rival?: RivalChallenge | null; drill?: MistakeRecord[]; subject?: SubjectMode; isRematch?: boolean },
   ): Promise<void> {
+    const runSeq = ++this.startRunSeq;
+    // Unlock AudioContext & launch gameplay BGM synchronously inside the user gesture BEFORE any
+    // lazy chunk await so handlePointerDown->syncBgmToScreen never resets BGM back to 'menu'.
+    this.pendingRunStart = true;
     this.platform.audio.unlock();
-    // Play screens are a separate chunk on Web; when they are already in hand (WeChat or a
+    this.platform.audio.setBgmPaused(false);
+    this.platform.audio.setStreak(0);
+    this.platform.audio.setLast5s(false);
+    this.platform.audio.startBgm('game');
+
+    // Play screens + RushSimulation are a separate chunk on Web; when already in hand (WeChat or
     // preloaded Web chunk) no await runs, so run start stays synchronous.
-    if (!this.screens.play) await this.screens.ensurePlay();
+    const play = this.screens.play ?? (await this.screens.ensurePlay());
+    if (runSeq !== this.startRunSeq) return;
     const targetSubject = opts?.rival?.subjectMode ?? opts?.subject ?? this.state.subjectMode;
     this.state.subjectMode = targetSubject;
     const needsWord =
@@ -142,6 +145,7 @@ export class RushShellController {
       this.state.loadingWordPack = true;
       wordProvider = await this.platform.ensureWordProvider();
       this.state.loadingWordPack = false;
+      if (runSeq !== this.startRunSeq) return;
     }
 
     this.state.playMode = mode;
@@ -164,26 +168,28 @@ export class RushShellController {
         ? QUICK_60_MATH_TUNING
         : this.state.tuning;
 
-    this.sim.reset(
-      {
-        difficulty: this.state.difficulty,
-        playMode: mode,
-        subjectMode: targetSubject,
-        tuning: activeTuning,
-        wordTuning: this.state.wordTuning,
-        feelTuning: this.state.feelTuning,
-        initialLives: DIFFICULTY_CONFIG[this.state.difficulty].lives,
-        dailyDate: mode === PlayMode.DAILY_60 ? getLocalDateSeed() : undefined,
-        seedOverride: this.state.activeRivalRun?.seed,
-        mistakeQueue: this.drillQueue,
-        wordProvider,
-        masteryStorage: this.platform.storage,
-        masteryNowMs: this.platform.nowMs,
-      },
-      this.state.viewport.width,
-      this.state.viewport.height,
-    );
+    const simConfig = {
+      difficulty: this.state.difficulty,
+      playMode: mode,
+      subjectMode: targetSubject,
+      tuning: activeTuning,
+      wordTuning: this.state.wordTuning,
+      feelTuning: this.state.feelTuning,
+      initialLives: DIFFICULTY_CONFIG[this.state.difficulty].lives,
+      dailyDate: mode === PlayMode.DAILY_60 ? getLocalDateSeed() : undefined,
+      seedOverride: this.state.activeRivalRun?.seed,
+      mistakeQueue: this.drillQueue,
+      wordProvider,
+      masteryStorage: this.platform.storage,
+      masteryNowMs: this.platform.nowMs,
+    };
+    if (!this.sim) {
+      this.sim = new play.RushSimulation(simConfig, this.state.viewport.width, this.state.viewport.height);
+    } else {
+      this.sim.reset(simConfig, this.state.viewport.width, this.state.viewport.height);
+    }
 
+    this.pendingRunStart = false;
     this.state.gameState = GameState.PLAYING;
     this.platform.audio.setBgmPaused(false);
     this.platform.audio.setStreak(0);
@@ -233,6 +239,8 @@ export class RushShellController {
   }
 
   public goMenu(): void {
+    this.startRunSeq += 1;
+    this.pendingRunStart = false;
     this.platform.audio.startBgm('menu');
     this.state.gameState = GameState.MENU;
     this.state.surpassBannerActive = false;
@@ -265,7 +273,7 @@ export class RushShellController {
         this.state.gameState = GameState.GAME_OVER;
         this.state.endReason = ev.reason;
         this.state.gameOverAtMs = this.platform.nowMs();
-        finalizeRunOutcome(this.state, this.sim.getHudSnapshot(), this.platform, (t, ms) => this.showToast(t, ms));
+        if (this.sim) this.screens.play?.finalizeRunOutcome(this.state, this.sim.getHudSnapshot(), this.platform, (t, ms) => this.showToast(t, ms));
       }
     }
   }
@@ -295,7 +303,7 @@ export class RushShellController {
       this.state.menuCheerUntil = this.platform.nowMs() + 620;
       this.kick3d(2.2, 3.6);
       this.platform.vibrate?.('light');
-    } else if (this.state.gameState === GameState.PLAYING) {
+    } else if (this.state.gameState === GameState.PLAYING && this.sim) {
       this.pointerDownInPlay = true;
       touchPlayTap(x, y, this.state, this.sim, (evs) => this.handleSimEvents(evs));
     }
@@ -320,7 +328,7 @@ export class RushShellController {
         this.platform.onCursorChange?.(Boolean(nextId));
       }
     }
-    if (this.state.gameState === GameState.PLAYING && this.pointerDownInPlay) {
+    if (this.state.gameState === GameState.PLAYING && this.pointerDownInPlay && this.sim) {
       touchPlayMove(x, this.state, this.sim);
     }
   }
@@ -336,7 +344,8 @@ export class RushShellController {
 
   public handleKeyDown(code: string, isRepeat = false): void {
     this.platform.audio.unlock();
-    dispatchShellKeyDown(code, isRepeat, this.state, this.sim, {
+    // dispatchShellKeyDown only accesses sim in GameState.PLAYING, where sim is guaranteed initialized.
+    dispatchShellKeyDown(code, isRepeat, this.state, this.sim as RushSimulation, {
       onSelectSubject: (s) => this.selectSubject(s),
       onStartSelected: () => void this.startRun(this.state.playMode),
       onAcceptRival: () =>
@@ -358,17 +367,22 @@ export class RushShellController {
   }
 
   public handleKeyUp(code: string): void {
-    dispatchShellKeyUp(code, this.sim);
+    if (this.sim) dispatchShellKeyUp(code, this.sim);
   }
 
   private syncBgmToScreen(): void {
     if (this.platform.audio.isMuted()) return;
+    if (this.pendingRunStart) {
+      this.platform.audio.setBgmPaused(false);
+      this.platform.audio.startBgm('game');
+      return;
+    }
     if (this.state.gameState === GameState.MENU) {
       this.platform.audio.startBgm('menu');
     } else if (this.state.gameState === GameState.PLAYING) {
       this.platform.audio.setBgmPaused(false);
       this.platform.audio.startBgm('game');
-      this.platform.audio.setStreak(this.sim.getHudSnapshot().streak);
+      if (this.sim) this.platform.audio.setStreak(this.sim.getHudSnapshot().streak);
     } else if (this.state.gameState === GameState.PAUSED) {
       this.platform.audio.startBgm('game');
       this.platform.audio.setBgmPaused(true);
@@ -491,8 +505,10 @@ export class RushShellController {
         },
         onShareGroupRank: () => {
           const overall = Math.max(this.state.bestScores[SubjectMode.MATH], this.state.bestScores[SubjectMode.WORD]);
-          const payload = buildShellSharePayload(this.state, this.platform, getLocalDateSeed().replace(/-/g, ''), overall, 100, this.state.progress.bestStreak, computeRunRank(overall, 100).grade);
-          void executeShareDuel(this.state, this.platform, payload, (t, ms) => this.showToast(t, ms));
+          void this.screens.ensurePlay().then((play) => {
+            const payload = play.buildShellSharePayload(this.state, this.platform, getLocalDateSeed().replace(/-/g, ''), overall, 100, this.state.progress.bestStreak, computeRunRank(overall, 100).grade);
+            void play.executeShareDuel(this.state, this.platform, payload, (t, ms) => this.showToast(t, ms));
+          });
         },
       }, ts, this.screens.dock);
 
@@ -506,20 +522,21 @@ export class RushShellController {
         });
       }
     } else {
-      // gameState only leaves MENU through startRun(), which resolves the deferred play screens.
+      // gameState only leaves MENU through startRun(), which resolves deferred play screens & sim.
       const views = this.screens.play;
-      if (!views) return;
+      const sim = this.sim;
+      if (!views || !sim) return;
       if (this.state.gameState === GameState.PLAYING) {
-        const evs = this.sim.step(dtMs, this.state.viewport.width, this.state.viewport.height);
+        const evs = sim.step(dtMs, this.state.viewport.width, this.state.viewport.height);
         if (evs.length > 0) this.handleSimEvents(evs);
         if (this.state.gameState === GameState.PLAYING) {
           const isTimed =
             this.state.playMode === PlayMode.QUICK_60 || this.state.playMode === PlayMode.DAILY_60;
-          const snap = this.sim.getHudSnapshot();
+          const snap = sim.getHudSnapshot();
           this.platform.audio.setLast5s(isTimed && snap.timeLeftMs > 0 && snap.timeLeftMs <= 5000);
         }
       }
-      views.renderGameplayView(ctx, this.registry, this.state, this.sim, this.platform, {
+      views.renderGameplayView(ctx, this.registry, this.state, sim, this.platform, {
         onExit: () => this.goMenu(),
         onTogglePause: () => (this.state.gameState === GameState.PAUSED ? this.resume() : this.pause()),
         onResume: () => this.resume(),
@@ -527,13 +544,13 @@ export class RushShellController {
       }, ts);
 
       if (this.state.gameState === GameState.GAME_OVER) {
-        const snap = this.sim.getHudSnapshot();
+        const snap = sim.getHudSnapshot();
         const rank = computeRunRank(snap.score, snap.accuracy);
         views.renderGameOverModal(ctx, this.registry, this.state, snap, this.platform, {
           onPlayAgain: () => this.restartCurrentRun(true),
           onShareDuel: () => {
-            const payload = buildShellSharePayload(this.state, this.platform, snap.runSeed, snap.score, snap.accuracy, snap.bestStreak, rank.grade);
-            void executeShareDuel(this.state, this.platform, payload, (t, ms) => this.showToast(t, ms));
+            const payload = views.buildShellSharePayload(this.state, this.platform, snap.runSeed, snap.score, snap.accuracy, snap.bestStreak, rank.grade);
+            void views.executeShareDuel(this.state, this.platform, payload, (t, ms) => this.showToast(t, ms));
           },
           onPracticeMistakes: () => this.startMistakeDrill(this.state.subjectMode, this.state.sessionMistakes),
           onEquipWorld: (wid) => { this.selectWorld(wid); this.state.equippedUnlockKeys[`world:${wid}`] = true; },
@@ -545,10 +562,8 @@ export class RushShellController {
               if (rewarded) {
                 this.state.rescueUsedThisRun = true;
                 this.state.gameOverAtMs = 0;
-                this.sim.rescueGrant(1, 15000, this.state.viewport.width, this.state.viewport.height);
+                sim.rescueGrant(1, 15000, this.state.viewport.width, this.state.viewport.height);
                 this.state.gameState = GameState.PLAYING;
-                // The game-over event stopped BGM; a rescued run is live again,
-                // so put the game track back instead of reviving in silence.
                 this.syncBgmToScreen();
               }
             });

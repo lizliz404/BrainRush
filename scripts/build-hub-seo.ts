@@ -1,4 +1,4 @@
-import { copyFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { games, llmsTxt, renderGameMarkdown, robotsTxt, sitemapXml } from '../src/hub/catalog.ts';
 import { renderGamePage, renderRushDirectPage } from '../src/hub/GamePage.tsx';
@@ -11,12 +11,38 @@ const distDir = path.join(root, 'dist');
 const playRushDistDir = path.join(distDir, 'play', 'rush');
 const rushStorefrontDir = path.join(distDir, 'rush');
 
-function extractRushRuntimeHeadTags(playRushHtml: string): string {
+async function buildRushPreloadTags(): Promise<string[]> {
+  const assetsDir = path.join(playRushDistDir, 'assets');
+  const entries = await readdir(assetsDir);
+  const preloads: string[] = [];
+  const spriteAtlas = entries.find((f) => /^pixel-roster-.*\.png$/i.test(f));
+  if (spriteAtlas) {
+    preloads.push(`<link rel="preload" href="/play/rush/assets/${spriteAtlas}" as="image" type="image/png">`);
+  }
+  const displayFont = entries.find((f) => /^silkscreen-latin-700-normal-.*\.woff2$/i.test(f));
+  if (displayFont) {
+    preloads.push(
+      `<link rel="preload" href="/play/rush/assets/${displayFont}" as="font" type="font/woff2" crossorigin>`,
+    );
+  }
+  return preloads;
+}
+
+function extractRushRuntimeHeadTags(playRushHtml: string, extraPreloads: string[]): string {
   const tags: string[] = [];
+  const seenHrefs = new Set<string>();
   for (const match of playRushHtml.matchAll(/<link\b[^>]*href=["'](\/play\/rush\/assets\/[^"']+)["'][^>]*>/gi)) {
     const tag = match[0];
     if (/\brel=["'](?:stylesheet|modulepreload|preload)["']/i.test(tag)) {
       tags.push(tag);
+      seenHrefs.add(match[1]);
+    }
+  }
+  for (const tag of extraPreloads) {
+    const href = tag.match(/href=["']([^"']+)["']/i)?.[1];
+    if (href && !seenHrefs.has(href)) {
+      tags.push(tag);
+      seenHrefs.add(href);
     }
   }
   const moduleScripts = [
@@ -106,8 +132,18 @@ async function main() {
 
   await copyPublicAssets();
 
-  const playRushHtml = await readFile(path.join(playRushDistDir, 'index.html'), 'utf8');
-  const rushRuntimeHeadHtml = extractRushRuntimeHeadTags(playRushHtml);
+  const playRushHtmlPath = path.join(playRushDistDir, 'index.html');
+  let playRushHtml = await readFile(playRushHtmlPath, 'utf8');
+  const rushPreloads = await buildRushPreloadTags();
+  const missingPreloads = rushPreloads.filter((tag) => {
+    const href = tag.match(/href=["']([^"']+)["']/i)?.[1];
+    return href ? !playRushHtml.includes(href) : false;
+  });
+  if (missingPreloads.length > 0 && playRushHtml.includes('</head>')) {
+    playRushHtml = playRushHtml.replace('</head>', `    ${missingPreloads.join('\n    ')}\n  </head>`);
+    await writeFile(playRushHtmlPath, playRushHtml);
+  }
+  const rushRuntimeHeadHtml = extractRushRuntimeHeadTags(playRushHtml, rushPreloads);
 
   await writeFile(path.join(distDir, 'index.html'), renderHomePage());
   await writeFile(path.join(distDir, 'hub.css'), hubHomeCss);

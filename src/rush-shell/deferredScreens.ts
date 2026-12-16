@@ -1,26 +1,31 @@
 /**
- * Lazy loader for the shell screens that no menu frame draws: gameplay, the game-over modal and
- * the hero/world dock with its rank overlay. They are the largest block of shell code that the
- * first paint never needs, so Vite emits them as their own chunks and WeChat inlines them into
- * the single game.js. Each screen resolves once and is then read synchronously while rendering.
+ * Holds menu-ready dock/3D renderers synchronously for 1-RTT Frame-0 paint and lazy-loads
+ * run-only modules (renderGameplay, renderGameOver, RushSimulation) via the platform loader
+ * on Web, while single-bundle platforms (WeChat) hand them over eagerly with zero async wrappers.
  */
 
-import type { ShellDockRenderers, ShellPlayRenderers } from './types';
+import { renderHeroWorldDock, renderRankModal } from './renderDock';
+import { renderMenu3DStage } from './stage3d';
+import type { ShellDockRenderers, ShellEagerRunScreens, ShellPlayRenderers } from './types';
+
+const MENU_DOCK_RENDERERS: ShellDockRenderers = {
+  renderHeroWorldDock,
+  renderRankModal,
+  renderMenu3DStage,
+};
 
 export class DeferredScreens {
   private playRenderers: ShellPlayRenderers | null = null;
   private playPromise: Promise<ShellPlayRenderers> | null = null;
-  private dockRenderers: ShellDockRenderers | null = null;
-  private dockPromise: Promise<ShellDockRenderers> | null = null;
+  private readonly dockRenderers: ShellDockRenderers;
 
-  /**
-   * WeChat ships one game.js with every screen inside, so it hands the renderers over eagerly and
-   * keeps run start synchronous. Web passes nothing and the screens arrive as separate chunks.
-   */
-  constructor(eager?: { play: ShellPlayRenderers; dock: ShellDockRenderers }) {
+  constructor(
+    eager?: ShellEagerRunScreens,
+    private readonly playLoader?: () => Promise<ShellPlayRenderers>,
+  ) {
+    this.dockRenderers = eager?.dock ?? MENU_DOCK_RENDERERS;
     if (eager) {
       this.playRenderers = eager.play;
-      this.dockRenderers = eager.dock;
     }
   }
 
@@ -28,48 +33,33 @@ export class DeferredScreens {
     return this.playRenderers;
   }
 
-  public get dock(): ShellDockRenderers | null {
+  public get dock(): ShellDockRenderers {
     return this.dockRenderers;
   }
 
-  /** Menu chrome, so fetch it as soon as the shell boots instead of waiting for a dock tap. */
-  public preloadDock(): void {
-    void this.ensureDock();
-  }
+  /** Menu dock + 3D stage are bundled in the Frame-0 chunk; kept as no-op for API compatibility. */
+  public preloadDock(): void {}
 
-  /** Run screens, fetched once the menu has painted: no bounce pays for them. */
+  /** Run screens + simulation, fetched once the menu has painted: no bounce pays for them. */
   public preloadPlay(): void {
     void this.ensurePlay();
   }
 
   public ensurePlay(): Promise<ShellPlayRenderers> {
     if (this.playRenderers) return Promise.resolve(this.playRenderers);
+    if (!this.playLoader) {
+      return Promise.reject(new Error('No play screen loader configured'));
+    }
     if (!this.playPromise) {
-      this.playPromise = Promise.all([import('./renderGameplay'), import('./renderGameOver')]).then(
-        ([gameplay, gameOver]) => {
-          this.playRenderers = {
-            renderGameplayView: gameplay.renderGameplayView,
-            renderGameOverModal: gameOver.renderGameOverModal,
-          };
-          return this.playRenderers;
-        },
-      );
+      this.playPromise = this.playLoader().then((loaded) => {
+        this.playRenderers = loaded;
+        return loaded;
+      });
     }
     return this.playPromise;
   }
 
   public ensureDock(): Promise<ShellDockRenderers> {
-    if (this.dockRenderers) return Promise.resolve(this.dockRenderers);
-    if (!this.dockPromise) {
-      this.dockPromise = Promise.all([import('./renderDock'), import('./stage3d')]).then(([mod, stage]) => {
-        this.dockRenderers = {
-          renderHeroWorldDock: mod.renderHeroWorldDock,
-          renderRankModal: mod.renderRankModal,
-          renderMenu3DStage: stage.renderMenu3DStage,
-        };
-        return this.dockRenderers;
-      });
-    }
-    return this.dockPromise;
+    return Promise.resolve(this.dockRenderers);
   }
 }
