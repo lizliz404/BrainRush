@@ -204,6 +204,20 @@ export function bootWebRush(): { destroy: () => void } {
     telemetry: emitWebTelemetry,
     ensureWordProvider,
     getWordProviderSync: () => wordProvider,
+    loadPlayScreens: () =>
+      Promise.all([
+        import('../rush-shell/renderGameplay'),
+        import('../rush-shell/renderGameOver'),
+        import('../game/simulation'),
+        import('../rush-shell/runLifecycle'),
+      ]).then(([gameplay, gameOver, simMod, lifecycle]) => ({
+        renderGameplayView: gameplay.renderGameplayView,
+        renderGameOverModal: gameOver.renderGameOverModal,
+        RushSimulation: simMod.RushSimulation,
+        buildShellSharePayload: lifecycle.buildShellSharePayload,
+        executeShareDuel: lifecycle.executeShareDuel,
+        finalizeRunOutcome: lifecycle.finalizeRunOutcome,
+      })),
     shareRivalDuel: (payload) =>
       import('./share').then((m) => m.shareOrCopyWebDuel(payload)),
     openNativeModal: openModalLazy,
@@ -276,23 +290,29 @@ export function bootWebRush(): { destroy: () => void } {
   window.addEventListener('keydown', onKeyDown);
   window.addEventListener('keyup', onKeyUp);
 
+  // Paint Frame 0 synchronously so removing .br-boot never exposes a blank frame.
+  const firstNow = typeof performance !== 'undefined' ? performance.now() : Date.now();
+  shell.stepAndRender(ctx as unknown as Canvas2DLike, firstNow);
+
   let rafId = 0;
+  let postPaintWarmed = false;
   const frame = (ts: number) => {
     shell.stepAndRender(ctx as unknown as Canvas2DLike, ts);
+    if (!postPaintWarmed) {
+      postPaintWarmed = true;
+      // Warm compressed BGM bytes right after Frame 0 menu paint (0 AudioContext created pre-gesture)
+      // so clicking Start decodes immediately from memory with zero network RTT.
+      void audio.prefetchBgmBytes();
+      // Warm gameplay + RushSimulation chunks off the critical path so Start stays synchronous.
+      if (typeof window.requestIdleCallback === 'function') {
+        window.requestIdleCallback(() => shell.preloadPlayScreens(), { timeout: 600 });
+      } else {
+        window.setTimeout(() => shell.preloadPlayScreens(), 250);
+      }
+    }
     rafId = requestAnimationFrame(frame);
   };
   rafId = requestAnimationFrame(frame);
-
-  // Dock + rank overlay are menu chrome: fetch right away, off the critical path.
-  shell.preloadDock();
-
-  // Gameplay / game-over screens are warmed once the menu has painted, so the first Play tap is
-  // instant while the initial JS+CSS payload stays clear of the 130 KB budget.
-  if (typeof window.requestIdleCallback === 'function') {
-    window.requestIdleCallback(() => shell.preloadPlayScreens(), { timeout: 2000 });
-  } else {
-    window.setTimeout(() => shell.preloadPlayScreens(), 1200);
-  }
 
   return {
     destroy: () => {

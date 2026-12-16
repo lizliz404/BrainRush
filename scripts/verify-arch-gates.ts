@@ -6,7 +6,7 @@ const root = process.cwd();
 const playRushDir = path.join(root, 'dist', 'play', 'rush');
 const assetsDir = path.join(playRushDir, 'assets');
 
-const MAX_INITIAL_BYTES = 130 * 1024; // 130 KB raw budget (down from 357 KB React+Tailwind!)
+const MAX_INITIAL_BYTES = 95 * 1024; // 95 KB raw budget (down from 130 KB -> 1-RTT decoupled menu!)
 const MAX_SHELL_FILE_LINES = 600;
 
 const failures: string[] = [];
@@ -70,7 +70,7 @@ for (const relDir of auditedDirs) {
 }
 pass(`file-size gate ok: ${auditedCount} files checked (max ${maxObservedLines} lines in ${maxObservedFile}, cap ${MAX_SHELL_FILE_LINES})`);
 
-// 3. Initial Web JS+CSS bundle budget (<= 130 KB raw) & zero React runtime leak
+// 3. Initial Web JS+CSS bundle budget (<= 95 KB raw), decoupled RushSimulation, 1-RTT menu, & zero React runtime leak
 const indexHtmlPath = path.join(playRushDir, 'index.html');
 if (!existsSync(indexHtmlPath) || !existsSync(assetsDir)) {
   fail('dist/play/rush/ build output missing (run vite build before verify:arch)');
@@ -105,12 +105,36 @@ if (!existsSync(indexHtmlPath) || !existsSync(assetsDir)) {
       );
     } else {
       pass(
-        `web initial JS+CSS ok: ${(rawTotal / 1024).toFixed(2)} KB raw (${rawTotal} B) / ${(gzipTotal / 1024).toFixed(2)} KB gzip (${gzipTotal} B) <= 130 KB [${parts.join(', ')}]`,
+        `web initial JS+CSS ok: ${(rawTotal / 1024).toFixed(2)} KB raw (${rawTotal} B) / ${(gzipTotal / 1024).toFixed(2)} KB gzip (${gzipTotal} B) <= 95 KB [${parts.join(', ')}]`,
       );
     }
+
+    // Assert RushSimulation / mathService / mastery are NOT pulled into the Web initial entry chunk
+    const entryLeakPatterns = [
+      { re: /rescueGrant\s*\([^)]*\)\s*\{/, label: 'RushSimulation class body' },
+      { re: /handleArenaTap\s*\([^)]*\)\s*\{/, label: 'RushSimulation.handleArenaTap body' },
+      { re: /brainRushMastery_v1/, label: 'mastery.ts' },
+      { re: /generateMathQuestion/, label: 'mathService.ts' },
+    ];
+    for (const ref of scriptSrcs.filter((r) => r.includes('/play/rush/assets/'))) {
+      const fileName = path.basename(ref);
+      const full = path.join(assetsDir, fileName);
+      if (!existsSync(full)) continue;
+      const code = readFileSync(full, 'utf8');
+      for (const { re, label } of entryLeakPatterns) {
+        if (re.test(code)) {
+          fail(`dist/play/rush/assets/${fileName} leaks ${label} into Frame-0 Web entry chunk`);
+        }
+      }
+    }
+    const simChunkExists = readdirSync(assetsDir).some((f) => /^simulation-.*\.js$/i.test(f));
+    if (!simChunkExists) {
+      fail('expected deferred simulation-*.js chunk in dist/play/rush/assets/ (RushSimulation must stay out of entry)');
+    }
+    pass('decoupled simulation gate ok: RushSimulation, mathService, and mastery absent from Web entry chunk');
   }
 
-  // Zero React / ReactDOM leak in ANY dist/play/rush/assets/*.js chunk
+  // Zero React / ReactDOM leak in ANY dist/play/rush/assets/*.js chunk & 1-RTT menu check
   const reactLeakPatterns = [
     { re: /Symbol\.for\(["']react\.(?:element|transitional\.element|portal)["']\)/, label: 'React element symbol' },
     { re: /react-dom|react\/jsx-runtime|__REACT_DEVTOOLS_GLOBAL_HOOK__/, label: 'react-dom / jsx-runtime' },
@@ -118,6 +142,9 @@ if (!existsSync(indexHtmlPath) || !existsSync(assetsDir)) {
   ];
   const jsFiles = readdirSync(assetsDir).filter((f) => f.endsWith('.js'));
   for (const f of jsFiles) {
+    if (/^(?:stage3d|renderDock)-.*\.js$/i.test(f)) {
+      fail(`dist/play/rush/assets/${f} must be bundled in entry chunk for 1-RTT Frame-0 menu boot`);
+    }
     const code = readFileSync(path.join(assetsDir, f), 'utf8');
     for (const { re, label } of reactLeakPatterns) {
       if (re.test(code)) {
@@ -125,7 +152,7 @@ if (!existsSync(indexHtmlPath) || !existsSync(assetsDir)) {
       }
     }
   }
-  pass(`zero-react runtime gate ok: ${jsFiles.length} JS chunks scanned in dist/play/rush/assets/`);
+  pass(`zero-react & 1-RTT menu gate ok: ${jsFiles.length} JS chunks scanned in dist/play/rush/assets/`);
 }
 
 console.log('\nArchitecture Gate Receipts');

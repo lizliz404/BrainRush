@@ -12,9 +12,9 @@ import {
   setSpriteImageLoader,
   SpriteImageLike,
 } from '../../src/game/characterSprites';
+import { RushSimulation } from '../../src/game/simulation';
+import { buildShellSharePayload, executeShareDuel, finalizeRunOutcome } from '../../src/rush-shell/runLifecycle';
 import { RushShellController } from '../../src/rush-shell/state';
-import * as dockScreens from '../../src/rush-shell/renderDock';
-import { renderMenu3DStage } from '../../src/rush-shell/stage3d';
 import * as gameplayScreen from '../../src/rush-shell/renderGameplay';
 import * as gameOverScreen from '../../src/rush-shell/renderGameOver';
 import { renderTuningModal } from '../../src/rush-shell/renderTuning';
@@ -102,16 +102,15 @@ export function bootWechatMiniGame(): { destroy: () => void } {
     telemetry: (event, params) => channel.trackEvent(event, params),
     ensureWordProvider: () => WORD_PROVIDER,
     getWordProviderSync: () => WORD_PROVIDER,
-    // One game.js carries every screen, so hand them over eagerly and keep run start synchronous.
+    // One game.js carries every screen & RushSimulation, so hand them over eagerly to keep run start synchronous.
     eagerRunScreens: {
       play: {
         renderGameplayView: gameplayScreen.renderGameplayView,
         renderGameOverModal: gameOverScreen.renderGameOverModal,
-      },
-      dock: {
-        renderHeroWorldDock: dockScreens.renderHeroWorldDock,
-        renderRankModal: dockScreens.renderRankModal,
-        renderMenu3DStage,
+        RushSimulation,
+        buildShellSharePayload,
+        executeShareDuel,
+        finalizeRunOutcome,
       },
     },
     vibrate: (level) => (level === 'light' ? vibrateLight(wxApi) : vibrateMedium(wxApi)),

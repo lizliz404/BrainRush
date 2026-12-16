@@ -25,6 +25,10 @@ import type { SimHudSnapshot, WordQuestionProvider } from '../game/simulation';
 export interface ShellPlayRenderers {
   renderGameplayView: typeof import('./renderGameplay').renderGameplayView;
   renderGameOverModal: typeof import('./renderGameOver').renderGameOverModal;
+  RushSimulation: typeof import('../game/simulation').RushSimulation;
+  buildShellSharePayload: typeof import('./runLifecycle').buildShellSharePayload;
+  executeShareDuel: typeof import('./runLifecycle').executeShareDuel;
+  finalizeRunOutcome: typeof import('./runLifecycle').finalizeRunOutcome;
 }
 
 export interface ShellDockRenderers {
@@ -36,7 +40,7 @@ export interface ShellDockRenderers {
 /** Single-bundle platforms (WeChat) hand every screen over at boot instead of lazy-loading. */
 export interface ShellEagerRunScreens {
   play: ShellPlayRenderers;
-  dock: ShellDockRenderers;
+  dock?: ShellDockRenderers;
 }
 
 export type ShellLang = 'en' | 'zh';
@@ -133,6 +137,7 @@ export interface ShellPlatformAdapter {
   ensureWordProvider: () => Promise<WordQuestionProvider> | WordQuestionProvider;
   getWordProviderSync: () => WordQuestionProvider | null;
   eagerRunScreens?: ShellEagerRunScreens;
+  loadPlayScreens?: () => Promise<ShellPlayRenderers>;
   shareRivalDuel: (payload: ShellSharePayload) => Promise<'shared' | 'copied' | 'cancelled'>;
   updateDefaultShare?: (payload: ShellSharePayload) => void;
   vibrate?: (level: 'light' | 'medium') => void;

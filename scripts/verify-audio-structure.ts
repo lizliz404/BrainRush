@@ -96,6 +96,7 @@ function createHybridAudioHarness(options: {
     const oscillators: any[] = [];
     const bufferSources: any[] = [];
     const buffers: any[] = [];
+    const trace: string[] = [];
 
     const finishEnded = () => {
       for (const osc of oscillators) {
@@ -138,6 +139,7 @@ function createHybridAudioHarness(options: {
       oscillators,
       bufferSources,
       buffers,
+      trace,
       liveBgmNodes,
       finishEnded,
       createGain() {
@@ -176,6 +178,7 @@ function createHybridAudioHarness(options: {
         return node;
       },
       createBuffer(channels: number, length: number, sampleRate: number): SynthAudioBufferLike {
+        trace.push('createBuffer');
         const channelArrays = Array.from({ length: channels }, () => new Float32Array(length));
         const buf = {
           duration: length / sampleRate,
@@ -205,6 +208,7 @@ function createHybridAudioHarness(options: {
                 stopAt: null as number | null,
                 ended: false,
                 start(when?: number, offset?: number) {
+                  trace.push(`bufferSource.start:${bufferSources.indexOf(node)}`);
                   this.startAt = when ?? nowSec;
                   this.startOffset = offset ?? 0;
                 },
@@ -379,6 +383,12 @@ async function verifyHybridPlaybackAndStates() {
   assert.equal(bedSrc.startOffset, 0.5);
   assert.equal(feverSrc.loop, true);
   assert.equal(feverSrc.startAt, bedSrc.startAt, 'bed and fever stems must start at identical sample-locked t0');
+  const bedStartIdx = ctx.trace.indexOf('bufferSource.start:0');
+  const createBufIdx = ctx.trace.indexOf('createBuffer');
+  assert.ok(
+    bedStartIdx >= 0 && createBufIdx > bedStartIdx,
+    `bedSource.start must execute before bakeFeverPulseBuffer (trace: ${ctx.trace.join(' -> ')})`,
+  );
 
   // Wait 30s in menu -> still 0 timers and 0 oscillators
   await harness.advanceMs(30_000);
@@ -616,6 +626,34 @@ async function verifyLifecycleAndFallback() {
   assert.ok(fbStops >= 1, 'stopBgm stops fallback player');
   core4.dispose();
 
+  // 5. Explicit prefetchBgmBytes() warms bytes without creating AudioContext & deduplicates concurrent loads
+  const h5 = createHybridAudioHarness();
+  let prefetchLoads = 0;
+  const core5 = new ProceduralAudioCore({
+    getContext: h5.getContext,
+    enableBgm: true,
+    loadBgmBytes: async () => {
+      prefetchLoads += 1;
+      return makeTestMp3BytesFixture();
+    },
+  });
+  assert.equal(h5.stats().contextCreates, 0, 'constructor creates 0 AudioContexts');
+  assert.equal(prefetchLoads, 0, 'constructor fetches 0 bytes');
+  await Promise.all([core5.prefetchBgmBytes(), core5.prefetchBgmBytes()]);
+  assert.equal(h5.stats().contextCreates, 0, 'prefetchBgmBytes creates 0 AudioContexts');
+  assert.equal(prefetchLoads, 1, 'concurrent prefetchBgmBytes calls deduplicate to 1 fetch');
+  core5.startBgm('game');
+  await h5.flushAsync();
+  assert.equal(prefetchLoads, 1, 'startBgm reuses prefetched bytes with 0 extra fetch');
+  assert.equal(h5.stats().contextCreates, 1, 'startBgm creates AudioContext only after gesture');
+  const ctx5 = h5.currentCtx();
+  assert.equal(ctx5.bufferSources.length, 2, 'prefetched startBgm spawns bed + deferred fever stems');
+  assert.ok(
+    ctx5.trace.indexOf('bufferSource.start:0') < ctx5.trace.indexOf('createBuffer'),
+    'prefetched startBgm starts bedSource before baking fever pulse buffer',
+  );
+  core5.dispose();
+
   core.dispose();
   return {
     fadeCleanupTimerBounded: true,
@@ -624,6 +662,7 @@ async function verifyLifecycleAndFallback() {
     asyncCancelSafe: true,
     optionalFeverStemSupported: true,
     decodeFailureFallback: true,
+    prefetchZeroCtxDeduplicated: true,
   };
 }
 
