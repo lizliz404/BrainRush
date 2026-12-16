@@ -1,0 +1,42 @@
+{
+  "schema": "question-kit.lock/v1",
+  "kitVersion": "1.0.0",
+  "contractVersion": "2.0.0",
+  "sourceCommit": "49f839783636c26948e2ce77d6157505d540723c",
+  "modules": [
+    "core",
+    "math",
+    "srs",
+    "word"
+  ],
+  "packs": [
+    "vocab-primary",
+    "vocab-middle"
+  ],
+  "files": {
+    "src/core/contracts.ts": "4c2e85a6b3e99097b8a477fd492de4e658152693db17054a2c03a960d76e3596",
+    "src/core/index.ts": "7e98d64274ce0feada7d21adcf44e357dc2072920f32438920a0106b865519a7",
+    "src/core/rng.ts": "724c9078ca08e88ab11b4436a267e70074a8dbf17dc40f278852b8a15fc448e0",
+    "src/math/analysis.ts": "432871bae3d0209f58f7af329344156599a4d46738f3dc951afadb57028b6810",
+    "src/math/cost.ts": "c7b4667a6ab609fa0e1b50226680f0fb5d567cf0ceeed928dfb3b948c82d9473",
+    "src/math/generator.ts": "371333c9be94a262322805eb12fded1083f0abd725c641bc9133a59ce13c67bb",
+    "src/math/index.ts": "9cc90b174fcdfc20ce130265b8e1052cb1f149a20c4b638ca29a9fc599b1dd78",
+    "src/math/model.ts": "53c7957dcb5b8f1498621faef98236d92d0252b774149f756ec75c1c81beac81",
+    "src/math/rational.ts": "e99f68a2025d9fb97557b990a2da64848a5bc17f0a254788c4b2aea667d7bd06",
+    "src/math/skills.ts": "9cc3c474ac8fc412a9e06626276448768c22b9c6245911c61798f07c37721660",
+    "src/packs/vocab-middle.ts": "c3b177a3be46faca819d4d76d5bc4cea264a815a60c19687accb34a63d492797",
+    "src/packs/vocab-primary.ts": "85e2339811c508089a43f9c7044efb95dcd8725edfb4db916dc1ae6c893b3dd1",
+    "src/srs/_vendor/fsrs6.d.ts": "9eaf958964ffc0b2514a2cae742f619ab413b3addf3f985ecc346d5c39a7d1e2",
+    "src/srs/_vendor/fsrs6.js": "302e6394315a9ae03b4dbee5895574e66edf448fc8133393c8268f3b9ed33ee7",
+    "src/srs/fsrs-adapter.ts": "4ea9bd7b054b09a060355e91e869c56a8ade90d537fa3f883123f5a1b25a95a9",
+    "src/srs/index.ts": "62a46afc5f3b2a8ba13e0bae963d9009c9a7538c27eb8103098df672a4e159b0",
+    "src/srs/mastery.ts": "4ecbd10bdeeb140fd2d36c400a9bf73a8f641b3d67d41e399f6f9cf1f994c7b9",
+    "src/srs/rasch.ts": "7fc9a03073523584a39ba5039a9743eb368fa6c95e10b5d059136f73da137f2d",
+    "src/word/decode.ts": "56a6567c5de780fe9445b05e88ed0c5cc1b3800b7dfb0db22ab2b33ced5a47b6",
+    "src/word/distractors.ts": "e25982af1fad66757aef881811b602d735bdd0da5680ada001855c9b242d3c2e",
+    "src/word/edit-distance.ts": "703242c7468426afcd45cd5bad70c986b6a398a91e7f03c995d24084b8fa620a",
+    "src/word/engine.ts": "90cf385c37247dc151910d191ddb8c2ecf04aa35ef881deb3e8ebcfe8681f682",
+    "src/word/index.ts": "f753272ea309a82a0b5836fe5e6e2c00c452163532797420d20f3cf3d4d9ae69",
+    "src/word/morphology.ts": "ef3563acf0547a661b43f74a634174ea13d6c596751afad489ba61693245557b"
+  }
+}

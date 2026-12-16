@@ -1,0 +1,27 @@
+/*!
+ * Vendored pure-algorithm slice from ts-fsrs/models/fsrs-6 (6.0.1)
+ * and Rating enum from @open-spaced-repetition/srs-kit (1.0.1, BSD-3-Clause).
+ *
+ * MIT License
+ *
+ * Copyright (c) 2026 Open Spaced Repetition
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
+ */
+var A=Object.defineProperty;var T=(e,t,r)=>t in e?A(e,t,{enumerable:!0,configurable:!0,writable:!0,value:r}):e[t]=r;var h=(e,t,r)=>T(e,typeof t!="symbol"?t+"":t,r);var D=class b extends Error{constructor(t="FSRS Error"){var r;super(t),this.name="FSRSError",(r=Error.captureStackTrace)==null||r.call(Error,this,b)}},d=class M extends D{constructor(t){var r;super(t),this.name="FSRSValidationError",(r=Error.captureStackTrace)==null||r.call(Error,this,M)}};function S(e,t,r){return Math.min(Math.max(e,t),r)}function o(e,t){let r=10**t;return Math.round(e*r)/r}var n=Object.freeze({Manual:0,Again:1,Hard:2,Good:3,Easy:4}),O=Object.freeze([n.Manual,n.Again,n.Hard,n.Good,n.Easy]),N=Object.freeze([n.Again,n.Hard,n.Good,n.Easy]);var f=Object.freeze({New:0,Learning:1,Review:2,Relearning:3}),I=Object.freeze([f.New,f.Learning,f.Review,f.Relearning]);var l=.1542;var w=Object.freeze({sMin:.001,sMax:36500,dMin:1,dMax:10}),_=Object.freeze([.212,1.2931,2.3065,8.2956,6.4133,.8334,3.0194,.001,1.8722,.1666,.796,1.4835,.0614,.2629,1.6483,.6014,1.8729,.5425,.0912,.0658,l]);var u=e=>{let t=typeof e=="number"?-e:-e[20],r=Math.exp(Math.pow(t,-1)*Math.log(.9))-1;return{decay:t,factor:o(r,8)}};function R(e,t,r){let{decay:s,factor:a}=u(e);return o(Math.pow(1+a*t/r,s),8)}var F=class{constructor(e,t,r){h(this,"weights");h(this,"enableShortTerm");h(this,"bounds");h(this,"decayWeight",NaN);h(this,"decay",0);h(this,"factor",0);h(this,"forgetting_curve");if(this.weights=e,this.enableShortTerm=t,this.bounds=r,!Array.isArray(e)||e.length!==21)throw new d(`FSRS6Algorithm requires exactly 21 weights, but received ${e==null?void 0:e.length}`);this.forgetting_curve=(s,a)=>{let{decay:i,factor:c}=this.getDecayFactor();return o(Math.pow(1+c*s/a,i),8)}}getDecayFactor(){let e=this.weights[20];if(e!==this.decayWeight){let{decay:t,factor:r}=u(e);this.decayWeight=e,this.decay=t,this.factor=r}return{decay:this.decay,factor:this.factor}}init_stability(e){return S(this.weights[e-1],this.bounds.sMin,this.bounds.sMax)}init_difficulty(e){let t=this.weights,r=t[4]-Math.exp((e-1)*t[5])+1;return o(r,8)}next_interval(e,t){if(!Number.isFinite(t)||t<=0||t>1)throw new d("Desired retention rate should be in the range (0,1]");let{decay:r,factor:s}=this.getDecayFactor();return Math.max(Math.round(e/s*(Math.pow(t,1/r)-1)),1)}linear_damping(e,t){return o(e*(10-t)/9,8)}next_difficulty(e,t){let r=-this.weights[6]*(t-3),s=e+this.linear_damping(r,e);return S(this.mean_reversion(this.init_difficulty(n.Easy),s),1,10)}mean_reversion(e,t){let r=this.weights;return o(r[7]*e+(1-r[7])*t,8)}next_recall_stability(e,t,r,s){let a=this.weights,i=n.Hard===s?a[15]:1,c=n.Easy===s?a[16]:1;return o(S(t*(1+Math.exp(a[8])*(11-e)*Math.pow(t,-a[9])*(Math.exp((1-r)*a[10])-1)*i*c),this.bounds.sMin,this.bounds.sMax),8)}next_forget_stability(e,t,r){let s=this.weights;return o(S(s[11]*Math.pow(e,-s[12])*(Math.pow(t+1,s[13])-1)*Math.exp((1-r)*s[14]),this.bounds.sMin,this.bounds.sMax),8)}next_short_term_stability(e,t){let r=this.weights,s=Math.pow(e,-r[19])*Math.exp(r[17]*(t-3+r[18])),a=t>=n.Hard?Math.max(s,1):s;return o(S(e*a,this.bounds.sMin,this.bounds.sMax),8)}next_state(e,t,r,s){let{difficulty:a,stability:i}=e!=null?e:{difficulty:0,stability:0};if(t<0)throw new d(`Invalid delta_t "${t}"`);if(r<0||r>4)throw new d(`Invalid grade "${r}"`);if(r===n.Manual)return{difficulty:a,stability:i};let c=r;if(a===0&&i===0)return{difficulty:S(this.init_difficulty(c),1,10),stability:this.init_stability(c)};if(a<1||i<this.bounds.sMin)throw new d(`Invalid memory state { difficulty: ${a}, stability: ${i} }`);let g=this.weights;s=typeof s=="number"?s:this.forgetting_curve(t,i);let m;if(t===0&&this.enableShortTerm)m=this.next_short_term_stability(i,c);else if(r===1){let x=this.next_forget_stability(a,i,s),[y,p]=[0,0];this.enableShortTerm&&(y=g[17],p=g[18]);let E=i/Math.exp(y*p);m=S(o(E,8),this.bounds.sMin,x)}else m=this.next_recall_stability(a,i,s,c);return{difficulty:this.next_difficulty(a,c),stability:m}}};export{F as FSRS6Algorithm,l as FSRS6_DECAY,_ as FSRS6_DEFAULT_WEIGHTS,w as FSRS6_MODEL_BOUNDS,n as Rating,u as computeDecayFactor,R as forgettingCurve};

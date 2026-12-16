@@ -1,0 +1,61 @@
+export {
+  FSRS6Algorithm,
+  FSRS6_DECAY,
+  FSRS6_DEFAULT_WEIGHTS,
+  FSRS6_MODEL_BOUNDS,
+  Rating,
+  computeDecayFactor,
+  forgettingCurve,
+  type FSRSModelBounds,
+  type FSRSState,
+  type Grade,
+  type RatingValue,
+} from './_vendor/fsrs6.js';
+
+export {
+  DAY_MS,
+  DEFAULT_DESIRED_RETENTION,
+  FIRST_MISS_COOLDOWN_MS,
+  REPEAT_MISS_COOLDOWN_MS,
+  ShortTermCooldownQueue,
+  createFsrsCard,
+  getCardRetrievability,
+  getCooldownMsForLapseCount,
+  scheduleFsrsCard,
+  type CooldownEntry,
+  type FsrsCard,
+  type ScheduleFsrsOptions,
+} from './fsrs-adapter.ts';
+
+export {
+  DEFAULT_MAX_THETA,
+  DEFAULT_MIN_THETA,
+  DEFAULT_RASCH_K,
+  DEFAULT_RASCH_THETA,
+  FLOW_HIT_PROB_HIGH,
+  FLOW_HIT_PROB_LOW,
+  MAX_RASCH_COST,
+  MIN_RASCH_COST,
+  expectedCorrectProbability,
+  getTargetCostBand,
+  updateRaschTheta,
+  type RaschUpdateOptions,
+  type TargetCostBandOptions,
+} from './rasch.ts';
+
+export {
+  DEFAULT_MASTERY_STORAGE_KEY,
+  DEFAULT_MAX_MASTERY_ITEMS,
+  MasteryStore,
+  createMasteryStore,
+  type DueItemResult,
+  type DueItemsQuery,
+  type DueSkillResult,
+  type DueSkillsQuery,
+  type MasteryItemRecord,
+  type MasteryQuestionRef,
+  type MasterySkillRecord,
+  type MasteryStoreOptions,
+  type RecordOutcomeInput,
+  type RecordOutcomeResult,
+} from './mastery.ts';

@@ -22,8 +22,10 @@ import {
   computeEntryDueScore,
   createEmptyMasteryState,
   createMemoryStorage,
+  getTopDueWeakItems,
   getTopDueWeaknesses,
   getWavePhase,
+  isItemCompatibleWithTuning,
   loadMasteryState,
   MAX_STORED_ITEMS,
   recordMasteryOutcome,
@@ -442,6 +444,55 @@ const baseConfig = {
   assert.ok(sawInjectedWordItem, 'Non-seeded QUICK_60 Word must inject due weak word item');
 
   console.log('✓ 60s Pacing Arc, Daily/Rival fairness isolation & QUICK_60 weakness injection verified');
+}
+
+// 8. Inverse-algebra & multi-step SRS indexing + DEVIL Q1 no-warmup guarantee
+{
+  assert.equal(getWavePhase(0, Difficulty.DEVIL), 'pattern-spike', 'DEVIL Q1 must skip warm-up');
+  assert.equal(getWavePhase(0, Difficulty.HARD), 'ramp', 'HARD Q1 must skip warm-up');
+
+  let srsState = createEmptyMasteryState();
+  const t0 = 2_000_000;
+  const invCases: Array<[string, string, string]> = [
+    ['? + 7 = 15', '8', 'skill:inverse_add_sub'],
+    ['8 × ? = 72', '9', 'skill:inverse_mul_div'],
+    ['(4 + 6) × 3 = ?', '30', 'skill:parens'],
+    ['3x + 5 = 20, x = ?', '5', 'skill:linear_eq'],
+  ];
+  for (let i = 0; i < invCases.length; i += 1) {
+    const [q, a, expectedTag] = invCases[i]!;
+    srsState = recordMasteryOutcome(srsState, {
+      subjectMode: SubjectMode.MATH,
+      questionText: q,
+      correctAnswer: a,
+      correct: false,
+      nowMs: t0 + i * 500,
+    });
+    const stored = srsState.items[canonicalItemKey(SubjectMode.MATH, q)];
+    assert.ok(stored, `Mistake item ${q} must not be dropped by binary regex`);
+    assert.equal(stored.skillTag, expectedTag, `Skill inference mismatch for ${q}`);
+    assert.equal(isItemCompatibleWithTuning(stored, DEFAULT_TUNING), true, `${q} must stay compatible with DEFAULT_TUNING`);
+  }
+
+  const due = getTopDueWeakItems(srsState, {
+    subjectMode: SubjectMode.MATH,
+    nowMs: t0 + 90_000,
+    limit: 5,
+    tuning: DEFAULT_TUNING,
+  });
+  assert.equal(due.length, invCases.length, 'All inverse-algebra & multi-step items must surface in due replay');
+
+  const devilWordSim = new RushSimulation({
+    ...baseConfig,
+    difficulty: Difficulty.DEVIL,
+    playMode: PlayMode.QUICK_60,
+    subjectMode: SubjectMode.WORD,
+    wordProvider: WORD_PROVIDER,
+    seedOverride: 'devil-q1-sim-check',
+  });
+  assert.equal(devilWordSim.currentQuestion?.gradeBand, 'G7-9');
+  assert.ok(devilWordSim.currentQuestion?.secondarySkills?.includes('cefr:B1'));
+  console.log('✓ Inverse-algebra & multi-step SRS indexing + DEVIL Q1 no-warmup verified');
 }
 
 console.log('Simulation invariants passed.');
