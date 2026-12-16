@@ -7,6 +7,8 @@ export interface Canvas2DLike {
   fillStyle: string | unknown;
   strokeStyle: string | unknown;
   lineWidth: number;
+  lineCap: 'butt' | 'round' | 'square';
+  lineJoin: 'miter' | 'round' | 'bevel';
   globalAlpha: number;
   imageSmoothingEnabled: boolean;
   font: string;
@@ -20,6 +22,8 @@ export interface Canvas2DLike {
   lineTo(x: number, y: number): void;
   arc(x: number, y: number, radius: number, startAngle: number, endAngle: number, ccw?: boolean): void;
   arcTo(x1: number, y1: number, x2: number, y2: number, radius: number): void;
+  quadraticCurveTo(cpx: number, cpy: number, x: number, y: number): void;
+  bezierCurveTo(c1x: number, c1y: number, c2x: number, c2y: number, x: number, y: number): void;
   rect(x: number, y: number, w: number, h: number): void;
   roundRect?(x: number, y: number, w: number, h: number, r: number): void;
   fill(): void;
@@ -34,6 +38,7 @@ export interface Canvas2DLike {
   rotate(angle: number): void;
   scale(x: number, y: number): void;
   setTransform(a: number, b: number, c: number, d: number, e: number, f: number): void;
+  transform(a: number, b: number, c: number, d: number, e: number, f: number): void;
   clip(): void;
   drawImage(...args: unknown[]): void;
 }
