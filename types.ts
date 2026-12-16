@@ -1,4 +1,4 @@
-import type { MathSkillTag as CoreMathSkillTag } from './services/question-engine/math-model';
+import type { MathSkillTag as CoreMathSkillTag } from '@question-kit/math';
 
 export enum GameState {
   MENU = 'MENU',
@@ -93,6 +93,11 @@ export interface Question {
   options: string[];
   skillTag?: SkillTag;
   wavePhase?: WavePhase;
+  questionId?: string;
+  cost?: number;
+  kind?: string;
+  gradeBand?: string;
+  secondarySkills?: readonly string[];
 }
 
 export interface MistakeRecord {

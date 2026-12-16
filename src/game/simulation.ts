@@ -44,6 +44,7 @@ export interface WordQuestionProvider {
     difficulty: Difficulty,
     tuning: WordTuning,
     random?: () => number,
+    extra?: { score?: number; wavePhase?: WavePhase },
   ) => Question;
   generateWordDistractorsForMistake: (
     questionText: string,
@@ -734,24 +735,26 @@ export class RushSimulation {
   }
 
   private resolveWordDifficulty(bias: WavePacingPlan['wordDifficultyBias']): Difficulty {
+    if (this.config.difficulty === Difficulty.DEVIL) return Difficulty.DEVIL;
+    if (this.config.difficulty === Difficulty.HARD) return Difficulty.HARD;
     if (bias === 'primary') {
       return this.config.difficulty === Difficulty.EASY ? Difficulty.EASY : Difficulty.NORMAL;
     }
     if (bias === 'middle') {
-      if (this.config.difficulty === Difficulty.DEVIL) return Difficulty.DEVIL;
-      if (this.config.difficulty === Difficulty.EASY) return Difficulty.NORMAL;
-      return Difficulty.HARD;
+      return this.config.difficulty === Difficulty.EASY ? Difficulty.NORMAL : Difficulty.HARD;
     }
     return this.config.difficulty;
   }
 
   private recordWaveMasteryOutcome(correct: boolean): void {
     if (!this.currentQuestion) return;
-    const { text, answer, skillTag } = this.currentQuestion;
+    const { text, answer, skillTag, questionId, cost, kind, gradeBand, secondarySkills } =
+      this.currentQuestion;
     const inferred =
       this.config.subjectMode === SubjectMode.WORD
         ? inferWordSkillTags(text, answer, this.currentWordDifficulty)
         : inferMathSkillTags(text, answer);
+    const extraSecondary = (secondarySkills ?? []) as SkillTag[];
 
     this.masteryState = recordMasteryOutcome(this.masteryState, {
       subjectMode: this.config.subjectMode,
@@ -759,8 +762,12 @@ export class RushSimulation {
       correctAnswer: answer,
       correct,
       skillTag: skillTag ?? inferred.primary,
-      secondaryTags: inferred.secondary,
+      secondaryTags: [...inferred.secondary, ...extraSecondary],
       nowMs: this.getMasteryClockMs(),
+      questionId,
+      cost,
+      kind,
+      gradeBand,
     });
     saveMasteryState(this.masteryState, this.masteryStorage);
   }
@@ -793,7 +800,7 @@ export class RushSimulation {
       this.currentPacingPlan = null;
       const nextMistake = this.drillRemaining[0];
       if (!nextMistake) return null;
-      const phase = getWavePhase(waveIndex);
+      const phase = getWavePhase(waveIndex, difficulty);
       if (nextMistake.subjectMode === SubjectMode.WORD && this.config.wordProvider) {
         this.currentWordDifficulty = difficulty;
         const q = this.config.wordProvider.generateWordDistractorsForMistake(
@@ -833,10 +840,11 @@ export class RushSimulation {
       this.injectedItemKeysThisRun.add(plan.dueItem.key);
       if (subjectMode === SubjectMode.WORD && this.config.wordProvider) {
         this.currentWordDifficulty = this.resolveWordDifficulty(plan.wordDifficultyBias);
+        const wordOptCount = difficulty === Difficulty.EASY ? 3 : difficulty === Difficulty.NORMAL ? 4 : 5;
         const q = this.config.wordProvider.generateWordDistractorsForMistake(
           plan.dueItem.questionText,
           plan.dueItem.correctAnswer,
-          4,
+          wordOptCount,
           this.rng,
         );
         return { ...q, skillTag: plan.dueItem.skillTag, wavePhase: plan.phase };
@@ -869,6 +877,7 @@ export class RushSimulation {
         effectiveDifficulty,
         effectiveWordTuning,
         this.rng,
+        { score: this.score, wavePhase: plan.phase },
       );
       return {
         ...q,

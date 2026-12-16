@@ -22,7 +22,9 @@ import {
   type ArenaChromeInsets,
   type SimEvent,
 } from '../src/game/simulation';
-import { WORD_PACK_COUNT, WORD_PACK_TSV } from '../src/data/word-pack.generated';
+import { PACK as VOCAB_MIDDLE } from '@question-kit/packs/vocab-middle';
+import { PACK as VOCAB_PRIMARY } from '@question-kit/packs/vocab-primary';
+import { decodeVocabPacks } from '@question-kit/word';
 import { DEFAULT_FEEL_TUNING, DEFAULT_TUNING, DEFAULT_WORD_TUNING } from '../src/game/constants';
 import { Difficulty, PlayMode, SubjectMode, type BlockEntity, type Question } from '../types';
 
@@ -307,10 +309,11 @@ console.log('✓ portrait play field shares the top chrome\'s content edge (one 
 // Every shipped answer label must render at or above the mobile readability floor. This reads
 // the real word pack (3002 English + 3002 Chinese labels) and the wave container production
 // would choose for it, measured with the captured bold font metrics of the live sans stack.
-const productionRows = WORD_PACK_TSV.split('\n').map((line) => line.split('\t'));
-const productionEnglish = productionRows.map((row) => row[0]).filter(Boolean);
-const productionChinese = productionRows.map((row) => row[1]).filter(Boolean);
-assert.equal(productionEnglish.length, WORD_PACK_COUNT, 'production word pack import must be complete');
+const productionStore = decodeVocabPacks([VOCAB_PRIMARY, VOCAB_MIDDLE]);
+const productionEnglish = Array.from(productionStore.en).filter(Boolean);
+const productionChinese = Array.from(productionStore.zh).filter(Boolean);
+assert.equal(productionEnglish.length, productionStore.count, 'production word pack import must be complete');
+assert.ok(productionStore.count >= 2500, `expected >= 2500 canonical words, got ${productionStore.count}`);
 
 const resolveLaneCount = (
   plan: ReturnType<typeof planAnswerContainerLayout>,

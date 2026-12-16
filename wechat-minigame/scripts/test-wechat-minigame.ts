@@ -574,19 +574,19 @@ function runCompiledGame(launchQuery: Record<string, string>, options: { withAud
         setImmediate(() => img.onload?.());
         return img;
       },
-      ...(options.withAudio
-        ? {
-            createWebAudioContext: () => audioMock.createCtx(),
-            getFileSystemManager: () => ({
-              readFile(opts: { filePath: string; success?: (res: { data: ArrayBuffer }) => void }) {
-                readFileCalls += 1;
-                const buf = new ArrayBuffer(128);
-                new Uint8Array(buf).fill(0x41);
-                opts.success?.({ data: buf });
-              },
-            }),
-          }
-        : {}),
+      getFileSystemManager: () => ({
+        readFile(opts: { filePath: string; success?: (res: { data: ArrayBuffer }) => void }) {
+          readFileCalls += 1;
+          const buf = new ArrayBuffer(128);
+          new Uint8Array(buf).fill(0x41);
+          opts.success?.({ data: buf });
+        },
+        readFileSync(filePath: string) {
+          const raw = readFileSync(resolve('wechat-minigame/dist', filePath));
+          return raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength);
+        },
+      }),
+      ...(options.withAudio ? { createWebAudioContext: () => audioMock.createCtx() } : {}),
       getWindowInfo: () => ({
         windowWidth: 390,
         windowHeight: 844,
@@ -679,6 +679,10 @@ function runCompiledGame(launchQuery: Record<string, string>, options: { withAud
     ArrayBuffer,
     Float32Array,
     Uint8Array,
+    Uint16Array,
+    Int16Array,
+    Uint32Array,
+    Int32Array,
   };
 
   vm.runInNewContext(gameCode, sandbox);
@@ -848,6 +852,25 @@ function runCompiledGame(launchQuery: Record<string, string>, options: { withAud
   assert.equal(ctx.filters[1].frequency.value, 1100, 'unmuting on menu restores 1100 Hz lowpass');
   game.pressKey('KeyM');
   console.log('✓ WeChat compiled game.js Hybrid BGM gesture unlock, seamless menu/game/pause DSP, and mute/unmute verified');
+}
+
+{
+  const game = runCompiledGame({});
+  game.step(100);
+  const latest = (text: string) => game.textRuns.filter((run) => run.text === text).slice(-1)[0];
+  const wordToggle = latest('单词');
+  assert.ok(wordToggle, 'home screen must render 单词 subject switch button');
+  game.tap(wordToggle.x, wordToggle.y);
+  game.step(116);
+  const devil = latest('地狱')!;
+  game.tap(devil.x, devil.y);
+  game.step(132);
+  game.pressSpace();
+  game.step(148);
+  game.step(164);
+  const wordPrompt = game.textRuns.find((r) => r.y < 220 && /[a-zA-Z\u4e00-\u9fff]/.test(r.text) && !r.text.includes('分'));
+  assert.ok(wordPrompt && wordPrompt.text.trim().length > 0, 'WeChat Word + DEVIL mode must unpack vocab.bin and render question');
+  console.log('✓ WeChat compiled game.js Word + DEVIL mode & vocab.bin decompression verified');
 }
 
 console.log('WeChat Mini-Game smoke tests passed.');

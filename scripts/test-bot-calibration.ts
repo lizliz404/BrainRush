@@ -411,7 +411,23 @@ const wordRes = runBot60sSession(
   'plain-word-normal',
 );
 assert.ok(wordRes.score >= 25, `[Word:NORMAL] bot QPM too low (${wordRes.score})`);
-console.log(`✓ All 4 difficulties + Word Sprint bot calibration passed (Word 60s QPM=${wordRes.score})`);
+const wordDevilRes = runBot60sSession(
+  'Word:DEVIL',
+  {
+    difficulty: Difficulty.DEVIL,
+    playMode: PlayMode.QUICK_60,
+    subjectMode: SubjectMode.WORD,
+    tuning: DEFAULT_TUNING,
+    wordTuning: DEFAULT_WORD_TUNING,
+    feelTuning: DEFAULT_FEEL_TUNING,
+    initialLives: 3,
+    wordProvider: WORD_PROVIDER,
+  },
+  360,
+  'plain-word-devil',
+);
+assert.ok(wordDevilRes.score >= 25, `[Word:DEVIL] bot QPM too low (${wordDevilRes.score})`);
+console.log(`✓ All 4 difficulties + Word NORMAL/DEVIL bot calibration passed (Word60=${wordRes.score}, WordDEVIL=${wordDevilRes.score})`);
 
 // 3. Human-Calibrated Bot Gate across 3 profiles (slow beginner, normal student, fast veteran) x Math & Word
 

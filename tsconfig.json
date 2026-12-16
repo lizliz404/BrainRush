@@ -22,6 +22,9 @@
     "paths": {
       "@/*": [
         "./*"
+      ],
+      "@question-kit/*": [
+        "./src/vendor/question-kit/src/*"
       ]
     },
     "allowImportingTsExtensions": true,
