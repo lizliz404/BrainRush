@@ -11,10 +11,10 @@ import { Document, minifyCss, renderDocument } from './Document.tsx';
 
 const gameBootScript = `(()=>{const f=document.querySelector('[data-game-frame]');if(!f)return;if(location.search){const s=f.getAttribute('src')||'';f.src=s+(s.includes('?')?'&':'?')+location.search.slice(1);}f.addEventListener('load',()=>{if(matchMedia('(pointer: fine)').matches){try{f.focus({preventScroll:true});}catch(_){f.focus();}}});const k=new Set([' ','Spacebar','ArrowDown','ArrowUp','PageDown','PageUp']);addEventListener('keydown',(e)=>{if(k.has(e.key)||e.code==='Space')e.preventDefault();},{passive:false});})();`;
 
-const rushThemeBootScript = `<script>(function(){try{var bg='#F3F5FB',dot='#2563EB',t=localStorage.getItem('brainrush_theme');if(t==='night'||t==='cyber'||t==='sunset'||t==='dark'||t==='cosmic'||t==='neon'||t==='espresso'){bg='#070B18';dot='#38BDF8';}else if(!t){var raw=localStorage.getItem('brainRushProgress_v2');if(raw){var w=JSON.parse(raw).selectedWorld;if(w==='cosmic'){bg='#070B18';dot='#38BDF8';}else if(w==='espresso'){bg='#16100B';dot='#F5C542';}else if(w==='neon'){bg='#080514';dot='#22D3EE';}else if(w==='paper'){bg='#F4F1E8';dot='#2563EB';}}}var s=document.documentElement.style;s.setProperty('--br-boot-bg',bg);s.setProperty('--br-boot-dot',dot);var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',bg);}catch(_){}})();</script>`;
+const rushThemeBootScript = `<script>(function(){try{var bg='#070B18',dot='#38BDF8',t=localStorage.getItem('brainrush_theme');if(t==='paper'||t==='day'||t==='light'){bg='#F4F1E8';dot='#2563EB';}else if(t==='espresso'){bg='#16100B';dot='#F5C542';}else if(t==='neon'||t==='cyber'){bg='#080514';dot='#22D3EE';}else if(!t){var raw=localStorage.getItem('brainRushProgress_v2');if(raw){var w=JSON.parse(raw).selectedWorld;if(w==='paper'){bg='#F4F1E8';dot='#2563EB';}else if(w==='espresso'){bg='#16100B';dot='#F5C542';}else if(w==='neon'){bg='#080514';dot='#22D3EE';}}}var s=document.documentElement.style;s.setProperty('--br-boot-bg',bg);s.setProperty('--br-boot-dot',dot);var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',bg);}catch(_){}})();</script>`;
 
 const rushBootCss = minifyCss(`
-:root { --br-boot-bg: #F3F5FB; --br-boot-dot: #2563EB; }
+:root { --br-boot-bg: #070B18; --br-boot-dot: #38BDF8; }
 html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: var(--br-boot-bg); }
 .br-boot {
   position: fixed;
