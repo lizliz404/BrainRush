@@ -1,4 +1,4 @@
-import { copyFile, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { copyFile, cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { games, llmsTxt, renderGameMarkdown, robotsTxt, sitemapXml } from '../src/hub/catalog.ts';
 import { renderGamePage, renderRushDirectPage } from '../src/hub/GamePage.tsx';
@@ -115,10 +115,16 @@ async function copyPublicAssets() {
   }
 
   // Hand-authored share cards: one 1200x630 poster per game.
-  const ogCards = ['rush', 'pocket', 'trauma'];
+  const ogCards = ['rush', 'pocket', 'trauma', 'paperbag'];
   for (const slug of ogCards) {
     await copyFile(path.join(root, 'public', 'og', `${slug}.png`), path.join(ogDistDir, `${slug}.png`));
   }
+
+  // Embedded static game bundles (served directly by env.ASSETS until standalone Worker binding is provisioned).
+  const playPaperbagSrcDir = path.join(root, 'public', 'play', 'paperbag');
+  const playPaperbagDistDir = path.join(distDir, 'play', 'paperbag');
+  await rm(playPaperbagDistDir, { recursive: true, force: true });
+  await cp(playPaperbagSrcDir, playPaperbagDistDir, { recursive: true });
 }
 
 async function main() {

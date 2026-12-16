@@ -10,13 +10,14 @@ export interface Env {
   HOLOPINCH: Fetcher;
   TRAUMA: Fetcher;
   POCKET_SHELL: Fetcher;
+  PAPERBAG_PARTY?: Fetcher;
   GITHUB_TOKEN?: string;
   GITHUB_REPO?: string;
   TELEGRAM_BOT_TOKEN?: string;
   TELEGRAM_CHAT_ID?: string;
 }
 
-type ChildServiceBinding = 'AFTERBELL' | 'REWIRE_CITY' | 'FLAPPY_FPV' | 'HOLOPINCH' | 'TRAUMA' | 'POCKET_SHELL';
+type ChildServiceBinding = 'AFTERBELL' | 'REWIRE_CITY' | 'FLAPPY_FPV' | 'HOLOPINCH' | 'TRAUMA' | 'POCKET_SHELL' | 'PAPERBAG_PARTY';
 
 type FeedbackPayload = {
   app?: string;
@@ -30,7 +31,7 @@ type FeedbackPayload = {
   userAgent?: string;
 };
 
-const GAME_SLUGS = ['afterbell', 'rewire', 'rush', 'flappy', 'holopinch', 'trauma', 'pocket'] as const;
+const GAME_SLUGS = ['afterbell', 'rewire', 'rush', 'flappy', 'holopinch', 'trauma', 'pocket', 'paperbag'] as const;
 type GameSlug = (typeof GAME_SLUGS)[number];
 
 const CHILD_SERVICES: Array<{ slug: Exclude<GameSlug, 'rush'>; binding: ChildServiceBinding; redirectHosts: string[] }> = [
@@ -40,6 +41,7 @@ const CHILD_SERVICES: Array<{ slug: Exclude<GameSlug, 'rush'>; binding: ChildSer
   { slug: 'holopinch', binding: 'HOLOPINCH', redirectHosts: ['holopinch.lizliz.xyz'] },
   { slug: 'trauma', binding: 'TRAUMA', redirectHosts: [] },
   { slug: 'pocket', binding: 'POCKET_SHELL', redirectHosts: [] },
+  { slug: 'paperbag', binding: 'PAPERBAG_PARTY', redirectHosts: [] },
 ];
 
 const CHILD_BY_SLUG = new Map(CHILD_SERVICES.map((child) => [child.slug, child]));
@@ -528,7 +530,11 @@ async function fetchChildService(
   childUrl.pathname = childUrl.pathname.slice(publicPrefix.length) || '/';
 
   const childRequest = new Request(childUrl.toString(), request);
-  const response = await env[binding].fetch(childRequest);
+  const service = env[binding];
+  if (!service) {
+    return new Response('Service unavailable', { status: 503 });
+  }
+  const response = await service.fetch(childRequest);
   const location = response.headers.get('Location');
 
   if (response.status >= 300 && response.status < 400 && location) {
@@ -542,7 +548,9 @@ async function fetchChildService(
 
 async function fetchPlayService(request: Request, env: Env, child: (typeof CHILD_SERVICES)[number]): Promise<Response> {
   const publicPrefix = `/play/${child.slug}`;
-  const response = await fetchChildService(request, env, publicPrefix, child.binding, child.redirectHosts);
+  const response = env[child.binding]
+    ? await fetchChildService(request, env, publicPrefix, child.binding, child.redirectHosts)
+    : await env.ASSETS.fetch(request);
   return normalizePlayResponse(response, new URL(request.url).pathname, child.slug);
 }
 
@@ -552,7 +560,7 @@ async function fetchRushPlayAsset(request: Request, env: Env): Promise<Response>
 }
 
 function storefrontAssetMatch(pathname: string): { slug: Exclude<GameSlug, 'rush'>; assetPath: string } | null {
-  const match = pathname.match(/^\/(afterbell|rewire|flappy|holopinch|trauma|pocket)\/(og-image\.png|og\.png|favicon(?:-[^/.]+)?\.[^/]+|apple-touch-icon\.png|manifest\.webmanifest|brain-rush-social\.png|audio\/bgm\.mp3)$/);
+  const match = pathname.match(/^\/(afterbell|rewire|flappy|holopinch|trauma|pocket|paperbag)\/(og-image\.png|og\.png|favicon(?:-[^/.]+)?\.[^/]+|apple-touch-icon\.png|manifest\.webmanifest|brain-rush-social\.png|audio\/bgm\.mp3)$/);
   if (!match) return null;
   return {
     slug: match[1] as Exclude<GameSlug, 'rush'>,
@@ -563,7 +571,14 @@ function storefrontAssetMatch(pathname: string): { slug: Exclude<GameSlug, 'rush
 async function fetchStorefrontAsset(request: Request, env: Env, slug: Exclude<GameSlug, 'rush'>): Promise<Response> {
   const child = CHILD_BY_SLUG.get(slug);
   if (!child) return normalizeStorefrontAssetResponse(new Response('Not found', { status: 404 }));
-  const response = await fetchChildService(request, env, `/${slug}`, child.binding, child.redirectHosts);
+  let response: Response;
+  if (env[child.binding]) {
+    response = await fetchChildService(request, env, `/${slug}`, child.binding, child.redirectHosts);
+  } else {
+    const fallbackUrl = new URL(request.url);
+    fallbackUrl.pathname = `/play${fallbackUrl.pathname}`;
+    response = await env.ASSETS.fetch(new Request(fallbackUrl.toString(), request));
+  }
   return normalizeStorefrontAssetResponse(response);
 }
 
@@ -654,7 +669,7 @@ export async function handleRequest(request: Request, env: Env): Promise<Respons
     return redirectTo(canonicalUrl);
   }
 
-  const gamesMatch = url.pathname.match(/^\/games\/(afterbell|rewire|rush|flappy|holopinch|trauma|pocket)\/?$/);
+  const gamesMatch = url.pathname.match(/^\/games\/(afterbell|rewire|rush|flappy|holopinch|trauma|pocket|paperbag)\/?$/);
   if (gamesMatch) {
     const canonicalUrl = new URL(request.url);
     canonicalUrl.pathname = `/${gamesMatch[1]}/`;

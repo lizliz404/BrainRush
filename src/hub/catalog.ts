@@ -1,7 +1,7 @@
 export const siteUrl = 'https://brainrush.run';
-export const contentUpdatedAt = '2026-12-15';
+export const contentUpdatedAt = '2026-12-16';
 
-export type GameSlug = 'flappy' | 'afterbell' | 'rewire' | 'rush' | 'holopinch' | 'trauma' | 'pocket';
+export type GameSlug = 'flappy' | 'afterbell' | 'rewire' | 'rush' | 'holopinch' | 'trauma' | 'pocket' | 'paperbag';
 
 export interface BilingualLine {
   en: string;
@@ -711,6 +711,107 @@ export const games: GameEntry[] = [
       },
     ],
   },
+  {
+    slug: 'paperbag',
+    name: 'Paperbag Party',
+    zhName: '纸袋派对',
+    cardTitle: 'Paperbag Party',
+    cardImage: '/cards/paperbag.webp',
+    image: `${siteUrl}/og/paperbag.png`,
+    genre: ['Physics puzzle', 'Party brawler'],
+    seoTitle: 'Paperbag Party · 纸袋派对 — Science Toy Brawler & Creek Trials',
+    seoDescription:
+      'Play Paperbag Party (纸袋派对) free online: a 4-rule science toy brawler with 6 creek trials, 60s bot party rounds, and zero login.',
+    h1En: 'Paperbag Party: one kraft paper bag, four science rules, six trials & a 60-second brawl',
+    h1Zh: '纸袋派对：一只牛皮纸袋、四条科学因果律、六关试炼与 60 秒环溪混战',
+    summaryEn:
+      'A chunky, thick-outlined toy science brawler where one kraft paper bag is your head, team ribbon, 4-ball pouch, and KO loot. Trigger four real scientific laws across six deterministic creek trials and 60-second bot party rounds—right in your browser with zero login.',
+    summaryZh:
+      '厚描边玩具风科学乱斗与益智游戏：一只牛皮纸袋兼任头套、队伍彩带、4 发弹匣与掉袋战利品。在 6 关环溪益智试炼与 60 秒派对混战中亲手触发导电、润湿结冰、燃烧灭火与动量反射四条真实科学因果律，打开浏览器免登录即玩。',
+    premiseEn:
+      'Every throw uses one simple aim-and-release verb, while the arena obeys four real physical and chemical rules instead of scripted tricks. Water weakens hydrogen bonds in dry kraft paper so a single rubber hit pops the bag; spark arcs race through mineral creek water and metal barrels but stop cold at dry wood and solid ice; frost freezes electrified streams into low-friction curling lanes; and water smothers burning paper or primed fuel barrels in a burst of steam.',
+    premiseZh:
+      '全游戏只有「瞄准 → 快投或蓄力重投」一个攻击动作，却由四条真实的物理化学规律驱动连锁与反制：水能打断牛皮纸纤维氢键让纸袋一碰就破；静电球顺着含离子溪水与铁桶连环传导，却会被干木箱和固态冰块绝缘阻断；冷霜能冻结带电溪水铺出低摩擦冰壶滑道；水气球与冷霜球还能在关键时刻浇灭着火的纸袋或已经引信的燃料桶。',
+    mechanics: [
+      {
+        en: 'One kraft paper bag does eight jobs: headwear, color ribbon, 4-ball ammo pouch (lifting the bag to reload), material state (dry, wet, frozen, ignited), KO drop, stealable +2-point trophy, and headless recovery target.',
+        zh: '纸袋一物多用：既是角色头套与归属彩带，也是 4 发球弹匣（用尽需掀袋换弹 0.9 秒）、材质状态机（干/湿/冻/燃）、KO 掉袋载体，以及可抢夺（+2 分）或无头追回的核心目标。',
+      },
+      {
+        en: 'Four real science laws interact with five balls (rubber, water, spark, frost, ember): ion conduction & wood/ice insulation, hydrogen-bond wetting & phase-change ice friction, combustion & steam quenching, and elastic ricochet momentum.',
+        zh: '五种球（弹力/水气/静电/冷霜/火星）受四条真实科学因果律约束：溪水金属离子导电与干木/固态冰绝缘、毛细润湿软化纸袋与相变结冰低摩擦、燃烧三要素与水汽灭火、弹性反射与重蓄力动量推桶。',
+      },
+      {
+        en: 'Play 6 deterministic Ring-Creek Science Trials (15–45s puzzles with Par throws and instant R reset) to discover all 8 bilingual Field Notes naturally after triggering each effect.',
+        zh: '模式 A「6 关环溪益智试炼」：16×10 确定性关卡带 Par 杆数与 R 键秒重开，先动手玩出连锁，再于底部解锁 8 条中英双语实验手记，绝无关前说教弹窗。',
+      },
+      {
+        en: 'Jump into 60-second Ring-Creek Party brawls (1P vs 2–3 smart bots, first to 5 points or Sudden Death) with parachute drops, bag steals, and 3-choice science upgrade cards.',
+        zh: '模式 B「60 秒环溪派对混战」：单人对抗 2–3 名懂科学反制的智能 Bot，先到 5 分绝杀或 60 秒结算（平分触发突然死亡），含空投箱、抢袋舔包与三选一科学强化卡。',
+      },
+    ],
+    tips: [
+      {
+        en: 'Soak dry kraft bags or dry fuel threats with water first: wet paper loses hydrogen-bond strength and pops in one hit, while water quenches a primed fuel barrel before it blasts.',
+        zh: '善用水气球一石二鸟：打湿干纸袋可直接破甲一击爆飞，也能在 0.8 秒内浇灭刚被点燃的燃料桶完成反制。',
+      },
+      {
+        en: 'Freeze creek water with frost to build safe insulating bridges, or push heavy iron barrels across ice lanes with a full-charge rubber throw for a 24-unit curling strike.',
+        zh: '用冷霜球冻住带电溪水既能搭桥过河又能切断电流；铺好冰道后用满蓄力弹力球推重铁桶，可借低摩擦惯性贯穿全场撞碎木箱与对手。',
+      },
+      {
+        en: 'When your bag pops and you go headless, sprint to grab it back before a rival steals it for +2 points—recovering your own bag refills ammo and opens a 3-choice science upgrade.',
+        zh: '纸袋被打飞进入无头状态后别慌：先利用 +15% 恐慌移速抢在对手舔包（+2 分）前捡回自己的袋子，不仅立刻回满弹药还能触发科学强化卡三选一。',
+      },
+    ],
+    devNoteEn:
+      'Paperbag Party pairs the physical comedy of losing and stealing paperbag heads with a deterministic 60 Hz causal simulation: four real science laws create emergent combos and counterplay without scripted special cases, playable in seconds on desktop or one-handed mobile.',
+    devNoteZh:
+      '《纸袋派对》把「掉袋抢袋」的物理喜剧装进一套纯确定性 60 Hz 仿真核里：不用一堆随机魔法技能，只靠四条真实科学规律就能涌现十种连锁与反制，支持桌面键鼠与手机单手触控打开即玩。',
+    controls: [
+      ['WASD / Arrow keys', 'Move fighter across grass, bridges, water, and ice', '在草地、木桥、溪水与冰面间移动角色'],
+      ['Mouse aim + Click / J / Z', 'Aim; tap for quick throw or hold to charge heavy impulse', '鼠标瞄准；点按快投，长按蓄力重投（推动铁桶/延长弹射）'],
+      ['E / K / X', 'Pick up dropped bag or interact (auto-grab nearby)', '拾取掉落纸袋或互动（靠近自动吸附兜底）'],
+      ['R', 'Instant 0.1s reset in Science Trials', '益智试炼中瞬时重置当前关卡'],
+      ['Touch (one-handed)', 'Drag to move, drag/hold aim zone and release to throw', '单指虚拟摇杆走位，按住蓄力松手向准星/最近目标投球'],
+    ],
+    facts: [
+      ['Format', 'Sprite-stacking toy science puzzle & party brawler', '假 3D 厚描边玩具风科学益智与派对乱斗'],
+      ['Modes', '6 Science Trials + 60s Ring-Creek Party (1P vs Bots)', '6 关环溪试炼 + 60 秒人机派对混战'],
+      ['Science Laws', 'Conduction, Wetting/Ice Friction, Combustion, Momentum', '导电绝缘、润湿结冰摩擦、燃烧灭火、动量反射'],
+      ['Languages', 'English and Chinese', '英文和中文双语'],
+    ],
+    faq: [
+      {
+        question: 'How do you win in Paperbag Party?',
+        answerEn:
+          'In the 6 Science Trials, clear each 16x10 creek puzzle by popping target bags or reaching the golden bag within Par throws. In 60-second Ring-Creek Party, reach 5 points first—or lead when the clock hits zero (+1 KO pop, +2 bag steal, +1 multi-pop chain bonus, with Sudden Death on ties).',
+        answerZh:
+          '在 6 关环溪试炼中，按关卡目标爆飞所有对手纸袋或跨溪夺取黄金纸袋即可通关；在 60 秒派对混战中，率先拿到 5 分立即绝杀或时间结束得分最高者胜（爆袋 +1、舔包抢袋 +2、连锁双杀额外 +1，平分进突然死亡）。',
+      },
+      {
+        question: 'What are the four real science laws in the game?',
+        answerEn:
+          '1) Electrolytic conduction: mineral creek water, wet targets, and metal barrels carry spark arcs, while dry wood, dry paper, and solid ice insulate. 2) Wetting & ice phase change: water breaks hydrogen bonds so paper pops in one hit, and frost turns water into slippery insulating ice. 3) Combustion & steam quenching: ember ignites dry targets and fuel barrels, while water or frost extinguishes them. 4) Elastic reflection & impulse: rubber bounces off stone pillars and charged throws shove heavy barrels.',
+        answerZh:
+          '四条规律分别为：1) 离子导电与绝缘（溪水、湿目标与铁桶传导静电，干木、干纸和固态冰阻断电流）；2) 润湿与相变摩擦（水破坏氢键让纸袋一碰就破，冷霜将水冻成低摩擦绝缘冰桥）；3) 燃烧三要素与蒸汽灭火（火星引燃干物与油桶，泼水降温隔氧反制）；4) 弹性反射与动量传递（弹力球按入射角等于反射角折射，重蓄力才能推动重铁桶）。',
+      },
+      {
+        question: 'Can I play solo without waiting for a multiplayer lobby?',
+        answerEn:
+          'Yes. Paperbag Party starts instantly in your browser with zero login: the 6 Science Trials are solo puzzles, and Ring-Creek Party pits you against 2–3 smart bots that obey the exact same physics, steal dropped bags, quench fires in the creek, and trigger chain reactions.',
+        answerZh:
+          '可以。游戏打开浏览器零登录即玩：6 关试炼为纯单人益智关卡，60 秒派对混战内置 2–3 名遵守同一套物理规则的智能 Bot，会抢舔掉落纸袋、跳溪灭火并利用溪水导电反杀。',
+      },
+      {
+        question: 'Do I have to read physics walls of text before playing?',
+        answerEn:
+          'No. Paperbag Party follows a discovery-before-explanation rule: every stage opens straight into play with zero pre-level lectures, and short bilingual Field Notes unlock at the bottom only after you trigger each reaction yourself.',
+        answerZh:
+          '不需要。游戏坚持「先玩出连锁，后记笔记」：每关开局零弹窗零说教，只有当你亲手触发对应的物理化学反应后，底部才会出现一行短反馈并解锁对应的中英实验手记。',
+      },
+    ],
+  },
 ];
 
 export const gameSlugs: GameSlug[] = games.map((game) => game.slug);
@@ -748,9 +849,9 @@ export function homeSchema() {
       {
         '@type': 'CollectionPage',
         '@id': `${siteUrl}/#collection`,
-        name: 'BrainRush — 7 Free Ad-Free Browser Games (Instant Play)',
+        name: 'BrainRush — 8 Free Ad-Free Browser Games (Instant Play)',
         description:
-          'Seven free, ad-free browser games by Liz: Flappy FPV, Afterbell, Rewire City, Brain Rush, HoloPinch, Trauma, and Tilt Jar · Pocket Shell.',
+          'Eight free, ad-free browser games by Liz: Flappy FPV, Afterbell, Rewire City, Brain Rush, HoloPinch, Trauma, Tilt Jar, and Paperbag Party.',
         url: `${siteUrl}/`,
         isPartOf: { '@id': `${siteUrl}/#website` },
         about: { '@id': `${siteUrl}/#organization` },
@@ -1000,7 +1101,7 @@ export function llmsTxt(): string {
 
   return `# BrainRush
 
-> BrainRush (${siteUrl}/) is a collection of seven free, ad-free, instant-play browser games built by Liz (indie maker, https://lizliz.xyz/). No account, download, or cloud save is required; game progress and scores stay locally on your device (anonymous page analytics only). Each game URL opens straight into a full-viewport playable experience (Brain Rush and Tilt Jar · Pocket Shell mount directly without an iframe), publishes complete VideoGame + FAQPage JSON-LD structured data, and links via \`<link rel="alternate" type="text/markdown">\` to a full bilingual Markdown specification under \`/games/<slug>.md\`.
+> BrainRush (${siteUrl}/) is a collection of eight free, ad-free, instant-play browser games built by Liz (indie maker, https://lizliz.xyz/). No account, download, or cloud save is required; game progress and scores stay locally on your device (anonymous page analytics only). Each game URL opens straight into a full-viewport playable experience (Brain Rush and Tilt Jar · Pocket Shell mount directly without an iframe), publishes complete VideoGame + FAQPage JSON-LD structured data, and links via \`<link rel="alternate" type="text/markdown">\` to a full bilingual Markdown specification under \`/games/<slug>.md\`.
 
 ## Key Highlights
 
@@ -1011,6 +1112,7 @@ export function llmsTxt(): string {
 - **HoloPinch (${siteUrl}/holopinch/)**: MediaPipe HandLandmarker & Three.js WebGL browser AR hologram demo with optional webcam or mouse/keyboard controls.
 - **Trauma · 创伤 (${siteUrl}/trauma/)**: Paper-ink interactive dinner-table narrative (Season 1 Act I preview) where one hold/release gesture shifts from swallowing words to listening.
 - **Tilt Jar · Pocket Shell (${siteUrl}/pocket/)**: Tilt-aim 120 Hz physics merge jar inside a ceramic chalk and charcoal 3D pocket console—roll twins together across 8 creature tiers up to King Blob.
+- **Paperbag Party · 纸袋派对 (${siteUrl}/paperbag/)**: Thick-outlined toy science brawler & puzzle where one kraft paper bag and four real science laws drive 6 creek trials and 60s bot party rounds.
 
 ## Directory
 
