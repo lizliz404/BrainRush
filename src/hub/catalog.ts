@@ -1,7 +1,7 @@
 export const siteUrl = 'https://brainrush.run';
 export const contentUpdatedAt = '2026-12-16';
 
-export type GameSlug = 'flappy' | 'afterbell' | 'rewire' | 'rush' | 'holopinch' | 'trauma' | 'pocket' | 'paperbag';
+export type GameSlug = 'flappy' | 'afterbell' | 'rewire' | 'rush' | 'holopinch' | 'trauma' | 'pocket' | 'paperbag' | 'sizzle';
 
 export interface BilingualLine {
   en: string;
@@ -812,6 +812,113 @@ export const games: GameEntry[] = [
       },
     ],
   },
+  {
+    slug: 'sizzle',
+    name: 'Sizzle',
+    zhName: '滋滋锅',
+    cardTitle: 'Sizzle',
+    cardImage: '/cards/sizzle.webp',
+    image: `${siteUrl}/og/sizzle.png`,
+    genre: ['Sensory toy', 'Physics', '3D'],
+    seoTitle: 'Sizzle · 滋滋锅 — Full-Screen 3D Skillet Toy (Free Browser)',
+    seoDescription:
+      'Play Sizzle (滋滋锅) free online: a full-screen 3D skillet toy. Tilt the pan, pool the oil, flip food mid-air, and sear it golden. Touch or phone gyro.',
+    h1En: 'Sizzle: a full-screen 3D skillet toy where you tilt, flip, and sear food golden without burning it',
+    h1Zh: '滋滋锅：满屏 3D 铸铁煎锅，倾锅走油、颠勺翻面，把每一面煎到金黄不焦',
+    summaryEn:
+      'A full-viewport 3D cast-iron skillet you can tilt, flip, and plate. Pool glistening oil, toss steak, dumplings, or shrimp and garlic mid-air, and watch every corner brown from raw to golden to burnt in real time—with touch, keyboard, or your phone’s gyroscope, no login required.',
+    summaryZh:
+      '一口占满整个屏幕的 3D 铸铁煎锅：拖拽倾锅让热油流动，上滑或按空格颠勺把牛排、锅贴、鲜虾蒜片抛起翻面，亲眼看着每个角落从生白慢慢煎到金黄、再到焦黑。支持触控、键盘与手机陀螺仪，免登录打开即玩。',
+    premiseEn:
+      'Sizzle opens straight into a hot pan with no menu, timer, or tutorial wall. Every food surface is a grid of heat cells: pale raw, glossy seared, golden Maillard crust, deep brown, then black smoke. Oil pools on the low side of the pan and shields food from scorching, while a dry pan chars it fast. Flip food into the air to turn it over, tip the pan to plate it, and read a two-sided doneness card.',
+    premiseZh:
+      '打开就是一口正在滋滋作响的热锅：没有主菜单、没有倒计时、没有教程弹窗。食材表面由一格格热力单元组成，从生白、半熟发亮、金黄美拉德焦壳、过火深褐一路到焦黑冒烟。热油会流向锅的低处并护住食材，干烧的地方则很快焦糊。把食材颠到空中翻面，再倾锅出盘，就能看到正反两面的熟度鉴定卡。',
+    mechanics: [
+      {
+        en: 'Tilt the pan to steer a flowing oil pool: food sitting in oil heats evenly and resists burning, while dry hot iron chars it quickly.',
+        zh: '倾斜铁锅控制流动的热油池：浸在油里的食材受热均匀、不易焦糊，干烧的锅面会让食材很快发黑冒烟。',
+      },
+      {
+        en: 'Each food has two faces with their own heat grids, so you must sear every side and corner evenly, not just the middle.',
+        zh: '每块食材都有正反两面各自独立的热力网格，必须把每一面、每个角落都煎到位，而不是只煎中间。',
+      },
+      {
+        en: 'Flip the pan to toss food into a real mid-air 360° turn; the sizzle cuts out in flight and lands with a loud TSSSS.',
+        zh: '颠勺把食材抛到空中真实翻面：飞离锅面时滋滋声戛然而止，落回锅里瞬间“滋啦”炸响。',
+      },
+      {
+        en: 'Switch between ribeye steak, pan dumplings, and shrimp with garlic—garlic slices burn fast, so tilt them toward the cool edge.',
+        zh: '可切换厚切牛排、脆底锅贴、鲜虾蒜片三种食材；蒜片极易焦，要靠倾锅把它甩到冷边保命。',
+      },
+      {
+        en: 'Three art styles share the same physics: realistic PBR, storybook cel-shading, and crisp 3D pixel.',
+        zh: '三种画风共用同一套物理：写实 PBR、赛璐璐绘本风、3D 像素风，一键切换。',
+      },
+    ],
+    tips: [
+      {
+        en: 'Keep food in the oil pool while the pan heats up; move it to dry iron only when you want a harder sear.',
+        zh: '锅刚热时先让食材泡在油池里匀火，想要更脆的焦壳时再把它挪到干锅面。',
+      },
+      {
+        en: 'Flip early and often: turning food before one face passes golden is easier than rescuing a blackened side.',
+        zh: '颠勺要勤：在一面刚到金黄前就翻面，比抢救烧黑的一面容易得多。',
+      },
+      {
+        en: 'Drop the heat to low for garlic and thin shrimp, then use high flame for steak crust.',
+        zh: '蒜片和虾用小火，牛排想要焦壳再开大火。',
+      },
+    ],
+    devNoteEn:
+      'Sizzle is a full-viewport sensory toy: a fixed-step 60 Hz thermal simulation drives the Maillard browning, oil flow, and flip physics, and touch, keyboard, and gyroscope all feed the same pan input.',
+    devNoteZh:
+      '《滋滋锅》是一个占满视口的感官玩具：固定 60Hz 步长的热力仿真驱动美拉德焦化、油流与颠勺物理，触控、键盘和陀螺仪共用同一条锅体输入。',
+    controls: [
+      ['Touch / Mouse drag', 'Drag anywhere to tilt the pan and move the oil', '拖拽屏幕任意处倾锅走油'],
+      ['Swipe up / Space', 'Flip the pan to toss the food', '上滑或按空格颠勺抛翻'],
+      ['1 / 2 / 3 / F', 'Set flame to low, medium, or high (F cycles)', '1/2/3 切换小/中/大火，F 循环切换'],
+      ['Enter / R', 'Plate the food for a doneness card / restart the pan', '回车出盘看熟度鉴定卡；R 换锅重来'],
+      ['GYRO button (phone)', 'Tilt your phone to tilt the pan and flick your wrist to flip', '手机点“体感 GYRO”，倾斜手机倾锅、轻抖手腕颠勺'],
+      ['Art style buttons', 'Switch between PBR, Cel, and Pixel looks', '画风按钮切换写实 / 赛璐璐 / 3D 像素'],
+    ],
+    facts: [
+      ['Format', 'Full-screen 3D sensory skillet toy', '满屏 3D 感官煎锅玩具'],
+      ['Inputs', 'Touch, mouse, keyboard, and phone gyroscope', '触控、鼠标、键盘与手机陀螺仪'],
+      ['Foods', 'Steak, dumplings, shrimp and garlic', '牛排、锅贴、鲜虾蒜片'],
+      ['Art styles', 'PBR, Cel, 3D Pixel', '写实、赛璐璐、3D 像素'],
+      ['Interface', 'Chinese on-screen labels; no reading needed to play', '中文界面标签，无需阅读即可上手'],
+    ],
+    faq: [
+      {
+        question: 'How do you play Sizzle?',
+        answerEn:
+          'Drag to tilt the pan so oil pools around the food, swipe up or press Space to flip it, and press the plate button when both sides look golden. The result card shows golden, burnt, and undercooked percentages for each face.',
+        answerZh:
+          '拖拽倾锅让热油流到食材周围，上滑或按空格颠勺翻面，觉得两面都金黄后点“出盘”。结果卡会分别显示正反两面的金黄、焦糊与夹生比例。',
+      },
+      {
+        question: 'Can I play Sizzle with my phone’s gyroscope?',
+        answerEn:
+          'Yes. Tap the GYRO button on a phone to tilt the pan by tilting the device and flick your wrist to flip. iPhones ask for motion permission once, and the Recenter button resets the zero point so you can play lying down.',
+        answerZh:
+          '可以。在手机上点“体感 GYRO”，倾斜手机即可倾锅，轻抖手腕颠勺。iPhone 会请求一次动作权限，“回正”按钮可以重设零点，躺着也能玩。',
+      },
+      {
+        question: 'What foods and art styles does Sizzle have?',
+        answerEn:
+          'Sizzle has three foods—ribeye steak, pan dumplings, and shrimp with garlic—and three art styles on one physics core: realistic PBR, storybook cel-shaded, and crisp 3D pixel.',
+        answerZh:
+          '《滋滋锅》有厚切牛排、脆底锅贴、鲜虾蒜片三种食材，以及共用同一套物理的三种画风：写实 PBR、赛璐璐绘本风与 3D 像素风。',
+      },
+      {
+        question: 'Is Sizzle free, and does it need a login?',
+        answerEn:
+          'Yes, Sizzle is free and ad-free. It runs in your browser with no login, download, or account, and opens straight into the hot pan.',
+        answerZh:
+          '是的，《滋滋锅》免费无广告，在浏览器里无需登录、下载或注册，打开就是那口热锅。',
+      },
+    ],
+  },
 ];
 
 export const gameSlugs: GameSlug[] = games.map((game) => game.slug);
@@ -1112,6 +1219,7 @@ export function llmsTxt(): string {
 - **Trauma · 创伤 (${siteUrl}/trauma/)**: Paper-ink interactive dinner-table narrative (Season 1 Act I preview) where one hold/release gesture shifts from swallowing words to listening.
 - **Tilt Jar · Pocket Shell (${siteUrl}/pocket/)**: Tilt-aim 120 Hz physics merge jar inside a ceramic chalk and charcoal 3D pocket console—roll twins together across 8 creature tiers up to King Blob.
 - **Paperbag Party · 纸袋派对 (${siteUrl}/paperbag/)**: Thick-outlined toy science brawler & puzzle where one kraft paper bag and four real science laws drive 6 creek trials and 60s bot party rounds.
+- **Sizzle · 滋滋锅 (${siteUrl}/sizzle/)**: Full-screen 3D skillet toy—tilt the pan, pool the oil, flip food mid-air, and sear it golden with touch, keyboard, or phone gyroscope.
 
 ## Directory
 

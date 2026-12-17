@@ -115,7 +115,7 @@ async function copyPublicAssets() {
   }
 
   // Hand-authored share cards: one 1200x630 poster for the hub and per upgraded game.
-  const ogCards = ['hub', 'rush', 'pocket', 'trauma', 'paperbag', 'afterbell', 'rewire'];
+  const ogCards = ['hub', 'rush', 'pocket', 'trauma', 'paperbag', 'sizzle', 'afterbell', 'rewire'];
   for (const slug of ogCards) {
     await copyFile(path.join(root, 'public', 'og', `${slug}.png`), path.join(ogDistDir, `${slug}.png`));
   }
@@ -125,6 +125,11 @@ async function copyPublicAssets() {
   const playPaperbagDistDir = path.join(distDir, 'play', 'paperbag');
   await rm(playPaperbagDistDir, { recursive: true, force: true });
   await cp(playPaperbagSrcDir, playPaperbagDistDir, { recursive: true });
+
+  const playSizzleSrcDir = path.join(root, 'public', 'play', 'sizzle');
+  const playSizzleDistDir = path.join(distDir, 'play', 'sizzle');
+  await rm(playSizzleDistDir, { recursive: true, force: true });
+  await cp(playSizzleSrcDir, playSizzleDistDir, { recursive: true });
 }
 
 async function main() {

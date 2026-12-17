@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: 'Silkscreen'; src: url('/public/og/silkscreen-latin-700-normal.woff2') format('woff2'); font-weight: 700; }
+  @font-face { font-family: 'JetBrains Mono Variable'; src: url('/node_modules/@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2') format('woff2'); font-weight: 400 800; }
+
+  html, body { margin: 0; padding: 0; }
+  body { width: 1200px; height: 630px; overflow: hidden; }
+  .card {
+    position: relative;
+    width: 1200px; height: 630px;
+    background: #f3e7cf;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+  /* Real in-engine frame: cel-shaded cast-iron skillet with a searing steak. */
+  .art {
+    position: absolute;
+    top: -25px; right: -150px;
+    height: 680px;
+  }
+  .blend {
+    position: absolute; inset: 0;
+    background: linear-gradient(90deg, #f3e7cf 0%, #f3e7cf 30%, rgba(243,231,207,0.82) 38%, rgba(243,231,207,0) 50%);
+  }
+  .type { position: absolute; left: 74px; top: 50%; transform: translateY(-52%); width: 420px; color: #1d2024; }
+  .wordmark {
+    font-family: 'Silkscreen', monospace;
+    font-size: 78px;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    line-height: 1.1;
+    margin: 0 0 32px;
+    color: #1d2024;
+    text-shadow: 4px 4px 0 #f2b84b;
+  }
+  .rule { width: 48px; height: 6px; background: #e8532a; border: 2px solid #1d2024; border-radius: 4px; margin: 0 0 30px; }
+  .line {
+    font-family: 'JetBrains Mono Variable', ui-monospace, monospace;
+    font-size: 23px;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    line-height: 1.62;
+    margin: 0;
+    color: #3a3228;
+  }
+</style>
+</head>
+<body>
+  <div class="card">
+    <img class="art" src="/public/og/art/sizzle.webp" alt="">
+    <div class="blend"></div>
+    <div class="type">
+      <p class="wordmark">SIZZLE</p>
+      <div class="rule"></div>
+      <p class="line">Tilt the pan.<br>Flip it. Sear it golden.</p>
+    </div>
+  </div>
+</body>
+</html>
