@@ -6,6 +6,7 @@
 
 import {
   bakeFeverPulseBuffer,
+  bgmModeRampSec,
   decodeAudioBuffer,
   HYBRID_BGM_SPEC,
   STREAK_SCALE_HZ,
@@ -142,7 +143,7 @@ export class ProceduralAudioCore {
       this.fallbackPlayer?.setVolume?.(this.targetBedGain());
       return;
     }
-    this.applyBgmParams(0.08);
+    this.applyBgmParams(HYBRID_BGM_SPEC.pausedFadeOutSec);
   }
 
   public setStreak(nextStreak: number): void {
@@ -305,21 +306,23 @@ export class ProceduralAudioCore {
   }
 
   private targetBedGain(): number {
-    if (this.bgm === 'menu') return HYBRID_BGM_SPEC.menuBedGain;
     if (this.paused) return HYBRID_BGM_SPEC.pausedBedGain;
+    if (this.bgm === 'menu') return HYBRID_BGM_SPEC.menuBedGain;
+    if (this.bgm === 'gameover') return HYBRID_BGM_SPEC.gameoverBedGain;
     return HYBRID_BGM_SPEC.playBedGain;
   }
 
   private targetFeverGain(): number {
-    if (this.bgm !== 'game' || this.paused) return 0;
+    if (this.bgm !== 'game' || this.paused || this.targetBedGain() <= 0) return 0;
     if (this.streak >= HYBRID_BGM_SPEC.feverStreakThreshold) return HYBRID_BGM_SPEC.feverFullGain;
     if (this.streak >= HYBRID_BGM_SPEC.flowStreakThreshold) return HYBRID_BGM_SPEC.flowFeverGain;
     return 0;
   }
 
   private targetLowpassHz(): number {
-    if (this.bgm === 'menu') return HYBRID_BGM_SPEC.menuLowpassHz;
     if (this.paused) return HYBRID_BGM_SPEC.pausedLowpassHz;
+    if (this.bgm === 'menu') return HYBRID_BGM_SPEC.menuLowpassHz;
+    if (this.bgm === 'gameover') return HYBRID_BGM_SPEC.gameoverLowpassHz;
     if (this.last5s && this.streak < HYBRID_BGM_SPEC.feverStreakThreshold) {
       return HYBRID_BGM_SPEC.last5sLowpassHz;
     }
@@ -476,8 +479,10 @@ export class ProceduralAudioCore {
       bgmBus.connect(ctx.destination);
     }
     bgmBus.gain.setValueAtTime(1.0, now);
-    bedGain.gain.setValueAtTime(0.0001, now);
-    bedGain.gain.linearRampToValueAtTime(this.targetBedGain(), t0 + 0.025);
+    const initialBedGain = this.targetBedGain();
+    bedGain.gain.setValueAtTime(initialBedGain > 0 ? 0.0001 : 0, now);
+    if (initialBedGain > 0) bedGain.gain.linearRampToValueAtTime(initialBedGain, t0 + bgmModeRampSec(this.bgm));
+    else bedGain.gain.setValueAtTime(0, t0);
     const chain: HybridBgmChain = { bedSource, bedGain, feverSource: null, feverGain: null, bgmBus, filter, cleaned: false };
     bedSource.onended = () => {
       this.fadingChains.delete(chain);
@@ -503,7 +508,7 @@ export class ProceduralAudioCore {
     try {
       const prevMode = this.bgm;
       this.bgm = mode;
-      if (mode === 'menu' || prevMode === 'menu') {
+      if (prevMode !== mode) {
         this.paused = false;
         this.streak = 0;
         this.last5s = false;
@@ -512,7 +517,7 @@ export class ProceduralAudioCore {
       const ctx = this.ensureCtx();
       if (!ctx || !ctx.createBufferSource || !ctx.decodeAudioData) return this.activateFallback();
       if (this.chain) {
-        if (prevMode !== mode) this.applyBgmParams(0.25);
+        if (prevMode !== mode) this.applyBgmParams(bgmModeRampSec(mode));
         return;
       }
       if (this.bedBuffer) return this.spawnChain(ctx);
