@@ -149,7 +149,7 @@ export function createWxAudio(wxApi: WxApi): ProceduralAudioCore {
     desiredBgm = mode;
   };
   core.startBgm = (mode) => {
-    if (mode === 'menu') desiredPaused = false;
+    if (mode !== 'game') desiredPaused = false;
     startTrackedBgm(mode);
   };
   core.stopBgm = (immediate = false) => {

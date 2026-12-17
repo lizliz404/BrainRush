@@ -197,8 +197,7 @@ export class RushShellController {
         this.pendingRunStart = false;
         this.state.loadingWordPack = false;
         if (!started) {
-          if (this.state.gameState === GameState.GAME_OVER) this.platform.audio.stopBgm();
-          else this.syncBgmToScreen();
+          this.syncBgmToScreen();
         }
       }
     }
@@ -265,7 +264,7 @@ export class RushShellController {
       } else if (ev.type === 'laneSnap') {
         this.platform.audio.playLaneTick();
       } else if (ev.type === 'gameover') {
-        this.platform.audio.stopBgm();
+        this.platform.audio.startBgm('gameover');
         this.state.gameState = GameState.GAME_OVER;
         this.state.endReason = ev.reason;
         this.state.gameOverAtMs = this.platform.nowMs();
@@ -382,6 +381,8 @@ export class RushShellController {
     } else if (this.state.gameState === GameState.PAUSED) {
       this.platform.audio.startBgm('game');
       this.platform.audio.setBgmPaused(true);
+    } else if (this.state.gameState === GameState.GAME_OVER) {
+      this.platform.audio.startBgm('gameover');
     }
   }
 

@@ -395,24 +395,40 @@ async function verifyHybridPlaybackAndStates() {
   assert.ok(harness.stats().maxActiveBgmNodes <= HYBRID_BGM_SPEC.maxStaticBgmNodes, 'active BGM nodes <= 6');
   assert.equal(ctx.oscillators.length, 0, 'steady menu BGM emits 0 oscillators over 30s');
   assert.equal(harness.stats().scheduleCalls, 0, 'steady menu BGM schedules 0 timers over 30s');
-  assert.equal(ctx.filters[0].frequency.value, 1100, 'menu lowpass = 1100 Hz');
-  assert.equal(ctx.gains[1].gain.value, 0.5, 'menu bedGain = 0.50');
+  assert.equal(ctx.filters[0].frequency.value, HYBRID_BGM_SPEC.menuLowpassHz, 'menu lowpass = 12000 Hz (warm & clear)');
+  assert.equal(ctx.gains[1].gain.value, HYBRID_BGM_SPEC.menuBedGain, 'menu bedGain > 0 (0.85)');
+  assert.ok(ctx.gains[1].gain.value > 0, 'menu BGM gain must be > 0');
+  const menuRamp = ctx.gains[1].gain.events.find(
+    (e: ParamEvent) => e.method === 'linear' && e.value === HYBRID_BGM_SPEC.menuBedGain,
+  );
+  assert.ok(
+    menuRamp && Math.abs(menuRamp.time - (bedSrc.startAt + HYBRID_BGM_SPEC.menuFadeInSec)) < 1e-6,
+    `menu BGM smoothly fades in over ${HYBRID_BGM_SPEC.menuFadeInSec}s`,
+  );
   assert.equal(ctx.gains[2].gain.value, 0, 'menu feverGain = 0.00');
 
-  // 2. Seamless menu -> game transition (no source recreate)
+  // 2. Seamless menu -> game transition: smooth 0.45s fade-out to silence (0)
+  const gameStartSec = ctx.currentTime;
   core.startBgm('game');
-  assert.equal(ctx.bufferSources.length, 2, 'menu -> game opens filter seamlessly without restarting sources');
-  assert.equal(ctx.gains[1].gain.value, 1.0, 'play bedGain = 1.00');
-  assert.equal(ctx.gains[2].gain.value, 0, 'play normal feverGain = 0.00');
-  assert.equal(ctx.filters[0].frequency.value, 12000, 'play lowpass opens to 12000 Hz');
+  assert.equal(ctx.bufferSources.length, 2, 'menu -> game keeps sample-locked sources running without restart');
+  assert.equal(ctx.gains[1].gain.value, 0, 'active gameplay bedGain targets 0 (silent)');
+  assert.equal(ctx.gains[2].gain.value, 0, 'gameplay normal feverGain = 0.00');
+  assert.equal(ctx.filters[0].frequency.value, 12000, 'play lowpass stays at 12000 Hz');
+  const gameFadeOut = [...ctx.gains[1].gain.events]
+    .reverse()
+    .find((e: ParamEvent) => e.method === 'linear' && e.value === 0);
+  assert.ok(
+    gameFadeOut && Math.abs(gameFadeOut.time - (gameStartSec + HYBRID_BGM_SPEC.gameplayFadeOutSec)) < 1e-6,
+    `gameplay BGM smoothly fades out to 0 over ${HYBRID_BGM_SPEC.gameplayFadeOutSec}s`,
+  );
 
-  // 3. Flow (streak 5) & FEVER (streak 10)
-  core.setStreak(5);
-  assert.equal(ctx.gains[2].gain.value, 0.45, 'flow (streak >= 5) feverGain = 0.45');
-  core.setStreak(10);
-  assert.equal(ctx.gains[2].gain.value, 1.0, 'FEVER (streak >= 10) feverGain = 1.00');
-  core.setLast5s(true);
-  assert.equal(ctx.filters[0].frequency.value, 12000, 'last 5s keeps 12000 Hz when in FEVER');
+  // 3. Streak 5 / 10 during silent gameplay keeps FEVER bed pulse silent (0), while SFX stay loud & unmasked
+  const sfxBeforeGameplay = ctx.oscillators.length;
+  core.playCatch(5);
+  assert.equal(ctx.gains[2].gain.value, 0, 'gameplay flow (streak 5) keeps feverGain = 0 when BGM is faded out');
+  core.playCatch(10);
+  assert.equal(ctx.gains[2].gain.value, 0, 'gameplay FEVER (streak 10) keeps feverGain = 0 when BGM is faded out');
+  assert.ok(ctx.oscillators.length > sfxBeforeGameplay, 'gameplay catch SFX still fire loudly while BGM is silent');
 
   // 4. Miss ducking & last5s non-fever filter
   const oscCountBeforeMiss = ctx.oscillators.length;
@@ -423,17 +439,16 @@ async function verifyHybridPlaybackAndStates() {
   assert.ok(busEvents.some((e) => e.method === 'linear' && e.value === 1.0), 'playMiss releases duck back to 1.0');
   assert.equal(ctx.gains[2].gain.value, 0, 'playMiss zeros feverGain');
   assert.equal(ctx.oscillators.length - oscCountBeforeMiss, 2, 'playMiss emits 2 finite SFX tones');
-  core.setLast5s(false);
   core.setLast5s(true);
   assert.equal(ctx.filters[0].frequency.value, 4500, 'last 5s lowers filter to 4500 Hz when not in FEVER');
 
-  // 5. Pause / Resume
+  // 5. Pause / Resume remains silent (0)
   core.setBgmPaused(true);
-  assert.equal(ctx.gains[1].gain.value, 0.42, 'paused bedGain = 0.42');
+  assert.equal(ctx.gains[1].gain.value, 0, 'paused bedGain = 0');
   assert.equal(ctx.gains[2].gain.value, 0, 'paused feverGain = 0.00');
   assert.equal(ctx.filters[0].frequency.value, 750, 'paused lowpass = 750 Hz');
   core.setBgmPaused(false);
-  assert.equal(ctx.gains[1].gain.value, 1.0, 'resumed bedGain restores to 1.00');
+  assert.equal(ctx.gains[1].gain.value, 0, 'resumed gameplay bedGain remains 0');
   assert.equal(ctx.filters[0].frequency.value, 4500, 'resumed lowpass restores active last5s target');
 
   // 6. 60s steady-state gameplay check: 0 timers, 0 BGM oscillators
@@ -442,7 +457,26 @@ async function verifyHybridPlaybackAndStates() {
   assert.equal(ctx.oscillators.length, oscBeforeSteady, '60s steady gameplay allocates 0 BGM oscillators');
   assert.equal(harness.stats().scheduleCalls, 0, '60s steady gameplay creates 0 BGM timers');
 
-  // 7. Decoded PCM RAM budget & baked fever buffer quality
+  // 7. GameOver smoothly fades BGM back in (~0.55s) and flows seamlessly to Menu or back out on Play Again
+  const goStartSec = ctx.currentTime;
+  core.startBgm('gameover');
+  assert.equal(ctx.bufferSources.length, 2, 'game -> gameover reuses sample-locked sources seamlessly');
+  assert.equal(ctx.gains[1].gain.value, HYBRID_BGM_SPEC.gameoverBedGain, 'gameover bedGain > 0 (0.85)');
+  assert.ok(ctx.gains[1].gain.value > 0, 'gameover BGM gain must be > 0');
+  assert.equal(ctx.filters[0].frequency.value, HYBRID_BGM_SPEC.gameoverLowpassHz, 'gameover lowpass = 12000 Hz');
+  const goFadeIn = [...ctx.gains[1].gain.events]
+    .reverse()
+    .find((e: ParamEvent) => e.method === 'linear' && e.value === HYBRID_BGM_SPEC.gameoverBedGain);
+  assert.ok(
+    goFadeIn && Math.abs(goFadeIn.time - (goStartSec + HYBRID_BGM_SPEC.gameoverFadeInSec)) < 1e-6,
+    `gameover BGM smoothly fades in over ${HYBRID_BGM_SPEC.gameoverFadeInSec}s`,
+  );
+  core.startBgm('menu');
+  assert.equal(ctx.gains[1].gain.value, HYBRID_BGM_SPEC.menuBedGain, 'gameover -> menu stays warm seamlessly');
+  core.startBgm('game');
+  assert.equal(ctx.gains[1].gain.value, 0, 'rematch fades BGM smoothly back out to 0');
+
+  // 8. Decoded PCM RAM budget & baked fever buffer quality
   const feverStats = measureBuffer(feverSrc.buffer);
   assert.equal(feverStats.sampleRate, 22050);
   assert.equal(feverStats.duration, 4.0);
@@ -454,22 +488,23 @@ async function verifyHybridPlaybackAndStates() {
   const totalRamBytes = bedRamBytes + feverRamBytes;
   assert.ok(totalRamBytes <= 2.5 * 1024 * 1024, `decoded AudioBuffer RAM (${totalRamBytes} B) <= 2.5 MB`);
 
-  // 8. GameOver fade stop -> finite stop & node cleanup with 0 timers
+  // 9. Explicit stopBgm fade stop -> finite stop & node cleanup with 0 timers
   core.stopBgm(false);
   assert.equal(harness.stats().pendingTimers, 0, 'fade stop uses 0 JS timers');
   await harness.advanceMs(260);
-  assert.equal(ctx.liveBgmNodes.size, 0, 'all BGM nodes disconnect after 0.22s gameover fade');
+  assert.equal(ctx.liveBgmNodes.size, 0, 'all BGM nodes disconnect after 0.22s stop fade');
 
-  // 9. Detached ArrayBuffer slice guard (iOS 17.5+ rebuild simulation)
+  // 10. Detached ArrayBuffer slice guard (iOS 17.5+ rebuild simulation)
   core.resetContextForRebuild();
   assert.equal(ctx.state, 'closed', 'rebuild closes old AudioContext');
-  core.startBgm('game');
+  core.startBgm('gameover');
   await harness.flushAsync();
   const ctx2 = harness.currentCtx();
   assert.notEqual(ctx2, ctx, 'rebuild obtains fresh AudioContext');
   assert.equal(loadBgmCalls, 1, 'rebuild reuses cached compressed MP3 bytes without re-fetching');
   assert.equal(harness.stats().decodeCalls, 2, 'rebuild re-decodes using cachedBytes.slice(0) after detach');
   assert.equal(ctx2.bufferSources.length, 2, 'rebuild restarts sample-locked bed + fever stems');
+  assert.equal(ctx2.gains[1].gain.value, HYBRID_BGM_SPEC.gameoverBedGain, 'rebuild on gameover restores warm BGM');
   assert.equal(fixtureBytes.byteLength, 256, 'caller original fixture bytes remain intact');
 
   core.dispose();
@@ -583,7 +618,7 @@ async function verifyLifecycleAndFallback() {
   await h2.flushAsync();
   const ctx2 = h2.currentCtx();
   assert.equal(ctx2.bufferSources.length, 2);
-  assert.equal(ctx2.gains[1].gain.value, 1.0, 'pending menu->game switch starts in game bedGain=1.0');
+  assert.equal(ctx2.gains[1].gain.value, 0, 'pending menu->game switch starts silent in game bedGain=0');
   assert.equal(ctx2.filters[0].frequency.value, 12000, 'pending menu->game switch starts in 12000 Hz');
   core2.stopBgm(true);
   assert.equal(ctx2.liveBgmNodes.size, 0);

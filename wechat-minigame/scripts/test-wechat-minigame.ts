@@ -885,30 +885,30 @@ function runCompiledGame(
   assert.equal(stats.bufferSources, 2, 'first gesture starts synced bed + fever BufferSourceNodes');
   assert.equal(stats.oscillators, 0, 'Hybrid BGM allocates 0 OscillatorNodes');
   const ctx = game.audioMock.ctx;
-  assert.equal(ctx.filters[0].frequency.value, 1100, 'menu opens at 1100 Hz lowpass');
-  assert.equal(ctx.gains[1].gain.value, 0.5, 'menu starts at 0.50 bedGain');
+  assert.equal(ctx.filters[0].frequency.value, 12000, 'menu opens at 12000 Hz lowpass (warm & clear)');
+  assert.equal(ctx.gains[1].gain.value, 0.85, 'menu starts at 0.85 bedGain');
 
   game.pressSpace();
   assert.equal(stats.bufferSources, 2, 'menu -> game keeps sample-locked BufferSourceNodes running');
-  assert.equal(ctx.filters[0].frequency.value, 12000, 'starting run opens lowpass to 12000 Hz');
-  assert.equal(ctx.gains[1].gain.value, 1.0, 'starting run raises bedGain to 1.00');
+  assert.equal(ctx.filters[0].frequency.value, 12000, 'starting run keeps 12000 Hz lowpass');
+  assert.equal(ctx.gains[1].gain.value, 0, 'starting run smoothly fades gameplay bedGain to 0');
 
   game.pressKey('Escape');
   assert.equal(ctx.filters[0].frequency.value, 750, 'pause closes lowpass to 750 Hz');
-  assert.equal(ctx.gains[1].gain.value, 0.42, 'pause sets bedGain to 0.42');
+  assert.equal(ctx.gains[1].gain.value, 0, 'pause keeps bedGain at 0');
   game.step(150);
   const menuButton = latest('返回主页');
   assert.ok(menuButton, 'pause overlay must render a menu exit control');
   game.tap(menuButton.x, menuButton.y);
-  assert.equal(ctx.filters[0].frequency.value, 1100, 'returning to menu sets 1100 Hz lowpass');
-  assert.equal(ctx.gains[1].gain.value, 0.5, 'returning to menu sets 0.50 bedGain');
+  assert.equal(ctx.filters[0].frequency.value, 12000, 'returning to menu sets 12000 Hz lowpass');
+  assert.equal(ctx.gains[1].gain.value, 0.85, 'returning to menu restores 0.85 bedGain');
 
   game.pressKey('KeyM');
   assert.equal(ctx.suspends, undefined);
   assert.equal(stats.suspends, 1, 'mute suspends context and stops BGM');
   game.pressKey('KeyM');
   assert.equal(stats.bufferSources, 4, 'unmuting on menu restarts BufferSourceNodes cleanly');
-  assert.equal(ctx.filters[1].frequency.value, 1100, 'unmuting on menu restores 1100 Hz lowpass');
+  assert.equal(ctx.filters[1].frequency.value, 12000, 'unmuting on menu restores 12000 Hz lowpass');
   game.pressKey('KeyM');
   console.log('✓ WeChat compiled game.js Hybrid BGM gesture unlock, seamless menu/game/pause DSP, and mute/unmute verified');
 }
@@ -1009,9 +1009,16 @@ function runCompiledGame(
   iosEnv.fire('Show');
   await new Promise((r) => setTimeout(r, 0));
   const lastFilter = iosMock.ctx.filters[iosMock.ctx.filters.length - 1];
-  const lastBedGain = iosMock.ctx.gains.filter((g) => g.gain.value === 0.42);
+  const lastBedGain = iosMock.ctx.gains.filter((g) => g.gain.value === 0);
   assert.equal(lastFilter.frequency.value, 750, 'onShow while PAUSED must keep 750 Hz paused lowpass');
-  assert.ok(lastBedGain.length > 0, 'onShow while PAUSED must keep 0.42 paused bedGain');
+  assert.ok(lastBedGain.length > 0, 'onShow while PAUSED must keep 0 paused bedGain');
+
+  iosAudio.startBgm('gameover');
+  iosEnv.fire('Hide');
+  iosEnv.fire('Show');
+  await new Promise((r) => setTimeout(r, 0));
+  const gameoverBedGains = iosMock.ctx.gains.filter((g) => g.gain.value === 0.85);
+  assert.ok(gameoverBedGains.length > 0, 'onShow on GAME_OVER must resume warm 0.85 bedGain even after prior pause');
 
   iosAudio.setMuted(true);
   iosEnv.fire('Hide');

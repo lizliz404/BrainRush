@@ -4,7 +4,7 @@
  */
 
 export type SynthWave = 'sine' | 'square' | 'sawtooth' | 'triangle';
-export type BgmMode = 'menu' | 'game';
+export type BgmMode = 'menu' | 'game' | 'gameover';
 
 export interface SynthAudioParamLike {
   value: number;
@@ -102,10 +102,12 @@ export const HYBRID_BGM_SPEC = {
   feverBars: 2,
   feverLoopSec: 4.0,
   feverSampleRate: 22050,
-  menuBedGain: 0.5,
-  menuLowpassHz: 1100,
-  playBedGain: 1.0,
+  menuBedGain: 0.85,
+  menuLowpassHz: 12000,
+  menuFadeInSec: 0.45,
+  playBedGain: 0,
   playLowpassHz: 12000,
+  gameplayFadeOutSec: 0.45,
   last5sLowpassHz: 4500,
   flowStreakThreshold: 5,
   flowFeverGain: 0.45,
@@ -115,13 +117,20 @@ export const HYBRID_BGM_SPEC = {
   missDuckAttackSec: 0.012,
   missDuckHoldSec: 0.25,
   missDuckReleaseSec: 0.15,
-  pausedBedGain: 0.42,
+  pausedBedGain: 0,
   pausedLowpassHz: 750,
+  pausedFadeOutSec: 0.25,
+  gameoverBedGain: 0.85,
+  gameoverLowpassHz: 12000,
+  gameoverFadeInSec: 0.55,
   gameoverFadeSec: 0.22,
   startLookaheadSec: 0.05,
   maxStaticBgmNodes: 6,
   maxConcurrentSfxVoices: 6,
 } as const;
+
+export const bgmModeRampSec = (mode: BgmMode | null): number =>
+  mode === 'menu' ? HYBRID_BGM_SPEC.menuFadeInSec : mode === 'gameover' ? HYBRID_BGM_SPEC.gameoverFadeInSec : HYBRID_BGM_SPEC.gameplayFadeOutSec;
 
 // Warm bright C-major pentatonic climb for streak dopamine (C5-G6)
 export const STREAK_SCALE_HZ: readonly number[] = [
