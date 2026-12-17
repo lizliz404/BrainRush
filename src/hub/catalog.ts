@@ -826,9 +826,9 @@ export const games: GameEntry[] = [
     h1En: 'Sizzle: a full-screen 3D skillet toy where you tilt, flip, and sear food golden without burning it',
     h1Zh: '滋滋锅：满屏 3D 铸铁煎锅，倾锅走油、颠勺翻面，把每一面煎到金黄不焦',
     summaryEn:
-      'A full-viewport 3D cast-iron skillet you can tilt, flip, and plate. Pool glistening oil, toss steak, dumplings, or shrimp and garlic mid-air, and watch every corner brown from raw to golden to burnt in real time—with touch, keyboard, or your phone’s gyroscope, no login required.',
+      'A full-viewport 3D cast-iron skillet you can tilt, flip, and plate. Pool glistening oil, toss ribeye steak, crispy gyoza, a smartphone, a retro CRT TV, or a mini cast-iron pan mid-air, and watch every corner brown from raw to golden to burnt in real time—with touch, keyboard, or your phone’s gyroscope, no login required.',
     summaryZh:
-      '一口占满整个屏幕的 3D 铸铁煎锅：拖拽倾锅让热油流动，上滑或按空格颠勺把牛排、锅贴、鲜虾蒜片抛起翻面，亲眼看着每个角落从生白慢慢煎到金黄、再到焦黑。支持触控、键盘与手机陀螺仪，免登录打开即玩。',
+      '一口占满整个屏幕的 3D 铸铁煎锅：拖拽倾锅让热油流动，上滑或按空格颠勺把牛排、脆皮煎饺、手机、小电视或锅中锅抛起翻面，亲眼看着每个角落从生白慢慢煎到金黄、再到焦黑。支持触控、键盘与手机陀螺仪，免登录打开即玩。',
     premiseEn:
       'Sizzle opens straight into a hot pan with no menu, timer, or tutorial wall. Every food surface is a grid of heat cells: pale raw, glossy seared, golden Maillard crust, deep brown, then black smoke. Oil pools on the low side of the pan and shields food from scorching, while a dry pan chars it fast. Flip food into the air to turn it over, tip the pan to plate it, and read a two-sided doneness card.',
     premiseZh:
@@ -847,8 +847,8 @@ export const games: GameEntry[] = [
         zh: '颠勺把食材抛到空中真实翻面：飞离锅面时滋滋声戛然而止，落回锅里瞬间“滋啦”炸响。',
       },
       {
-        en: 'Switch between ribeye steak, pan dumplings, and shrimp with garlic—garlic slices burn fast, so tilt them toward the cool edge.',
-        zh: '可切换厚切牛排、脆底锅贴、鲜虾蒜片三种食材；蒜片极易焦，要靠倾锅把它甩到冷边保命。',
+        en: 'Open the icon fry menu to toss ribeye steak, crispy pleated gyoza, an overheating smartphone, a melting retro CRT TV, or a cast-iron mini-pan inside the pan.',
+        zh: '点开左上角图标菜单即可切换厚切牛排、脆皮煎饺、过热手机、复古小电视与锅中锅，万事万物皆可下锅。',
       },
       {
         en: 'Three art styles share the same physics: realistic PBR, storybook cel-shading, and crisp 3D pixel.',
@@ -865,8 +865,8 @@ export const games: GameEntry[] = [
         zh: '颠勺要勤：在一面刚到金黄前就翻面，比抢救烧黑的一面容易得多。',
       },
       {
-        en: 'Drop the heat to low for garlic and thin shrimp, then use high flame for steak crust.',
-        zh: '蒜片和虾用小火，牛排想要焦壳再开大火。',
+        en: 'Drop the heat to low for delicate gyoza skirts and phone screens, then crank high flame for steak crust.',
+        zh: '煎饺冰花脆底和手机屏幕适合中小火慢匀，厚切牛排想要焦壳再开猛火。',
       },
     ],
     devNoteEn:
@@ -884,9 +884,9 @@ export const games: GameEntry[] = [
     facts: [
       ['Format', 'Full-screen 3D sensory skillet toy', '满屏 3D 感官煎锅玩具'],
       ['Inputs', 'Touch, mouse, keyboard, and phone gyroscope', '触控、鼠标、键盘与手机陀螺仪'],
-      ['Foods', 'Steak, dumplings, shrimp and garlic', '牛排、锅贴、鲜虾蒜片'],
+      ['Items', 'Steak, crispy gyoza, smartphone, CRT TV, mini-pan', '牛排、煎饺、手机、小电视、锅中锅'],
       ['Art styles', 'PBR, Cel, 3D Pixel', '写实、赛璐璐、3D 像素'],
-      ['Interface', 'Chinese on-screen labels; no reading needed to play', '中文界面标签，无需阅读即可上手'],
+      ['Interface', 'Near-wordless icon HUD with Chinese / English toggle', '近无字图标界面，支持中 / 英一键切换'],
     ],
     faq: [
       {
@@ -904,11 +904,11 @@ export const games: GameEntry[] = [
           '可以。在手机上点“体感 GYRO”，倾斜手机即可倾锅，轻抖手腕颠勺。iPhone 会请求一次动作权限，“回正”按钮可以重设零点，躺着也能玩。',
       },
       {
-        question: 'What foods and art styles does Sizzle have?',
+        question: 'What items and art styles does Sizzle have?',
         answerEn:
-          'Sizzle has three foods—ribeye steak, pan dumplings, and shrimp with garlic—and three art styles on one physics core: realistic PBR, storybook cel-shaded, and crisp 3D pixel.',
+          'Sizzle lets you fry five items—ribeye steak, crispy pleated gyoza, a smartphone, a retro CRT TV, and a cast-iron mini-pan—across three art styles on one physics core: realistic PBR, storybook cel-shaded, and crisp 3D pixel.',
         answerZh:
-          '《滋滋锅》有厚切牛排、脆底锅贴、鲜虾蒜片三种食材，以及共用同一套物理的三种画风：写实 PBR、赛璐璐绘本风与 3D 像素风。',
+          '《滋滋锅》目前支持厚切牛排、脆皮煎饺、手机、小电视与锅中锅五种下锅物，以及共用同一套物理的三种画风：写实 PBR、赛璐璐绘本风与 3D 像素风。',
       },
       {
         question: 'Is Sizzle free, and does it need a login?',
