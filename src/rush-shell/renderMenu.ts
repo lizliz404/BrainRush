@@ -7,6 +7,8 @@ import { ArenaTheme, getArenaTheme } from '../game/themes';
 import { getShellCopy } from './copy';
 import type { ShellDockRenderers, ShellPlatformAdapter, ShellViewState } from './types';
 
+declare const __WX_CN_RELEASE__: boolean | undefined;
+
 export interface MenuRenderActions {
   onSelectSubject: (subject: SubjectMode) => void;
   onSelectMode: (mode: PlayMode) => void;
@@ -93,7 +95,7 @@ export function renderMenuView(
     registry.add({ id, x: x - 3, y: barY - 6, w: 42, h: 44, onTap });
   };
 
-  if (isWechat) {
+  if (isWechat || (typeof __WX_CN_RELEASE__ !== 'undefined' && __WX_CN_RELEASE__)) {
     let lx = 14;
     if (platform.canShowLeaderboard) {
       const sh = isPressed('top-rank') ? 1 : 0;
@@ -101,7 +103,7 @@ export function renderMenuView(
       if (isHovered('top-rank') && !sh) drawPanel(ctx, lx, barY, 84, 32, { fill: 'rgba(255,255,255,0.06)', radius: 10 });
       drawCanvasIcon(ctx, 'rank', lx + 10, barY + sh + 8.5, 15, theme.gold);
       text(copy.rankBtn, lx + 31, barY + sh + 16.5, `700 12px ${ARCADE_FONT}`, theme.gold, 'left', 'middle', 45);
-      registry.add({ id: 'top-rank', x: lx, y: barY, w: 84, h: 32, onTap: actions.onOpenRankModal });
+      registry.add({ id: 'top-rank', x: lx, y: barY - 6, w: 84, h: 44, onTap: actions.onOpenRankModal });
       lx += 92;
     }
     iconBtn('top-mute', lx, muted ? 'speaker-off' : 'speaker-on', muted ? theme.uiMuted : theme.uiText, actions.onToggleMute);
@@ -219,7 +221,7 @@ export function renderMenuView(
   // Contextual 1-line Guiding-Companion Micro-Cue
   const cue = state.progress.totalSolved === 0 && state.progress.completedTimedRuns === 0
     ? copy.cueFirstTime
-    : state.playMode === PlayMode.QUICK_60 ? copy.cueQuick60
+    : state.playMode === PlayMode.QUICK_60 ? (isWechat ? copy.cueQuick60Wechat : copy.cueQuick60)
       : state.playMode === PlayMode.DAILY_60 ? copy.cueDaily60
         : copy.cueClassic(DIFFICULTY_CONFIG[state.difficulty].lives);
   const cuePx = fitFontPx(ctx, cue, MONO_FONT, iw - 14, 12, 10, 500);

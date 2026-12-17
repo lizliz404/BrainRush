@@ -42,9 +42,10 @@ export function finalizeRunOutcome(
 ): void {
   const { playMode, subjectMode } = state;
   const isTimed = playMode === PlayMode.QUICK_60 || playMode === PlayMode.DAILY_60;
+  const isDrill = playMode === PlayMode.MISTAKE_DRILL;
   const beatRival = state.activeRivalRun ? snap.score > state.activeRivalRun.targetScore : false;
 
-  if (snap.score > state.bestScores[subjectMode]) {
+  if (!isDrill && snap.score > state.bestScores[subjectMode]) {
     state.bestScores[subjectMode] = snap.score;
     state.isNewRecord = true;
     platform.storage.setItem(

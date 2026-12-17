@@ -211,7 +211,10 @@ function renderSurpassBanner(entries: RankedEntry[], selfScore: number, width: n
   }
 }
 
+let requestSeq = 0;
+
 wx.onMessage((msg) => {
+  const seq = ++requestSeq;
   const type = String(msg?.type ?? '');
   const width = Math.max(200, Number(msg?.width) || 320);
   const height = Math.max(40, Number(msg?.height) || 320);
@@ -226,25 +229,33 @@ wx.onMessage((msg) => {
     return;
   }
 
-  if (type === 'group' && typeof msg?.shareTicket === 'string' && typeof wx.getGroupCloudStorage === 'function') {
+  if (type === 'group' && typeof msg?.shareTicket === 'string' && msg.shareTicket && typeof wx.getGroupCloudStorage === 'function') {
     wx.getGroupCloudStorage({
       shareTicket: msg.shareTicket,
       keyList: ['br_best'],
-      success: (res) => renderLeaderboard(toRankedEntries(res.data || []), '群排行榜', width, height, dpr),
-      fail: () => renderLeaderboard([], '群排行榜', width, height, dpr),
+      success: (res) => {
+        if (seq !== requestSeq) return;
+        renderLeaderboard(toRankedEntries(res.data || []), '群排行榜', width, height, dpr);
+      },
+      fail: () => {
+        if (seq !== requestSeq) return;
+        renderLeaderboard([], '群排行榜', width, height, dpr);
+      },
     });
     return;
   }
 
-  if (type === 'leaderboard' || type === 'surpass') {
+  if (type === 'leaderboard' || type === 'surpass' || type === 'group') {
     wx.getFriendCloudStorage({
       keyList: ['br_best'],
       success: (res) => {
+        if (seq !== requestSeq) return;
         const entries = toRankedEntries(res.data || []);
         if (type === 'surpass') renderSurpassBanner(entries, selfScore, width, height, dpr);
         else renderLeaderboard(entries, '好友排行榜', width, height, dpr);
       },
       fail: () => {
+        if (seq !== requestSeq) return;
         if (type === 'surpass') renderSurpassBanner([], selfScore, width, height, dpr);
         else renderLeaderboard([], '好友排行榜', width, height, dpr);
       },

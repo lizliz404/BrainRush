@@ -2,9 +2,12 @@ import type { CefrLevel, GradeBand, Rng } from '@question-kit/core';
 import { PACK as VOCAB_MIDDLE } from '@question-kit/packs/vocab-middle';
 import { PACK as VOCAB_PRIMARY } from '@question-kit/packs/vocab-primary';
 import {
-  boundedEditDistance, buildChoiceOptions, CEFR_LEVELS, createDistractorWorkspace, decodeVocabPacks,
-  findWordIndex, GRADE_BANDS, POS_LABELS, type DistractorWorkspace, type TrapLevel, type VocabStore,
-} from '@question-kit/word';
+  CEFR_LEVELS, decodeVocabPacks, findWordIndex, GRADE_BANDS, POS_LABELS, type VocabStore,
+} from '@question-kit/word/decode';
+import {
+  buildChoiceOptions, createDistractorWorkspace, type DistractorWorkspace, type TrapLevel,
+} from '@question-kit/word/distractors';
+import { boundedEditDistance } from '@question-kit/word/edit-distance';
 import type { WordQuestionProvider } from '../src/game/simulation';
 import { Difficulty, Question, WavePhase, WordDirectionMode, WordSkillTag, WordTuning } from '../types';
 import { shuffleArray } from '../utils/random';

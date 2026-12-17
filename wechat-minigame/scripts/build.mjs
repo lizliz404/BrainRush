@@ -17,7 +17,10 @@ const appTitle = String(wechatConfig.cnRequiredTitle || wechatConfig.title || ''
 if (!appTitle) throw new Error('wechat.config.json must declare canonical title/cnRequiredTitle');
 const appId = (process.env.WX_APPID || '').trim();
 const rewardedAdId = (process.env.WX_REWARDED_AD_ID || '').trim();
-const appVersion = (process.env.WX_VERSION || '1.0.1').trim() || '1.0.1';
+const configVersion = String(wechatConfig.version || '').trim();
+if (!configVersion) throw new Error('wechat.config.json must declare non-empty "version"');
+const appVersion = (process.env.WX_VERSION || configVersion).trim();
+if (!appVersion) throw new Error('WX_VERSION must not be empty');
 const parsedSampleRate = Number(process.env.WX_TELEMETRY_SAMPLE_RATE ?? '0.15');
 const telemetrySampleRate = Math.max(0, Math.min(1, Number.isFinite(parsedSampleRate) ? parsedSampleRate : 0.15));
 
@@ -263,7 +266,6 @@ writeFileSync(join(distDir, 'project.config.json'), `${JSON.stringify(projectCon
 
 const rosterSrc = join(repoRoot, 'src/assets/pixel-roster.png');
 const bgmBedSrc = join(repoRoot, 'src/assets/bgm-bed.mp3');
-const bgmFeverSrc = join(repoRoot, 'src/assets/bgm-fever.mp3');
 const shareCardRel = String(wechatConfig.shareCard || 'assets/share-5x4.png').replace(/^\/+/, '');
 const shareSrc = join(appRoot, shareCardRel);
 const licenseSrc = join(appRoot, 'assets/THIRD-PARTY-LICENSES.txt');
@@ -276,7 +278,6 @@ for (const reqPath of [rosterSrc, shareSrc, licenseSrc]) {
 
 cpSync(rosterSrc, join(assetsOutDir, 'pixel-roster.png'));
 if (existsSync(bgmBedSrc)) cpSync(bgmBedSrc, join(assetsOutDir, 'bgm-bed.mp3'));
-if (existsSync(bgmFeverSrc)) cpSync(bgmFeverSrc, join(assetsOutDir, 'bgm-fever.mp3'));
 cpSync(shareSrc, join(distDir, shareCardRel));
 cpSync(licenseSrc, join(distDir, 'THIRD-PARTY-LICENSES.txt'));
 

@@ -8,6 +8,7 @@
 import { WORD_PROVIDER } from '../../services/wordService';
 import type { Canvas2DLike } from '../../src/canvas-kit/primitives';
 import {
+  ensureCharactersAtlasLoaded,
   setSpriteAtlasImage,
   setSpriteImageLoader,
   SpriteImageLike,
@@ -54,20 +55,21 @@ export function bootWechatMiniGame(): { destroy: () => void } {
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Failed to create 2D canvas context');
 
-  // Register wx.createImage() loader for CC0 pixel atlas (real WxImage passed straight to drawImage)
-  setSpriteImageLoader((onReady) => {
+  // Register wx.createImage() loader for CC0 pixel atlas once (never storm per frame)
+  setSpriteImageLoader((onReady, onError) => {
     const img = wxApi.createImage();
     img.onload = () => {
       const sprite = img as unknown as SpriteImageLike;
       setSpriteAtlasImage(sprite);
       onReady(sprite);
     };
+    img.onerror = () => {
+      onError?.();
+    };
     img.src = 'assets/pixel-roster.png';
-    return null;
+    return img as unknown as SpriteImageLike;
   });
-  const bootImg = wxApi.createImage();
-  bootImg.onload = () => setSpriteAtlasImage(bootImg as unknown as SpriteImageLike);
-  bootImg.src = 'assets/pixel-roster.png';
+  ensureCharactersAtlasLoaded();
 
   let vp = toShellViewport(wxApi);
   const syncCanvasSize = () => {
@@ -186,14 +188,27 @@ export function bootWechatMiniGame(): { destroy: () => void } {
   wxApi.onKeyUp?.((e) => shell.handleKeyUp(e.code || e.key || ''));
 
   let rafId = 0;
+  let destroyed = false;
+  const reportedLoopErrors = new Set<string>();
   const loop = (ts: number) => {
-    shell.stepAndRender(ctx as unknown as Canvas2DLike, ts);
+    if (destroyed) return;
     rafId = requestAnimationFrame(loop);
+    try {
+      shell.stepAndRender(ctx as unknown as Canvas2DLike, ts);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      if (!reportedLoopErrors.has(msg)) {
+        if (reportedLoopErrors.size >= 8) reportedLoopErrors.clear();
+        reportedLoopErrors.add(msg);
+        errorReporter.capture('error', err);
+      }
+    }
   };
   rafId = requestAnimationFrame(loop);
 
   return {
     destroy: () => {
+      destroyed = true;
       cancelAnimationFrame(rafId);
       errorReporter.destroy();
       audio.dispose();

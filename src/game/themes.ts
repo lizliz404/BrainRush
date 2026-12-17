@@ -1,5 +1,7 @@
 import { WorldId } from '../../types';
 
+declare const __WX_CN_RELEASE__: boolean | undefined;
+
 export interface ArenaTheme {
   id: WorldId;
   isLight: boolean;
@@ -55,8 +57,8 @@ export const ARENA_THEMES: Record<WorldId, ArenaTheme> = {
   cosmic: {
     id: 'cosmic',
     isLight: false,
-    label: { en: 'Starfield', zh: '宇宙星空' },
-    tagline: { en: 'Classic midnight arcade cosmos', zh: '经典星空街机大作战' },
+    label: { en: typeof __WX_CN_RELEASE__ !== 'undefined' && __WX_CN_RELEASE__ ? '' : 'Starfield', zh: '宇宙星空' },
+    tagline: { en: typeof __WX_CN_RELEASE__ !== 'undefined' && __WX_CN_RELEASE__ ? '' : 'Classic midnight arcade cosmos', zh: '经典星空街机大作战' },
     swatch: ['#0B1124', '#38BDF8', '#FBF8F1'],
     skyTop: '#070B18',
     skyMid: '#0D152C',
@@ -101,8 +103,8 @@ export const ARENA_THEMES: Record<WorldId, ArenaTheme> = {
   espresso: {
     id: 'espresso',
     isLight: false,
-    label: { en: 'Pixel Café', zh: '暖木像素馆' },
-    tagline: { en: 'Cozy low-fatigue arcade wood', zh: '护眼暖木桌游质感' },
+    label: { en: typeof __WX_CN_RELEASE__ !== 'undefined' && __WX_CN_RELEASE__ ? '' : 'Pixel Café', zh: '暖木像素馆' },
+    tagline: { en: typeof __WX_CN_RELEASE__ !== 'undefined' && __WX_CN_RELEASE__ ? '' : 'Cozy low-fatigue arcade wood', zh: '护眼暖木桌游质感' },
     swatch: ['#1E1610', '#F5C542', '#FFF9EC'],
     skyTop: '#16100B',
     skyMid: '#211811',
@@ -147,8 +149,8 @@ export const ARENA_THEMES: Record<WorldId, ArenaTheme> = {
   paper: {
     id: 'paper',
     isLight: true,
-    label: { en: 'Sunny Desk', zh: '白纸教室' },
-    tagline: { en: 'Quiet bright stationery notebook', zh: '安静清爽的阳光草稿纸' },
+    label: { en: typeof __WX_CN_RELEASE__ !== 'undefined' && __WX_CN_RELEASE__ ? '' : 'Sunny Desk', zh: '白纸教室' },
+    tagline: { en: typeof __WX_CN_RELEASE__ !== 'undefined' && __WX_CN_RELEASE__ ? '' : 'Quiet bright stationery notebook', zh: '安静清爽的阳光草稿纸' },
     swatch: ['#F7F4EC', '#2563EB', '#FFFFFF'],
     skyTop: '#F4F1E8',
     skyMid: '#F8F5EE',
@@ -193,8 +195,8 @@ export const ARENA_THEMES: Record<WorldId, ArenaTheme> = {
   neon: {
     id: 'neon',
     isLight: false,
-    label: { en: 'Synth Grid', zh: '霓虹竞速' },
-    tagline: { en: 'High-voltage retro arcade runway', zh: '高能复古合成器赛道' },
+    label: { en: typeof __WX_CN_RELEASE__ !== 'undefined' && __WX_CN_RELEASE__ ? '' : 'Synth Grid', zh: '霓虹竞速' },
+    tagline: { en: typeof __WX_CN_RELEASE__ !== 'undefined' && __WX_CN_RELEASE__ ? '' : 'High-voltage retro arcade runway', zh: '高能复古合成器赛道' },
     swatch: ['#0D0820', '#F43F5E', '#22D3EE'],
     skyTop: '#080514',
     skyMid: '#120A29',

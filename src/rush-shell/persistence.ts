@@ -3,8 +3,11 @@ import {
   GameFeelTuning,
   GameTuning,
   MistakeRecord,
+  NumberRangeMode,
+  OperationFocus,
   SubjectMode,
   TimedRunRecord,
+  WordDirectionMode,
   WordTuning,
 } from '../../types';
 import {
@@ -43,6 +46,27 @@ function readJsonArr<T>(raw: string | null | undefined): T[] {
   }
 }
 
+const pick = <T>(val: unknown, valid: readonly T[], fallback: T): T =>
+  valid.includes(val as T) ? (val as T) : fallback;
+const str = (val: unknown, fallback: string): string => (typeof val === 'string' && val ? val : fallback);
+const bool = (val: unknown, fallback: boolean): boolean => (typeof val === 'boolean' ? val : fallback);
+
+const FEELS = ['slow', 'normal', 'fast'] as const;
+const LOADS = ['low', 'normal', 'high'] as const;
+const OPS = [OperationFocus.RANDOM, OperationFocus.ADD_SUB, OperationFocus.MUL_DIV] as const;
+const RANGES = [NumberRangeMode.RANDOM, NumberRangeMode.WITHIN_10, NumberRangeMode.WITHIN_20, NumberRangeMode.ABOVE_50] as const;
+const WDIRS = [WordDirectionMode.MIXED, WordDirectionMode.EN_TO_ZH, WordDirectionMode.ZH_TO_EN] as const;
+
+const isSub = (v: unknown): v is SubjectMode => v === SubjectMode.MATH || v === SubjectMode.WORD;
+const isValidMistake = (m: unknown): m is MistakeRecord => {
+  const r = m as Partial<MistakeRecord> | null;
+  return Boolean(r && typeof r === 'object' && isSub(r.subjectMode) && typeof r.questionText === 'string' && r.questionText && typeof r.correctAnswer === 'string' && r.correctAnswer);
+};
+const isValidTimedRun = (rec: unknown): rec is TimedRunRecord => {
+  const r = rec as Partial<TimedRunRecord> | null;
+  return Boolean(r && typeof r === 'object' && isSub(r.subjectMode) && typeof r.score === 'number' && Number.isFinite(r.score) && r.score >= 0);
+};
+
 export function mergeMistakes(
   incoming: MistakeRecord[],
   existing: MistakeRecord[],
@@ -51,6 +75,7 @@ export function mergeMistakes(
   const seen = new Set<string>();
   const out: MistakeRecord[] = [];
   for (const m of [...incoming, ...existing]) {
+    if (!isValidMistake(m)) continue;
     const k = `${m.subjectMode}:${m.questionText}:${m.correctAnswer}`;
     if (seen.has(k)) continue;
     seen.add(k);
@@ -74,22 +99,35 @@ export interface LoadedShellData {
 export function loadShellData(platform: ShellPlatformAdapter): LoadedShellData {
   const st = platform.storage;
   const k = platform.storageKeys;
-  const legacy = k.legacyBest ? Number.parseInt(st.getItem(k.legacyBest) || '0', 10) || 0 : 0;
-  const bestMath = Number.parseInt(st.getItem(k.bestMath) || '', 10) || legacy;
-  const bestWord = Number.parseInt(st.getItem(k.bestWord) || '0', 10) || 0;
+  const legacy = k.legacyBest ? Math.max(0, Number.parseInt(st.getItem(k.legacyBest) || '0', 10) || 0) : 0;
+  const bestMath = Math.max(0, Number.parseInt(st.getItem(k.bestMath) || '', 10) || legacy);
+  const bestWord = Math.max(0, Number.parseInt(st.getItem(k.bestWord) || '0', 10) || 0);
+  const av = readJsonObj<AvatarConfig>(st.getItem(k.avatar), DEFAULT_AVATAR);
+  const tn = readJsonObj<GameTuning>(st.getItem(k.tuning), DEFAULT_TUNING);
+  const wt = readJsonObj<WordTuning>(st.getItem(k.wordTuning), DEFAULT_WORD_TUNING);
+  const ft = readJsonObj<GameFeelTuning>(st.getItem(k.feelTuning), DEFAULT_FEEL_TUNING);
   return {
     bestScores: { [SubjectMode.MATH]: bestMath, [SubjectMode.WORD]: bestWord },
-    avatar: readJsonObj<AvatarConfig>(st.getItem(k.avatar), DEFAULT_AVATAR),
-    tuning: readJsonObj<GameTuning>(st.getItem(k.tuning), DEFAULT_TUNING),
-    wordTuning: readJsonObj<WordTuning>(st.getItem(k.wordTuning), DEFAULT_WORD_TUNING),
-    feelTuning: readJsonObj<GameFeelTuning>(st.getItem(k.feelTuning), DEFAULT_FEEL_TUNING),
+    avatar: { head: str(av.head, DEFAULT_AVATAR.head), body: str(av.body, DEFAULT_AVATAR.body), legs: str(av.legs, DEFAULT_AVATAR.legs) },
+    tuning: {
+      operationFocus: pick(tn.operationFocus, OPS, DEFAULT_TUNING.operationFocus),
+      numberRange: pick(tn.numberRange, RANGES, DEFAULT_TUNING.numberRange),
+      allowRemainder: bool(tn.allowRemainder, DEFAULT_TUNING.allowRemainder),
+      allowNegative: bool(tn.allowNegative, DEFAULT_TUNING.allowNegative),
+    },
+    wordTuning: { allowCloze: bool(wt.allowCloze, DEFAULT_WORD_TUNING.allowCloze), directionMode: pick(wt.directionMode, WDIRS, DEFAULT_WORD_TUNING.directionMode) },
+    feelTuning: {
+      dropSpeed: pick(ft.dropSpeed, FEELS, DEFAULT_FEEL_TUNING.dropSpeed),
+      moveSpeed: pick(ft.moveSpeed, FEELS, DEFAULT_FEEL_TUNING.moveSpeed),
+      blockLoad: pick(ft.blockLoad, LOADS, DEFAULT_FEEL_TUNING.blockLoad),
+    },
     mistakeBook: {
-      [SubjectMode.MATH]: readJsonArr<MistakeRecord>(st.getItem(k.mistakesMath)),
-      [SubjectMode.WORD]: readJsonArr<MistakeRecord>(st.getItem(k.mistakesWord)),
+      [SubjectMode.MATH]: readJsonArr<unknown>(st.getItem(k.mistakesMath)).filter(isValidMistake),
+      [SubjectMode.WORD]: readJsonArr<unknown>(st.getItem(k.mistakesWord)).filter(isValidMistake),
     },
     timedRunHistory: {
-      [SubjectMode.MATH]: readJsonArr<TimedRunRecord>(st.getItem(k.timedRunsMath)),
-      [SubjectMode.WORD]: readJsonArr<TimedRunRecord>(st.getItem(k.timedRunsWord)),
+      [SubjectMode.MATH]: readJsonArr<unknown>(st.getItem(k.timedRunsMath)).filter(isValidTimedRun),
+      [SubjectMode.WORD]: readJsonArr<unknown>(st.getItem(k.timedRunsWord)).filter(isValidTimedRun),
     },
     progress: loadPlayerProgress(Math.max(bestMath, bestWord), st),
     muted: st.getItem(k.muted) === '1',

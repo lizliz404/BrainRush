@@ -91,7 +91,7 @@ export class RushShellController {
     const ch = parseChallengeParam(rawParam);
     if (!ch) return;
     this.state.rivalChallenge = ch;
-    this.selectSubject(ch.subjectMode);
+    if (this.state.gameState === GameState.MENU) this.selectSubject(ch.subjectMode);
     this.platform.telemetry('br_invite_open', {
       subject: ch.subjectMode,
       target_score: ch.targetScore,
@@ -129,24 +129,25 @@ export class RushShellController {
     this.platform.audio.setStreak(0);
     this.platform.audio.setLast5s(false);
     this.platform.audio.startBgm('game');
-
-    // Play screens + RushSimulation are a separate chunk on Web; when already in hand (WeChat or
-    // preloaded Web chunk) no await runs, so run start stays synchronous.
-    const play = this.screens.play ?? (await this.screens.ensurePlay());
-    if (runSeq !== this.startRunSeq) return;
-    const targetSubject = opts?.rival?.subjectMode ?? opts?.subject ?? this.state.subjectMode;
-    this.state.subjectMode = targetSubject;
-    const needsWord =
-      targetSubject === SubjectMode.WORD ||
-      (opts?.drill?.some((m) => m.subjectMode === SubjectMode.WORD) ?? false);
-
-    let wordProvider = this.platform.getWordProviderSync() ?? undefined;
-    if (needsWord && !wordProvider) {
-      this.state.loadingWordPack = true;
-      wordProvider = await this.platform.ensureWordProvider();
-      this.state.loadingWordPack = false;
+    let started = false;
+    try {
+      // Play screens + RushSimulation are a separate chunk on Web; when already in hand (WeChat or
+      // preloaded Web chunk) no await runs, so run start stays synchronous.
+      const play = this.screens.play ?? (await this.screens.ensurePlay());
       if (runSeq !== this.startRunSeq) return;
-    }
+      const targetSubject = opts?.rival?.subjectMode ?? opts?.subject ?? this.state.subjectMode;
+      this.state.subjectMode = targetSubject;
+      const needsWord =
+        targetSubject === SubjectMode.WORD ||
+        (opts?.drill?.some((m) => m.subjectMode === SubjectMode.WORD) ?? false);
+
+      let wordProvider = this.platform.getWordProviderSync() ?? undefined;
+      if (needsWord && !wordProvider) {
+        this.state.loadingWordPack = true;
+        wordProvider = await this.platform.ensureWordProvider();
+        this.state.loadingWordPack = false;
+        if (runSeq !== this.startRunSeq) return;
+      }
 
     this.state.playMode = mode;
     this.state.activeRivalRun = opts?.rival ?? null;
@@ -164,24 +165,14 @@ export class RushShellController {
     this.state.surpassBannerActive = false;
 
     const activeTuning =
-      mode === PlayMode.QUICK_60 || mode === PlayMode.DAILY_60
-        ? QUICK_60_MATH_TUNING
-        : this.state.tuning;
-
+      mode === PlayMode.QUICK_60 || mode === PlayMode.DAILY_60 ? QUICK_60_MATH_TUNING : this.state.tuning;
     const simConfig = {
-      difficulty: this.state.difficulty,
-      playMode: mode,
-      subjectMode: targetSubject,
-      tuning: activeTuning,
-      wordTuning: this.state.wordTuning,
-      feelTuning: this.state.feelTuning,
+      difficulty: this.state.difficulty, playMode: mode, subjectMode: targetSubject,
+      tuning: activeTuning, wordTuning: this.state.wordTuning, feelTuning: this.state.feelTuning,
       initialLives: DIFFICULTY_CONFIG[this.state.difficulty].lives,
       dailyDate: mode === PlayMode.DAILY_60 ? getLocalDateSeed() : undefined,
-      seedOverride: this.state.activeRivalRun?.seed,
-      mistakeQueue: this.drillQueue,
-      wordProvider,
-      masteryStorage: this.platform.storage,
-      masteryNowMs: this.platform.nowMs,
+      seedOverride: this.state.activeRivalRun?.seed, mistakeQueue: this.drillQueue,
+      wordProvider, masteryStorage: this.platform.storage, masteryNowMs: this.platform.nowMs,
     };
     if (!this.sim) {
       this.sim = new play.RushSimulation(simConfig, this.state.viewport.width, this.state.viewport.height);
@@ -189,6 +180,7 @@ export class RushShellController {
       this.sim.reset(simConfig, this.state.viewport.width, this.state.viewport.height);
     }
 
+    started = true;
     this.pendingRunStart = false;
     this.state.gameState = GameState.PLAYING;
     this.platform.audio.setBgmPaused(false);
@@ -197,17 +189,19 @@ export class RushShellController {
     this.platform.audio.startBgm('game');
     this.platform.setScreenReaderStatus?.(`${mode} ${targetSubject} started`);
     if (opts?.isRematch) {
-      this.platform.telemetry('br_rematch', {
-        mode,
-        subject: targetSubject,
-        is_rival: Boolean(this.state.activeRivalRun),
-      });
+      this.platform.telemetry('br_rematch', { mode, subject: targetSubject, is_rival: Boolean(this.state.activeRivalRun) });
     }
-    this.platform.telemetry('br_run_start', {
-      mode,
-      subject: targetSubject,
-      is_rival: Boolean(this.state.activeRivalRun),
-    });
+    this.platform.telemetry('br_run_start', { mode, subject: targetSubject, is_rival: Boolean(this.state.activeRivalRun) });
+    } finally {
+      if (runSeq === this.startRunSeq) {
+        this.pendingRunStart = false;
+        this.state.loadingWordPack = false;
+        if (!started) {
+          if (this.state.gameState === GameState.GAME_OVER) this.platform.audio.stopBgm();
+          else this.syncBgmToScreen();
+        }
+      }
+    }
   }
 
   public startMistakeDrill(subject: SubjectMode, mistakes: MistakeRecord[]): void {
@@ -226,6 +220,7 @@ export class RushShellController {
   public pause(): void {
     if (this.state.gameState === GameState.PLAYING) {
       this.state.gameState = GameState.PAUSED;
+      this.sim?.flushMastery();
       this.platform.audio.setBgmPaused(true);
       this.platform.setScreenReaderStatus?.(getShellCopy(this.state.lang).pausedTitle);
     }
@@ -241,6 +236,7 @@ export class RushShellController {
   public goMenu(): void {
     this.startRunSeq += 1;
     this.pendingRunStart = false;
+    this.sim?.flushMastery();
     this.platform.audio.startBgm('menu');
     this.state.gameState = GameState.MENU;
     this.state.surpassBannerActive = false;
@@ -556,8 +552,15 @@ export class RushShellController {
           onEquipWorld: (wid) => { this.selectWorld(wid); this.state.equippedUnlockKeys[`world:${wid}`] = true; },
           onEquipChar: (cid) => { this.selectHero(cid); this.state.equippedUnlockKeys[`char:${cid}`] = true; },
           onRescueAd: () => {
-            if (!this.platform.showRescueRewardedAd) return;
+            if (!this.platform.showRescueRewardedAd || this.state.rescueUsedThisRun) return;
+            const rescueSeq = this.startRunSeq;
             void this.platform.showRescueRewardedAd().then((rewarded) => {
+              if (
+                rescueSeq !== this.startRunSeq ||
+                this.state.gameState !== GameState.GAME_OVER ||
+                this.state.rescueUsedThisRun ||
+                this.sim !== sim
+              ) return;
               this.platform.telemetry('br_rescue_ad', { rewarded: rewarded ? 1 : 0 });
               if (rewarded) {
                 this.state.rescueUsedThisRun = true;
@@ -566,7 +569,7 @@ export class RushShellController {
                 this.state.gameState = GameState.PLAYING;
                 this.syncBgmToScreen();
               }
-            });
+            }).catch(() => {});
           },
           onMainMenu: () => this.goMenu(),
         }, ts);

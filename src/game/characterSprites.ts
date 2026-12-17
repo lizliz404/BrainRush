@@ -90,10 +90,12 @@ export const ROSTER_ANIM_META: Record<CharacterId, CharacterAnimDef> = {
 
 const VFX_COLLECTED = { row: 8, startCol: 0, frames: 6 };
 
-type SpriteLoaderFn = (onReady: (img: SpriteImageLike) => void) => SpriteImageLike | null;
+type SpriteLoaderFn = (onReady: (img: SpriteImageLike) => void, onError?: () => void) => SpriteImageLike | null;
 
 let atlasImage: SpriteImageLike | null = null;
 let atlasReady = false;
+let atlasLoading = false;
+let atlasFailed = false;
 let loaderFn: SpriteLoaderFn | null = null;
 const readyListeners: Array<() => void> = [];
 
@@ -105,10 +107,14 @@ const isImageReady = (img: SpriteImageLike | null): img is SpriteImageLike => {
 
 export const setSpriteImageLoader = (fn: SpriteLoaderFn): void => {
   loaderFn = fn;
+  atlasLoading = false;
+  atlasFailed = false;
 };
 
 export const setSpriteAtlasImage = (img: SpriteImageLike): void => {
   atlasImage = img;
+  atlasLoading = false;
+  atlasFailed = false;
   atlasReady = isImageReady(img);
   if (atlasReady) {
     while (readyListeners.length > 0) {
@@ -123,15 +129,29 @@ export const ensureCharactersAtlasLoaded = (onLoad?: () => void): SpriteImageLik
     return atlasImage;
   }
   if (onLoad) readyListeners.push(onLoad);
-  if (!atlasImage && loaderFn) {
-    atlasImage = loaderFn((loaded) => {
-      atlasImage = loaded;
-      atlasReady = true;
-      while (readyListeners.length > 0) {
-        readyListeners.shift()?.();
-      }
-    });
+  if (!atlasImage && !atlasLoading && !atlasFailed && loaderFn) {
+    atlasLoading = true;
+    atlasImage = loaderFn(
+      (loaded) => {
+        atlasLoading = false;
+        atlasFailed = false;
+        atlasImage = loaded;
+        atlasReady = isImageReady(loaded);
+        if (atlasReady) {
+          while (readyListeners.length > 0) {
+            readyListeners.shift()?.();
+          }
+        }
+      },
+      () => {
+        atlasLoading = false;
+        atlasFailed = true;
+        readyListeners.length = 0;
+      },
+    );
     if (isImageReady(atlasImage)) {
+      atlasLoading = false;
+      atlasFailed = false;
       atlasReady = true;
       while (readyListeners.length > 0) {
         readyListeners.shift()?.();

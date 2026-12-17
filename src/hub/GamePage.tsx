@@ -89,7 +89,7 @@ export function RushDirectPage({ game }: GamePageProps) {
       canonical={canonical}
       image={game.image}
       schema={gameSchema(game)}
-      themeColor="#F3F5FB"
+      themeColor="#070B18"
       viewport="width=device-width, initial-scale=1.0, viewport-fit=cover"
       markdownAlternate={gameMarkdownPath(game.slug)}
       inlineCss={rushBootCss}

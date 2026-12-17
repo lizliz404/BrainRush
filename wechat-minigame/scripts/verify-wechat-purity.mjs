@@ -109,6 +109,15 @@ if (releaseCn) {
   if (requiredCnTitle && !corpus.some((item) => item.text.includes(requiredCnTitle))) {
     failures.push(`CN release dist corpus must include registered title ${JSON.stringify(requiredCnTitle)}`);
   }
+  const gameJsPath = join(distDir, 'game.js');
+  if (existsSync(gameJsPath)) {
+    const gameJs = readFileSync(gameJsPath, 'utf8');
+    for (const deadEn of ['Solve fast.', 'Practice & Arena Feel', 'Sprint Complete']) {
+      if (gameJs.includes(deadEn)) {
+        failures.push(`CN release dist/game.js must tree-shake dead English copy ${JSON.stringify(deadEn)}`);
+      }
+    }
+  }
 }
 
 // Verify game.json & project.config.json

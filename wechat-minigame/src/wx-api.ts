@@ -49,7 +49,7 @@ export function createWxStorage(wxApi: WxApi): KeyValueStorage {
   return {
     getItem: (key: string) => {
       const value = storeFor(key).read();
-      return value.length > 0 ? value : null;
+      return typeof value === 'string' && value.length > 0 ? value : null;
     },
     setItem: (key: string, value: string) => {
       try {

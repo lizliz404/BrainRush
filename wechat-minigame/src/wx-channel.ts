@@ -165,10 +165,6 @@ export class WxChannelManager {
       this.rescueOfferedThisRun = true;
       this.telemetry.funnel('rescue_offer');
     }
-    if (!canOffer && this.rewardedAdUnitId && this.adGate.state === 'unavailable' && !this.rescueUnavailableNoticeShown) {
-      this.rescueUnavailableNoticeShown = true;
-      this.showUserNotice('复活广告暂时不可用');
-    }
     return canOffer;
   }
 
@@ -209,22 +205,25 @@ export class WxChannelManager {
   }
 
   public updateDefaultShare(input: SharePayloadInput): void {
-    const ch: RivalChallenge = {
-      subjectMode: input.subjectMode,
-      seed: input.seed,
-      targetScore: Math.max(1, input.score),
-      targetAccuracy: input.accuracy,
-      rivalCharId: input.charId,
-    };
-    const encoded = encodeChallengeParam(ch);
     const title =
       input.score > 0
         ? `我60秒答对${input.score}题(${input.grade}级)！敢来同题反超吗？`
         : `${input.appTitle} · 60秒口算极速PK，点开和我比一比`;
+    let query = '';
+    if (input.score > 0) {
+      const ch: RivalChallenge = {
+        subjectMode: input.subjectMode,
+        seed: input.seed,
+        targetScore: input.score,
+        targetAccuracy: input.accuracy,
+        rivalCharId: input.charId,
+      };
+      query = `ch=${encodeChallengeParam(ch)}`;
+    }
     this.latestSharePayload = {
       title,
       imageUrl: SHARE_IMAGE_5X4,
-      query: `ch=${encoded}`,
+      query,
     };
   }
 
