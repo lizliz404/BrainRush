@@ -25,6 +25,9 @@ export default defineConfig({
   esbuild: {
     legalComments: 'none',
   },
+  define: {
+    __WX_CN_RELEASE__: 'false',
+  },
   build: {
     outDir: 'dist/play/rush',
     copyPublicDir: false,

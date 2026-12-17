@@ -75,6 +75,7 @@ export function createWxAudio(wxApi: WxApi): ProceduralAudioCore {
   let audioContext: SynthAudioContextLike | null = null;
   let innerAudio: WxInnerAudioContext | null = null;
   let desiredBgm: BgmMode | null = null;
+  let desiredPaused = false;
   let lifecyclePaused = false;
   let rebuiltJustNow = false;
 
@@ -142,16 +143,23 @@ export function createWxAudio(wxApi: WxApi): ProceduralAudioCore {
 
   const startBgm = core.startBgm.bind(core);
   const stopBgm = core.stopBgm.bind(core);
+  const setBgmPaused = core.setBgmPaused.bind(core);
   const startTrackedBgm = (mode: BgmMode) => {
     startBgm(mode);
     desiredBgm = mode;
   };
   core.startBgm = (mode) => {
+    if (mode === 'menu') desiredPaused = false;
     startTrackedBgm(mode);
   };
   core.stopBgm = (immediate = false) => {
     desiredBgm = null;
+    desiredPaused = false;
     stopBgm(immediate);
+  };
+  core.setBgmPaused = (nextPaused: boolean) => {
+    desiredPaused = nextPaused;
+    setBgmPaused(nextPaused);
   };
 
   const rebuildIosContextIfNeeded = () => {
@@ -165,6 +173,10 @@ export function createWxAudio(wxApi: WxApi): ProceduralAudioCore {
   const lifecycle = attachAudioLifecycle(
     {
       unlock: () => {
+        if (core.isMuted()) {
+          rebuiltJustNow = false;
+          return;
+        }
         rebuildIosContextIfNeeded();
         core.unlock();
       },
@@ -179,6 +191,11 @@ export function createWxAudio(wxApi: WxApi): ProceduralAudioCore {
         }
       },
       resume: () => {
+        if (core.isMuted()) {
+          lifecyclePaused = false;
+          rebuiltJustNow = false;
+          return;
+        }
         rebuildIosContextIfNeeded();
         if (!rebuiltJustNow) {
           try {
@@ -189,8 +206,10 @@ export function createWxAudio(wxApi: WxApi): ProceduralAudioCore {
         }
         core.unlock();
         const bgmToResume = desiredBgm;
-        if ((lifecyclePaused || rebuiltJustNow) && bgmToResume && !core.isMuted()) {
+        if ((lifecyclePaused || rebuiltJustNow) && bgmToResume) {
+          if (desiredPaused) setBgmPaused(true);
           startTrackedBgm(bgmToResume);
+          if (desiredPaused) setBgmPaused(true);
         }
         lifecyclePaused = false;
         rebuiltJustNow = false;
@@ -204,6 +223,7 @@ export function createWxAudio(wxApi: WxApi): ProceduralAudioCore {
   core.dispose = () => {
     lifecycle.destroy();
     desiredBgm = null;
+    desiredPaused = false;
     audioContext = null;
     dispose();
   };

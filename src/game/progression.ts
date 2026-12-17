@@ -2,6 +2,8 @@ import { RivalChallenge, SubjectMode, WorldId } from '../../types';
 import { CharacterId, CHARACTER_ROSTER } from './constants';
 import { WORLD_ORDER } from './themes';
 
+declare const __WX_CN_RELEASE__: boolean | undefined;
+
 export interface PlayerProgress {
   totalSolved: number;
   totalMathSolved: number;
@@ -95,9 +97,9 @@ export const savePlayerProgress = (
 export const getWorldUnlockStatus = (worldId: WorldId, p: PlayerProgress): UnlockStatus => {
   switch (worldId) {
     case 'cosmic':
-      return { unlocked: true, progress: 1, target: 1, requirement: { en: 'Starter world', zh: '默认解锁' } };
+      return { unlocked: true, progress: 1, target: 1, requirement: { en: typeof __WX_CN_RELEASE__ !== 'undefined' && __WX_CN_RELEASE__ ? '' : 'Starter world', zh: '默认解锁' } };
     case 'espresso':
-      return { unlocked: true, progress: 1, target: 1, requirement: { en: 'Starter world', zh: '默认解锁' } };
+      return { unlocked: true, progress: 1, target: 1, requirement: { en: typeof __WX_CN_RELEASE__ !== 'undefined' && __WX_CN_RELEASE__ ? '' : 'Starter world', zh: '默认解锁' } };
     case 'paper': {
       const target = 10;
       const prog = Math.min(target, p.totalSolved);
@@ -105,7 +107,7 @@ export const getWorldUnlockStatus = (worldId: WorldId, p: PlayerProgress): Unloc
         unlocked: p.totalSolved >= target,
         progress: prog,
         target,
-        requirement: { en: 'Solve 10 questions', zh: '累计答对 10 题' },
+        requirement: { en: typeof __WX_CN_RELEASE__ !== 'undefined' && __WX_CN_RELEASE__ ? '' : 'Solve 10 questions', zh: '累计答对 10 题' },
       };
     }
     case 'neon': {
@@ -114,7 +116,7 @@ export const getWorldUnlockStatus = (worldId: WorldId, p: PlayerProgress): Unloc
         unlocked,
         progress: Math.min(8, p.bestStreak),
         target: 8,
-        requirement: { en: 'Reach 8× streak or 25 score', zh: '达成 8 连击或单局 25 分' },
+        requirement: { en: typeof __WX_CN_RELEASE__ !== 'undefined' && __WX_CN_RELEASE__ ? '' : 'Reach 8× streak or 25 score', zh: '达成 8 连击或单局 25 分' },
       };
     }
   }
@@ -123,16 +125,16 @@ export const getWorldUnlockStatus = (worldId: WorldId, p: PlayerProgress): Unloc
 export const getCharacterUnlockStatus = (charId: CharacterId, p: PlayerProgress): UnlockStatus => {
   switch (charId) {
     case 'ninja':
-      return { unlocked: true, progress: 1, target: 1, requirement: { en: 'Starter hero', zh: '初始角色' } };
+      return { unlocked: true, progress: 1, target: 1, requirement: { en: typeof __WX_CN_RELEASE__ !== 'undefined' && __WX_CN_RELEASE__ ? '' : 'Starter hero', zh: '初始角色' } };
     case 'runner':
-      return { unlocked: true, progress: 1, target: 1, requirement: { en: 'Starter hero', zh: '初始角色' } };
+      return { unlocked: true, progress: 1, target: 1, requirement: { en: typeof __WX_CN_RELEASE__ !== 'undefined' && __WX_CN_RELEASE__ ? '' : 'Starter hero', zh: '初始角色' } };
     case 'hero': {
       const target = 5;
       return {
         unlocked: p.bestStreak >= target,
         progress: Math.min(target, p.bestStreak),
         target,
-        requirement: { en: 'Reach 5× streak', zh: '达成 5 连击' },
+        requirement: { en: typeof __WX_CN_RELEASE__ !== 'undefined' && __WX_CN_RELEASE__ ? '' : 'Reach 5× streak', zh: '达成 5 连击' },
       };
     }
     case 'skater': {
@@ -141,7 +143,7 @@ export const getCharacterUnlockStatus = (charId: CharacterId, p: PlayerProgress)
         unlocked: p.totalSolved >= target,
         progress: Math.min(target, p.totalSolved),
         target,
-        requirement: { en: 'Solve 15 questions', zh: '累计答对 15 题' },
+        requirement: { en: typeof __WX_CN_RELEASE__ !== 'undefined' && __WX_CN_RELEASE__ ? '' : 'Solve 15 questions', zh: '累计答对 15 题' },
       };
     }
     case 'astronaut': {
@@ -150,7 +152,7 @@ export const getCharacterUnlockStatus = (charId: CharacterId, p: PlayerProgress)
         unlocked: p.completedTimedRuns >= target,
         progress: Math.min(target, p.completedTimedRuns),
         target,
-        requirement: { en: 'Finish a 60s Sprint', zh: '完成 1 局 60 秒冲刺' },
+        requirement: { en: typeof __WX_CN_RELEASE__ !== 'undefined' && __WX_CN_RELEASE__ ? '' : 'Finish a 60s Sprint', zh: '完成 1 局 60 秒冲刺' },
       };
     }
     case 'scientist': {
@@ -159,7 +161,7 @@ export const getCharacterUnlockStatus = (charId: CharacterId, p: PlayerProgress)
         unlocked: p.totalWordSolved >= target,
         progress: Math.min(target, p.totalWordSolved),
         target,
-        requirement: { en: 'Solve 5 Word Sprint questions', zh: '单词模式答对 5 题' },
+        requirement: { en: typeof __WX_CN_RELEASE__ !== 'undefined' && __WX_CN_RELEASE__ ? '' : 'Solve 5 Word Sprint questions', zh: '单词模式答对 5 题' },
       };
     }
     case 'robot': {
@@ -168,7 +170,7 @@ export const getCharacterUnlockStatus = (charId: CharacterId, p: PlayerProgress)
         unlocked: p.bestStreak >= target,
         progress: Math.min(target, p.bestStreak),
         target,
-        requirement: { en: 'Trigger 10× FEVER', zh: '触发 10 连击狂热' },
+        requirement: { en: typeof __WX_CN_RELEASE__ !== 'undefined' && __WX_CN_RELEASE__ ? '' : 'Trigger 10× FEVER', zh: '触发 10 连击狂热' },
       };
     }
     case 'boss': {
@@ -177,7 +179,7 @@ export const getCharacterUnlockStatus = (charId: CharacterId, p: PlayerProgress)
         unlocked,
         progress: unlocked ? 1 : 0,
         target: 1,
-        requirement: { en: 'Finish Daily 60s or beat a rival', zh: '完成每日挑战或击败好友' },
+        requirement: { en: typeof __WX_CN_RELEASE__ !== 'undefined' && __WX_CN_RELEASE__ ? '' : 'Finish Daily 60s or beat a rival', zh: '完成每日挑战或击败好友' },
       };
     }
   }
@@ -262,7 +264,7 @@ export const computeRunRank = (score: number, accuracy: number): RunRank => {
     return {
       grade: 'S+',
       color: '#FACC15',
-      label: { en: 'GRANDMASTER', zh: '超神手速' },
+      label: { en: typeof __WX_CN_RELEASE__ !== 'undefined' && __WX_CN_RELEASE__ ? '' : 'GRANDMASTER', zh: '超神手速' },
       nextGrade: null,
       gapToNext: 0,
     };
@@ -271,7 +273,7 @@ export const computeRunRank = (score: number, accuracy: number): RunRank => {
     return {
       grade: 'S',
       color: '#38BDF8',
-      label: { en: 'SPEED DEMON', zh: '闪电大脑' },
+      label: { en: typeof __WX_CN_RELEASE__ !== 'undefined' && __WX_CN_RELEASE__ ? '' : 'SPEED DEMON', zh: '闪电大脑' },
       nextGrade: 'S+',
       gapToNext: Math.max(1, 40 - score),
     };
@@ -280,7 +282,7 @@ export const computeRunRank = (score: number, accuracy: number): RunRank => {
     return {
       grade: 'A',
       color: '#34D399',
-      label: { en: 'SHARP RUNNER', zh: '极速新星' },
+      label: { en: typeof __WX_CN_RELEASE__ !== 'undefined' && __WX_CN_RELEASE__ ? '' : 'SHARP RUNNER', zh: '极速新星' },
       nextGrade: 'S',
       gapToNext: 30 - score,
     };
@@ -289,7 +291,7 @@ export const computeRunRank = (score: number, accuracy: number): RunRank => {
     return {
       grade: 'B',
       color: '#A78BFA',
-      label: { en: 'WARMING UP', zh: '渐入佳境' },
+      label: { en: typeof __WX_CN_RELEASE__ !== 'undefined' && __WX_CN_RELEASE__ ? '' : 'WARMING UP', zh: '渐入佳境' },
       nextGrade: 'A',
       gapToNext: 20 - score,
     };
@@ -297,7 +299,7 @@ export const computeRunRank = (score: number, accuracy: number): RunRank => {
   return {
     grade: 'C',
     color: '#94A3B8',
-    label: { en: 'FIRST SPRINT', zh: '热身起步' },
+    label: { en: typeof __WX_CN_RELEASE__ !== 'undefined' && __WX_CN_RELEASE__ ? '' : 'FIRST SPRINT', zh: '热身起步' },
     nextGrade: 'B',
     gapToNext: Math.max(1, 10 - score),
   };

@@ -65,8 +65,17 @@ const args = process.argv.slice(2);
 const dryRun = args.includes('--dry-run');
 const preview = args.includes('--preview');
 const appTitle = String(wechatConfig.cnRequiredTitle || wechatConfig.title || '').trim();
+const configVersion = String(wechatConfig.version || '').trim();
+if (!configVersion) {
+  console.error('upload failed: wechat.config.json must declare non-empty "version".');
+  process.exit(1);
+}
 const appId = (envVal('WX_APPID') || '').trim();
-const version = (parseFlagValue(args, '--version') || envVal('WX_VERSION') || '1.0.1').trim();
+const version = (parseFlagValue(args, '--version') || envVal('WX_VERSION') || configVersion).trim();
+if (!version) {
+  console.error('upload failed: version must not be empty.');
+  process.exit(1);
+}
 const desc = (parseFlagValue(args, '--desc') || envVal('WX_DESC') || `${appTitle} v${version} CN release`).trim();
 const qrcodeOut = parseFlagValue(args, '--qrcode-out') || envVal('WX_QRCODE_OUT');
 
@@ -87,9 +96,11 @@ if (!dryRun) {
   }
 }
 
+const repoRoot = resolve(appRoot, '..');
 const childEnv = {
   ...process.env,
   WX_RELEASE_CN: '1',
+  WX_VERSION: version,
   ...(appId ? { WX_APPID: appId } : {}),
   ...(rewardedAdId ? { WX_REWARDED_AD_ID: rewardedAdId } : {}),
 };
@@ -100,6 +111,8 @@ execFileSync(process.execPath, [join(scriptDir, 'verify-wechat-purity.mjs'), '--
   env: childEnv,
   stdio: 'inherit',
 });
+execFileSync('npm', ['run', 'check'], { cwd: repoRoot, env: childEnv, stdio: 'inherit' });
+execFileSync('npm', ['run', 'test:wechat'], { cwd: repoRoot, env: childEnv, stdio: 'inherit' });
 
 const projectConfig = {
   appid: resolvedAppId,

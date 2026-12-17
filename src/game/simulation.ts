@@ -583,6 +583,7 @@ export class RushSimulation {
   private masteryStorage: KeyValueStorage = createMemoryStorage();
   private masteryState: MasteryState = createEmptyMasteryState();
   private masteryBaseNowMs = 0;
+  private masteryDirty = false;
   private injectedItemKeysThisRun = new Set<string>();
   private currentWordDifficulty: Difficulty = Difficulty.NORMAL;
 
@@ -592,6 +593,7 @@ export class RushSimulation {
   }
 
   public reset(config: SimConfig, viewportW = 1280, viewportH = 720): void {
+    this.flushMastery();
     this.config = config;
     this.score = 0;
     this.lives = config.initialLives;
@@ -654,6 +656,7 @@ export class RushSimulation {
     }
     this.masteryBaseNowMs = config.masteryNowMs ? config.masteryNowMs() : Date.now();
     this.masteryState = loadMasteryState(this.masteryStorage);
+    this.masteryDirty = false;
     this.injectedItemKeysThisRun.clear();
     this.currentPacingPlan = null;
     this.currentWordDifficulty = config.difficulty;
@@ -726,6 +729,12 @@ export class RushSimulation {
     return this.masteryState;
   }
 
+  public flushMastery(): void {
+    if (!this.masteryDirty) return;
+    this.masteryDirty = false;
+    saveMasteryState(this.masteryState, this.masteryStorage);
+  }
+
   private get isFairnessSeeded(): boolean {
     return this.config.playMode === PlayMode.DAILY_60 || Boolean(this.config.seedOverride);
   }
@@ -769,7 +778,7 @@ export class RushSimulation {
       kind,
       gradeBand,
     });
-    saveMasteryState(this.masteryState, this.masteryStorage);
+    this.masteryDirty = true;
   }
 
   private getBaseDropSpeedPctPerSec(): number {
@@ -1093,6 +1102,7 @@ export class RushSimulation {
         this.ended = true;
         this.endReason = 'time';
         this.blocks = [];
+        this.flushMastery();
         events.push({ type: 'gameover', finalScore: this.score, reason: 'time' });
         return events;
       }
@@ -1310,6 +1320,7 @@ export class RushSimulation {
         this.blocks = [];
         const spawned = this.spawnNextWave(viewportW, viewportH);
         if (!spawned) {
+          this.flushMastery();
           events.push({ type: 'gameover', finalScore: this.score, reason: 'drill' });
         }
       } else {
@@ -1358,6 +1369,7 @@ export class RushSimulation {
             this.ended = true;
             this.endReason = 'lives';
             this.blocks = [];
+            this.flushMastery();
             events.push({ type: 'gameover', finalScore: this.score, reason: 'lives' });
             return events;
           }
@@ -1403,6 +1415,7 @@ export class RushSimulation {
         if (this.lives <= 0) {
           this.ended = true;
           this.endReason = 'lives';
+          this.flushMastery();
           events.push({ type: 'gameover', finalScore: this.score, reason: 'lives' });
           return events;
         }

@@ -1,13 +1,17 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import vm from 'node:vm';
 import { createWxStorage } from '../src/wx-api';
 import { createWxAudio } from '../src/wx-audio';
 import { WxChannelManager } from '../src/wx-channel';
 import type { WxApi, WxRewardedVideoAd } from '../src/wx-env';
-import { deterministicSample } from '../src/wechat-kit/runtime/index.js';
+import { deterministicSample, RewardedAdGate } from '../src/wechat-kit/runtime/index.js';
 import { verifyAudioStructure } from '../../scripts/verify-audio-structure';
+
+const req = createRequire(import.meta.url);
+const esbuild = req('esbuild') as typeof import('esbuild');
 
 function makeMockCtx() {
   const texts: string[] = [];
@@ -550,17 +554,27 @@ console.log('✓ adGate distinguishes completed, closed_early, and no_fill with 
 }
 
 // 2. Test compiled dist/game.js (Zero-DOM runtime boot, Rival ?ch= launch, no GameClub native chrome, Share, Cloud score!)
-function runCompiledGame(launchQuery: Record<string, string>, options: { withAudio?: boolean } = {}) {
-  const gameCode = readFileSync(resolve('wechat-minigame/dist/game.js'), 'utf8');
+function runCompiledGame(
+  launchQuery: Record<string, string>,
+  options: {
+    withAudio?: boolean;
+    gameCode?: string;
+    deferImageLoad?: boolean;
+    rewardedAd?: WxRewardedVideoAd;
+    initialKv?: Record<string, string>;
+  } = {},
+) {
+  const gameCode = options.gameCode ?? readFileSync(resolve('wechat-minigame/dist/game.js'), 'utf8');
   const { ctx, texts, textRuns } = makeMockCtx();
   const audioMock = makeAudioContextMock();
   const mainCanvas = { width: 0, height: 0, getContext: () => ctx };
   const sharedCanvas = { width: 320, height: 44, getContext: () => ctx };
 
-  const kv = new Map<string, string>([['br_wx_pid', 'playerxxx']]);
+  const kv = new Map<string, string>([['br_wx_pid', 'playerxxx'], ...Object.entries(options.initialKv ?? {})]);
   const reportedEvents: string[] = [];
   const cloudWrites: unknown[] = [];
   const openDataMsgs: unknown[] = [];
+  const toasts: string[] = [];
   const gameClubButtons: Array<{ options: Record<string, unknown>; shown: boolean; destroyed: boolean }> = [];
   let shareMenuCalled = false;
   let sharedPayload: Record<string, unknown> | null = null;
@@ -569,14 +583,26 @@ function runCompiledGame(launchQuery: Record<string, string>, options: { withAud
   let onTouchMoveCb: ((e: unknown) => void) | null = null;
   let onTouchEndCb: (() => void) | null = null;
   let onKeyDownCb: ((e: { code?: string }) => void) | null = null;
+  const onShowCbs: Array<(res: unknown) => void> = [];
+  const onHideCbs: Array<() => void> = [];
+  let createImageCalls = 0;
+  let lastImage: { src: string; width: number; height: number; onload: (() => void) | null; onerror: ((err: unknown) => void) | null } | null = null;
 
   let readFileCalls = 0;
   const sandbox = {
     wx: {
       createCanvas: () => mainCanvas,
       createImage: () => {
-        const img = { src: '', width: 1728, height: 432, onload: null as (() => void) | null, onerror: null };
-        setImmediate(() => img.onload?.());
+        createImageCalls += 1;
+        const img = {
+          src: '',
+          width: options.deferImageLoad ? 0 : 1728,
+          height: options.deferImageLoad ? 0 : 432,
+          onload: null as (() => void) | null,
+          onerror: null as ((err: unknown) => void) | null,
+        };
+        lastImage = img;
+        if (!options.deferImageLoad) setImmediate(() => img.onload?.());
         return img;
       },
       getFileSystemManager: () => ({
@@ -592,6 +618,7 @@ function runCompiledGame(launchQuery: Record<string, string>, options: { withAud
         },
       }),
       ...(options.withAudio ? { createWebAudioContext: () => audioMock.createCtx() } : {}),
+      ...(options.rewardedAd ? { createRewardedVideoAd: () => options.rewardedAd } : {}),
       getWindowInfo: () => ({
         windowWidth: 390,
         windowHeight: 844,
@@ -604,9 +631,9 @@ function runCompiledGame(launchQuery: Record<string, string>, options: { withAud
       getAppBaseInfo: () => ({ language: 'zh_CN', SDKVersion: '3.7.0', version: '1.0.1' }),
       getMenuButtonBoundingClientRect: () => ({ left: 286, top: 48, right: 374, bottom: 80, width: 88, height: 32 }),
       getLaunchOptionsSync: () => ({ scene: 1007, query: launchQuery, shareTicket: 'grp-1' }),
-      onShow: () => {},
+      onShow: (cb: (res: unknown) => void) => { onShowCbs.push(cb); },
       offShow: () => {},
-      onHide: () => {},
+      onHide: (cb: () => void) => { onHideCbs.push(cb); },
       offHide: () => {},
       onError: () => {},
       offError: () => {},
@@ -631,6 +658,7 @@ function runCompiledGame(launchQuery: Record<string, string>, options: { withAud
       setStorageSync: (k: string, v: string) => kv.set(k, String(v)),
       removeStorageSync: (k: string) => kv.delete(k),
       vibrateShort: () => {},
+      showToast: (opts: { title: string }) => toasts.push(opts.title),
       showShareMenu: () => {
         shareMenuCalled = true;
       },
@@ -699,7 +727,26 @@ function runCompiledGame(launchQuery: Record<string, string>, options: { withAud
     shareMenuCalled,
     sharedPayload,
     audioMock,
+    kv,
+    toasts,
     getReadFileCalls: () => readFileCalls,
+    getCreateImageCalls: () => createImageCalls,
+    triggerImageLoad: () => {
+      if (lastImage) {
+        lastImage.width = 1728;
+        lastImage.height = 432;
+        lastImage.onload?.();
+      }
+    },
+    triggerImageError: () => {
+      lastImage?.onerror?.(new Error('decode error'));
+    },
+    triggerShow: (res: unknown = { scene: 1007, query: {} }) => {
+      for (const cb of onShowCbs) cb(res);
+    },
+    triggerHide: () => {
+      for (const cb of onHideCbs) cb();
+    },
     rafCb: () => {
       assert.ok(rafCb, 'game.js must schedule requestAnimationFrame');
       return rafCb;
@@ -876,6 +923,203 @@ function runCompiledGame(launchQuery: Record<string, string>, options: { withAud
   const wordPrompt = game.textRuns.find((r) => r.y < 220 && /[a-zA-Z\u4e00-\u9fff]/.test(r.text) && !r.text.includes('分'));
   assert.ok(wordPrompt && wordPrompt.text.trim().length > 0, 'WeChat Word + DEVIL mode must unpack vocab.bin and render question');
   console.log('✓ WeChat compiled game.js Word + DEVIL mode & vocab.bin decompression verified');
+}
+
+// 3. Hardening regressions: single wx.createImage(), corrupt storage guard, 0-score share, adGate timeout/reset, audio pause/mute, openData race, and GAME_OVER -> Rescue Ad -> Pause -> Restart + stale rescue ignore
+{
+  // (a) Single wx.createImage() call across many frames even before onload & after onerror
+  const game = runCompiledGame({}, { deferImageLoad: true });
+  for (let i = 0; i < 15; i += 1) game.step(100 + i * 16);
+  assert.equal(game.getCreateImageCalls(), 1, 'wx.createImage() must be called only once before onload');
+  game.triggerImageError();
+  for (let i = 15; i < 25; i += 1) game.step(100 + i * 16);
+  assert.equal(game.getCreateImageCalls(), 1, 'wx.createImage() must not storm after onerror');
+
+  // Corrupt feelTuning storage must never crash or produce NaN
+  const corruptGame = runCompiledGame({}, {
+    initialKv: {
+      br_wxv1_br_wx_feel_tuning: JSON.stringify({ v: 1, data: JSON.stringify({ dropSpeed: 'bogus', moveSpeed: 'invalid', blockLoad: 'huge' }) }),
+      br_wxv1_br_wx_mistakes_math: JSON.stringify({ v: 1, data: JSON.stringify([null, { bad: 1 }]) }),
+    },
+  });
+  corruptGame.step(100);
+  corruptGame.pressSpace();
+  corruptGame.step(116);
+  corruptGame.step(132);
+  console.log('✓ Single wx.createImage() & corrupt storage deserialization verified');
+}
+
+{
+  // 0-score share query must omit ch= and canOfferRescueAd() must never showToast
+  const base = makeStorageWx();
+  const wxApi = base.wxApi;
+  (wxApi as { createRewardedVideoAd?: (opts: { adUnitId: string }) => WxRewardedVideoAd }).createRewardedVideoAd = () => {
+    throw new Error('ad init error');
+  };
+  const manager = new WxChannelManager(wxApi, createWxStorage(wxApi), '速算狂飙', 'adunit-test', 1);
+  assert.equal(manager.canOfferRescueAd(), false);
+  assert.equal(base.toasts.length, 0, 'canOfferRescueAd() must be toast-free');
+
+  let shared: { query?: string } | null = null;
+  const shareWx = {
+    ...base.wxApi,
+    onShareAppMessage: (cb: () => { query?: string }) => { shared = cb(); },
+  } as unknown as WxApi;
+  const mgr2 = new WxChannelManager(shareWx, createWxStorage(shareWx), '速算狂飙', '', 1);
+  mgr2.updateDefaultShare({ subjectMode: 'MATH' as never, seed: 's1', score: 0, accuracy: 100, grade: 'C', charId: 'ninja', appTitle: '速算狂飙' });
+  assert.equal(shared?.query, '', '0-score share must omit ch= query');
+
+  // adGate resetRun() clears stuck loading state & timeoutMs rescues hung load()
+  let neverResolves = true;
+  const hungAd: WxRewardedVideoAd = {
+    load: () => (neverResolves ? new Promise<void>(() => {}) : Promise.resolve()),
+    show: async () => {},
+    onClose: (cb) => { setImmediate(() => cb({ isEnded: true })); },
+    onError: () => {},
+  };
+  const gate = new RewardedAdGate({ createRewardedVideoAd: () => hungAd } as never, { adUnitId: 'adunit-test', timeoutMs: 25, cooldownMs: 0 });
+  const hungPromise = gate.show();
+  assert.equal(gate.state, 'loading');
+  gate.resetRun();
+  assert.equal(gate.state, 'idle', 'resetRun() must clear stuck loading state');
+  neverResolves = false;
+  const resAfterReset = await gate.show();
+  assert.equal(resAfterReset.rewarded, true);
+  const hungResult = await hungPromise;
+  assert.equal(hungResult.rewarded, false);
+  console.log('✓ 0-score share, side-effect-free canOfferRescueAd(), and adGate reset/timeout verified');
+}
+
+{
+  // wx-audio onHide -> onShow while PAUSED keeps BGM paused; muted onShow does not wedge rebuiltJustNow
+  const iosMock = makeAudioContextMock();
+  const iosEnv = makeLifecycleWx(iosMock, { platform: 'ios', system: 'iOS 18.0', isHighPerformanceMode: true });
+  const iosAudio = createWxAudio(iosEnv.wxApi);
+  iosAudio.startBgm('game');
+  await new Promise((r) => setTimeout(r, 0));
+  iosAudio.setBgmPaused(true);
+  iosEnv.fire('Hide');
+  iosEnv.fire('Show');
+  await new Promise((r) => setTimeout(r, 0));
+  const lastFilter = iosMock.ctx.filters[iosMock.ctx.filters.length - 1];
+  const lastBedGain = iosMock.ctx.gains.filter((g) => g.gain.value === 0.42);
+  assert.equal(lastFilter.frequency.value, 750, 'onShow while PAUSED must keep 750 Hz paused lowpass');
+  assert.ok(lastBedGain.length > 0, 'onShow while PAUSED must keep 0.42 paused bedGain');
+
+  iosAudio.setMuted(true);
+  iosEnv.fire('Hide');
+  iosEnv.fire('Show');
+  iosAudio.setMuted(false);
+  iosAudio.startBgm('menu');
+  await new Promise((r) => setTimeout(r, 0));
+  iosAudio.dispose();
+
+  // openDataContext async sequence guard & missing getGroupCloudStorage fallback
+  const odCode = readFileSync(resolve('wechat-minigame/dist/openDataContext/index.js'), 'utf8');
+  const { ctx, texts } = makeMockCtx();
+  const sharedCanvas = { width: 320, height: 320, getContext: () => ctx };
+  let onMsgCb: ((msg: Record<string, unknown>) => void) | null = null;
+  let pendingFriendSuccess: ((res: { data: unknown[] }) => void) | null = null;
+  vm.runInNewContext(odCode, {
+    wx: {
+      getSharedCanvas: () => sharedCanvas,
+      onMessage: (cb: (msg: Record<string, unknown>) => void) => { onMsgCb = cb; },
+      getFriendCloudStorage: (opts: { success?: (res: { data: unknown[] }) => void }) => { pendingFriendSuccess = opts.success ?? null; },
+    },
+    console,
+  });
+  onMsgCb!({ type: 'group', shareTicket: 'tk', width: 320, height: 320, selfScore: 10 });
+  onMsgCb!({ type: 'clear', width: 320, height: 320 });
+  texts.length = 0;
+  pendingFriendSuccess?.({ data: [{ nickname: '滞后数据', KVDataList: [{ key: 'br_best', value: '{"wxgame":{"score":99}}' }] }] });
+  assert.equal(texts.length, 0, 'stale openData callback after clear must not draw');
+  onMsgCb!({ type: 'group', shareTicket: 'tk', width: 320, height: 320, selfScore: 10 });
+  pendingFriendSuccess?.({ data: [{ nickname: '好友兜底', KVDataList: [{ key: 'br_best', value: '{"wxgame":{"score":50}}' }] }] });
+  assert.ok(texts.includes('好友排行榜') && texts.includes('好友兜底'), 'missing getGroupCloudStorage must fall back to friend leaderboard');
+  console.log('✓ wx-audio pause/mute lifecycle & openDataContext sequence/fallback verified');
+}
+
+{
+  // (b) Compiled bundle driven through GAME_OVER -> Rescue Ad grant -> Pause -> Restart & (c) Stale Rescue Ad resolve ignored
+  const adBundle = esbuild.buildSync({
+    entryPoints: [resolve('wechat-minigame/src/main.ts')],
+    bundle: true,
+    write: false,
+    charset: 'utf8',
+    platform: 'neutral',
+    mainFields: ['module', 'main'],
+    conditions: ['import', 'module', 'default'],
+    format: 'cjs',
+    target: 'es2019',
+    minify: true,
+    define: {
+      'process.env.NODE_ENV': '"production"',
+      __WX_CN_RELEASE__: 'true',
+      __WX_APP_TITLE__: '"速算狂飙"',
+      __WX_REWARDED_AD_ID__: '"adunit-test"',
+      __WX_APP_VERSION__: '"1.0.4"',
+      __WX_TELEMETRY_SAMPLE_RATE__: '1',
+    },
+  });
+  const adGameCode = adBundle.outputFiles[0].text;
+  let resolveAdClose: ((res?: { isEnded?: boolean }) => void) | null = null;
+  let autoClose = true;
+  const rescueAd: WxRewardedVideoAd = {
+    load: async () => {},
+    show: async () => {
+      if (autoClose) setImmediate(() => resolveAdClose?.({ isEnded: true }));
+    },
+    onClose: (cb) => { resolveAdClose = cb; },
+    onError: () => {},
+  };
+
+  const game = runCompiledGame({}, { gameCode: adGameCode, rewardedAd: rescueAd });
+  const latest = (text: string) => game.textRuns.filter((run) => run.text === text).slice(-1)[0];
+  let ts = 100;
+  game.step(ts);
+  game.pressSpace();
+  for (let i = 0; i < 1205; i += 1) {
+    ts += 50;
+    game.step(ts);
+  }
+  assert.ok(latest('本局结算'), '60s run must reach GAME_OVER');
+  const rescueBtn = latest('▶ 看视频 +15 秒加时冲刺');
+  assert.ok(rescueBtn, 'GAME_OVER must offer Rescue Ad button');
+  game.tap(rescueBtn.x, rescueBtn.y);
+  await new Promise((r) => setTimeout(r, 15));
+  ts += 16;
+  game.step(ts);
+  game.pressKey('Escape');
+  ts += 16;
+  game.step(ts);
+  const restartBtn = latest('重开本局');
+  assert.ok(restartBtn, 'Rescue Ad grant -> Escape must enter PAUSED with 重开本局');
+  game.tap(restartBtn.x, restartBtn.y);
+  ts += 16;
+  game.step(ts);
+  assert.ok(game.reportedEvents.filter((e) => e === 'run_start').length >= 2, 'Restart after Pause must start a fresh run');
+
+  // (c) Stale Rescue Ad resolve after leaving Game Over must be ignored
+  for (let i = 0; i < 1205; i += 1) {
+    ts += 50;
+    game.step(ts);
+  }
+  const rescueBtn2 = latest('▶ 看视频 +15 秒加时冲刺');
+  assert.ok(rescueBtn2, 'Fresh run GAME_OVER must offer Rescue Ad again');
+  autoClose = false;
+  game.tap(rescueBtn2.x, rescueBtn2.y);
+  await new Promise((r) => setTimeout(r, 5));
+  const menuBtn = latest('返回主页')!;
+  game.tap(menuBtn.x, menuBtn.y);
+  ts += 16;
+  game.step(ts);
+  const menuMarker = game.texts.length;
+  resolveAdClose?.({ isEnded: true });
+  await new Promise((r) => setTimeout(r, 10));
+  ts += 16;
+  game.step(ts);
+  assert.ok(game.texts.slice(menuMarker).includes('开始 60 秒冲刺'), 'Stale Rescue Ad resolve after leaving Game Over must keep player on Menu');
+  console.log('✓ Compiled bundle GAME_OVER -> Rescue Ad -> Pause -> Restart & stale Rescue Ad guard verified');
 }
 
 console.log('WeChat Mini-Game smoke tests passed.');

@@ -1,5 +1,6 @@
 {
   "slug": "brainrush",
+  "version": "1.0.4",
   "title": "速算狂飙",
   "cnRequiredTitle": "速算狂飙",
   "cnForbiddenStrings": ["Brain Rush", "头脑冲刺", "脑速狂飙"],

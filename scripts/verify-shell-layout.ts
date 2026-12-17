@@ -409,6 +409,7 @@ console.log('✓ end card fits, one primary row of tappable actions, no poster b
       'diff-devil',
       'start-primary',
       'dock-toggle',
+      ...(opts.wechat ? ['top-rank', 'top-mute', 'top-tune'] : []),
     ];
     const hits = requiredIds.map((id) => {
       const hit = registry.findById(id);
@@ -418,6 +419,12 @@ console.log('✓ end card fits, one primary row of tappable actions, no poster b
       assert.ok(hit.y + hit.h <= height + 0.5, `${label} ${id} overflows bottom edge`);
       return hit;
     });
+    if (opts.wechat) {
+      for (const topId of ['top-rank', 'top-mute', 'top-tune']) {
+        const hit = registry.findById(topId)!;
+        assert.ok(hit.h >= 44, `${label} ${topId} touch target must be >= 44px (got ${hit.h})`);
+      }
+    }
     assert.equal(registry.findById('diff-roller'), null, `${label} must not render old diff-roller`);
     const cta = registry.findById('start-primary')!;
     const dock = registry.findById('dock-toggle')!;
@@ -454,4 +461,32 @@ console.log('✓ end card fits, one primary row of tappable actions, no poster b
   assertMenuLayout('desktop 1280x800 zh', 1280, 800, { lang: 'zh' });
   assertMenuLayout('desktop 1280x800 en +rival', 1280, 800, { lang: 'en', rival: true });
   console.log('✓ Guiding-Companion menu + 3D stage verified across 390x844, 390x700, WeChat capsule, and 1280x800');
+}
+
+{
+  // Rank modal buttons must meet >= 44px touch target requirement
+  const reg = new HitRegistry();
+  renderRankModal(createStub(), reg, view(390, 844, { rankModalOpen: true }), platform, {
+    onCloseRankModal: () => {},
+    onShareGroupRank: () => {},
+  });
+  for (const id of ['share-group-rank', 'close-rank']) {
+    const hit = reg.findById(id);
+    assert.ok(hit && hit.h >= 44, `${id} touch target must be >= 44px`);
+  }
+
+  // MISTAKE_DRILL Game Over with remaining sessionMistakes must not claim 错题清零
+  texts.length = 0;
+  const drillReg = new HitRegistry();
+  renderGameOverModal(
+    createStub(),
+    drillReg,
+    view(390, 844, { playMode: PlayMode.MISTAKE_DRILL, endReason: 'drill', sessionMistakes: [mistake(1)] }),
+    snap,
+    platform,
+    actions,
+    0,
+  );
+  assert.equal(texts.includes('错题清零'), false, 'MISTAKE_DRILL with sessionMistakes must not display 错题清零');
+  console.log('✓ Rank modal 44px touch targets & MISTAKE_DRILL heading verified');
 }

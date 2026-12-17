@@ -6,6 +6,8 @@
 
 import type { ShellLang } from './types';
 
+declare const __WX_CN_RELEASE__: boolean | undefined;
+
 export interface ShellCopy {
   tagline: string;
   bestLabel: (n: number) => string;
@@ -20,6 +22,7 @@ export interface ShellCopy {
   startClassic: string;
   cueFirstTime: string;
   cueQuick60: string;
+  cueQuick60Wechat: string;
   cueDaily60: string;
   cueClassic: (lives: number) => string;
   hintTouchWave1: string;
@@ -51,7 +54,10 @@ export interface ShellCopy {
   dataCleared: string;
 }
 
-const EN_COPY: ShellCopy = {
+const EN_COPY: ShellCopy | null =
+  typeof __WX_CN_RELEASE__ !== 'undefined' && __WX_CN_RELEASE__
+    ? null
+    : {
   tagline: 'Solve fast. Catch faster.',
   bestLabel: (n) => `Best: ${n} solved`,
   mathBtn: 'Math',
@@ -65,6 +71,7 @@ const EN_COPY: ShellCopy = {
   startClassic: 'Start Classic Run',
   cueFirstTime: 'Pick options below & hit Start · catch right answers',
   cueQuick60: '60s unlimited lives · mistakes saved automatically',
+  cueQuick60Wechat: '60s unlimited lives · review mistakes after the run',
   cueDaily60: 'Same daily set for everyone · compare every day',
   cueClassic: (lives) => `${lives} lives · custom math topics apply in Settings`,
   hintTouchWave1: 'Tap a lane below to catch · tap again to drop',
@@ -109,6 +116,7 @@ const ZH_COPY: ShellCopy = {
   startClassic: '开始经典闯关',
   cueFirstTime: '选好选项点下方开始 · 左右接住正确答案',
   cueQuick60: '60 秒不扣命，错题自动记入错题本',
+  cueQuick60Wechat: '60 秒不扣命，错题自动记录，局末一键复仇',
   cueDaily60: '全员今日同题 · 每天可对比进步',
   cueClassic: (lives) => `${lives} 条命稳打 · 支持设置里自定义题型`,
   hintTouchWave1: '点下方轨道移动接答案 · 再点脚下加速',
@@ -140,5 +148,6 @@ const ZH_COPY: ShellCopy = {
 };
 
 export function getShellCopy(lang: ShellLang): ShellCopy {
-  return lang === 'zh' ? ZH_COPY : EN_COPY;
+  if (typeof __WX_CN_RELEASE__ !== 'undefined' && __WX_CN_RELEASE__) return ZH_COPY;
+  return lang === 'zh' || !EN_COPY ? ZH_COPY : EN_COPY;
 }

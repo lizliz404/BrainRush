@@ -503,7 +503,7 @@ export class ProceduralAudioCore {
     try {
       const prevMode = this.bgm;
       this.bgm = mode;
-      if (mode === 'menu' || prevMode !== 'game') {
+      if (mode === 'menu' || prevMode === 'menu') {
         this.paused = false;
         this.streak = 0;
         this.last5s = false;
