@@ -208,6 +208,10 @@ const isImmutableAssetPath = (pathname: string) =>
 const isCacheableMediaPath = (pathname: string) => /\.(?:png|webp|jpe?g|ico|svg|woff2)$/i.test(pathname);
 
 function ensureTextCharset(headers: Headers, pathname: string) {
+  if (/\.wasm$/i.test(pathname)) {
+    headers.set('Content-Type', 'application/wasm');
+    return;
+  }
   if (/\.md$/i.test(pathname)) {
     headers.set('Content-Type', 'text/markdown; charset=utf-8');
     return;
@@ -224,6 +228,11 @@ function applyImmutableAssetCache(headers: Headers, status: number, pathname: st
     return;
   }
   if (status !== 200) return;
+
+  if (/\/sw\.js$/i.test(pathname)) {
+    headers.set('Cache-Control', 'no-cache, max-age=0, must-revalidate');
+    return;
+  }
 
   if (isImmutableAssetPath(pathname)) {
     const cacheControl = headers.get('Cache-Control') ?? '';

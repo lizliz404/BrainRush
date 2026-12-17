@@ -1,37 +1,107 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <title>纸袋派对 · Paperbag Party</title>
-    <meta name="description" content="3D pixel-diorama sticky physics party brawl: lob hedgehog goo balls, weigh down rivals, dash to shake off slime, and steal dropped paperbags." />
+    <title>Paperbag Party · Hand-Drawn 3D Sticky Physics Brawl</title>
+    <meta name="description" content="Hand-drawn cel-shaded 3D sticky physics brawl: lob sticky goo balls, trigger chain powder barrel blasts, dash to shake off slime, and steal rival paperbags." />
     <link rel="canonical" href="https://brainrush.run/paperbag/" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
     <link rel="manifest" href="./manifest.webmanifest" />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="纸袋派对 · Paperbag Party" />
-    <meta property="og:description" content="Lob sticky hedgehog balls, stack physical mass drag, dash to shake off slime, and pop rival paperbags in a 3D pixel-diorama arena." />
-    <meta property="og:image" content="./og.png" />
+    <meta property="og:site_name" content="BrainRush" />
+    <meta property="og:url" content="https://brainrush.run/paperbag/" />
+    <meta property="og:title" content="Paperbag Party · Hand-Drawn 3D Sticky Physics Brawl" />
+    <meta property="og:description" content="Lob sticky goo balls, detonate chain powder barrels, dash to shake off slime, and pop rival paperbags in a sunlit hand-drawn 3D valley." />
+    <meta property="og:image" content="https://brainrush.run/paperbag/og.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Paperbag Party — cute kraft paperbag characters lobbing sticky balls across a sunlit hand-drawn 3D creek valley" />
+    <meta property="og:locale" content="en_US" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="theme-color" content="#5DBE64" />
+    <meta name="theme-color" content="#7CCFD0" />
     <style>
-      html,body{margin:0;height:100%;overflow:hidden;background:#3a7d44}
+      html,body{margin:0;height:100%;overflow:hidden;background:#9AD064;font-family:'Fredoka',ui-rounded,'PingFang SC','Noto Sans CJK SC',system-ui,sans-serif}
       #stage{position:fixed;inset:0;width:100vw;height:100vh;width:100dvw;height:100dvh;overflow:hidden;transform-origin:center center;container:stage/size}
       @media (orientation:portrait){#stage{inset:auto;top:50%;left:50%;width:100vh;height:100vw;width:100dvh;height:100dvw;transform:translate(-50%,-50%) rotate(90deg);--sl:env(safe-area-inset-bottom,0px);--sr:env(safe-area-inset-top,0px);--st:env(safe-area-inset-left,0px);--sb:env(safe-area-inset-right,0px)}}
+      #boot-loader{position:absolute;inset:0;z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:linear-gradient(180deg,#8BD4F4 0%,#D3F3FF 52%,#A9D36B 52.5%,#8BBD4E 100%);transition:opacity 220ms cubic-bezier(.16,1,.3,1),transform 220ms cubic-bezier(.16,1,.3,1)}
+      #boot-loader.is-done{opacity:0;transform:scale(1.03);pointer-events:none}
+      .bl-clouds{position:absolute;inset:0 0 48% 0;pointer-events:none;overflow:hidden}
+      .bl-cloud{position:absolute;width:128px;height:60px;overflow:visible}
+      .bl-c1{top:10%;left:12%;animation:bl-drift 9s ease-in-out infinite alternate}
+      .bl-c2{top:13%;right:12%;width:144px;animation:bl-drift 11s ease-in-out infinite alternate-reverse}
+      .bl-card{position:relative;display:flex;flex-direction:column;align-items:center;gap:12px;padding:18px 28px 20px;border-radius:26px;border:3.5px solid #26202C;background:#FFF9E8;box-shadow:0 7px 0 #26202C}
+      .bl-mascot{width:98px;height:98px;overflow:visible}
+      .bl-bag{transform-origin:50px 76px;animation:bl-hop 900ms cubic-bezier(.34,1.56,.64,1) infinite}
+      .bl-shadow{transform-origin:50px 88px;animation:bl-sh 900ms cubic-bezier(.34,1.56,.64,1) infinite}
+      .bl-ball{transform-origin:84px 62px;animation:bl-ball 900ms ease-in-out infinite}
+      .bl-title{margin:0;font-size:24px;font-weight:700;letter-spacing:.6px;color:#26202C}
+      .bl-track{width:236px;height:14px;padding:2px;border-radius:999px;border:3px solid #26202C;background:#EFE4C8;overflow:hidden}
+      .bl-fill{height:100%;width:14%;border-radius:999px;background:linear-gradient(90deg,#FF9F43,#FF7A1A);transition:width 180ms cubic-bezier(.16,1,.3,1)}
+      .bl-status{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:#4E4359}
+      .bl-cache-pill{display:none;padding:2px 8px;border-radius:999px;border:2px solid #26202C;background:#B7F5DC;color:#1D3D31;font-size:11px;font-weight:700}
+      .bl-cache-pill.show{display:inline-flex}
+      .bl-retry{display:none;padding:8px 18px;border-radius:999px;border:3px solid #26202C;background:#14C38E;color:#26202C;font:inherit;font-size:14px;font-weight:700;cursor:pointer;box-shadow:0 4px 0 #26202C}
+      .bl-retry.show{display:inline-flex}
+      @keyframes bl-hop{0%,100%{transform:translateY(0) scale(1.06,.94)}45%{transform:translateY(-11px) scale(.94,1.07)}}
+      @keyframes bl-sh{0%,100%{transform:scaleX(1.08);opacity:.32}45%{transform:scaleX(.74);opacity:.18}}
+      @keyframes bl-ball{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-8px) scale(1.08)}}
+      @keyframes bl-drift{from{transform:translateX(-10px)}to{transform:translateX(14px)}}
+      @media (prefers-reduced-motion:reduce){.bl-bag,.bl-shadow,.bl-ball,.bl-cloud{animation:none}}
     </style>
-    <script type="module" crossorigin src="./assets/index-B7-rw56c.js"></script>
-    <link rel="modulepreload" crossorigin href="./assets/three-Dl0UdeaS.js">
-    <link rel="modulepreload" crossorigin href="./assets/rapier-ByaTtX8I.js">
-    <link rel="stylesheet" crossorigin href="./assets/index-C88LPjxC.css">
+    <script type="module" crossorigin src="./assets/index-BPSp-3mw.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-BeupRH08.css">
+    <link rel="preload" href="./assets/rapier_wasm3d_bg-C72kQGu2.wasm" as="fetch" type="application/wasm" crossorigin="anonymous">
+    <link rel="preload" href="./assets/fredoka-latin-DqUBuUFH.woff2" as="font" type="font/woff2" crossorigin="anonymous">
+    <style>@font-face{font-family:'Fredoka';src:url('./assets/fredoka-latin-DqUBuUFH.woff2') format('woff2');font-weight:400 700;font-style:normal;font-display:swap}</style>
   </head>
   <body>
     <div id="stage">
+      <div id="boot-loader" role="status" aria-live="polite">
+        <div class="bl-clouds" aria-hidden="true">
+          <svg class="bl-cloud bl-c1" viewBox="0 0 128 60">
+            <path d="M24 48 H104 C114 48 120 42 120 34 C120 26 113 21 104 21 C102 10 92 4 80 6 C72 2 59 3 53 12 C46 9 36 13 33 22 C23 22 15 28 15 36 C15 43 19 48 24 48 Z" fill="#FFFDF5" stroke="#26202C" stroke-width="3.2" stroke-linejoin="round" />
+          </svg>
+          <svg class="bl-cloud bl-c2" viewBox="0 0 128 60">
+            <path d="M24 48 H104 C114 48 120 42 120 34 C120 26 113 21 104 21 C102 10 92 4 80 6 C72 2 59 3 53 12 C46 9 36 13 33 22 C23 22 15 28 15 36 C15 43 19 48 24 48 Z" fill="#FFFDF5" stroke="#26202C" stroke-width="3.2" stroke-linejoin="round" />
+          </svg>
+        </div>
+        <div class="bl-card">
+          <svg class="bl-mascot" viewBox="0 0 100 98" aria-hidden="true">
+            <ellipse class="bl-shadow" cx="50" cy="88" rx="26" ry="7" fill="#26202C" />
+            <g class="bl-bag">
+              <rect x="35" y="69" width="11" height="14" rx="5.5" fill="#FF6B7B" stroke="#26202C" stroke-width="3" />
+              <rect x="54" y="69" width="11" height="14" rx="5.5" fill="#FF6B7B" stroke="#26202C" stroke-width="3" />
+              <rect x="30" y="53" width="40" height="23" rx="11" fill="#FF7C8B" stroke="#26202C" stroke-width="3" />
+              <path d="M27 16 L73 16 L78 58 L72 54 L66 59 L60 54 L54 59 L48 54 L42 59 L36 54 L30 59 L22 57 Z" fill="#F0CE93" stroke="#26202C" stroke-width="3.2" stroke-linejoin="round" />
+              <path d="M27 16 L34 24 L25 32" fill="#DFB674" stroke="#26202C" stroke-width="2.4" stroke-linejoin="round" />
+              <path d="M73 16 L66 24 L75 32" fill="#DFB674" stroke="#26202C" stroke-width="2.4" stroke-linejoin="round" />
+              <path d="M26 24 L74 24 L75 30 L25 30 Z" fill="#FF5D6E" stroke="#26202C" stroke-width="2.2" />
+              <path d="M36 40 L40 35 L44 40" fill="none" stroke="#26202C" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="M56 40 L60 35 L64 40" fill="none" stroke="#26202C" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="M44 44 Q50 51 56 44" fill="none" stroke="#26202C" stroke-width="3" stroke-linecap="round" />
+              <ellipse cx="34" cy="45" rx="4" ry="2.6" fill="#FF8FA3" />
+              <ellipse cx="66" cy="45" rx="4" ry="2.6" fill="#FF8FA3" />
+            </g>
+            <g class="bl-ball">
+              <circle cx="84" cy="62" r="10.5" fill="#FFB703" stroke="#26202C" stroke-width="3" />
+              <path d="M79 57 A6 6 0 0 1 86 55" fill="none" stroke="#FFF9E8" stroke-width="2.6" stroke-linecap="round" />
+            </g>
+          </svg>
+          <div class="bl-title">PAPERBAG PARTY</div>
+          <div class="bl-track"><div id="boot-fill" class="bl-fill"></div></div>
+          <div class="bl-status">
+            <span id="boot-text">Waking Paperbag Valley…</span>
+            <span id="boot-cache" class="bl-cache-pill">⚡ Local Cache</span>
+          </div>
+          <button id="boot-retry" class="bl-retry" type="button">Retry</button>
+        </div>
+      </div>
       <canvas id="game-canvas" aria-label="Paperbag Party 3D Arena"></canvas>
       <div id="hud-root"></div>
       <div id="toast-root" aria-live="polite"></div>

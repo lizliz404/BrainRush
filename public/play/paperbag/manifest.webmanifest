@@ -1,22 +1,31 @@
 {
-  "name": "Paperbag Party · 纸袋派对",
+  "name": "纸袋派对 · Paperbag Party",
   "short_name": "Paperbag Party",
-  "description": "Sprite-stacked toy physics party & science trials: throw elemental balls, pop paperbags, steal loot, and discover real-world laws.",
+  "description": "Hand-drawn cel-shaded 3D sticky physics brawl: lob goo balls, trigger chain barrel blasts, dash to shake off slime, and steal dropped paperbags.",
   "start_url": "./",
+  "scope": "./",
   "display": "standalone",
-  "background_color": "#4EA85B",
-  "theme_color": "#D8A86C",
+  "orientation": "landscape",
+  "background_color": "#A3D96B",
+  "theme_color": "#7CCFD0",
   "icons": [
     {
-      "src": "./apple-touch-icon.png",
-      "sizes": "180x180",
-      "type": "image/png"
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
     },
     {
       "src": "./icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }
