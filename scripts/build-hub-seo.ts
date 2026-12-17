@@ -114,8 +114,8 @@ async function copyPublicAssets() {
     );
   }
 
-  // Hand-authored share cards: one 1200x630 poster per game.
-  const ogCards = ['rush', 'pocket', 'trauma', 'paperbag'];
+  // Hand-authored share cards: one 1200x630 poster for the hub and per upgraded game.
+  const ogCards = ['hub', 'rush', 'pocket', 'trauma', 'paperbag'];
   for (const slug of ogCards) {
     await copyFile(path.join(root, 'public', 'og', `${slug}.png`), path.join(ogDistDir, `${slug}.png`));
   }

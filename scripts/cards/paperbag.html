@@ -4,7 +4,6 @@
 <meta charset="utf-8">
 <style>
   @font-face { font-family: 'Silkscreen'; src: url('/public/og/silkscreen-latin-700-normal.woff2') format('woff2'); font-weight: 700; }
-  @font-face { font-family: 'CardSerif'; src: url('/public/og/serif-latin.woff2') format('woff2'); }
 
   html, body { margin: 0; padding: 0; }
   body { width: 1200px; height: 630px; overflow: hidden; }
@@ -13,251 +12,50 @@
     width: 1200px; height: 630px;
     background: #f5efe2;
     overflow: hidden;
-    font-kerning: normal;
     -webkit-font-smoothing: antialiased;
   }
-  .scene {
+  /* Real in-engine frame (cel-shaded valley, waterfall, ring creek, paperbag fighters). */
+  .art {
     position: absolute;
-    inset: 0;
-    width: 1200px;
-    height: 630px;
+    top: -20px; right: -170px;
+    height: 680px;
   }
   .blend {
     position: absolute; inset: 0;
-    background: linear-gradient(
-      90deg,
-      #f5efe2 0%,
-      #f5efe2 34%,
-      rgba(245,239,226,0.78) 40%,
-      rgba(245,239,226,0) 46%
-    );
+    background: linear-gradient(90deg, #f5efe2 0%, #f5efe2 30%, rgba(245,239,226,0.82) 38%, rgba(245,239,226,0) 50%);
   }
-  .type {
-    position: absolute;
-    left: 68px; top: 148px;
-    width: 470px;
-    color: #1c1917;
-  }
+  .type { position: absolute; left: 68px; top: 150px; width: 440px; color: #1c1917; }
   .wordmark {
     font-family: 'Silkscreen', monospace;
-    font-size: 62px;
+    font-size: 64px;
     font-weight: 700;
     letter-spacing: -1.5px;
     line-height: 0.98;
-    margin: 0 0 22px;
+    margin: 0 0 24px;
     color: #1c1917;
     text-shadow: 4px 4px 0 #d8a86c;
   }
-  .rule {
-    width: 54px;
-    height: 6px;
-    background: #ff5d73;
-    border: 2.5px solid #1c1917;
-    border-radius: 4px;
-    margin: 0 0 20px;
-  }
+  .rule { width: 54px; height: 6px; background: #ff5d73; border: 2.5px solid #1c1917; border-radius: 4px; margin: 0 0 22px; }
   .line {
-    font-family: 'CardSerif', Georgia, serif;
-    font-size: 27px;
-    line-height: 1.42;
+    font-family: 'Inter', 'IBM Plex Sans', system-ui, sans-serif;
+    font-size: 32px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    line-height: 1.32;
     margin: 0;
     color: #292524;
-  }
-  .by {
-    position: absolute; left: 70px; bottom: 46px;
-    font-family: 'CardSerif', Georgia, serif;
-    font-size: 15px;
-    letter-spacing: 0.01em;
-    color: #78716c;
   }
 </style>
 </head>
 <body>
   <div class="card">
-    <svg class="scene" viewBox="0 0 1200 630" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-      <defs>
-        <pattern id="halftone" width="12" height="12" patternUnits="userSpaceOnUse">
-          <circle cx="4" cy="4" r="1.8" fill="#1c1917" fill-opacity="0.06"/>
-        </pattern>
-        <pattern id="creekWave" width="44" height="22" patternUnits="userSpaceOnUse">
-          <path d="M4 11 Q13 5 22 11 T40 11" fill="none" stroke="#e0f4ff" stroke-width="3" stroke-linecap="round" stroke-opacity="0.72"/>
-        </pattern>
-      </defs>
-
-      <!-- Warm sunlit backdrop & subtle comic halftone -->
-      <rect width="1200" height="630" fill="#f5efe2"/>
-      <rect x="440" y="0" width="760" height="630" fill="url(#halftone)"/>
-
-      <!-- Tilted toy meadow diorama -->
-      <g transform="translate(520, 42)">
-        <!-- Diorama block side shadow (3D slab depth) -->
-        <path d="M45 360 L665 360 L665 545 Q665 568 640 568 L70 568 Q45 568 45 545 Z" fill="#52b32e" stroke="#1c1917" stroke-width="6" stroke-linejoin="round"/>
-        <!-- Meadow top turf -->
-        <rect x="45" y="42" width="620" height="476" rx="44" fill="#7be04e" stroke="#1c1917" stroke-width="6"/>
-        <!-- Sunlit turf highlight patch -->
-        <rect x="65" y="62" width="580" height="436" rx="34" fill="#8ceb5e"/>
-
-        <!-- Ring creek channel curving through the meadow -->
-        <path d="M180 42 C180 185 335 205 335 300 C335 405 145 415 145 518 L275 518 C275 435 470 430 470 300 C470 170 315 160 315 42 Z"
-              fill="#2fa8ff" stroke="#1c1917" stroke-width="6" stroke-linejoin="round"/>
-        <path d="M192 46 C192 182 347 202 347 300 C347 402 157 412 157 514 L263 514 C263 432 458 426 458 300 C458 172 303 162 303 46 Z"
-              fill="url(#creekWave)"/>
-
-        <!-- Frozen ice patch on right bank/creek -->
-        <g transform="translate(385, 335)">
-          <ellipse cx="95" cy="58" rx="96" ry="52" fill="#a8f3ff" stroke="#1c1917" stroke-width="5.5"/>
-          <path d="M32 54 L72 38 L88 62 L134 40 M84 60 L114 82" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-          <path d="M50 80 L64 68" fill="none" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round"/>
-        </g>
-
-        <!-- Dry wood bridge across upper creek -->
-        <g transform="translate(182, 76) rotate(-12)">
-          <rect x="0" y="10" width="128" height="68" rx="10" fill="#8b5a2b" stroke="#1c1917" stroke-width="5"/>
-          <rect x="0" y="0" width="128" height="60" rx="10" fill="#c68b59" stroke="#1c1917" stroke-width="5"/>
-          <line x1="32" y1="2" x2="32" y2="58" stroke="#1c1917" stroke-width="4"/>
-          <line x1="64" y1="2" x2="64" y2="58" stroke="#1c1917" stroke-width="4"/>
-          <line x1="96" y1="2" x2="96" y2="58" stroke="#1c1917" stroke-width="4"/>
-          <rect x="8" y="6" width="112" height="10" rx="4" fill="#dfaa78"/>
-        </g>
-
-        <!-- Stone pillar (upper-right) with 3D stacked face -->
-        <g transform="translate(520, 74)">
-          <ellipse cx="44" cy="96" rx="46" ry="16" fill="#1c1917" fill-opacity="0.24"/>
-          <rect x="8" y="28" width="72" height="66" rx="12" fill="#64748b" stroke="#1c1917" stroke-width="5.5"/>
-          <rect x="8" y="8" width="72" height="54" rx="12" fill="#94a3b8" stroke="#1c1917" stroke-width="5.5"/>
-          <rect x="18" y="16" width="38" height="14" rx="5" fill="#cbd5e1"/>
-        </g>
-
-        <!-- Metal Iron Barrel (near creek bank, conducting!) -->
-        <g transform="translate(86, 200)">
-          <ellipse cx="42" cy="92" rx="40" ry="14" fill="#1c1917" fill-opacity="0.25"/>
-          <rect x="8" y="22" width="68" height="68" rx="14" fill="#475569" stroke="#1c1917" stroke-width="5.5"/>
-          <ellipse cx="42" cy="22" rx="34" ry="13" fill="#94a3b8" stroke="#1c1917" stroke-width="5"/>
-          <path d="M10 46 Q42 56 74 46" fill="none" stroke="#1c1917" stroke-width="4.5"/>
-          <path d="M10 66 Q42 76 74 66" fill="none" stroke="#1c1917" stroke-width="4.5"/>
-        </g>
-
-        <!-- Electric lightning arc from iron barrel into lower-left creek water -->
-        <path d="M158 262 L194 282 L178 302 L222 330 L206 352 L244 380"
-              fill="none" stroke="#1c1917" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
-        <path d="M158 262 L194 282 L178 302 L222 330 L206 352 L244 380"
-              fill="none" stroke="#ffe600" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
-        <path d="M158 262 L194 282 L178 302 L222 330 L206 352 L244 380"
-              fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-
-        <!-- Creek water splashes in open lower creek! -->
-        <g transform="translate(212, 418)">
-          <path d="M16 28 C2 8 -16 12 -18 0 C-20 -10 2 -12 18 12 Z" fill="#2fa8ff" stroke="#1c1917" stroke-width="4.5" stroke-linejoin="round"/>
-          <path d="M32 24 C48 2 68 6 68 -8 C68 -18 46 -18 28 10 Z" fill="#2fa8ff" stroke="#1c1917" stroke-width="4.5" stroke-linejoin="round"/>
-          <circle cx="-24" cy="-14" r="8" fill="#e0f4ff" stroke="#1c1917" stroke-width="4"/>
-          <circle cx="74" cy="-22" r="9" fill="#e0f4ff" stroke="#1c1917" stroke-width="4"/>
-        </g>
-
-        <!-- Dropped Rival Paperbag (coral ribbon, sliding on ice) -->
-        <g transform="translate(468, 376) rotate(18)">
-          <ellipse cx="44" cy="84" rx="44" ry="14" fill="#1c1917" fill-opacity="0.22"/>
-          <!-- Bag body (3D stacked wedge) -->
-          <path d="M12 16 L24 2 L40 14 L56 2 L72 16 L76 74 L10 74 Z" fill="#b8864b" stroke="#1c1917" stroke-width="5.5" stroke-linejoin="round"/>
-          <path d="M10 18 L24 4 L40 16 L54 4 L66 18 L66 74 L10 74 Z" fill="#d8a86c" stroke="#1c1917" stroke-width="5.5" stroke-linejoin="round"/>
-          <!-- Coral team ribbon -->
-          <rect x="8" y="54" width="60" height="12" rx="4" fill="#ff5d73" stroke="#1c1917" stroke-width="4.5"/>
-          <!-- Startled O O face -->
-          <circle cx="28" cy="39" r="5.5" fill="none" stroke="#1c1917" stroke-width="4"/>
-          <circle cx="48" cy="39" r="5.5" fill="none" stroke="#1c1917" stroke-width="4"/>
-          <circle cx="38" cy="49" r="3" fill="#1c1917"/>
-        </g>
-
-        <!-- HERO KRAFT PAPERBAG FIGHTER (Big centerpiece!) -->
-        <g transform="translate(274, 152)">
-          <!-- Ground footprint shadow -->
-          <ellipse cx="110" cy="280" rx="82" ry="24" fill="#1c1917" fill-opacity="0.26"/>
-
-          <!-- Short toy legs -->
-          <rect x="66" y="236" width="32" height="38" rx="14" fill="#1d6fd6" stroke="#1c1917" stroke-width="6"/>
-          <rect x="122" y="236" width="32" height="38" rx="14" fill="#1d6fd6" stroke="#1c1917" stroke-width="6"/>
-
-          <!-- Sky-blue gummy body -->
-          <rect x="52" y="168" width="116" height="84" rx="34" fill="#3b9eff" stroke="#1c1917" stroke-width="6"/>
-          <path d="M68 184 Q110 176 146 184" fill="none" stroke="#85c7ff" stroke-width="7" stroke-linecap="round"/>
-
-          <!-- Throwing back arm -->
-          <path d="M56 196 C22 190 10 214 26 232 C40 246 62 232 62 216" fill="#3b9eff" stroke="#1c1917" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
-
-          <!-- Giant 3D Kraft Paperbag Head -->
-          <!-- Side depth bevel -->
-          <path d="M168 38 L194 46 L186 192 L160 198 Z" fill="#a6753c" stroke="#1c1917" stroke-width="6" stroke-linejoin="round"/>
-          <!-- Main kraft front face -->
-          <path d="M36 42 L60 16 L84 36 L110 14 L136 36 L160 16 L176 42 L168 196 L36 196 Z"
-                fill="#d8a86c" stroke="#1c1917" stroke-width="6.5" stroke-linejoin="round"/>
-          <!-- Top inner opening rim -->
-          <path d="M44 42 L62 24 L84 40 L110 22 L136 40 L158 24 L170 42" fill="none" stroke="#9e6e37" stroke-width="5" stroke-linejoin="round"/>
-          <!-- Paper fold highlight -->
-          <rect x="48" y="54" width="16" height="106" rx="8" fill="#e8be86"/>
-
-          <!-- Sky-blue team ribbon & knot -->
-          <rect x="34" y="162" width="136" height="22" rx="8" fill="#3b9eff" stroke="#1c1917" stroke-width="5.5"/>
-          <path d="M168 172 L198 158 L192 184 Z" fill="#3b9eff" stroke="#1c1917" stroke-width="5" stroke-linejoin="round"/>
-          <path d="M168 176 L202 188 L186 204 Z" fill="#2584eb" stroke="#1c1917" stroke-width="5" stroke-linejoin="round"/>
-
-          <!-- Expressive ^ ^ eyes & coral cheeks -->
-          <path d="M68 112 Q80 96 92 112" fill="none" stroke="#1c1917" stroke-width="7" stroke-linecap="round"/>
-          <path d="M118 112 Q130 96 142 112" fill="none" stroke="#1c1917" stroke-width="7" stroke-linecap="round"/>
-          <ellipse cx="64" cy="128" rx="11" ry="7" fill="#ff5d73" fill-opacity="0.72"/>
-          <ellipse cx="146" cy="128" rx="11" ry="7" fill="#ff5d73" fill-opacity="0.72"/>
-          <!-- Little confident grin -->
-          <path d="M97 128 Q105 137 113 128" fill="none" stroke="#1c1917" stroke-width="5.5" stroke-linecap="round"/>
-
-          <!-- Raised throwing arm reaching forward -->
-          <path d="M162 198 C196 184 218 164 212 142 C206 126 184 132 178 152" fill="#3b9eff" stroke="#1c1917" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
-        </g>
-
-        <!-- ELEMENTAL ORBS (Spark, Frost, Ember) flying in comic arcs -->
-        <!-- 1. Ember Fireball (upper-left, comic flame puff) -->
-        <g transform="translate(88, 72)">
-          <path d="M36 4 C54 18 68 38 56 62 C44 82 14 82 4 60 C-6 36 16 20 26 28 C24 14 28 8 36 4 Z"
-                fill="#ff4d2e" stroke="#1c1917" stroke-width="5.5" stroke-linejoin="round"/>
-          <circle cx="31" cy="50" r="18" fill="#ffb703" stroke="#1c1917" stroke-width="4.5"/>
-          <circle cx="26" cy="45" r="6" fill="#fffbeb"/>
-          <!-- Halftone comic sparks -->
-          <circle cx="72" cy="24" r="6" fill="#ffb703" stroke="#1c1917" stroke-width="3.5"/>
-          <circle cx="-10" cy="36" r="5" fill="#ff4d2e" stroke="#1c1917" stroke-width="3.5"/>
-        </g>
-
-        <!-- 2. Spark Orb (held/launched near hero's right hand!) -->
-        <g transform="translate(486, 206)">
-          <!-- Motion swoosh -->
-          <path d="M-24 52 Q-4 42 12 36" fill="none" stroke="#1c1917" stroke-width="5" stroke-linecap="round" stroke-dasharray="6 9"/>
-          <circle cx="34" cy="34" r="28" fill="#ffe600" stroke="#1c1917" stroke-width="5.5"/>
-          <circle cx="34" cy="34" r="19" fill="#fffbeb"/>
-          <!-- Lightning bolt core -->
-          <path d="M37 16 L24 36 L35 36 L30 52 L45 31 L34 31 Z" fill="#29f2ff" stroke="#1c1917" stroke-width="3.5" stroke-linejoin="round"/>
-        </g>
-
-        <!-- 3. Frost Crystal Orb (right, above ice patch) -->
-        <g transform="translate(562, 274)">
-          <polygon points="34,2 58,18 58,48 34,64 10,48 10,18" fill="#a8f3ff" stroke="#1c1917" stroke-width="5.5" stroke-linejoin="round"/>
-          <polygon points="34,12 48,22 48,44 34,54 20,44 20,22" fill="#ffffff"/>
-          <path d="M34 14 L34 52 M18 24 L50 42 M50 24 L18 42" stroke="#2fa8ff" stroke-width="3.5" stroke-linecap="round"/>
-        </g>
-
-        <!-- 4. Bouncy Water Balloon Orb (foreground left-center) -->
-        <g transform="translate(86, 368)">
-          <ellipse cx="30" cy="68" rx="24" ry="8" fill="#1c1917" fill-opacity="0.22"/>
-          <circle cx="30" cy="32" r="26" fill="#2fa8ff" stroke="#1c1917" stroke-width="5.5"/>
-          <ellipse cx="22" cy="22" rx="9" ry="6" transform="rotate(-25 22 22)" fill="#e0f4ff"/>
-        </g>
-      </g>
-    </svg>
-
+    <img class="art" src="/public/og/art/paperbag.webp" alt="">
     <div class="blend"></div>
-
     <div class="type">
       <p class="wordmark">PAPERBAG<br>PARTY</p>
       <div class="rule"></div>
-      <p class="line">Four science rules.<br>One paper bag.</p>
+      <p class="line">Five sticky hits<br>and the bag pops.</p>
     </div>
-
-    <p class="by">a game by Liz</p>
   </div>
 </body>
 </html>
