@@ -1,6 +1,41 @@
 import React from 'react';
-import { canonicalPath, games, homeSchema, siteUrl } from './catalog.ts';
+import { canonicalPath, games, type GameSlug, homeSchema, siteUrl } from './catalog.ts';
 import { Document, renderDocument } from './Document.tsx';
+
+const cardTags: Record<GameSlug, Array<{ label: string; color: string }>> = {
+  flappy: [
+    { label: 'Arcade', color: '#2563eb' },
+    { label: '3D', color: '#0ea5e9' },
+  ],
+  afterbell: [
+    { label: 'Puzzle', color: '#147d78' },
+    { label: 'Pixel', color: '#d97706' },
+  ],
+  rewire: [
+    { label: 'Physics', color: '#0284c7' },
+    { label: 'Puzzle', color: '#147d78' },
+  ],
+  rush: [
+    { label: 'Math', color: '#2563eb' },
+    { label: '60s', color: '#e8643c' },
+  ],
+  holopinch: [
+    { label: 'AR Toy', color: '#0d9488' },
+    { label: '3D', color: '#0ea5e9' },
+  ],
+  trauma: [
+    { label: 'Story', color: '#b83227' },
+    { label: 'Ink', color: '#57534e' },
+  ],
+  pocket: [
+    { label: '3D Toy', color: '#e8643c' },
+    { label: 'Physics', color: '#147d78' },
+  ],
+  paperbag: [
+    { label: 'Party', color: '#e8643c' },
+    { label: '3D', color: '#16a34a' },
+  ],
+};
 
 const hubClientScript = `(()=>{document.addEventListener('click',(e)=>{const l=e.target&&e.target.closest&&e.target.closest('a[data-hub-game]');if(l){try{sessionStorage.setItem('br_from_hub',l.getAttribute('data-hub-game')||'');}catch(_){}}});const b=document.querySelector('[data-plant]');if(!b)return;const c=b.querySelector('[data-plant-count]');const d=new Date();const k='br_water_'+d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();let n=0;try{n=Math.max(0,parseInt(localStorage.getItem(k)||'0',10)||0);}catch(_){}const stageOf=(v)=>v>=15?5:v>=10?4:v>=6?3:v>=3?2:v>=1?1:0;const labelOf=(v)=>v===0?'Water the plant':v===1?'1 drop today · waking up':v<3?v+' drops · waking up':v<6?v+' drops · sprouting':v<10?v+' drops · budding':v<15?v+' drops · blooming!':v+' drops · thriving!';const paint=()=>{b.dataset.stage=String(stageOf(n));if(c)c.textContent=labelOf(n);};paint();b.addEventListener('click',()=>{n+=1;try{localStorage.setItem(k,String(n));}catch(_){}paint();b.classList.remove('is-watered');void b.offsetWidth;b.classList.add('is-watered');});})();`;
 
@@ -206,7 +241,7 @@ export function HomePage() {
       title="BrainRush — 8 Free Ad-Free Browser Games (Instant Play)"
       description="Eight free, ad-free browser games by Liz: Flappy FPV, Afterbell, Rewire City, Brain Rush, HoloPinch, Trauma, Tilt Jar, and Paperbag Party."
       canonical={`${siteUrl}/`}
-      image={`${siteUrl}/brain-rush-social.png`}
+      image={`${siteUrl}/og/hub.png`}
       schema={homeSchema()}
       pageCss="home"
       externalCssHref="/hub.css"
@@ -244,6 +279,14 @@ export function HomePage() {
                 </div>
                 <div className="game-body">
                   <h2 className="game-title">{game.cardTitle}</h2>
+                  <div className="game-tags">
+                    {cardTags[game.slug].map((tag) => (
+                      <span key={tag.label} className="game-chip">
+                        <span className="game-chip-dot" style={{ background: tag.color }} aria-hidden="true" />
+                        <span>{tag.label}</span>
+                      </span>
+                    ))}
+                  </div>
                 </div>
               </a>
             ))}

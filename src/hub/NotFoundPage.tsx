@@ -7,7 +7,7 @@ export function NotFoundPage() {
     <Document
       title="Page not found · BrainRush"
       description="This page does not exist on BrainRush. Return to the game index."
-      image={`${siteUrl}/brain-rush-social.png`}
+      image={`${siteUrl}/og/hub.png`}
       schema={notFoundSchema()}
       robots="noindex, follow"
       pageCss="404"

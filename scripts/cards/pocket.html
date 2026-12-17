@@ -4,7 +4,6 @@
 <meta charset="utf-8">
 <style>
   @font-face { font-family: 'Silkscreen'; src: url('/public/og/silkscreen-latin-700-normal.woff2') format('woff2'); font-weight: 700; }
-  @font-face { font-family: 'CardSerif'; src: url('/public/og/serif-latin.woff2') format('woff2'); }
 
   html, body { margin: 0; padding: 0; }
   body { width: 1200px; height: 630px; overflow: hidden; }
@@ -49,18 +48,13 @@
   }
   .rule { width: 46px; height: 5px; background: #e8643c; border-radius: 3px; margin: 0 0 20px; }
   .line {
-    font-family: 'CardSerif', Georgia, serif;
-    font-size: 27px;
-    line-height: 1.42;
-    margin: 0 0 14px;
+    font-family: 'Inter', 'IBM Plex Sans', system-ui, sans-serif;
+    font-size: 32px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    line-height: 1.32;
+    margin: 0;
     color: #1d2b2a;
-  }
-  .by {
-    position: absolute; left: 74px; bottom: 46px;
-    font-family: 'CardSerif', Georgia, serif;
-    font-size: 15px;
-    letter-spacing: 0.01em;
-    color: #8a7c68;
   }
 </style>
 </head>
@@ -74,7 +68,6 @@
       <div class="rule"></div>
       <p class="line">A physics merge jar<br>inside a pocket machine.</p>
     </div>
-    <p class="by">a game by Liz</p>
   </div>
 </body>
 </html>
