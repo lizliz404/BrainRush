@@ -225,6 +225,7 @@ export interface WxPageManager {
 export interface WxApi {
   createCanvas(): WxCanvas;
   createImage(): WxImage;
+  loadFont?(path: string): string | null | undefined;
   getWindowInfo?(): WxWindowInfo;
   getDeviceInfo?(): { platform?: string; model?: string; system?: string; benchmark?: number };
   getAppBaseInfo?(): { language?: string; version?: string; SDKVersion?: string; theme?: string; isHighPerformanceMode?: boolean };

@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <style>
   @font-face { font-family: 'Silkscreen'; src: url('/public/og/silkscreen-latin-700-normal.woff2') format('woff2'); font-weight: 700; }
+  @font-face { font-family: 'JetBrains Mono Variable'; src: url('/node_modules/@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2') format('woff2'); font-weight: 400 800; }
 
   html, body { margin: 0; padding: 0; }
   body { width: 1200px; height: 630px; overflow: hidden; }
@@ -35,28 +36,28 @@
     position: absolute; inset: 0;
     background: linear-gradient(90deg, #f7f3ec 0%, #f7f3ec 44%, rgba(247,243,236,0.7) 50%, rgba(247,243,236,0) 58%);
   }
-  .type { position: absolute; left: 72px; top: 168px; width: 460px; color: #1a1712; }
-  .brand { display: flex; align-items: center; gap: 18px; margin: 0 0 26px; }
-  .brand img { width: 64px; height: 64px; border-radius: 16px; box-shadow: 0 3px 10px rgba(26,23,18,0.18); }
+  .type { position: absolute; left: 74px; top: 50%; transform: translateY(-52%); width: 455px; color: #1a1712; }
+  .brand { display: flex; align-items: center; gap: 18px; margin: 0 0 34px; }
+  .brand img { width: 60px; height: 60px; border-radius: 15px; box-shadow: 0 3px 10px rgba(26,23,18,0.18); }
   .wordmark {
     font-family: 'Silkscreen', monospace;
-    font-size: 50px;
+    font-size: 46px;
     font-weight: 700;
-    letter-spacing: -1px;
-    line-height: 1;
+    letter-spacing: 0.02em;
+    line-height: 1.05;
     margin: 0;
   }
-  .rule { width: 54px; height: 6px; background: #147d78; border-radius: 3px; margin: 0 0 24px; }
+  .rule { width: 48px; height: 5px; background: #147d78; border-radius: 2.5px; margin: 0 0 32px; }
   .line {
-    font-family: 'Inter', 'IBM Plex Sans', system-ui, sans-serif;
-    font-size: 34px;
+    font-family: 'JetBrains Mono Variable', ui-monospace, monospace;
+    font-size: 24px;
     font-weight: 600;
     letter-spacing: -0.015em;
-    line-height: 1.3;
+    line-height: 1.62;
     margin: 0;
     color: #1a1712;
   }
-  .line span { color: #6b6357; }
+  .line span { color: #6b6357; font-weight: 500; }
 </style>
 </head>
 <body>
@@ -85,7 +86,7 @@
         <p class="wordmark">BRAINRUSH</p>
       </div>
       <div class="rule"></div>
-      <p class="line">Eight tiny games.<br><span>Free, no login, one tab.</span></p>
+      <p class="line">Tiny browser games.<br><span>Science puzzles &amp; web toys.</span></p>
     </div>
   </div>
 </body>

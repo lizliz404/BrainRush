@@ -19,7 +19,7 @@ async function buildRushPreloadTags(): Promise<string[]> {
   if (spriteAtlas) {
     preloads.push(`<link rel="preload" href="/play/rush/assets/${spriteAtlas}" as="image" type="image/png">`);
   }
-  const displayFont = entries.find((f) => /^silkscreen-latin-700-normal-.*\.woff2$/i.test(f));
+  const displayFont = entries.find((f) => /^alimama-shuheiti-ui-.*\.woff2$/i.test(f));
   if (displayFont) {
     preloads.push(
       `<link rel="preload" href="/play/rush/assets/${displayFont}" as="font" type="font/woff2" crossorigin>`,
@@ -115,7 +115,7 @@ async function copyPublicAssets() {
   }
 
   // Hand-authored share cards: one 1200x630 poster for the hub and per upgraded game.
-  const ogCards = ['hub', 'rush', 'pocket', 'trauma', 'paperbag'];
+  const ogCards = ['hub', 'rush', 'pocket', 'trauma', 'paperbag', 'afterbell', 'rewire'];
   for (const slug of ogCards) {
     await copyFile(path.join(root, 'public', 'og', `${slug}.png`), path.join(ogDistDir, `${slug}.png`));
   }

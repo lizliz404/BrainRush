@@ -45,10 +45,22 @@ export interface Canvas2DLike {
 
 const CJK_FALLBACK =
   '"PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Noto Sans SC", "HarmonyOS Sans SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif';
-export const DISPLAY_FONT = `"Silkscreen", "Rush Pixel 12", ${CJK_FALLBACK}`;
-export const ARCADE_FONT = `"Rush Pixel 12", "JetBrains Mono Variable", ${CJK_FALLBACK}`;
-export const MONO_FONT = `"JetBrains Mono Variable", "Rush Pixel 12", ${CJK_FALLBACK}`;
+export let DISPLAY_FONT = `"Alimama ShuHeiTi", ${CJK_FALLBACK}`;
+export let ARCADE_FONT = `"Alimama ShuHeiTi", "JetBrains Mono Variable", ${CJK_FALLBACK}`;
+export let MONO_FONT = `"JetBrains Mono Variable", "Alimama ShuHeiTi", ${CJK_FALLBACK}`;
 export const SANS_FONT = CJK_FALLBACK;
+
+/**
+ * Registers the platform-loaded UI font family (e.g. WeChat `wx.loadFont('assets/alimama-shuheiti-ui.ttf')`)
+ * so Canvas2D calls resolve the bundled TrueType face identically on Web and WeChat Mini-Game.
+ */
+export function registerPlatformUiFont(family: string | null | undefined): void {
+  const clean = typeof family === 'string' ? family.trim().replaceAll('"', '') : '';
+  if (!clean) return;
+  DISPLAY_FONT = `"${clean}", "Alimama ShuHeiTi", ${CJK_FALLBACK}`;
+  ARCADE_FONT = `"${clean}", "Alimama ShuHeiTi", "JetBrains Mono Variable", ${CJK_FALLBACK}`;
+  MONO_FONT = `"JetBrains Mono Variable", "${clean}", "Alimama ShuHeiTi", ${CJK_FALLBACK}`;
+}
 
 export interface HitRect {
   id: string;

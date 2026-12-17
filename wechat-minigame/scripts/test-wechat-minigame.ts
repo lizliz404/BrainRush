@@ -589,9 +589,14 @@ function runCompiledGame(
   let lastImage: { src: string; width: number; height: number; onload: (() => void) | null; onerror: ((err: unknown) => void) | null } | null = null;
 
   let readFileCalls = 0;
+  const loadedFonts: string[] = [];
   const sandbox = {
     wx: {
       createCanvas: () => mainCanvas,
+      loadFont: (fontPath: string) => {
+        loadedFonts.push(fontPath);
+        return 'WxAlimamaShuHeiTi';
+      },
       createImage: () => {
         createImageCalls += 1;
         const img = {
@@ -729,6 +734,7 @@ function runCompiledGame(
     audioMock,
     kv,
     toasts,
+    loadedFonts,
     getReadFileCalls: () => readFileCalls,
     getCreateImageCalls: () => createImageCalls,
     triggerImageLoad: () => {
@@ -778,6 +784,7 @@ function runCompiledGame(
 
 {
   const game = runCompiledGame({ ch: '1.m.20261209.28.96.ninja' });
+  assert.ok(game.loadedFonts.includes('assets/alimama-shuheiti-ui.ttf'), 'game.js must load bundled Alimama ShuHeiTi .ttf via wx.loadFont');
   assert.ok(game.shareMenuCalled, 'game.js must enable WeChat share menu');
   assert.equal(game.sharedPayload?.imageUrl, 'assets/share-5x4.png', 'Share card must use 5:4 image');
 

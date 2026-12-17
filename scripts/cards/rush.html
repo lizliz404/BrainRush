@@ -3,53 +3,565 @@
 <head>
 <meta charset="utf-8">
 <style>
-  @font-face { font-family: 'Silkscreen'; src: url('/public/og/silkscreen-latin-700-normal.woff2') format('woff2'); font-weight: 700; }
+  @font-face {
+    font-family: 'Alimama ShuHeiTi';
+    src: url('/src/assets/fonts/alimama-shuheiti-ui.woff2') format('woff2');
+    font-weight: 400 800;
+  }
+  @font-face {
+    font-family: 'JetBrains Mono Variable';
+    src: url('/node_modules/@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2') format('woff2');
+    font-weight: 400 800;
+  }
 
+  * { box-sizing: border-box; }
   html, body { margin: 0; padding: 0; }
-  body { width: 1200px; height: 630px; overflow: hidden; }
+  body { width: 1200px; height: 630px; overflow: hidden; background: #070b18; }
+
   .card {
     position: relative;
-    width: 1200px; height: 630px;
-    background: #070b18;
+    width: 1200px;
+    height: 630px;
+    background: radial-gradient(108% 98% at 70% 48%, #14264f 0%, #0a132a 48%, #050914 100%);
     overflow: hidden;
     -webkit-font-smoothing: antialiased;
   }
-  .art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%; }
-  .blend {
-    position: absolute; inset: 0;
-    background: linear-gradient(90deg, rgba(7,11,24,0.96) 0%, rgba(7,11,24,0.88) 34%, rgba(7,11,24,0.35) 46%, rgba(7,11,24,0) 58%);
+
+  canvas#scene {
+    position: absolute;
+    inset: 0;
+    width: 1200px;
+    height: 630px;
   }
-  .type { position: absolute; left: 70px; top: 190px; width: 470px; color: #f8fafc; }
+
+  /* Left Typography — optically centered, generous tracking & modular breathing room */
+  .type {
+    position: absolute;
+    left: 76px;
+    top: 50%;
+    transform: translateY(-52%);
+    width: 390px;
+    z-index: 6;
+  }
   .wordmark {
-    font-family: 'Silkscreen', monospace;
-    font-size: 60px;
+    font-family: 'Alimama ShuHeiTi', sans-serif;
+    font-size: 72px;
     font-weight: 700;
-    letter-spacing: -1px;
-    line-height: 1.02;
-    margin: 0 0 24px;
-    color: #ffffff;
+    letter-spacing: 0.065em;
+    line-height: 1.18;
+    margin: 0 0 36px;
+    color: #eef6ff;
+    text-shadow: 5px 5px 0 #0c4a6e, 0 14px 30px rgba(2, 6, 18, 0.55);
   }
-  .rule { width: 46px; height: 5px; background: #38bdf8; border-radius: 3px; margin: 0 0 22px; }
+  .rule {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 34px;
+  }
+  .rule-bar {
+    width: 44px;
+    height: 4px;
+    background: #38bdf8;
+    border-radius: 2px;
+    box-shadow: 0 0 14px rgba(56, 189, 248, 0.55);
+  }
+  .rule-dot {
+    width: 5px;
+    height: 5px;
+    background: #facc15;
+    border-radius: 1.5px;
+  }
   .line {
-    font-family: 'Inter', 'IBM Plex Sans', system-ui, sans-serif;
-    font-size: 32px;
-    font-weight: 600;
+    font-family: 'JetBrains Mono Variable', monospace;
+    font-size: 23px;
+    font-weight: 400;
     letter-spacing: -0.01em;
-    line-height: 1.32;
+    line-height: 1.65;
     margin: 0;
-    color: #e2e8f0;
+    color: #94a3b8;
+  }
+  .line strong { color: #f8fafc; font-weight: 600; }
+
+  /* Floating equation prompt cleanly crowning the catch column */
+  .eq-pill {
+    position: absolute;
+    right: 52px;
+    top: 48px;
+    width: 320px;
+    text-align: center;
+    padding: 12px 22px 15px;
+    border-radius: 16px;
+    background: rgba(8, 14, 32, 0.9);
+    border: 1.5px solid rgba(56, 189, 248, 0.52);
+    box-shadow: 0 16px 36px rgba(2, 6, 18, 0.55), 0 0 28px rgba(56, 189, 248, 0.2);
+    font-family: 'JetBrains Mono Variable', monospace;
+    font-size: 32px;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    color: #ffffff;
+    overflow: hidden;
+    z-index: 6;
+  }
+  .eq-pill .q { color: #38bdf8; }
+  .eq-bar {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 76%;
+    height: 4px;
+    background: linear-gradient(90deg, #38bdf8 0%, #facc15 100%);
+    box-shadow: 0 0 10px rgba(250, 204, 21, 0.55);
+  }
+
+  /* Falling tactile 3D-plinthed answer tiles (zero tangent with cube) */
+  .ftile {
+    position: absolute;
+    border-radius: 14px;
+    background: #faf7f0;
+    border: 2px solid rgba(15, 23, 42, 0.25);
+    box-shadow:
+      0 7px 0 #b5aea0,
+      0 14px 26px rgba(2, 6, 18, 0.48),
+      0 2px 0 rgba(255, 255, 255, 0.92) inset;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'JetBrains Mono Variable', monospace;
+    font-weight: 800;
+    color: #0f172a;
+    z-index: 6;
+  }
+  .ftile .pip {
+    position: absolute;
+    top: 6px;
+    left: 9px;
+    font-size: 10px;
+    font-weight: 700;
+    color: rgba(15, 23, 42, 0.35);
+  }
+  .ftile.t-back1 {
+    right: 254px;
+    top: 144px;
+    width: 114px;
+    height: 58px;
+    font-size: 28px;
+    opacity: 0.72;
+  }
+  .ftile.t-back2 {
+    right: 52px;
+    top: 170px;
+    width: 116px;
+    height: 60px;
+    font-size: 29px;
+    opacity: 0.80;
+  }
+  .ftile.t-catch {
+    right: 112px;
+    top: 282px;
+    width: 186px;
+    height: 92px;
+    font-size: 48px;
+    background: linear-gradient(180deg, #ffffff 0%, #e0f2fe 100%);
+    border: 3px solid #38bdf8;
+    color: #0b3a7a;
+    box-shadow:
+      0 10px 0 #0284c7,
+      0 0 44px rgba(56, 189, 248, 0.7),
+      0 20px 36px rgba(2, 6, 18, 0.58),
+      0 2px 0 rgba(255, 255, 255, 0.96) inset;
+  }
+  .ftile.t-catch .pip {
+    color: #0284c7;
+    font-size: 12px;
+    top: 8px;
+    left: 11px;
+  }
+  .pop {
+    position: absolute;
+    right: 48px;
+    top: 250px;
+    font-family: 'Alimama ShuHeiTi', sans-serif;
+    font-size: 26px;
+    font-weight: 700;
+    color: #facc15;
+    text-shadow: 0 2px 14px rgba(250, 204, 21, 0.7), 3px 3px 0 #071122;
+    transform: rotate(6deg);
+    z-index: 7;
   }
 </style>
 </head>
 <body>
   <div class="card">
-    <img class="art" src="/public/og/art/rush.png" alt="">
-    <div class="blend"></div>
+    <img id="roster" src="/src/assets/pixel-roster.png" alt="" style="display:none">
+    <canvas id="scene" width="2400" height="1260"></canvas>
+
     <div class="type">
       <p class="wordmark">BRAIN<br>RUSH</p>
-      <div class="rule"></div>
-      <p class="line">Solve fast.<br>Catch faster.</p>
+      <div class="rule">
+        <span class="rule-bar"></span>
+        <span class="rule-dot"></span>
+      </div>
+      <p class="line"><strong>Solve fast.</strong><br>Catch faster.</p>
     </div>
+
+    <div class="eq-pill">12 × 7 = <span class="q">?</span><div class="eq-bar"></div></div>
+    <div class="ftile t-back1"><span class="pip">1</span>72</div>
+    <div class="ftile t-back2"><span class="pip">3</span>96</div>
+    <div class="ftile t-catch"><span class="pip">2</span>84</div>
+    <div class="pop">+10</div>
   </div>
+
+<script>
+const canvas = document.getElementById('scene');
+const ctx = canvas.getContext('2d');
+ctx.scale(2, 2);
+
+const floorY = 520;
+const catchCx = 995;
+
+// 1. Feathered perspective cosmic arcade floor grid
+const gridCvs = document.createElement('canvas');
+gridCvs.width = 2400;
+gridCvs.height = 1260;
+const gctx = gridCvs.getContext('2d');
+gctx.scale(2, 2);
+gctx.strokeStyle = 'rgba(56, 189, 248, 0.30)';
+gctx.lineWidth = 1.25;
+const vx0 = 810;
+for (let i = -12; i <= 12; i++) {
+  gctx.beginPath();
+  gctx.moveTo(vx0 + i * 44, floorY);
+  gctx.lineTo(vx0 + i * 136, 645);
+  gctx.stroke();
+}
+for (let j = 1; j <= 5; j++) {
+  const gy = floorY + Math.pow(j / 5, 1.5) * 116;
+  gctx.beginPath();
+  gctx.moveTo(320, gy);
+  gctx.lineTo(1200, gy);
+  gctx.stroke();
+}
+gctx.globalCompositeOperation = 'destination-in';
+const hMask = gctx.createLinearGradient(340, 0, 1200, 0);
+hMask.addColorStop(0, 'rgba(0,0,0,0)');
+hMask.addColorStop(0.24, 'rgba(0,0,0,1)');
+hMask.addColorStop(0.88, 'rgba(0,0,0,1)');
+hMask.addColorStop(1, 'rgba(0,0,0,0.15)');
+gctx.fillStyle = hMask;
+gctx.fillRect(0, floorY, 1200, 120);
+
+gctx.globalCompositeOperation = 'destination-in';
+const vMask = gctx.createLinearGradient(0, floorY, 0, 630);
+vMask.addColorStop(0, 'rgba(0,0,0,0.95)');
+vMask.addColorStop(0.7, 'rgba(0,0,0,0.45)');
+vMask.addColorStop(1, 'rgba(0,0,0,0)');
+gctx.fillStyle = vMask;
+gctx.fillRect(0, floorY, 1200, 120);
+ctx.drawImage(gridCvs, 0, 0, 1200, 630);
+
+// 2. Deterministic multi-layer twinkling pixel starfield (respecting left typography quiet zone)
+for (let i = 0; i < 116; i++) {
+  const s1 = Math.sin(i * 127.1 + 311.7) * 43758.5453;
+  const s2 = Math.sin(i * 269.5 + 183.3) * 43758.5453;
+  const s3 = Math.sin(i * 419.2 + 74.1) * 43758.5453;
+  const x = (s1 - Math.floor(s1)) * 1200;
+  const y = (s2 - Math.floor(s2)) * (floorY - 14);
+  if (x > 40 && x < 425 && y > 130 && y < 445) continue;
+  const layer = i % 3;
+  const size = layer === 2 ? 4 : layer === 1 ? 3 : 2;
+  const alpha = (0.20 + layer * 0.24) * (0.45 + 0.55 * Math.abs(Math.sin(s3 * 6.28)));
+  ctx.fillStyle = layer === 2 ? '#93c5fd' : '#e2e8f0';
+  ctx.globalAlpha = alpha;
+  ctx.fillRect(Math.round(x), Math.round(y), size, size);
+}
+ctx.globalAlpha = 1;
+
+// 3. Volumetric lighting pools
+const rad = (cx, cy, rx, ry, color) => {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(rx, ry);
+  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+  g.addColorStop(0, color);
+  g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(0, 0, 1, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+};
+rad(632, 306, 260, 260, 'rgba(56,189,248,0.24)');
+rad(catchCx, 344, 195, 215, 'rgba(56,189,248,0.20)');
+rad(820, floorY, 410, 92, 'rgba(56,189,248,0.25)');
+
+// Vertical catch speed beam behind active tile 84
+const beam = ctx.createLinearGradient(0, 148, 0, floorY);
+beam.addColorStop(0, 'rgba(56,189,248,0)');
+beam.addColorStop(0.55, 'rgba(56,189,248,0.16)');
+beam.addColorStop(1, 'rgba(56,189,248,0.30)');
+ctx.fillStyle = beam;
+ctx.fillRect(catchCx - 72, 148, 144, floorY - 148);
+
+// 4. Luminous cyan runway rail & golden catch reticle
+ctx.save();
+const lg = ctx.createLinearGradient(360, 0, 1190, 0);
+lg.addColorStop(0, 'rgba(56,189,248,0)');
+lg.addColorStop(0.20, '#38bdf8');
+lg.addColorStop(0.86, '#38bdf8');
+lg.addColorStop(1, 'rgba(56,189,248,0)');
+ctx.strokeStyle = lg;
+ctx.lineWidth = 3.5;
+ctx.shadowColor = '#38bdf8';
+ctx.shadowBlur = 16;
+ctx.beginPath();
+ctx.moveTo(360, floorY);
+ctx.lineTo(1190, floorY);
+ctx.stroke();
+ctx.restore();
+
+ctx.save();
+ctx.fillStyle = '#facc15';
+ctx.shadowColor = '#facc15';
+ctx.shadowBlur = 18;
+ctx.beginPath();
+ctx.roundRect(catchCx - 64, floorY - 4, 128, 8, 4);
+ctx.fill();
+ctx.restore();
+
+// 5. Brain Rush v04 3D Poised Isometric Cube (+ − × = and En / 文 emblems, exact stage3d.ts projection)
+const cubeCx = 632;
+const cubeCy = 304;
+const cubeR = 108;
+const yaw = -0.58;
+const pitch = 0.46;
+const CAM = 6;
+const FACES = [[4, 5, 7, 6], [5, 1, 3, 7], [1, 0, 2, 3], [0, 4, 6, 2], [0, 1, 5, 4]];
+const LIGHT = [-0.46, -0.74, 0.5];
+const paper = [250, 247, 240];
+const plinth = [181, 174, 160];
+const ink = [15, 23, 42];
+const acc = [56, 189, 248];
+const lerp = (a, b, t) => a.map((v, i) => (v + (b[i] - v) * Math.min(1, t)) | 0);
+const mix = (a, b, t) => `rgb(${lerp(a, b, t).join(',')})`;
+const shade = lerp(plinth, acc, 0.30);
+
+rad(cubeCx, floorY, cubeR * 1.32, cubeR * 0.24, 'rgba(0,0,0,0.68)');
+rad(cubeCx, floorY - 4, cubeR * 0.9, cubeR * 0.12, 'rgba(56,189,248,0.18)');
+
+const cy0 = Math.cos(yaw), sy0 = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+const rv = [], pv = [];
+for (let i = 0; i < 8; i++) {
+  const vx = i & 1 ? 1 : -1;
+  const vy = i & 2 ? 1 : -1;
+  const vz = i & 4 ? 1 : -1;
+  const x1 = vx * cy0 + vz * sy0;
+  const z1 = -vx * sy0 + vz * cy0;
+  const v = [x1, vy * cp + z1 * sp, -vy * sp + z1 * cp];
+  const k = CAM / (CAM - v[2]);
+  rv.push(v);
+  pv.push({ x: cubeCx + v[0] * cubeR * k, y: cubeCy + v[1] * cubeR * k });
+}
+
+const path = (pts) => {
+  ctx.beginPath();
+  ctx.moveTo(pts[0].x, pts[0].y);
+  for (let i = 1; i < 4; i++) ctx.lineTo(pts[i].x, pts[i].y);
+  ctx.closePath();
+};
+const rr = (bx, by, bw, bh, r) => {
+  ctx.beginPath();
+  ctx.moveTo(bx + r, by);
+  ctx.arcTo(bx + bw, by, bx + bw, by + bh, r);
+  ctx.arcTo(bx + bw, by + bh, bx, by + bh, r);
+  ctx.arcTo(bx, by + bh, bx, by, r);
+  ctx.arcTo(bx, by, bx + bw, by, r);
+  ctx.closePath();
+};
+const glyph = (color, ...pts) => {
+  ctx.strokeStyle = color;
+  ctx.beginPath();
+  for (let i = 0; i + 3 < pts.length; i += 4) {
+    ctx.moveTo(pts[i], pts[i + 1]);
+    ctx.lineTo(pts[i + 2], pts[i + 3]);
+  }
+  ctx.stroke();
+};
+
+const drawMathEmblem = () => {
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  rr(-68, -68, 136, 136, 26);
+  ctx.fillStyle = mix(paper, acc, 0.14);
+  ctx.fill();
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = mix(paper, acc, 0.36);
+  ctx.stroke();
+  glyph(mix(paper, ink, 0.2), 0, -52, 0, 52, -52, 0, 52, 0);
+  ctx.lineWidth = 10;
+  glyph('#38bdf8', -47, -34, -21, -34, -34, -47, -34, -21);
+  glyph(mix(ink, paper, 0.1), 21, -34, 47, -34);
+  glyph(mix(ink, paper, 0.1), -43, 25, -25, 43, -25, 25, -43, 43);
+  glyph('#38bdf8', 21, 27, 47, 27, 21, 41, 47, 41);
+};
+
+const drawWordEmblem = (faceFill) => {
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  rr(-10, -68, 78, 78, 18);
+  ctx.fillStyle = mix(ink, paper, 0.04);
+  ctx.fill();
+  ctx.fillStyle = '#faf7f0';
+  ctx.font = '700 38px "JetBrains Mono Variable", sans-serif';
+  ctx.fillText('En', 29, -29);
+  rr(-68, -10, 78, 78, 18);
+  ctx.lineWidth = 10;
+  ctx.strokeStyle = faceFill;
+  ctx.stroke();
+  ctx.fillStyle = '#38bdf8';
+  ctx.fill();
+  ctx.fillStyle = '#071122';
+  ctx.font = '700 46px "Noto Sans CJK SC", sans-serif';
+  ctx.fillText('文', -29, 30);
+};
+
+const vis = [];
+FACES.forEach((ids, f) => {
+  const pts = ids.map((i) => pv[i]);
+  let area = 0;
+  for (let i = 0; i < 4; i++) area += pts[i].x * pts[(i + 1) & 3].y - pts[(i + 1) & 3].x * pts[i].y;
+  if (area <= 0) return;
+  const a = rv[ids[0]], b = rv[ids[1]], d = rv[ids[3]];
+  const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
+  const wx = d[0] - a[0], wy = d[1] - a[1], wz = d[2] - a[2];
+  const nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx;
+  const nl = Math.hypot(nx, ny, nz) || 1;
+  vis.push({ f, ids, pts, facing: nz / nl, diff: Math.max(0, (nx * LIGHT[0] + ny * LIGHT[1] + nz * LIGHT[2]) / nl) });
+});
+
+const edgeUse = new Map();
+for (const v of vis) {
+  for (let i = 0; i < 4; i++) {
+    const a = v.ids[i], b = v.ids[(i + 1) & 3];
+    const key = a < b ? a * 8 + b : b * 8 + a;
+    edgeUse.set(key, (edgeUse.get(key) || 0) + 1);
+  }
+}
+for (const v of vis) {
+  const top = v.f === 4;
+  const faceFill = mix(shade, paper, 0.36 + 0.64 * v.diff + (top ? 0.06 : 0));
+  path(v.pts);
+  ctx.fillStyle = faceFill;
+  ctx.fill();
+  const [p0, p1, p2, p3] = v.pts;
+  ctx.save();
+  path(v.pts);
+  ctx.clip();
+  ctx.transform(
+    ((p1.x - p0.x) + (p2.x - p3.x)) / 400,
+    ((p1.y - p0.y) + (p2.y - p3.y)) / 400,
+    ((p3.x - p0.x) + (p2.x - p1.x)) / 400,
+    ((p3.y - p0.y) + (p2.y - p1.y)) / 400,
+    (p0.x + p1.x + p2.x + p3.x) / 4,
+    (p0.y + p1.y + p2.y + p3.y) / 4,
+  );
+  const g = ctx.createLinearGradient(0, -100, 0, 100);
+  g.addColorStop(0, `rgba(255,255,255,${top ? 0.26 : 0.16})`);
+  g.addColorStop(0.85, 'rgba(0,0,0,0.04)');
+  g.addColorStop(1, 'rgba(56,189,248,0.14)');
+  ctx.fillStyle = g;
+  ctx.fillRect(-100, -100, 200, 200);
+  if (v.f === 0) drawMathEmblem();
+  if (v.f === 1) drawWordEmblem(faceFill);
+  ctx.restore();
+}
+ctx.save();
+ctx.lineJoin = 'round';
+ctx.lineCap = 'round';
+edgeUse.forEach((n, key) => {
+  const a = pv[key >> 3], b = pv[key & 7];
+  ctx.beginPath();
+  ctx.moveTo(a.x, a.y);
+  ctx.lineTo(b.x, b.y);
+  ctx.strokeStyle = n > 1 ? 'rgba(255,255,255,0.9)' : mix(shade, ink, 0.15);
+  ctx.globalAlpha = 0.85;
+  ctx.lineWidth = 2.2;
+  ctx.stroke();
+});
+ctx.restore();
+
+// Catch sparkles
+const sparks = [
+  [catchCx - 84, 392, 7, '#facc15'],
+  [catchCx + 80, 380, 6, '#38bdf8'],
+  [catchCx - 58, 414, 5, '#ffffff'],
+  [catchCx + 60, 408, 6, '#facc15'],
+  [catchCx - 92, 356, 4, '#38bdf8'],
+  [catchCx + 94, 340, 5, '#facc15'],
+];
+for (const [sx, sy, sz, col] of sparks) {
+  ctx.save();
+  ctx.fillStyle = col;
+  ctx.shadowColor = col;
+  ctx.shadowBlur = 10;
+  ctx.fillRect(sx, sy, sz, sz);
+  ctx.restore();
+}
+
+// 6. Crisp contrasting pixel heroes from src/assets/pixel-roster.png:
+//    Pink Man (row 3, col 18: wide-eyed arms-open catch!) grounded on the golden reticle catching 84 +
+//    Turbo Chick (row 4, col 15: wide-eyed sprint frame, flipped upside-down at peak jump apex with jump arc!)
+const drawHero = (img) => {
+  ctx.save();
+  ctx.imageSmoothingEnabled = false;
+  ctx.shadowColor = 'rgba(0,0,0,0.58)';
+  ctx.shadowBlur = 14;
+  ctx.shadowOffsetY = 6;
+  // Hero 1: Pink Man catching 84 on the golden reticle (col 18: lively open-arms pose)
+  const size = 142;
+  ctx.drawImage(img, 18 * 48, 3 * 48, 48, 48, Math.round(catchCx - size / 2), Math.round(floorY - size + 3), size, size);
+
+  // Hero 2: Turbo Chick at peak jump height, flipped upside-down mid-somersault (col 15: wide-open bright eyes!)
+  // Positioned cleanly in the open channel between the 3D cube and the 84 catch beam (zero overlap!)
+  const size2 = 118;
+  const bx = 834;
+  const jumpLift = 44;
+  const chickCy = Math.round(floorY - size2 / 2 - jumpLift);
+
+  // Compact airborne ground shadow + subtle golden jump-burst pixels on the rail
+  ctx.shadowBlur = 0;
+  ctx.shadowOffsetY = 0;
+  rad(bx, floorY, 34, 8, 'rgba(0,0,0,0.55)');
+  rad(bx, floorY - 2, 28, 6, 'rgba(250,204,21,0.22)');
+  const jumpDust = [
+    [bx - 16, floorY - 10, 4, '#facc15'],
+    [bx + 12, floorY - 14, 4, '#38bdf8'],
+    [bx - 4, floorY - 28, 5, '#fde047'],
+    [bx + 18, floorY - 36, 4, '#ffffff'],
+  ];
+  for (const [dx, dy, ds, col] of jumpDust) {
+    ctx.fillStyle = col;
+    ctx.fillRect(dx, dy, ds, ds);
+  }
+
+  // Draw wide-eyed Turbo Chick upside-down (exact 1:1 pixel grid flip, zero blur)
+  ctx.save();
+  ctx.translate(bx, chickCy);
+  ctx.scale(1, -1);
+  ctx.shadowColor = 'rgba(0,0,0,0.5)';
+  ctx.shadowBlur = 12;
+  ctx.shadowOffsetY = -6;
+  ctx.drawImage(img, 15 * 48, 4 * 48, 48, 48, Math.round(-size2 / 2), Math.round(-size2 / 2), size2, size2);
+  ctx.restore();
+  ctx.restore();
+};
+
+const rosterImg = document.getElementById('roster');
+if (rosterImg.complete && rosterImg.naturalWidth > 0) {
+  drawHero(rosterImg);
+} else {
+  rosterImg.addEventListener('load', () => drawHero(rosterImg));
+}
+</script>
 </body>
 </html>

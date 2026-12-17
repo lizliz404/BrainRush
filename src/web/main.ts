@@ -87,8 +87,8 @@ function applyThemeCssVars(worldId: WorldId): void {
   root.setProperty('--br-gold', t.gold);
   root.setProperty('--br-emerald', t.emerald);
   root.setProperty('--br-coral', t.coral);
-  root.setProperty('--br-sans', '"Rush Pixel 12", "JetBrains Mono Variable", system-ui, sans-serif');
-  root.setProperty('--br-mono', '"JetBrains Mono Variable", "Rush Pixel 12", ui-monospace, monospace');
+  root.setProperty('--br-sans', '"PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Microsoft YaHei", system-ui, sans-serif');
+  root.setProperty('--br-mono', '"JetBrains Mono Variable", ui-monospace, monospace');
   document.body.style.backgroundColor = t.skyTop;
   document.body.style.color = t.uiText;
 }

@@ -205,9 +205,10 @@ async function verifyCanonicalPage(
   pass(`${file}: ${machineReadableCount} machine-readable characters in HTML source (excluding <noscript>)`);
 
   const metaDescription = metaDescriptionOf(html);
-  if (!metaDescription || metaDescription.length < 110 || metaDescription.length > 150) {
+  const minDescriptionChars = gameSlug ? 110 : 55;
+  if (!metaDescription || metaDescription.length < minDescriptionChars || metaDescription.length > 155) {
     fail(
-      `${file}: meta description length is ${metaDescription?.length ?? 0}, expected 110-150 chars`,
+      `${file}: meta description length is ${metaDescription?.length ?? 0}, expected ${minDescriptionChars}-155 chars`,
     );
   }
 

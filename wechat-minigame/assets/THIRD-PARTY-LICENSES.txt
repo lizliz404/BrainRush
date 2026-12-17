@@ -9,3 +9,8 @@ THIRD-PARTY LICENSES — 速算狂飙 (WeChat Mini-Game)
    Author: First-Party Studio Synthesis (BrainRush Audio Master, 120 BPM C-major)
    License: 100% First-Party Original Studio Ownership (zero third-party samples, zero AI audio generators).
    Notes: 9.000s mono 24kHz 48kbps LAME MP3 (-18.3 LUFS, -2.0 dBTP) with ±0.500s loop-seam wrap.
+
+3. Alimama ShuHeiTi Bold (阿里妈妈数黑体, assets/alimama-shuheiti-ui.ttf)
+   Author: Alibaba Group / Alimama (阿里妈妈)
+   License: Free for personal and commercial use (永久免费商用 / 全社会免费商用).
+   Notes: 509-glyph UI subset generated via scripts/build-ui-font.py for Canvas2D wx.loadFont().

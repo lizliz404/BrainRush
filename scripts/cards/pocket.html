@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <style>
   @font-face { font-family: 'Silkscreen'; src: url('/public/og/silkscreen-latin-700-normal.woff2') format('woff2'); font-weight: 700; }
+  @font-face { font-family: 'JetBrains Mono Variable'; src: url('/node_modules/@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2') format('woff2'); font-weight: 400 800; }
 
   html, body { margin: 0; padding: 0; }
   body { width: 1200px; height: 630px; overflow: hidden; }
@@ -33,28 +34,30 @@
   }
   .type {
     position: absolute;
-    left: 72px; top: 146px;
-    width: 470px;
+    left: 76px;
+    top: 50%;
+    transform: translateY(-52%);
+    width: 450px;
     color: #1d2b2a;
   }
   .wordmark {
     font-family: 'Silkscreen', monospace;
-    font-size: 76px;
+    font-size: 70px;
     font-weight: 700;
-    letter-spacing: -1.5px;
-    line-height: 0.96;
-    margin: 0 0 22px;
+    letter-spacing: 0.01em;
+    line-height: 1.12;
+    margin: 0 0 32px;
     color: #147d78;
   }
-  .rule { width: 46px; height: 5px; background: #e8643c; border-radius: 3px; margin: 0 0 20px; }
+  .rule { width: 44px; height: 4px; background: #e8643c; border-radius: 2px; margin: 0 0 30px; }
   .line {
-    font-family: 'Inter', 'IBM Plex Sans', system-ui, sans-serif;
-    font-size: 32px;
-    font-weight: 600;
-    letter-spacing: -0.01em;
-    line-height: 1.32;
+    font-family: 'JetBrains Mono Variable', ui-monospace, monospace;
+    font-size: 22px;
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    line-height: 1.62;
     margin: 0;
-    color: #1d2b2a;
+    color: #354644;
   }
 </style>
 </head>

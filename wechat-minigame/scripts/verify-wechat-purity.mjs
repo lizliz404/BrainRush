@@ -18,8 +18,8 @@ const forbiddenCnStrings = Array.isArray(wechatConfig.cnForbiddenStrings) ? wech
 const requiredCnTitle = String(wechatConfig.cnRequiredTitle || wechatConfig.title || '').trim();
 const shareCardRel = String(wechatConfig.shareCard || 'assets/share-5x4.png').replace(/^\/+/, '');
 
-// Strict 350 KB total budget (11x below WeChat's 4 MB cap and tighter than afterbell's 512 KB!)
-const MAX_DIST_BYTES = (Number(wechatConfig.studioBudgetKb) || 350) * 1024;
+// Strict 450 KB total budget (9x below WeChat's 4 MB cap and tighter than afterbell's 512 KB, incl. bundled UI .ttf!)
+const MAX_DIST_BYTES = (Number(wechatConfig.studioBudgetKb) || 450) * 1024;
 const MAX_BGM_BED_BYTES = 65 * 1024;
 const repoRoot = resolve(appRoot, '..');
 
@@ -147,8 +147,8 @@ if (!existsSync(projPath)) {
   }
 }
 
-// Verify assets & exact 5:4 share card ratio!
-for (const assetRel of ['assets/pixel-roster.png', shareCardRel, 'THIRD-PARTY-LICENSES.txt']) {
+// Verify assets, bundled TrueType UI font, & exact 5:4 share card ratio!
+for (const assetRel of ['assets/pixel-roster.png', 'assets/alimama-shuheiti-ui.ttf', shareCardRel, 'THIRD-PARTY-LICENSES.txt']) {
   const p = join(distDir, assetRel);
   if (!existsSync(p) || statSync(p).size <= 0) {
     failures.push(`missing or empty dist/${assetRel}`);
@@ -189,6 +189,6 @@ if (failures.length > 0) {
 
 const modeNote = releaseCn ? `, cn-release verified (${JSON.stringify(requiredCnTitle)} SOT, 0 forbidden leakage)` : '';
 console.log(
-  `wechat purity ok: dist/ ${(totalSize / 1024).toFixed(1)} KB (< 350 KB), ${bgmNote}, ` +
-    `0 DOM/BOM/eval globals in main + openDataContext, 5:4 share card + CC0 sprites + licenses verified${modeNote}`,
+  `wechat purity ok: dist/ ${(totalSize / 1024).toFixed(1)} KB (< ${(MAX_DIST_BYTES / 1024).toFixed(0)} KB), ${bgmNote}, ` +
+    `0 DOM/BOM/eval globals in main + openDataContext, 5:4 share card + CC0 sprites + Alimama ShuHeiTi .ttf + licenses verified${modeNote}`,
 );

@@ -7,7 +7,7 @@
   "compileType": "game",
   "orientation": "portrait",
   "shareCard": "assets/share-5x4.png",
-  "studioBudgetKb": 350,
+  "studioBudgetKb": 450,
   "usesFriendData": true,
   "offlineOnly": false
 }

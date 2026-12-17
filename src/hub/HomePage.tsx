@@ -238,8 +238,8 @@ function PlantToy() {
 export function HomePage() {
   return (
     <Document
-      title="BrainRush — 8 Free Ad-Free Browser Games (Instant Play)"
-      description="Eight free, ad-free browser games by Liz: Flappy FPV, Afterbell, Rewire City, Brain Rush, HoloPinch, Trauma, Tilt Jar, and Paperbag Party."
+      title="BrainRush"
+      description="Tiny browser games, science puzzles, and weird little web toys made by Liz."
       canonical={`${siteUrl}/`}
       image={`${siteUrl}/og/hub.png`}
       schema={homeSchema()}

@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <style>
   @font-face { font-family: 'Silkscreen'; src: url('/public/og/silkscreen-latin-700-normal.woff2') format('woff2'); font-weight: 700; }
+  @font-face { font-family: 'JetBrains Mono Variable'; src: url('/node_modules/@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2') format('woff2'); font-weight: 400 800; }
 
   html, body { margin: 0; padding: 0; }
   body { width: 1200px; height: 630px; overflow: hidden; }
@@ -24,26 +25,26 @@
     position: absolute; inset: 0;
     background: linear-gradient(90deg, #f5efe2 0%, #f5efe2 30%, rgba(245,239,226,0.82) 38%, rgba(245,239,226,0) 50%);
   }
-  .type { position: absolute; left: 68px; top: 150px; width: 440px; color: #1c1917; }
+  .type { position: absolute; left: 74px; top: 50%; transform: translateY(-52%); width: 420px; color: #1c1917; }
   .wordmark {
     font-family: 'Silkscreen', monospace;
-    font-size: 64px;
+    font-size: 58px;
     font-weight: 700;
-    letter-spacing: -1.5px;
-    line-height: 0.98;
-    margin: 0 0 24px;
+    letter-spacing: 0.01em;
+    line-height: 1.14;
+    margin: 0 0 32px;
     color: #1c1917;
     text-shadow: 4px 4px 0 #d8a86c;
   }
-  .rule { width: 54px; height: 6px; background: #ff5d73; border: 2.5px solid #1c1917; border-radius: 4px; margin: 0 0 22px; }
+  .rule { width: 48px; height: 6px; background: #ff5d73; border: 2px solid #1c1917; border-radius: 4px; margin: 0 0 30px; }
   .line {
-    font-family: 'Inter', 'IBM Plex Sans', system-ui, sans-serif;
-    font-size: 32px;
-    font-weight: 600;
-    letter-spacing: -0.01em;
-    line-height: 1.32;
+    font-family: 'JetBrains Mono Variable', ui-monospace, monospace;
+    font-size: 22px;
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    line-height: 1.62;
     margin: 0;
-    color: #292524;
+    color: #44403c;
   }
 </style>
 </head>

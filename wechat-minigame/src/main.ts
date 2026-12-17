@@ -6,7 +6,7 @@
  */
 
 import { WORD_PROVIDER } from '../../services/wordService';
-import type { Canvas2DLike } from '../../src/canvas-kit/primitives';
+import { registerPlatformUiFont, type Canvas2DLike } from '../../src/canvas-kit/primitives';
 import {
   ensureCharactersAtlasLoaded,
   setSpriteAtlasImage,
@@ -54,6 +54,15 @@ export function bootWechatMiniGame(): { destroy: () => void } {
   const canvas = wxApi.createCanvas();
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Failed to create 2D canvas context');
+
+  // Register bundled Alimama ShuHeiTi subset (.ttf) via wx.loadFont once at boot
+  if (typeof wxApi.loadFont === 'function') {
+    try {
+      registerPlatformUiFont(wxApi.loadFont('assets/alimama-shuheiti-ui.ttf'));
+    } catch {
+      // Fall back to system CJK sans if platform declines font registration
+    }
+  }
 
   // Register wx.createImage() loader for CC0 pixel atlas once (never storm per frame)
   setSpriteImageLoader((onReady, onError) => {

@@ -1,32 +1,15 @@
 /*
  * Lean self-hosted typography for Brain Rush:
- * - English Display: Silkscreen 400/700 (4.9 KB / 7.4 KB)
- * - Game UI CJK + Pixel Latin: Rush Pixel 12 (OFL 1.1 subset, ~17 KB)
- * - Math & Hub Tech Mono: JetBrains Mono Variable (40 KB)
+ * - Game Display & Bilingual UI (Web .woff2 / WeChat .ttf): Alimama ShuHeiTi Bold (~38 KB subset)
+ * - Math & Telemetry Mono: JetBrains Mono Variable (~40 KB)
  * - Quiz Word Pack & OS fallback: Native CJK sans (PingFang SC / Noto Sans CJK SC / Microsoft YaHei)
  */
 @font-face {
-  font-family: "Silkscreen";
-  font-style: normal;
-  font-display: swap;
-  font-weight: 400;
-  src: url("@fontsource/silkscreen/files/silkscreen-latin-400-normal.woff2") format("woff2");
-}
-
-@font-face {
-  font-family: "Silkscreen";
-  font-style: normal;
-  font-display: swap;
-  font-weight: 700;
-  src: url("@fontsource/silkscreen/files/silkscreen-latin-700-normal.woff2") format("woff2");
-}
-
-@font-face {
-  font-family: "Rush Pixel 12";
+  font-family: "Alimama ShuHeiTi";
   font-style: normal;
   font-display: swap;
   font-weight: 400 800;
-  src: url("./assets/fonts/rush-pixel-12.woff2") format("woff2");
+  src: url("./assets/fonts/alimama-shuheiti-ui.woff2") format("woff2");
 }
 
 @font-face {

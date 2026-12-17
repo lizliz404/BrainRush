@@ -151,7 +151,7 @@ export const games: GameEntry[] = [
     zhName: '下课铃后',
     cardTitle: 'Afterbell',
     cardImage: '/cards/afterbell.webp',
-    image: `${siteUrl}/afterbell/og-image.png`,
+    image: `${siteUrl}/og/afterbell.png`,
     genre: ['Puzzle', 'Adventure'],
     seoTitle: 'Afterbell — Night-Campus Science Puzzle Game (Free Browser)',
     seoDescription:
@@ -244,7 +244,7 @@ export const games: GameEntry[] = [
     zhName: '重连之城',
     cardTitle: 'Rewire City',
     cardImage: '/cards/rewire.webp',
-    image: `${siteUrl}/rewire/og-image.png`,
+    image: `${siteUrl}/og/rewire.png`,
     genre: ['Physics puzzle', 'Sokoban', 'Logic puzzle'],
     seoTitle: 'Rewire City — Physics & Sokoban Subway Puzzle (Free Online)',
     seoDescription:
@@ -849,9 +849,8 @@ export function homeSchema() {
       {
         '@type': 'CollectionPage',
         '@id': `${siteUrl}/#collection`,
-        name: 'BrainRush — 8 Free Ad-Free Browser Games (Instant Play)',
-        description:
-          'Eight free, ad-free browser games by Liz: Flappy FPV, Afterbell, Rewire City, Brain Rush, HoloPinch, Trauma, Tilt Jar, and Paperbag Party.',
+        name: 'BrainRush',
+        description: 'Tiny browser games, science puzzles, and weird little web toys made by Liz.',
         url: `${siteUrl}/`,
         isPartOf: { '@id': `${siteUrl}/#website` },
         about: { '@id': `${siteUrl}/#organization` },
@@ -1101,7 +1100,7 @@ export function llmsTxt(): string {
 
   return `# BrainRush
 
-> BrainRush (${siteUrl}/) is a collection of eight free, ad-free, instant-play browser games built by Liz (indie maker, https://lizliz.xyz/). No account, download, or cloud save is required; game progress and scores stay locally on your device (anonymous page analytics only). Each game URL opens straight into a full-viewport playable experience (Brain Rush and Tilt Jar · Pocket Shell mount directly without an iframe), publishes complete VideoGame + FAQPage JSON-LD structured data, and links via \`<link rel="alternate" type="text/markdown">\` to a full bilingual Markdown specification under \`/games/<slug>.md\`.
+> BrainRush (${siteUrl}/) is a collection of tiny browser games, science puzzles, and interactive web toys made by Liz (https://lizliz.xyz/). Open any URL to play straight in the browser with no login or download; progress stays locally on your device (anonymous page analytics only). Each game page opens directly into a full-viewport playable experience (Brain Rush and Tilt Jar · Pocket Shell mount without an iframe), publishes VideoGame + FAQPage JSON-LD structured data, and links via \`<link rel="alternate" type="text/markdown">\` to a full bilingual Markdown specification under \`/games/<slug>.md\`.
 
 ## Key Highlights
 
