@@ -35,6 +35,10 @@ const cardTags: Record<GameSlug, Array<{ label: string; color: string }>> = {
     { label: 'Party', color: '#e8643c' },
     { label: '3D', color: '#16a34a' },
   ],
+  sizzle: [
+    { label: '3D Toy', color: '#e8532a' },
+    { label: 'Physics', color: '#147d78' },
+  ],
 };
 
 const hubClientScript = `(()=>{document.addEventListener('click',(e)=>{const l=e.target&&e.target.closest&&e.target.closest('a[data-hub-game]');if(l){try{sessionStorage.setItem('br_from_hub',l.getAttribute('data-hub-game')||'');}catch(_){}}});const b=document.querySelector('[data-plant]');if(!b)return;const c=b.querySelector('[data-plant-count]');const d=new Date();const k='br_water_'+d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();let n=0;try{n=Math.max(0,parseInt(localStorage.getItem(k)||'0',10)||0);}catch(_){}const stageOf=(v)=>v>=15?5:v>=10?4:v>=6?3:v>=3?2:v>=1?1:0;const labelOf=(v)=>v===0?'Water the plant':v===1?'1 drop today · waking up':v<3?v+' drops · waking up':v<6?v+' drops · sprouting':v<10?v+' drops · budding':v<15?v+' drops · blooming!':v+' drops · thriving!';const paint=()=>{b.dataset.stage=String(stageOf(n));if(c)c.textContent=labelOf(n);};paint();b.addEventListener('click',()=>{n+=1;try{localStorage.setItem(k,String(n));}catch(_){}paint();b.classList.remove('is-watered');void b.offsetWidth;b.classList.add('is-watered');});})();`;

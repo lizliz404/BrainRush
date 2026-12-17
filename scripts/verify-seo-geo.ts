@@ -18,6 +18,7 @@ const EXPECTED_GAME_ALIASES: Record<GameSlug, string[]> = {
   trauma: ['创伤'],
   pocket: [],
   paperbag: ['纸袋派对'],
+  sizzle: ['滋滋锅'],
 };
 const distDir = path.join(root, 'dist');
 
@@ -453,8 +454,8 @@ async function verifySitemap(): Promise<number> {
   const extra = urls.filter((url) => !expected.includes(url));
   if (missing.length) fail(`sitemap.xml: missing ${missing.join(', ')}`);
   if (extra.length) fail(`sitemap.xml: has non-canonical URLs ${extra.join(', ')}`);
-  if (urls.length !== expected.length || urls.length !== 9) {
-    fail(`sitemap.xml: has ${urls.length} URLs, expected ${expected.length} (9 canonical URLs)`);
+  if (urls.length !== expected.length || urls.length !== 10) {
+    fail(`sitemap.xml: has ${urls.length} URLs, expected ${expected.length} (10 canonical URLs)`);
   }
   if (xml.includes('/games/') || xml.includes('/play/') || xml.includes('/zh/')) {
     fail('sitemap.xml: contains guide split, internal play, or fake zh URLs');

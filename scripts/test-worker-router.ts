@@ -64,7 +64,7 @@ function childResponse(body = 'child ok', headers: HeadersInit = {}) {
 const REALISTIC_404_HTML = `<!doctype html>
 <html lang="en">
 <head><meta charset="UTF-8"><title>Page not found · BrainRush</title><meta name="robots" content="noindex, follow"></head>
-<body><main class="not-found-main"><h1>Page not found</h1><p>${'This route is not part of BrainRush. Pick one of the seven games below or return to the index. '.repeat(6)}</p></main></body>
+<body><main class="not-found-main"><h1>Page not found</h1><p>${'This route is not part of BrainRush. Pick one of the nine games below or return to the index. '.repeat(6)}</p></main></body>
 </html>`;
 
 function makeEnv(overrides: Partial<Env> = {}): Env {
@@ -88,6 +88,13 @@ function makeEnv(overrides: Partial<Env> = {}): Env {
         status: 200,
         headers: { 'Content-Type': 'application/javascript', 'Cache-Control': 'public, max-age=0, must-revalidate' },
       });
+      if (url.pathname === '/sizzle/') return htmlResponse('<h1>sizzle canonical</h1>');
+      if (url.pathname === '/play/sizzle/') return htmlResponse('<h1>sizzle static play</h1>');
+      if (url.pathname === '/play/sizzle/og.png') return new Response('png', { status: 200, headers: { 'Content-Type': 'image/png' } });
+      if (url.pathname.startsWith('/play/sizzle/assets/')) return new Response('sizzle-asset', {
+        status: 200,
+        headers: { 'Content-Type': 'application/javascript', 'Cache-Control': 'public, max-age=0, must-revalidate' },
+      });
       if (url.pathname === '/play/rush/') return htmlResponse('<h1>rush raw</h1>');
       if (url.pathname === '/play/rush/assets/missing.js') return new Response('asset missing', { status: 404 });
       if (url.pathname.startsWith('/play/rush/assets/')) return new Response('asset', {
@@ -108,6 +115,7 @@ function makeEnv(overrides: Partial<Env> = {}): Env {
     TRAUMA: child(),
     POCKET_SHELL: child(),
     PAPERBAG_PARTY: child(),
+    SIZZLE: child(),
     ...overrides,
   };
 }
@@ -159,6 +167,8 @@ async function testGamesAndLocaleRedirects() {
     ['https://brainrush.run/games/pocket/?x=1', 'https://brainrush.run/pocket/?x=1'],
     ['https://brainrush.run/games/paperbag?x=1', 'https://brainrush.run/paperbag/?x=1'],
     ['https://brainrush.run/games/paperbag/?x=1', 'https://brainrush.run/paperbag/?x=1'],
+    ['https://brainrush.run/games/sizzle?x=1', 'https://brainrush.run/sizzle/?x=1'],
+    ['https://brainrush.run/games/sizzle/?x=1', 'https://brainrush.run/sizzle/?x=1'],
     ['https://brainrush.run/flappy/zh/?x=1', 'https://brainrush.run/flappy/?x=1'],
     ['https://brainrush.run/holopinch/zh?x=1', 'https://brainrush.run/holopinch/?x=1'],
     ['https://brainrush.run/rush?x=1', 'https://brainrush.run/rush/?x=1'],
@@ -166,6 +176,7 @@ async function testGamesAndLocaleRedirects() {
     ['https://brainrush.run/trauma?x=1', 'https://brainrush.run/trauma/?x=1'],
     ['https://brainrush.run/pocket?x=1', 'https://brainrush.run/pocket/?x=1'],
     ['https://brainrush.run/paperbag?x=1', 'https://brainrush.run/paperbag/?x=1'],
+    ['https://brainrush.run/sizzle?x=1', 'https://brainrush.run/sizzle/?x=1'],
   ] as const;
 
   for (const [input, expected] of cases) {
@@ -185,6 +196,7 @@ async function testPlayServicePrefixStripping() {
     ['trauma', 'TRAUMA'],
     ['pocket', 'POCKET_SHELL'],
     ['paperbag', 'PAPERBAG_PARTY'],
+    ['sizzle', 'SIZZLE'],
   ] as const;
 
   for (const [slug, binding] of cases) {
@@ -297,7 +309,32 @@ async function testPlayHeadersAndFramePolicy() {
   );
   assert.equal(paperbagStaticOg.status, 200);
   assert.equal(paperbagStaticOg.headers.get('Content-Type'), 'image/png');
-  console.log('✓ /play responses are noindex, frameable same-origin, immutable for hashed assets, and camera-safe for HoloPinch/Trauma/Pocket Shell/Paperbag Party');
+
+  const sizzlePlay = await handleRequest(new Request('https://brainrush.run/play/sizzle/'), makeEnv());
+  assert.equal(sizzlePlay.status, 200);
+  assert.equal(sizzlePlay.headers.get('X-Robots-Tag'), 'noindex, follow');
+  assert.equal(sizzlePlay.headers.get('X-Frame-Options'), 'SAMEORIGIN');
+  assert.equal(sizzlePlay.headers.get('Permissions-Policy'), 'camera=(), microphone=()');
+
+  const sizzleAsset = await handleRequest(new Request('https://brainrush.run/play/sizzle/assets/app-abc123.js'), makeEnv());
+  assert.equal(sizzleAsset.status, 200);
+  assert.equal(sizzleAsset.headers.get('Cache-Control'), 'public, max-age=31536000, immutable');
+
+  const sizzleStaticPlay = await handleRequest(
+    new Request('https://brainrush.run/play/sizzle/'),
+    makeEnv({ SIZZLE: undefined }),
+  );
+  assert.equal(sizzleStaticPlay.status, 200);
+  assert.equal(sizzleStaticPlay.headers.get('X-Robots-Tag'), 'noindex, follow');
+  assert.equal(sizzleStaticPlay.headers.get('X-Frame-Options'), 'SAMEORIGIN');
+
+  const sizzleStaticOg = await handleRequest(
+    new Request('https://brainrush.run/sizzle/og.png'),
+    makeEnv({ SIZZLE: undefined }),
+  );
+  assert.equal(sizzleStaticOg.status, 200);
+  assert.equal(sizzleStaticOg.headers.get('Content-Type'), 'image/png');
+  console.log('✓ /play responses are noindex, frameable same-origin, immutable for hashed assets, and camera-safe for HoloPinch/Trauma/Pocket Shell/Paperbag Party/Sizzle');
 }
 
 async function testPlay404AssetsNeverReceiveImmutableCache() {
@@ -351,6 +388,14 @@ async function testPlay404AssetsNeverReceiveImmutableCache() {
   assert.equal(paperbag404.status, 404);
   assert.equal(paperbag404.headers.get('Cache-Control'), 'no-store');
   assert.doesNotMatch(paperbag404.headers.get('Cache-Control') ?? '', /immutable/i);
+
+  const sizzle404 = await handleRequest(
+    new Request('https://brainrush.run/play/sizzle/assets/missing.js'),
+    makeEnv({ SIZZLE: missingChild }),
+  );
+  assert.equal(sizzle404.status, 404);
+  assert.equal(sizzle404.headers.get('Cache-Control'), 'no-store');
+  assert.doesNotMatch(sizzle404.headers.get('Cache-Control') ?? '', /immutable/i);
 
   console.log('✓ HTTP 404 asset responses return Cache-Control: no-store and never immutable');
 }
@@ -487,6 +532,33 @@ async function testStorefrontAssetProxy() {
   assert.equal(paperbagOg.headers.get('X-Content-Type-Options'), 'nosniff');
   assert.equal(paperbagOg.headers.get('Content-Security-Policy'), null);
   assert.equal(paperbagOg.headers.get('X-Frame-Options'), null);
+
+  const sizzleSeen: string[] = [];
+  const sizzle: Fetcher = {
+    fetch: async (input) => {
+      sizzleSeen.push(urlOf(input).pathname);
+      return new Response('sizzle og png', {
+        status: 200,
+        headers: {
+          'Content-Type': 'image/png',
+          'Cache-Control': 'public, max-age=0, must-revalidate',
+          'Content-Security-Policy': "default-src 'self'",
+          'X-Frame-Options': 'DENY',
+        },
+      });
+    },
+  };
+  const sizzleOg = await handleRequest(
+    new Request('https://brainrush.run/sizzle/og.png'),
+    makeEnv({ SIZZLE: sizzle }),
+  );
+  assert.equal(sizzleOg.status, 200);
+  assert.deepEqual(sizzleSeen, ['/og.png']);
+  assert.equal(sizzleOg.headers.get('X-Robots-Tag'), null);
+  assert.equal(sizzleOg.headers.get('Cache-Control'), 'public, max-age=86400');
+  assert.equal(sizzleOg.headers.get('X-Content-Type-Options'), 'nosniff');
+  assert.equal(sizzleOg.headers.get('Content-Security-Policy'), null);
+  assert.equal(sizzleOg.headers.get('X-Frame-Options'), null);
 
   const rushAssetsSeen: string[] = [];
   const rushAssets: Fetcher = {
@@ -674,6 +746,22 @@ async function testCanonicalPageUsesAssetsNotChild() {
   assert.deepEqual(paperbagChildCalls, []);
   assert.equal(paperbagCanonical.headers.get('Permissions-Policy'), 'camera=(), microphone=()');
 
+  const sizzleChildCalls: string[] = [];
+  const sizzleChild: Fetcher = {
+    fetch: async (input) => {
+      sizzleChildCalls.push(urlOf(input).pathname);
+      return childResponse('<h1>wrong sizzle child</h1>');
+    },
+  };
+  const sizzleCanonical = await handleRequest(
+    new Request('https://brainrush.run/sizzle/'),
+    makeEnv({ SIZZLE: sizzleChild }),
+  );
+  assert.equal(sizzleCanonical.status, 200);
+  assert.equal(await sizzleCanonical.text(), '<h1>sizzle canonical</h1>');
+  assert.deepEqual(sizzleChildCalls, []);
+  assert.equal(sizzleCanonical.headers.get('Permissions-Policy'), 'camera=(), microphone=()');
+
   console.log('✓ non-Pocket canonical /<slug>/ HTML is served from static ASSETS with HSTS, UTF-8 charset, and Permissions-Policy');
 }
 
@@ -715,6 +803,10 @@ async function testPlaySlashRedirect() {
   const paperbagResponse = await handleRequest(new Request('https://brainrush.run/play/paperbag?x=1'), makeEnv());
   assert.equal(paperbagResponse.status, 301);
   assert.equal(paperbagResponse.headers.get('Location'), 'https://brainrush.run/play/paperbag/?x=1');
+
+  const sizzleResponse = await handleRequest(new Request('https://brainrush.run/play/sizzle?x=1'), makeEnv());
+  assert.equal(sizzleResponse.status, 301);
+  assert.equal(sizzleResponse.headers.get('Location'), 'https://brainrush.run/play/sizzle/?x=1');
   console.log('✓ /play/<slug> without slash redirects with query preserved');
 }
 
