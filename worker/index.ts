@@ -571,7 +571,7 @@ async function fetchRushPlayAsset(request: Request, env: Env): Promise<Response>
 }
 
 function storefrontAssetMatch(pathname: string): { slug: Exclude<GameSlug, 'rush'>; assetPath: string } | null {
-  const match = pathname.match(/^\/(afterbell|rewire|flappy|holopinch|trauma|pocket|paperbag|sizzle)\/(og-image\.png|og\.png|favicon(?:-[^/.]+)?\.[^/]+|apple-touch-icon\.png|manifest\.webmanifest|brain-rush-social\.png|audio\/bgm\.mp3)$/);
+  const match = pathname.match(/^\/(afterbell|rewire|flappy|holopinch|trauma|pocket|paperbag|sizzle)\/(og-image\.png|og\.png|og-share\.png|favicon(?:-[^/.]+)?\.[^/]+|apple-touch-icon\.png|manifest\.webmanifest|brain-rush-social\.png|audio\/bgm\.mp3)$/);
   if (!match) return null;
   return {
     slug: match[1] as Exclude<GameSlug, 'rush'>,
