@@ -282,15 +282,18 @@ export function HomePage() {
                   />
                 </div>
                 <div className="game-body">
-                  <h2 className="game-title">{game.cardTitle}</h2>
-                  <div className="game-tags">
-                    {cardTags[game.slug].map((tag) => (
-                      <span key={tag.label} className="game-chip">
-                        <span className="game-chip-dot" style={{ background: tag.color }} aria-hidden="true" />
-                        <span>{tag.label}</span>
-                      </span>
-                    ))}
+                  <div className="game-body-row">
+                    <h2 className="game-title">{game.cardTitle}</h2>
+                    <div className="game-tags">
+                      {cardTags[game.slug].map((tag) => (
+                        <span key={tag.label} className="game-chip">
+                          <span className="game-chip-dot" style={{ background: tag.color }} aria-hidden="true" />
+                          <span>{tag.label}</span>
+                        </span>
+                      ))}
+                    </div>
                   </div>
+                  {game.cardLine ? <p className="game-line">{game.cardLine}</p> : null}
                 </div>
               </a>
             ))}

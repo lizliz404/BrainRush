@@ -22,6 +22,8 @@ export interface GameEntry {
   altNames?: string[];
   cardTitle: string;
   cardImage: string;
+  /** Optional short one-line hook shown on the hub grid card (currently Sizzle only). */
+  cardLine?: string;
   image: string;
   genre: string[];
   seoTitle: string;
@@ -818,6 +820,7 @@ export const games: GameEntry[] = [
     zhName: '滋滋锅',
     cardTitle: 'Sizzle',
     cardImage: '/cards/sizzle.webp',
+    cardLine: 'Tilt the pan. Let the oil run. Hear it sizzle.',
     image: `${siteUrl}/og/sizzle.png`,
     genre: ['Sensory toy', 'Physics', '3D'],
     seoTitle: 'Sizzle · 滋滋锅 — Full-Screen 3D Skillet Toy (Free Browser)',
