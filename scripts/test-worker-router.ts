@@ -554,6 +554,8 @@ async function testStorefrontAssetProxy() {
   );
   assert.equal(sizzleOg.status, 200);
   assert.deepEqual(sizzleSeen, ['/og.png']);
+  const sizzleShare = await handleRequest(new Request('https://brainrush.run/sizzle/og-share.png'), makeEnv({ SIZZLE: sizzle }));
+  assert.equal(sizzleShare.status, 200);
   assert.equal(sizzleOg.headers.get('X-Robots-Tag'), null);
   assert.equal(sizzleOg.headers.get('Cache-Control'), 'public, max-age=86400');
   assert.equal(sizzleOg.headers.get('X-Content-Type-Options'), 'nosniff');
