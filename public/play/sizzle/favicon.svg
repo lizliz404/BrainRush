@@ -1,10 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#ECE6DA"/>
-  <circle cx="26" cy="33" r="19" fill="#1D2024"/>
-  <circle cx="26" cy="33" r="15" fill="#2D3238"/>
-  <rect x="43" y="28.5" width="19" height="9" rx="4.5" fill="#1D2024"/>
-  <circle cx="49" cy="33" r="1.7" fill="#ECE6DA" opacity="0.5"/>
-  <ellipse cx="25" cy="34.5" rx="12.5" ry="10" fill="#F2B84B"/>
-  <ellipse cx="27" cy="33" rx="8.6" ry="6.2" fill="#B86B22"/>
-  <path d="M21.5 31.5c2.6-1.9 8.4-2.4 11.6-0.7" stroke="#DF9A46" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="#F3E2C4" stroke="#1D2024" stroke-width="4"/>
+  <!-- handle -->
+  <path d="M42 29.5h15a4.5 4.5 0 0 1 0 9H42z" fill="#1D2024"/>
+  <circle cx="51.5" cy="34" r="1.6" fill="#F3E2C4"/>
+  <!-- pan rim -->
+  <circle cx="26" cy="34" r="18.5" fill="#1D2024"/>
+  <circle cx="26" cy="34" r="14.5" fill="#2F353B"/>
+  <path d="M14.5 28.5a14.5 14.5 0 0 1 12-8.8" stroke="#565E68" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+  <!-- oil -->
+  <path d="M13.5 35c1.5-6.4 4.6-10.6 11.7-10.8 6.6-.2 12.4 2.6 13.3 8.9 1 7-3.6 11.2-11.4 11.5-7.9.3-15.2-2.3-13.6-9.6z" fill="#F2B84B"/>
+  <!-- steak -->
+  <ellipse cx="26.5" cy="33.6" rx="9.4" ry="6.6" fill="#B86B22" stroke="#6E3D16" stroke-width="2"/>
+  <path d="M20 31.6c3-2.1 8.4-2.4 12.2-.6" stroke="#E0A052" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+  <ellipse cx="29.6" cy="35.6" rx="2.4" ry="1.4" fill="#8C4A1A"/>
+  <!-- sizzle sparks -->
+  <path d="M44.5 12.5c1.4 1.7 1.4 3.4 0 5.2M50 10.5c1.6 2 1.6 4 0 6.2" stroke="#E8532A" stroke-width="3" stroke-linecap="round" fill="none"/>
 </svg>
