@@ -4,7 +4,7 @@ Project-specific contract for BrainRush (hub + Brain Rush). Follow global instru
 
 ## Start here
 
-Read [README.md](./README.md), [DESIGN.md](./DESIGN.md), and [ONTOLOGY.md](./ONTOLOGY.md) before changing behavior. They are the living contracts; update the affected doc in the same change. Update triggers: public routes/URLs, game list or catalog schema, mount/binding/legacy-host/icon identity, build outputs, commands/release/rollback → README + ONTOLOGY; hub/storefront visuals or interaction → DESIGN; agent rules or gates → AGENTS. Dated research and evidence under `docs/` are historical, not current instructions.
+Read [README.md](./README.md), [DESIGN.md](./DESIGN.md), and [ONTOLOGY.md](./ONTOLOGY.md) before changing behavior. They are the living contracts; update the affected doc in the same change (triggers are in the README checklist). Dated research and evidence under `docs/` are historical, not current instructions.
 
 ## Product goal
 
@@ -15,7 +15,7 @@ Keep BrainRush stable, fast, and maintainable: a small hub of full-viewport brow
 - Game facts are split: `src/hub/game-facts.ts` is the single slug list plus routing/identity facts (`gameFacts`, derived `GameSlug`/`WorkerBinding` types, `hubIdentity`/`hubIcons`); `src/hub/game-content.ts` holds bilingual long-form copy/FAQ keyed by slug; `src/hub/catalog.ts` joins them and derives schemas, `/games/<slug>.md`, sitemap, and `llms.txt`. Do not add per-game payload to `catalog.ts`, hand-edit slug/binding union types, or hand-maintain a second copy in HTML/docs.
 - The Worker imports only `game-facts.ts` and derives routes, redirects, composed mounting, storefront asset allowlisting, and camera permissions from it; hub UI reads tags/icons/themeColor from the catalog; `build-hub-seo.ts` derives OG copies and copies `public/play/*`. Do not add parallel per-game hardcoded lists to those files. `EXPECTED_GAME_ALIASES` in `scripts/verify-seo-geo.ts` is the one intentional independent alias fixture — add an entry for every new slug (`zhName` + `altNames`, or `[]`).
 - `/<slug>/` is the indexable canonical storefront; `/play/<slug>/` is the noindex playable shell. Keep one canonical URL per game and keep legacy hosts/paths redirected to it.
-- Games stay isolated. Brain Rush lives here; the other games live in sibling repos. Service-bound games declare their service in `wrangler.jsonc` and the matching `workerBinding` in `game-facts.ts`; embedded static builds are synced into `public/play/<slug>/` via Git (the build copies every directory there). Static embedded games still need a `workerBinding` token in `game-facts.ts` (or inline data-URI icons) so `/<slug>/` storefront assets can fall back to `/play/<slug>/`. Do not edit a synced game's compiled files by hand.
+- Games stay isolated. Brain Rush lives here; the other games live in sibling repos. Service-bound games declare their service in `wrangler.jsonc` and the matching `workerBinding` in `game-facts.ts`; they release from their own repos. Embedded static builds are synced into `public/play/<slug>/` via Git (the build copies every directory there) and still need a `workerBinding` token in `game-facts.ts` (or inline data-URI icons) so `/<slug>/` storefront assets can fall back to `/play/<slug>/`. Do not edit a synced game's compiled files by hand.
 - Keep the visible surface honest: no hidden "machine-only" text walls, no content that promises features the build does not have. The player-facing game is the page; the full bilingual spec is the linked `/games/<slug>.md` alternate.
 
 ## Asset and brand rules
@@ -78,4 +78,4 @@ CI runs `npm run build` on every PR. CI auto-fixes are capped at 2 rounds; repor
 
 - Write in an isolated worktree and keep changes inside the assigned file scope.
 - Open a PR to `main`; do not merge your own PR without explicit authorization.
-- Rollback is a Git revert on `main` followed by the normal Git-connected build — not a manual production upload. Revert per commit: a game-build sync and its card/OG artwork may be separate commits and both must be reverted.
+- Rollback goes through a revert PR to `main` (never direct push), then the normal Git-connected build — not a manual production upload. Revert per commit: a game-build sync and its card/OG artwork may be separate commits and both must be reverted.

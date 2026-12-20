@@ -78,7 +78,7 @@ npm run build:wechat && npm run verify:wechat && npm run test:wechat
 - [ ] **放图**：Hub 卡片 `public/cards/<slug>.webp`（800×420，≤50 KB）；分享图 `public/og/<slug>.png`（1200×630，`image` 用 `${siteUrl}/og/<slug>.png`）。构建按 catalog 自动拷贝卡片与 `/og/` 图片；若 `image` 指向游戏自己的 `/<slug>/og*.png`，放进 `public/play/<slug>/` 或子服务。
 - [ ] **图标边界**：Hub 首页与 404 使用根图标（`/favicon.ico`、`/brain-rush-icon.svg`、`/apple-touch-icon.png`，规范源在 `public/`，由 `hubIdentity`/`hubIcons` 声明）。游戏店铺页在 `game-facts.ts` 声明自己的 `icons`：href 必须以 `/<slug>/` 开头或为内联 SVG data URI（`data:image/svg+xml,...`）；至少有一个 `rel="icon"`，`apple-touch-icon` 必须是 PNG。**唯一品牌复用例外是 Brain Rush**：`/rush/` 与 Hub 是同一个产品，所以它的店铺图标是 `/rush/favicon.ico`、`/rush/brain-rush-icon.svg`、`/rush/apple-touch-icon.png`，构建会把 `public/` 里的 Brain Rush 品牌图标复制到 `dist/rush/` 与 `dist/play/rush/`；其他游戏不能复用 Hub 标记。
 - [ ] **别加重复硬编码**：`worker/index.ts` 从 `game-facts.ts` 推导路由、旧域名跳转、`/zh` 跳转、店铺资源白名单、`composed` 挂载与相机权限；`HomePage`/`Document`/`GamePage` 从 catalog 取 `tags`/`icons`/`themeColor`；`build-hub-seo.ts` 自动拷贝 `public/play/*` 与 `game.image` 指向的 `/og/` 图。正常新增游戏不需要改这些文件。唯一有意保留的独立别名 fixture 是 `scripts/verify-seo-geo.ts` 的 `EXPECTED_GAME_ALIASES`：**每个新 slug 都要加一条**（值为 `zhName` + `altNames`；没有别名写 `[]`），否则新游戏的别名校验会失败。
-- [ ] **验收**：跑 `npm run build`（CI 同样跑它）；核对 `/`、`/<slug>/`、`/play/<slug>/`、`/games/<slug>.md`、`/sitemap.xml`、`/llms.txt`、卡片/图标/OG 与 `verify:seo` 输出；上线后可用 `tsx scripts/verify-seo-geo.ts --live https://brainrush.run` 核对真实页面身份。
+- [ ] **验收**：跑 `npm run build`（CI 同样跑它）；核对 `/`、`/<slug>/`、`/play/<slug>/`、`/games/<slug>.md`、`/sitemap.xml`、`/llms.txt`、卡片/图标/OG 与 `verify:seo` 输出；上线后可用 `npm run verify:seo -- --live https://brainrush.run` 核对真实页面身份。
 
 ### 文档更新触发
 
@@ -87,19 +87,5 @@ npm run build:wechat && npm run verify:wechat && npm run test:wechat
 
 ### 发布与回退
 
-- **发布**：PR 到 `main` → GitHub Actions 跑 `npm run build` → Git 触发的 Cloudflare Workers Builds 上线。不要本地 `wrangler deploy`。同级仓库的游戏源码推送不会更新线上页面，必须把构建同步进本仓库（如 `public/play/<slug>/`）；同步后核对线上脚本/样式文件名与本次构建一致。
-- **回退**：在 `main` 上 `git revert` 要撤销的合并/同步提交并推送，等 Git 触发的构建完成。**按提交粒度回退**：构建产物与卡片/OG 如果分属不同提交，需要分别 revert；只 revert 构建提交不会同时回退卡片/OG。服务绑定游戏还要在其仓库回退并确认绑定仍指向正确服务。
-
-## 文档更新触发
-
-- 改动公共边界（新增/移除游戏、slug/别名、挂载方式、绑定或旧域名、店铺图标/身份、路由或构建产物、命令/发布/回退）→ 同 PR 更新 README + ONTOLOGY；改到 Hub/店铺视觉或交互规则 → 同时更新 DESIGN；改到协作约束或门禁 → 更新 AGENTS。
-- 只改游戏内部、不影响公开 URL、边界、命令或设计契约时，不必改根文档；游戏自己的契约留在各自仓库。
-
-### 发布与回退
-
-- **发布**：PR 到 `main` → GitHub Actions 跑 `npm run build` → Git 触发的 Cloudflare Workers Builds 上线。不要本地 `wrangler deploy`。同级仓库的游戏源码推送不会更新线上页面，必须把构建同步进本仓库（如 `public/play/<slug>/`）；同步后核对线上脚本/样式文件名与本次构建一致。
-- **回退**：在 `main` 上 `git revert` 要撤销的合并/同步提交并推送，等 Git 触发的构建完成。**按提交粒度回退**：构建产物与卡片/OG 如果分属不同提交，需要分别 revert；只 revert 构建提交不会同时回退卡片/OG。服务绑定游戏还要在其仓库回退并确认绑定仍指向正确服务。
-
-## 文档
-
-当前契约随代码一起改：[README.md](./README.md) · [README.en.md](./README.en.md) · [DESIGN.md](./DESIGN.md) · [ONTOLOGY.md](./ONTOLOGY.md)。带日期的调研与证据归档在 `docs/`。
+- **发布**：PR 到 `main` → GitHub Actions 跑 `npm run build` → Git 触发的 Cloudflare Workers Builds 上线。不要本地 `wrangler deploy`。只有静态内嵌游戏（`public/play/<slug>/`）的更新需要把新构建同步进本仓库，并核对线上脚本/样式文件名与本次构建一致；服务绑定游戏在自己的仓库发布后由绑定生效，不需要把构建同步到这里。
+- **回退**：通过 revert PR 回退，不要直接推 `main`：新建分支或使用 GitHub 的 Revert 生成 revert 提交（可回退整个 PR 或指定提交），开 PR、等 CI 通过后合并，再由 Git 触发的构建上线。**按提交粒度回退**：构建产物与卡片/OG 如果分属不同提交，需在回退 PR 里都 revert；只 revert 构建提交不会同时回退卡片/OG。服务绑定游戏在其仓库走自己的回退流程，并确认绑定仍指向正确服务。
