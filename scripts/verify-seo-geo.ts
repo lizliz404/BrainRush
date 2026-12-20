@@ -10,6 +10,7 @@ import {
   type GameIcon,
   type GameSlug,
 } from '../src/hub/catalog.ts';
+import { GAME_GENRES } from '../src/hub/game-facts.ts';
 
 const root = process.cwd();
 
@@ -476,13 +477,36 @@ async function verifyCanonicalPage(
       }
     }
     const cardHtml = bodyHtml.replace(/<script\b[\s\S]*?<\/script>/gi, '');
-    if (/\.game-(?:chip|tags|line)\b|class="[^"]*\bgame-(?:chip|tags|line)\b/i.test(cardHtml)) {
-      fail(`${file}: hub cards must not render tag chips or cardLine descriptions`);
+    const cardBodies = [...cardHtml.matchAll(/<div class="game-body">([\s\S]*?)<\/div>/g)].map((match) =>
+      match[1].trim(),
+    );
+    if (cardBodies.length !== games.length) {
+      fail(`${file}: expected ${games.length} hub card bodies, found ${cardBodies.length}`);
+    }
+    for (const body of cardBodies) {
+      if (!/^<h2 class="game-title">[^<]+<\/h2>$/.test(body)) {
+        fail(`${file}: hub card body must render only the game title under the cover, got ${JSON.stringify(body)}`);
+      }
     }
     for (const game of games) {
       if (!cardHtml.includes(`<h2 class="game-title">${game.cardTitle}</h2>`)) {
         fail(`${file}: card title-only markup missing for ${game.slug}`);
       }
+    }
+    const listNode = schemas.flatMap(schemaNodes).find((node) => schemaTypes(node).includes('ItemList'));
+    const listItems = listNode && Array.isArray(listNode.itemListElement) ? listNode.itemListElement : [];
+    if (listItems.length !== games.length) {
+      fail(`${file}: ItemList has ${listItems.length} items, expected ${games.length}`);
+    } else {
+      listItems.forEach((entry, index) => {
+        const item = (entry as Record<string, unknown>).item as Record<string, unknown> | undefined;
+        const expectedGenre = games[index]?.genre;
+        if (!item || item.genre !== expectedGenre) {
+          fail(
+            `${file}: ItemList item ${index + 1} genre is ${JSON.stringify(item?.genre)}, expected ${JSON.stringify(expectedGenre)}`,
+          );
+        }
+      });
     }
     const headBytes = Buffer.byteLength(headHtml);
     if (headBytes > 8 * 1024) {
@@ -505,6 +529,11 @@ async function verifyCanonicalPage(
       }
       if (gameNode.operatingSystem !== 'Any (Web Browser)') {
         fail(`${file}: operatingSystem is ${String(gameNode.operatingSystem)}, expected Any (Web Browser)`);
+      }
+      if (gameNode.genre !== game.genre) {
+        fail(
+          `${file}: VideoGame genre is ${JSON.stringify(gameNode.genre)}, expected the catalog genre ${JSON.stringify(game.genre)}`,
+        );
       }
       if (!Array.isArray(gameNode.featureList) || gameNode.featureList.length === 0) {
         fail(`${file}: VideoGame JSON-LD missing featureList mapped from mechanics`);
@@ -676,8 +705,21 @@ async function verifyRobotsAndLlms() {
     if (!llms.includes(`${siteUrl}/`)) {
       fail('llms.txt: missing hub URL');
     }
-    if (missing.length === 0 && missingMd.length === 0) {
-      pass(`llms.txt: hub plus all ${games.length} canonical URLs and /games/<slug>.md docs indexed`);
+    const staleEntries = games.filter((game) => {
+      return (
+        !llms.includes(`- Genre: ${game.genre}`) ||
+        !llms.includes(`- Summary: ${game.summaryEn}`) ||
+        !llms.includes(`- 中文简介: ${game.summaryZh}`)
+      );
+    });
+    if (staleEntries.length > 0) {
+      fail(`llms.txt: game entries are not derived from the catalog for ${staleEntries.map((game) => game.slug).join(', ')}`);
+    }
+    if (llms.includes('## Key Highlights')) {
+      fail('llms.txt: hand-maintained Key Highlights list must not return; derive entries from the catalog');
+    }
+    if (missing.length === 0 && missingMd.length === 0 && staleEntries.length === 0) {
+      pass(`llms.txt: hub plus all ${games.length} catalog-derived canonical URLs, genres, summaries and /games/<slug>.md docs indexed`);
     }
   } catch {
     fail('llms.txt: missing');
@@ -964,9 +1006,12 @@ for (const game of games) {
   if (!Array.isArray(game.icons) || game.icons.length === 0) {
     fail(`${game.slug}: catalog entry is missing favicons (new games must declare icons in catalog.ts)`);
   }
+  if (!(GAME_GENRES as readonly string[]).includes(game.genre)) {
+    fail(`${game.slug}: genre ${String(game.genre)} is outside the controlled gameplay vocabulary ${GAME_GENRES.join('|')}`);
+  }
 }
 if (failures.length === identityFailuresBefore) {
-  pass(`catalog identity complete for all ${games.length} games (title, description, theme-color, favicons)`);
+  pass(`catalog identity complete for all ${games.length} games (title, description, theme-color, favicons, controlled genre)`);
 }
 machineReadableCounts['/'] = await verifyCanonicalPage('index.html', `${siteUrl}/`, 100);
 for (const game of games) {

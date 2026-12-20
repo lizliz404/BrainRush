@@ -11,7 +11,7 @@
 ## 这个仓库是什么
 
 - **Hub**：`brainrush.run/` 是小型浏览器游戏的卡片索引，静态生成。路由与身份事实在 `src/hub/game-facts.ts`，双语长文在 `src/hub/game-content.ts`，`src/hub/catalog.ts` 合并两者并生成 JSON-LD、Markdown 规格、sitemap 与 llms.txt。
-- **Brain Rush**：`/rush/` 是直接挂载的 60 秒口算/单词反应游戏，代码在本仓库（`src/`、`services/`、`index.html`），并共享一份零 DOM 的微信小游戏构建（`wechat-minigame/`）。
+- **Brain Rush**：`/rush/` 是直接挂载的口算/单词反应游戏——移动角色接住落下的正确答案，60 秒冲刺只是其中一个模式，代码在本仓库（`src/`、`services/`、`index.html`），并共享一份零 DOM 的微信小游戏构建（`wechat-minigame/`）。
 - **Hub 的挂载层**：`worker/index.ts` 只从 `game-facts.ts` 推导规范 URL、旧域名跳转、`/play/<slug>/` 路由、店铺资源白名单与反馈接口（不把长文打进 Worker）；其余游戏来自同级仓库——Afterbell、Rewire City、Flappy FPV、HoloPinch、Trauma、Pocket Shell 通过 Cloudflare service binding 接入；Paperbag Party 与 Sizzle 的构建产物同步在 `public/play/<slug>/`。
 
 更细的请求流和边界见 [ONTOLOGY.md](./ONTOLOGY.md)。
@@ -73,11 +73,11 @@ npm run build:wechat && npm run verify:wechat && npm run test:wechat
 - [ ] **选交付方式**：
   - **服务绑定（独立 Worker）**：在 `wrangler.jsonc` 的 `services` 增加 `{ binding, service }`，`game-facts.ts` 里的 `workerBinding` 填同一个名字。子服务在 `/` 提供可玩页面，并可按需提供店铺资源（`favicon*`、`apple-touch-icon.png`、`og.png`/`og-image.png`/`og-share.png`、`manifest.webmanifest`、`brain-rush-social.png`、`audio/bgm.mp3`）；Worker 会剥掉 `/play/<slug>/` 前缀转发，并把 `/<slug>/<asset>` 代理到子服务。
   - **静态内嵌**：把构建产物放进 `public/play/<slug>/`，不需要在 `wrangler.jsonc` 建 service；构建会自动拷贝 `public/play/` 下的每个目录。为让 `/<slug>/` 图标等店铺资源有路由，`game-facts.ts` 仍需填一个 `workerBinding` 令牌（没有对应 env 绑定时运行时自动回退 `ASSETS` 的 `/play/<slug>/`）；若不想加令牌，图标只能用内联 SVG data URI。`/play/<slug>/` 本身同样回退到 ASSETS。
-- [ ] **写路由与身份事实**：`src/hub/game-facts.ts` 是唯一 slug 清单。在 `gameFacts` 里加一条 `GameIdentityFacts`：`name`、`zhName`、`altNames`、`cardTitle`、`cardImage`、`image`、`genre`、`seoTitle`、`seoDescription`、`themeColor`、`icons`、`tags`、`mount`，以及需要的 `workerBinding` / `legacyHosts` / `legacyZhRedirect` / `cameraAccess`。`GameSlug` / `WorkerBinding` 类型从这份数据推导，不要手改联合类型；新绑定名直接写在条目的 `workerBinding`。
+- [ ] **写路由与身份事实**：`src/hub/game-facts.ts` 是唯一 slug 清单。在 `gameFacts` 里加一条 `GameIdentityFacts`：`name`、`zhName`、`altNames`、`cardTitle`、`cardImage`、`image`、`genre`（取自 `GAME_GENRES` 受控玩法词表）、`seoTitle`、`seoDescription`、`themeColor`、`icons`、`mount`，以及需要的 `workerBinding` / `legacyHosts` / `legacyZhRedirect` / `cameraAccess`。`GameSlug` / `WorkerBinding` 类型从这份数据推导，不要手改联合类型；新绑定名直接写在条目的 `workerBinding`。
 - [ ] **写内容**：在 `src/hub/game-content.ts` 的 `gameContent` 里按同一 slug 补 `GameContent`（`h1En/h1Zh`、`summary*`、`premise*`、`mechanics`、`tips`、`devNote*`、`controls`、`facts`、`faq`）。`src/hub/catalog.ts` 只负责 `gameFacts + gameContent` 的合并，不需要为单个游戏改它。
 - [ ] **放图**：Hub 卡片 `public/cards/<slug>.webp`（800×420，≤50 KB）；分享图 `public/og/<slug>.png`（1200×630，`image` 用 `${siteUrl}/og/<slug>.png`）。构建按 catalog 自动拷贝卡片与 `/og/` 图片；若 `image` 指向游戏自己的 `/<slug>/og*.png`，放进 `public/play/<slug>/` 或子服务。
 - [ ] **图标边界**：Hub 首页与 404 使用根图标（`/favicon.ico`、`/brain-rush-icon.svg`、`/apple-touch-icon.png`，规范源在 `public/`，由 `hubIdentity`/`hubIcons` 声明）。游戏店铺页在 `game-facts.ts` 声明自己的 `icons`：href 必须以 `/<slug>/` 开头或为内联 SVG data URI（`data:image/svg+xml,...`）；至少有一个 `rel="icon"`，`apple-touch-icon` 必须是 PNG。**唯一品牌复用例外是 Brain Rush**：`/rush/` 与 Hub 是同一个产品，所以它的店铺图标是 `/rush/favicon.ico`、`/rush/brain-rush-icon.svg`、`/rush/apple-touch-icon.png`，构建会把 `public/` 里的 Brain Rush 品牌图标复制到 `dist/rush/` 与 `dist/play/rush/`；其他游戏不能复用 Hub 标记。
-- [ ] **别加重复硬编码**：`worker/index.ts` 从 `game-facts.ts` 推导路由、旧域名跳转、`/zh` 跳转、店铺资源白名单、`composed` 挂载与相机权限；`HomePage`/`Document`/`GamePage` 从 catalog 取 `tags`/`icons`/`themeColor`；`build-hub-seo.ts` 自动拷贝 `public/play/*` 与 `game.image` 指向的 `/og/` 图。正常新增游戏不需要改这些文件。唯一有意保留的独立别名 fixture 是 `scripts/verify-seo-geo.ts` 的 `EXPECTED_GAME_ALIASES`：**每个新 slug 都要加一条**（值为 `zhName` + `altNames`；没有别名写 `[]`），否则新游戏的别名校验会失败。
+- [ ] **别加重复硬编码**：`worker/index.ts` 从 `game-facts.ts` 推导路由、旧域名跳转、`/zh` 跳转、店铺资源白名单、`composed` 挂载与相机权限；`HomePage`/`Document`/`GamePage` 从 catalog 取 `icons`/`themeColor`；`build-hub-seo.ts` 自动拷贝 `public/play/*` 与 `game.image` 指向的 `/og/` 图；`llms.txt` 的每款游戏条目由 catalog 字段派生，不要手写亮点清单。正常新增游戏不需要改这些文件。唯一有意保留的独立别名 fixture 是 `scripts/verify-seo-geo.ts` 的 `EXPECTED_GAME_ALIASES`：**每个新 slug 都要加一条**（值为 `zhName` + `altNames`；没有别名写 `[]`），否则新游戏的别名校验会失败。
 - [ ] **验收**：跑 `npm run build`（CI 同样跑它）；核对 `/`、`/<slug>/`、`/play/<slug>/`、`/games/<slug>.md`、`/sitemap.xml`、`/llms.txt`、卡片/图标/OG 与 `verify:seo` 输出；上线后可用 `npm run verify:seo -- --live https://brainrush.run` 核对真实页面身份。
 
 ### 文档更新触发

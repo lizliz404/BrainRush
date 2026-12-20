@@ -6,7 +6,7 @@ BrainRush is one domain with two layers: a hub that introduces and routes games,
 
 - **Hub** — `/`: a paper card grid built from the catalog. Game identity/routing facts live in `src/hub/game-facts.ts`, long-form bilingual copy in `src/hub/game-content.ts`, and `src/hub/catalog.ts` joins them into `GameEntry[]` plus the generated Markdown spec, structured data, sitemap, and `llms.txt`.
 - **Game entry** — one record per slug, split as:
-  - `GameIdentityFacts` in `game-facts.ts`: slug, names/aliases, `cardTitle`, artwork, genre, SEO title/description, `themeColor`, `icons`, `tags`, `mount`, `workerBinding`, `legacyHosts`, `legacyZhRedirect`, `cameraAccess`. `game-facts.ts` also derives the `GameSlug` / `WorkerBinding` types from `gameFacts` and owns `hubIdentity`/`hubIcons`.
+  - `GameIdentityFacts` in `game-facts.ts`: slug, names/aliases, `cardTitle`, artwork, `genre` (one value from the `GAME_GENRES` gameplay vocabulary), SEO title/description, `themeColor`, `icons`, `mount`, `workerBinding`, `legacyHosts`, `legacyZhRedirect`, `cameraAccess`. `game-facts.ts` also derives the `GameSlug` / `WorkerBinding` types from `gameFacts` and owns `hubIdentity`/`hubIcons`.
   - `GameContent` in `game-content.ts`: H1s, summaries, premises, mechanics, tips, developer notes, controls, facts, FAQ.
 - **Storefront** — `/<slug>/`: the indexable canonical page. It carries page metadata, JSON-LD, one H1, the game's own `themeColor`/`icons` (or the explicit Rush brand exception), and the full-viewport play stage. Brain Rush mounts its app directly (`mount: direct`); Pocket Shell is composed at request time (`mount: composed`); other games load `/play/<slug>/` in a full-viewport iframe (`mount: iframe`).
 - **Play shell** — `/play/<slug>/`: the `noindex` playable surface. When the matching Cloudflare binding exists in the Worker environment, `/play/<slug>/*` is proxied to the child service after stripping the prefix; otherwise it is served from `dist/play/<slug>/` (Brain Rush and embedded static games). Game assets stay relative to that prefix. The worker relaxes child `frame-ancestors` so the hub can frame it.
@@ -34,9 +34,9 @@ flowchart LR
 ## Source and derivation rules
 
 - `game-facts.ts` is the single slug list and the only module the Worker imports; it deliberately carries no FAQ or long-form copy, keeping the Worker bundle small.
-- `game-content.ts` is keyed by `GameSlug`; `catalog.ts` joins `gameFacts` + `gameContent` and derives paths, schemas, Markdown, sitemap, and `llms.txt`. Do not add per-game payload to `catalog.ts`.
+- `game-content.ts` is keyed by `GameSlug`; `catalog.ts` joins `gameFacts` + `gameContent` and derives paths, schemas, Markdown, sitemap, and `llms.txt` (every llms.txt game entry comes from catalog fields — no hand-written highlight list). Do not add per-game payload to `catalog.ts`.
 - `worker/index.ts` derives from `gameFacts`: valid slugs, child services, legacy host redirects, `/zh` redirects, `mount: composed` handling, storefront asset allowlist, and camera `Permissions-Policy`.
-- Hub UI (`HomePage`, `Document`, `GamePage`) reads `cardTitle`, `themeColor`, and `icons` from the catalog; hub cards render only the cover and title (`tags` and `cardLine` remain catalog data, not card UI); `build-hub-seo.ts` derives card/OG copies and copies `public/play/*`.
+- Hub UI (`HomePage`, `Document`, `GamePage`) reads `cardTitle`, `themeColor`, and `icons` from the catalog; hub cards render only the cover and title (`cardLine` remains catalog data, not card UI); `build-hub-seo.ts` derives card/OG copies and copies `public/play/*`. `genre` is the sole gameplay classification and stays inside the controlled `GAME_GENRES` vocabulary — never engine, 3D/2D, duration, or art-style terms.
 - `scripts/verify-seo-geo.ts` derives page identity, icon, canonical, schema, and sitemap checks from the catalog. Its `EXPECTED_GAME_ALIASES` map is the one intentional independent alias fixture (guards shared `#game` alias parity); add a key for every new slug (`zhName` + `altNames`, or `[]`).
 - The step-by-step add-game and rollback checklist is in [README.md](./README.md) and [README.en.md](./README.en.md).
 

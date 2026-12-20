@@ -1,10 +1,11 @@
 import {
+  GAME_GENRES,
   gameFacts,
   gameAlternateNames,
   hubIdentity,
   hubIcons,
   HUB_THEME_COLOR,
-  type GameCardTag,
+  type GameGenre,
   type GameIcon,
   type GameIdentityFacts,
   type GameMount,
@@ -14,7 +15,7 @@ import {
 import { gameContent, type BilingualLine, type FaqItem, type GameContent } from './game-content.ts';
 
 export { gameAlternateNames, hubIdentity, hubIcons, HUB_THEME_COLOR };
-export type { BilingualLine, FaqItem, GameCardTag, GameContent, GameIcon, GameIdentityFacts, GameMount, GameSlug, WorkerBinding };
+export type { BilingualLine, FaqItem, GameContent, GameGenre, GameIcon, GameIdentityFacts, GameMount, GameSlug, WorkerBinding };
 
 export const siteUrl = 'https://brainrush.run';
 export const contentUpdatedAt = '2026-12-16';
@@ -205,7 +206,7 @@ export function renderGameMarkdown(game: GameEntry): string {
     '',
     `- Play: ${canonical}`,
     `- Hub: ${siteUrl}/`,
-    `- Genre: ${game.genre.join(', ')}`,
+    `- Genre: ${game.genre}`,
     ...(aliases ? [`- Also known as: ${aliases.join(', ')}`] : []),
     `- Updated: ${contentUpdatedAt}`,
     '',
@@ -296,9 +297,10 @@ export function robotsTxt(): string {
 export function llmsTxt(): string {
   const entries = games
     .map(
-      (game) => `### ${game.cardTitle}
+      (game) => `### ${game.cardTitle}${game.zhName ? ` · ${game.zhName}` : ''}
 
 - Playable URL: ${absolute(canonicalPath(game.slug))}
+- Genre: ${game.genre}
 - Full bilingual Markdown doc: ${absolute(gameMarkdownPath(game.slug))}
 - Summary: ${game.summaryEn}
 - 中文简介: ${game.summaryZh}
@@ -309,19 +311,7 @@ export function llmsTxt(): string {
 
   return `# BrainRush
 
-> BrainRush (${siteUrl}/) is a collection of tiny browser games, science puzzles, and interactive web toys made by Liz (https://lizliz.xyz/). Open any URL to play straight in the browser with no login or download; progress stays locally on your device (anonymous page analytics only). Each game page opens directly into a full-viewport playable experience (Brain Rush and Tilt Jar · Pocket Shell mount without an iframe), publishes VideoGame + FAQPage JSON-LD structured data, and links via \`<link rel="alternate" type="text/markdown">\` to a full bilingual Markdown specification under \`/games/<slug>.md\`.
-
-## Key Highlights
-
-- **Brain Rush (${siteUrl}/rush/)**: 60-second mental math speed test & Zetamac alternative with Daily Challenge sprints, custom arithmetic drills, English-Chinese vocabulary mode, and a local mistake book.
-- **Flappy FPV (${siteUrl}/flappy/)**: First-person 3D Flappy Bird built with Three.js WebGL — one-button play on desktop, Chromebook, or mobile.
-- **Afterbell (${siteUrl}/afterbell/)**: Six-wing night-campus 2D pixel science puzzle adventure using light, sound, circuits, and vines.
-- **Rewire City (${siteUrl}/rewire/)**: Flooded-subway HD-2D physics & sokoban logic puzzle driven by steel conduction, wood insulation, and the 07:15 train.
-- **HoloPinch (${siteUrl}/holopinch/)**: MediaPipe HandLandmarker & Three.js WebGL browser AR hologram demo with optional webcam or mouse/keyboard controls.
-- **Trauma · 创伤 (${siteUrl}/trauma/)**: Paper-ink interactive dinner-table narrative (Season 1 Act I preview) where one hold/release gesture shifts from swallowing words to listening.
-- **Tilt Jar · Pocket Shell (${siteUrl}/pocket/)**: Tilt-aim 120 Hz physics merge jar inside a ceramic chalk and charcoal 3D pocket console—roll twins together across 8 creature tiers up to King Blob.
-- **Paperbag Party · 纸袋派对 (${siteUrl}/paperbag/)**: Thick-outlined toy science brawler & puzzle where one kraft paper bag and four real science laws drive 6 creek trials and 60s bot party rounds.
-- **Sizzle · 滋滋锅 (${siteUrl}/sizzle/)**: Full-screen 3D skillet toy—tilt the pan, pool the oil, flip food mid-air, and sear it golden with touch, keyboard, or phone gyroscope.
+> BrainRush (${siteUrl}/) is a collection of tiny browser games, science puzzles, and interactive web toys made by Liz (https://lizliz.xyz/). Open any URL to play straight in the browser with no login or download; progress stays locally on your device (anonymous page analytics only). Each game page opens directly into a full-viewport playable experience (${games.length} games, each joined from the catalog), publishes VideoGame + FAQPage JSON-LD structured data, and links via \`<link rel="alternate" type="text/markdown">\` to a full bilingual Markdown specification under \`/games/<slug>.md\`. Every game's genre comes from one controlled gameplay vocabulary: ${GAME_GENRES.join(', ')}.
 
 ## Directory
 
