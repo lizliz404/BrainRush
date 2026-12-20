@@ -4,7 +4,7 @@ Project-specific contract for BrainRush (hub + Brain Rush). Follow global instru
 
 ## Start here
 
-Read [README.md](./README.md), [DESIGN.md](./DESIGN.md), and [ONTOLOGY.md](./ONTOLOGY.md) before changing behavior. They are the living contracts; update the affected doc in the same change. Dated research and evidence live under `docs/` and are historical, not current instructions.
+Read [README.md](./README.md), [DESIGN.md](./DESIGN.md), and [ONTOLOGY.md](./ONTOLOGY.md) before changing behavior. They are the living contracts; update the affected doc in the same change. Update triggers: public routes/URLs, game list or catalog schema, mount/binding/legacy-host/icon identity, build outputs, commands/release/rollback → README + ONTOLOGY; hub/storefront visuals or interaction → DESIGN; agent rules or gates → AGENTS. Dated research and evidence under `docs/` are historical, not current instructions.
 
 ## Product goal
 
@@ -13,8 +13,9 @@ Keep BrainRush stable, fast, and maintainable: a small hub of full-viewport brow
 ## Hub and game boundary
 
 - `src/hub/catalog.ts` is the single source for public game facts: names, artwork, bilingual copy, structured data, `/games/<slug>.md`, sitemap, and `llms.txt`. Do not hand-maintain a second copy in HTML or docs.
+- When catalog carries `mount` / `workerBinding` / `icons` / `tags` / `legacyHosts`, the Worker, hub build, and SEO verifier derive their per-game lists from it; do not add hardcoded slug/alias/icon/tag lists. On current main, only the transitional copies named in the README checklist may be synced.
 - `/<slug>/` is the indexable canonical storefront; `/play/<slug>/` is the noindex playable shell. Keep one canonical URL per game and keep legacy hosts/paths redirected to it.
-- Games stay isolated. Brain Rush lives here; the other games live in sibling repos. Service-bound games are declared in `wrangler.jsonc` and `worker/index.ts`; embedded static builds are synced into `public/play/<slug>/` via Git. Do not edit a synced game's compiled files by hand.
+- Games stay isolated. Brain Rush lives here; the other games live in sibling repos. Service-bound games are declared in `wrangler.jsonc` and the catalog (`workerBinding`; current main: `worker/index.ts`); embedded static builds are synced into `public/play/<slug>/` via Git. Static embedded games still need the catalog binding/route path (or inline data-URI icons) so `/<slug>/` storefront assets can fall back to `/play/<slug>/`. Do not edit a synced game's compiled files by hand.
 - Keep the visible surface honest: no hidden "machine-only" text walls, no content that promises features the build does not have. The player-facing game is the page; the full bilingual spec is the linked `/games/<slug>.md` alternate.
 
 ## Asset and brand rules
@@ -22,7 +23,7 @@ Keep BrainRush stable, fast, and maintainable: a small hub of full-viewport brow
 - The canonical Brain Rush logo/favicon asset is `public/brain-rush-icon.svg`.
 - The canonical social preview source is `public/brain-rush-social.svg`; regenerate `public/brain-rush-social.png` from it.
 - Do not inline the logo SVG in `index.html`, components, JSON, or CSS.
-- Keep favicon/preload/OG/Twitter/schema references aligned with the canonical assets; platform icons must stay raster PNG.
+- Keep the hub home/404 on the canonical root icons (`/favicon.ico`, `/brain-rush-icon.svg`, `/apple-touch-icon.png`). Game storefronts own their `themeColor` and `icons` in the catalog when supported: `/<slug>/...` or inline SVG data URI, `apple-touch-icon` PNG only, never the hub mark. Keep OG/Twitter/schema references aligned with the declared artwork.
 - Cross-product PEP Words links/icons use existing static assets; do not paste SVG data URLs.
 - Synced games must use relative asset paths so they work under `/play/<slug>/`.
 
@@ -77,4 +78,4 @@ CI runs `npm run build` on every PR. CI auto-fixes are capped at 2 rounds; repor
 
 - Write in an isolated worktree and keep changes inside the assigned file scope.
 - Open a PR to `main`; do not merge your own PR without explicit authorization.
-- Rollback is a Git revert on `main` followed by the normal Git-connected build — not a manual production upload.
+- Rollback is a Git revert on `main` followed by the normal Git-connected build — not a manual production upload. Revert per commit: a game-build sync and its card/OG artwork may be separate commits and both must be reverted.

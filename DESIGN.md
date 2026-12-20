@@ -24,7 +24,7 @@ palette:
 
 - **The cards are the page.** `/` is a quiet paper index: one masthead brand link, a 3-column grid of game cover cards, and a small footer. No hero paragraph wall, no marketing band, no template guide stacked below the grid. This follows the studio's neal.fun reference: the game is the content and the hub's job is to route people to it.
 - **Tokens** (`src/hub/hub.css`): paper `#F7F3EC`, ink `#1A1712` (+ muted `#6B6357`), accent `#147D78`. Fonts: Silkscreen for the brand wordmark, JetBrains Mono for card labels/chips, system CJK sans for body. Keep the hub to this small set; a game's own palette enters only inside its play surface.
-- **Card anatomy**: 1200/630 cover artwork on top; below it one row with the game title and two small tag chips with color dots, plus an optional single-line hook (`cardLine`). Nothing else.
+- **Card anatomy**: 800×420 cover artwork (`public/cards/<slug>.webp`) on top; below it one row with the game title and small tag chips with color dots, plus an optional single-line hook (`cardLine`). Nothing else. OG/share posters are a separate 1200×630 image (`public/og/<slug>.png`, or the game's own `/<slug>/og*.png`).
 - **Motion**: hover scales a card to `1.023`, active to `1.011`, 75 ms linear, with `contain: layout style`; `prefers-reduced-motion` disables the transforms and plant animation.
 - **Footer**: the interactive pixel plant toy (local watering streak in `localStorage`) and Liz's sign-off links. It is a small toy, not a second navigation menu.
 - **Masthead**: only the brand link (icon + wordmark). Do not put anchor links, taglines, or llms/robots links in the header.
@@ -34,6 +34,7 @@ palette:
 - `/<slug>/` is a full-viewport stage (`100dvh`, no page scroll): game first, metadata in the document head and structured data. Avoid hidden "machine-only" prose blocks; the complete bilingual spec is the real `/games/<slug>.md` alternate.
 - Most storefronts mount `/play/<slug>/` in an iframe that fills the stage. Brain Rush mounts its app directly; Pocket Shell is composed into the document by the worker and uses a paper-colored boot screen (`#E8E4DC` with a coral dot).
 - The page title/H1 and metadata describe the game; the frame title names it for assistive tech. Keep stage background aligned with the game's first paint to avoid a bright flash.
+- **Icon boundary**: the hub mark (root `/favicon.ico`, `/brain-rush-icon.svg`, `/apple-touch-icon.png`, plus `/og/hub.png`) belongs to the hub home and 404. In the catalog-driven identity layout each game storefront owns its `themeColor` and `icons` (`/<slug>/...` or inline SVG data URI; `apple-touch-icon` must be PNG) — a game does not borrow the hub mark. [current main] game pages still inherit the root icons until that migration lands.
 - Each game owns Its in-stage HUD and visual language. The hub does not wrap games in device bezels, extra toolbars, or duplicated controls.
 
 ## 3. Brain Rush game surface
@@ -43,11 +44,11 @@ palette:
   - Pixel Café `#16100B` / accent `#F5C542`
   - Sunny Desk `#F4F1E8` / accent `#2563EB`
   - Synth Grid `#080514` / accent `#22D3EE`
-- **Heroes**: 8 multi-frame pixel characters from Pixel Frog's CC0 Pixel Adventure 1 & 2 roster, packed into `src/assets/pixel-roster.png` (`1728×432`, 48×48 cells, lossless WebP/PNG atlas). They are drawn from real animation strips (idle / run / cheer / hit), not emoji or vector redraws.
+- **Heroes**: 8 multi-frame pixel characters from Pixel Frog's CC0 Pixel Adventure 1 & 2 roster, packed into `src/assets/pixel-roster.png` (`1728×432`, 48×48 cells, ~19 KB lossless PNG8). They are drawn from real animation strips (idle / run / cheer / hit), not emoji or vector redraws.
 - **Falling tiles and feedback**: tactile cream tiles with a plinth/sheen, a bright active border, high-contrast tile text, clear correct/wrong/miss feedback, and streak/fever states. Keep the tile face readable at mobile sizes.
 - **Copy**: bilingual EN/ZH through `src/rush-shell/copy.ts`; user-facing strings stay in the game shell, not hardcoded in the renderer. WeChat CN release (`WX_RELEASE_CN=1`) must contain zero English title leakage.
 - **Buttons and modals**: minimal top/bottom controls, no tutorial modal wall. Pause/restart/menu and mistake-book/data/feedback panels open from explicit taps and close via their close/exit helpers.
-- **Sound**: Web Audio procedural SFX plus optional BGM bed/fever tracks; audio unlocks only after a user gesture and respects the mute toggle (`M`) and persisted setting.
+- **Sound**: Web Audio procedural SFX plus the tracked BGM bed (`src/assets/bgm-bed.mp3`; the audio core also accepts a fever track when that asset exists). Audio unlocks only after a user gesture and respects the mute toggle (`M`) and persisted setting.
 
 ## 4. Interaction and accessibility
 
