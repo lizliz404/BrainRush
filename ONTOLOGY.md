@@ -36,7 +36,7 @@ flowchart LR
 - `game-facts.ts` is the single slug list and the only module the Worker imports; it deliberately carries no FAQ or long-form copy, keeping the Worker bundle small.
 - `game-content.ts` is keyed by `GameSlug`; `catalog.ts` joins `gameFacts` + `gameContent` and derives paths, schemas, Markdown, sitemap, and `llms.txt`. Do not add per-game payload to `catalog.ts`.
 - `worker/index.ts` derives from `gameFacts`: valid slugs, child services, legacy host redirects, `/zh` redirects, `mount: composed` handling, storefront asset allowlist, and camera `Permissions-Policy`.
-- Hub UI (`HomePage`, `Document`, `GamePage`) reads `tags`, `themeColor`, and `icons` from the catalog; `build-hub-seo.ts` derives card/OG copies and copies `public/play/*`.
+- Hub UI (`HomePage`, `Document`, `GamePage`) reads `cardTitle`, `themeColor`, and `icons` from the catalog; hub cards render only the cover and title (`tags` and `cardLine` remain catalog data, not card UI); `build-hub-seo.ts` derives card/OG copies and copies `public/play/*`.
 - `scripts/verify-seo-geo.ts` derives page identity, icon, canonical, schema, and sitemap checks from the catalog. Its `EXPECTED_GAME_ALIASES` map is the one intentional independent alias fixture (guards shared `#game` alias parity); add a key for every new slug (`zhName` + `altNames`, or `[]`).
 - The step-by-step add-game and rollback checklist is in [README.md](./README.md) and [README.en.md](./README.en.md).
 
