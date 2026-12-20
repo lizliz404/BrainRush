@@ -477,21 +477,40 @@ async function verifyCanonicalPage(
       }
     }
     const cardHtml = bodyHtml.replace(/<script\b[\s\S]*?<\/script>/gi, '');
-    const cardBodies = [...cardHtml.matchAll(/<div class="game-body">([\s\S]*?)<\/div>/g)].map((match) =>
-      match[1].trim(),
-    );
-    if (cardBodies.length !== games.length) {
-      fail(`${file}: expected ${games.length} hub card bodies, found ${cardBodies.length}`);
+    if (/\.game-(?:tags|line|chip-dot|description)\b|class="[^"]*\bgame-(?:tags|line|description)\b/i.test(cardHtml)) {
+      fail(`${file}: hub cards must not render cardLine, descriptions, tag lists, or colored chip dots`);
     }
-    for (const body of cardBodies) {
-      if (!/^<h2 class="game-title">[^<]+<\/h2>$/.test(body)) {
-        fail(`${file}: hub card body must render only the game title under the cover, got ${JSON.stringify(body)}`);
-      }
+    const cardMatches = [...cardHtml.matchAll(/<a\b[^>]*\bdata-hub-game="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)];
+    const cardsBySlug = new Map(cardMatches.map((match) => [match[1], match[2]]));
+    if (cardMatches.length !== games.length || cardsBySlug.size !== games.length) {
+      fail(
+        `${file}: expected ${games.length} hub game cards, found ${cardMatches.length} (${cardsBySlug.size} unique slugs)`,
+      );
     }
     for (const game of games) {
-      if (!cardHtml.includes(`<h2 class="game-title">${game.cardTitle}</h2>`)) {
-        fail(`${file}: card title-only markup missing for ${game.slug}`);
+      const card = cardsBySlug.get(game.slug);
+      if (!card) {
+        fail(`${file}: missing hub card for ${game.slug}`);
+        continue;
       }
+      const body = card.match(/<div class="game-body">([\s\S]*?)<\/div>/)?.[1].trim() ?? '';
+      const expectedBody = `<h2 class="game-title">${game.cardTitle}</h2><span class="game-chip">${game.genre}</span>`;
+      if (body !== expectedBody) {
+        fail(
+          `${file}: hub card ${game.slug} body must be title + exactly one genre chip (${JSON.stringify(expectedBody)}), got ${JSON.stringify(body)}`,
+        );
+      }
+      const expectedText = `${game.cardTitle} ${game.genre}`;
+      const actualText = visibleText(card);
+      if (actualText !== expectedText) {
+        fail(
+          `${file}: hub card ${game.slug} visible text must be title + genre only (${JSON.stringify(expectedText)}), got ${JSON.stringify(actualText)}`,
+        );
+      }
+    }
+    const genreChips = cardHtml.match(/<span class="game-chip">[^<]+<\/span>/g) ?? [];
+    if (genreChips.length !== games.length) {
+      fail(`${file}: expected exactly one genre chip per hub card (${games.length}), found ${genreChips.length}`);
     }
     const listNode = schemas.flatMap(schemaNodes).find((node) => schemaTypes(node).includes('ItemList'));
     const listItems = listNode && Array.isArray(listNode.itemListElement) ? listNode.itemListElement : [];
@@ -512,7 +531,7 @@ async function verifyCanonicalPage(
     if (headBytes > 8 * 1024) {
       fail(`${file}: <head> is ${headBytes} B (cap 8192 B; keep JSON-LD in <body>)`);
     }
-    pass(`${file}: clean masthead header, footer plant toy + human links, ${headBytes} B <head>, body JSON-LD, <=2 image preloads (${imagePreloads.length}), all ${games.length} cards <=50 KB, title-only card labels`);
+    pass(`${file}: clean masthead header, footer plant toy + human links, ${headBytes} B <head>, body JSON-LD, <=2 image preloads (${imagePreloads.length}), all ${games.length} cards <=50 KB, title + single genre chip card labels`);
   } else {
     const gameNode = findGameNode(schemas);
     if (!gameNode) {
@@ -771,7 +790,35 @@ async function verifyHubCssAndIcons() {
   if (!locksGamePageScroll) {
     fail('src/hub/hub.css: html/body.is-game-page must lock overflow: hidden so game stages have zero vertical clutter/scroll');
   }
-  pass('src/hub/hub.css: game pages locked to 100dvh overflow:hidden; zero machine-only/game-note/guide-shell rules');
+  const cssRule = (selector: string): string => {
+    const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return hubCss.match(new RegExp(`(?:^|[}])\\s*${escaped}\\s*\\{([^}]*)\\}`, 'i'))?.[1] ?? '';
+  };
+  const gameBodyCss = cssRule('.game-body');
+  const gameTitleCss = cssRule('.game-title');
+  const gameChipCss = cssRule('.game-chip');
+  if (
+    !/display\s*:\s*flex/i.test(gameBodyCss) ||
+    !/align-items\s*:\s*center/i.test(gameBodyCss) ||
+    !/justify-content\s*:\s*space-between/i.test(gameBodyCss) ||
+    !/min-width\s*:\s*0/i.test(gameBodyCss)
+  ) {
+    fail('src/hub/hub.css: .game-body must be a flex row (space-between, aligned center, min-width 0) with title left and genre chip right');
+  }
+  if (
+    !/white-space\s*:\s*nowrap/i.test(gameTitleCss) ||
+    !/overflow\s*:\s*hidden/i.test(gameTitleCss) ||
+    !/text-overflow\s*:\s*ellipsis/i.test(gameTitleCss)
+  ) {
+    fail('src/hub/hub.css: .game-title must truncate with ellipsis when narrow instead of wrapping or overflowing');
+  }
+  if (
+    !/white-space\s*:\s*nowrap/i.test(gameChipCss) ||
+    !/(?:flex\s*:\s*(?:none|0\s+0\s+auto)|flex-shrink\s*:\s*0)/i.test(gameChipCss)
+  ) {
+    fail('src/hub/hub.css: .game-chip must stay on one line and keep its width next to a long title');
+  }
+  pass('src/hub/hub.css: game pages locked to 100dvh overflow:hidden; hub cards are title-left/chip-right flex rows with ellipsis title and non-wrapping chip; zero machine-only/game-note/guide-shell rules');
 
   for (const iconFile of ['favicon.ico', 'apple-touch-icon.png']) {
     const full = path.join(distDir, iconFile);

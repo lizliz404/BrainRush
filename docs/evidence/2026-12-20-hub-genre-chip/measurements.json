@@ -1,0 +1,1436 @@
+{
+  "desktop-1440": {
+    "status": 200,
+    "errors": [],
+    "cardCount": 9,
+    "scrollWidth": 1440,
+    "innerWidth": 1440,
+    "bodyScrollHeight": 1230,
+    "cards": [
+      {
+        "href": "/flappy/",
+        "title": "Flappy FPV",
+        "chip": "Arcade",
+        "bodyChildren": [
+          "game-title",
+          "game-chip"
+        ],
+        "chipCount": 1,
+        "bodyText": "Flappy FPVArcade",
+        "bodyLayout": {
+          "display": "flex",
+          "alignItems": "center",
+          "justifyContent": "space-between",
+          "gap": "8px"
+        },
+        "titleStyle": {
+          "whiteSpace": "nowrap",
+          "overflow": "hidden",
+          "textOverflow": "ellipsis",
+          "clipped": false
+        },
+        "chipStyle": {
+          "whiteSpace": "nowrap",
+          "flex": "0 0 auto",
+          "lines": 1
+        },
+        "sameRow": true,
+        "titleLeftOfChip": true,
+        "titleAtLeftEdge": true,
+        "chipAtRightEdge": true,
+        "chipInsideBody": true,
+        "cardInsideViewport": true,
+        "titleRect": {
+          "left": 200,
+          "right": 272.52,
+          "width": 72.52
+        },
+        "chipRect": {
+          "left": 461.48,
+          "right": 514.66,
+          "width": 53.17
+        },
+        "bodyRect": {
+          "left": 188,
+          "right": 526.66,
+          "height": 37.64
+        },
+        "cardHeight": 215.44,
+        "thumbHeight": 177.78,
+        "imageLoaded": true
+      },
+      {
+        "href": "/afterbell/",
+        "title": "Afterbell",
+        "chip": "Puzzle",
+        "bodyChildren": [
+          "game-title",
+          "game-chip"
+        ],
+        "chipCount": 1,
+        "bodyText": "AfterbellPuzzle",
+        "bodyLayout": {
+          "display": "flex",
+          "alignItems": "center",
+          "justifyContent": "space-between",
+          "gap": "8px"
+        },
+        "titleStyle": {
+          "whiteSpace": "nowrap",
+          "overflow": "hidden",
+          "textOverflow": "ellipsis",
+          "clipped": false
+        },
+        "chipStyle": {
+          "whiteSpace": "nowrap",
+          "flex": "0 0 auto",
+          "lines": 1
+        },
+        "sameRow": true,
+        "titleLeftOfChip": true,
+        "titleAtLeftEdge": true,
+        "chipAtRightEdge": true,
+        "chipInsideBody": true,
+        "cardInsideViewport": true,
+        "titleRect": {
+          "left": 562.66,
+          "right": 627.92,
+          "width": 65.27
+        },
+        "chipRect": {
+          "left": 824.16,
+          "right": 877.33,
+          "width": 53.17
+        },
+        "bodyRect": {
+          "left": 550.66,
+          "right": 889.33,
+          "height": 37.64
+        },
+        "cardHeight": 215.44,
+        "thumbHeight": 177.8,
+        "imageLoaded": true
+      },
+      {
+        "href": "/rewire/",
+        "title": "Rewire City",
+        "chip": "Puzzle",
+        "bodyChildren": [
+          "game-title",
+          "game-chip"
+        ],
+        "chipCount": 1,
+        "bodyText": "Rewire CityPuzzle",
+        "bodyLayout": {
+          "display": "flex",
+          "alignItems": "center",
+          "justifyContent": "space-between",
+          "gap": "8px"
+        },
+        "titleStyle": {
+          "whiteSpace": "nowrap",
+          "overflow": "hidden",
+          "textOverflow": "ellipsis",
+          "clipped": false
+        },
+        "chipStyle": {
+          "whiteSpace": "nowrap",
+          "flex": "0 0 auto",
+          "lines": 1
+        },
+        "sameRow": true,
+        "titleLeftOfChip": true,
+        "titleAtLeftEdge": true,
+        "chipAtRightEdge": true,
+        "chipInsideBody": true,
+        "cardInsideViewport": true,
+        "titleRect": {
+          "left": 925.33,
+          "right": 1005.09,
+          "width": 79.77
+        },
+        "chipRect": {
+          "left": 1186.81,
+          "right": 1239.98,
+          "width": 53.17
+        },
+        "bodyRect": {
+          "left": 913.33,
+          "right": 1251.98,
+          "height": 37.64
+        },
+        "cardHeight": 215.44,
+        "thumbHeight": 177.78,
+        "imageLoaded": true
+      },
+      {
+        "href": "/rush/",
+        "title": "Brain Rush",
+        "chip": "Arcade",
+        "bodyChildren": [
+          "game-title",
+          "game-chip"
+        ],
+        "chipCount": 1,
+        "bodyText": "Brain RushArcade",
+        "bodyLayout": {
+          "display": "flex",
+          "alignItems": "center",
+          "justifyContent": "space-between",
+          "gap": "8px"
+        },
+        "titleStyle": {
+          "whiteSpace": "nowrap",
+          "overflow": "hidden",
+          "textOverflow": "ellipsis",
+          "clipped": false
+        },
+        "chipStyle": {
+          "whiteSpace": "nowrap",
+          "flex": "0 0 auto",
+          "lines": 1
+        },
+        "sameRow": true,
+        "titleLeftOfChip": true,
+        "titleAtLeftEdge": true,
+        "chipAtRightEdge": true,
+        "chipInsideBody": true,
+        "cardInsideViewport": true,
+        "titleRect": {
+          "left": 200,
+          "right": 272.52,
+          "width": 72.52
+        },
+        "chipRect": {
+          "left": 461.48,
+          "right": 514.66,
+          "width": 53.17
+        },
+        "bodyRect": {
+          "left": 188,
+          "right": 526.66,
+          "height": 37.64
+        },
+        "cardHeight": 215.44,
+        "thumbHeight": 177.78,
+        "imageLoaded": true
+      },
+      {
+        "href": "/holopinch/",
+        "title": "HoloPinch",
+        "chip": "Toy",
+        "bodyChildren": [
+          "game-title",
+          "game-chip"
+        ],
+        "chipCount": 1,
+        "bodyText": "HoloPinchToy",
+        "bodyLayout": {
+          "display": "flex",
+          "alignItems": "center",
+          "justifyContent": "space-between",
+          "gap": "8px"
+        },
+        "titleStyle": {
+          "whiteSpace": "nowrap",
+          "overflow": "hidden",
+          "textOverflow": "ellipsis",
+          "clipped": false
+        },
+        "chipStyle": {
+          "whiteSpace": "nowrap",
+          "flex": "0 0 auto",
+          "lines": 1
+        },
+        "sameRow": true,
+        "titleLeftOfChip": true,
+        "titleAtLeftEdge": true,
+        "chipAtRightEdge": true,
+        "chipInsideBody": true,
+        "cardInsideViewport": true,
+        "titleRect": {
+          "left": 562.66,
+          "right": 627.92,
+          "width": 65.27
+        },
+        "chipRect": {
+          "left": 842.73,
+          "right": 877.33,
+          "width": 34.59
+        },
+        "bodyRect": {
+          "left": 550.66,
+          "right": 889.33,
+          "height": 37.64
+        },
+        "cardHeight": 215.44,
+        "thumbHeight": 177.8,
+        "imageLoaded": true
+      },
+      {
+        "href": "/trauma/",
+        "title": "Trauma",
+        "chip": "Narrative",
+        "bodyChildren": [
+          "game-title",
+          "game-chip"
+        ],
+        "chipCount": 1,
+        "bodyText": "TraumaNarrative",
+        "bodyLayout": {
+          "display": "flex",
+          "alignItems": "center",
+          "justifyContent": "space-between",
+          "gap": "8px"
+        },
+        "titleStyle": {
+          "whiteSpace": "nowrap",
+          "overflow": "hidden",
+          "textOverflow": "ellipsis",
+          "clipped": false
+        },
+        "chipStyle": {
+          "whiteSpace": "nowrap",
+          "flex": "0 0 auto",
+          "lines": 1
+        },
+        "sameRow": true,
+        "titleLeftOfChip": true,
+        "titleAtLeftEdge": true,
+        "chipAtRightEdge": true,
+        "chipInsideBody": true,
+        "cardInsideViewport": true,
+        "titleRect": {
+          "left": 925.33,
+          "right": 968.84,
+          "width": 43.52
+        },
+        "chipRect": {
+          "left": 1168.22,
+          "right": 1239.98,
+          "width": 71.77
+        },
+        "bodyRect": {
+          "left": 913.33,
+          "right": 1251.98,
+          "height": 37.64
+        },
+        "cardHeight": 215.44,
+        "thumbHeight": 177.78,
+        "imageLoaded": true
+      },
+      {
+        "href": "/pocket/",
+        "title": "Tilt Jar",
+        "chip": "Puzzle",
+        "bodyChildren": [
+          "game-title",
+          "game-chip"
+        ],
+        "chipCount": 1,
+        "bodyText": "Tilt JarPuzzle",
+        "bodyLayout": {
+          "display": "flex",
+          "alignItems": "center",
+          "justifyContent": "space-between",
+          "gap": "8px"
+        },
+        "titleStyle": {
+          "whiteSpace": "nowrap",
+          "overflow": "hidden",
+          "textOverflow": "ellipsis",
+          "clipped": false
+        },
+        "chipStyle": {
+          "whiteSpace": "nowrap",
+          "flex": "0 0 auto",
+          "lines": 1
+        },
+        "sameRow": true,
+        "titleLeftOfChip": true,
+        "titleAtLeftEdge": true,
+        "chipAtRightEdge": true,
+        "chipInsideBody": true,
+        "cardInsideViewport": true,
+        "titleRect": {
+          "left": 200,
+          "right": 258.02,
+          "width": 58.02
+        },
+        "chipRect": {
+          "left": 461.48,
+          "right": 514.66,
+          "width": 53.17
+        },
+        "bodyRect": {
+          "left": 188,
+          "right": 526.66,
+          "height": 37.64
+        },
+        "cardHeight": 215.44,
+        "thumbHeight": 177.78,
+        "imageLoaded": true
+      },
+      {
+        "href": "/paperbag/",
+        "title": "Paperbag Party",
+        "chip": "Brawler",
+        "bodyChildren": [
+          "game-title",
+          "game-chip"
+        ],
+        "chipCount": 1,
+        "bodyText": "Paperbag PartyBrawler",
+        "bodyLayout": {
+          "display": "flex",
+          "alignItems": "center",
+          "justifyContent": "space-between",
+          "gap": "8px"
+        },
+        "titleStyle": {
+          "whiteSpace": "nowrap",
+          "overflow": "hidden",
+          "textOverflow": "ellipsis",
+          "clipped": false
+        },
+        "chipStyle": {
+          "whiteSpace": "nowrap",
+          "flex": "0 0 auto",
+          "lines": 1
+        },
+        "sameRow": true,
+        "titleLeftOfChip": true,
+        "titleAtLeftEdge": true,
+        "chipAtRightEdge": true,
+        "chipInsideBody": true,
+        "cardInsideViewport": true,
+        "titleRect": {
+          "left": 562.66,
+          "right": 664.17,
+          "width": 101.52
+        },
+        "chipRect": {
+          "left": 817.95,
+          "right": 877.33,
+          "width": 59.38
+        },
+        "bodyRect": {
+          "left": 550.66,
+          "right": 889.33,
+          "height": 37.64
+        },
+        "cardHeight": 215.44,
+        "thumbHeight": 177.8,
+        "imageLoaded": true
+      },
+      {
+        "href": "/sizzle/",
+        "title": "Sizzle",
+        "chip": "Toy",
+        "bodyChildren": [
+          "game-title",
+          "game-chip"
+        ],
+        "chipCount": 1,
+        "bodyText": "SizzleToy",
+        "bodyLayout": {
+          "display": "flex",
+          "alignItems": "center",
+          "justifyContent": "space-between",
+          "gap": "8px"
+        },
+        "titleStyle": {
+          "whiteSpace": "nowrap",
+          "overflow": "hidden",
+          "textOverflow": "ellipsis",
+          "clipped": false
+        },
+        "chipStyle": {
+          "whiteSpace": "nowrap",
+          "flex": "0 0 auto",
+          "lines": 1
+        },
+        "sameRow": true,
+        "titleLeftOfChip": true,
+        "titleAtLeftEdge": true,
+        "chipAtRightEdge": true,
+        "chipInsideBody": true,
+        "cardInsideViewport": true,
+        "titleRect": {
+          "left": 925.33,
+          "right": 968.84,
+          "width": 43.52
+        },
+        "chipRect": {
+          "left": 1205.39,
+          "right": 1239.98,
+          "width": 34.59
+        },
+        "bodyRect": {
+          "left": 913.33,
+          "right": 1251.98,
+          "height": 37.64
+        },
+        "cardHeight": 215.44,
+        "thumbHeight": 177.78,
+        "imageLoaded": true
+      }
+    ]
+  },
+  "mobile-390": {
+    "status": 200,
+    "errors": [],
+    "cardCount": 9,
+    "scrollWidth": 390,
+    "innerWidth": 390,
+    "bodyScrollHeight": 2597,
+    "cards": [
+      {
+        "href": "/flappy/",
+        "title": "Flappy FPV",
+        "chip": "Arcade",
+        "bodyChildren": [
+          "game-title",
+          "game-chip"
+        ],
+        "chipCount": 1,
+        "bodyText": "Flappy FPVArcade",
+        "bodyLayout": {
+          "display": "flex",
+          "alignItems": "center",
+          "justifyContent": "space-between",
+          "gap": "8px"
+        },
+        "titleStyle": {
+          "whiteSpace": "nowrap",
+          "overflow": "hidden",
+          "textOverflow": "ellipsis",
+          "clipped": false
+        },
+        "chipStyle": {
+          "whiteSpace": "nowrap",
+          "flex": "0 0 auto",
+          "lines": 1
+        },
+        "sameRow": true,
+        "titleLeftOfChip": true,
+        "titleAtLeftEdge": true,
+        "chipAtRightEdge": true,
+        "chipInsideBody": true,
+        "cardInsideViewport": true,
+        "titleRect": {
+          "left": 30,
+          "right": 102.52,
+          "width": 72.52
+        },
+        "chipRect": {
+          "left": 306.83,
+          "right": 360,
+          "width": 53.17
+        },
+        "bodyRect": {
+          "left": 18,
+          "right": 372,
+          "height": 37.64
+        },
+        "cardHeight": 223.48,
+        "thumbHeight": 185.84,
+        "imageLoaded": true
+      },
+      {
+        "href": "/afterbell/",
+        "title": "Afterbell",
+        "chip": "Puzzle",
+        "bodyChildren": [
+          "game-title",
+          "game-chip"
+        ],
+        "chipCount": 1,
+        "bodyText": "AfterbellPuzzle",
+        "bodyLayout": {
+          "display": "flex",
+          "alignItems": "center",
+          "justifyContent": "space-between",
+          "gap": "8px"
+        },
+        "titleStyle": {
+          "whiteSpace": "nowrap",
+          "overflow": "hidden",
+          "textOverflow": "ellipsis",
+          "clipped": false
+        },
+        "chipStyle": {
+          "whiteSpace": "nowrap",
+          "flex": "0 0 auto",
+          "lines": 1
+        },
+        "sameRow": true,
+        "titleLeftOfChip": true,
+        "titleAtLeftEdge": true,
+        "chipAtRightEdge": true,
+        "chipInsideBody": true,
+        "cardInsideViewport": true,
+        "titleRect": {
+          "left": 30,
+          "right": 95.27,
+          "width": 65.27
+        },
+        "chipRect": {
+          "left": 306.83,
+          "right": 360,
+          "width": 53.17
+        },
+        "bodyRect": {
+          "left": 18,
+          "right": 372,
+          "height": 37.64
+        },
+        "cardHeight": 223.48,
+        "thumbHeight": 185.84,
+        "imageLoaded": true
+      },
+      {
+        "href": "/rewire/",
+        "title": "Rewire City",
+        "chip": "Puzzle",
+        "bodyChildren": [
+          "game-title",
+          "game-chip"
+        ],
+        "chipCount": 1,
+        "bodyText": "Rewire CityPuzzle",
+        "bodyLayout": {
+          "display": "flex",
+          "alignItems": "center",
+          "justifyContent": "space-between",
+          "gap": "8px"
+        },
+        "titleStyle": {
+          "whiteSpace": "nowrap",
+          "overflow": "hidden",
+          "textOverflow": "ellipsis",
+          "clipped": false
+        },
+        "chipStyle": {
+          "whiteSpace": "nowrap",
+          "flex": "0 0 auto",
+          "lines": 1
+        },
+        "sameRow": true,
+        "titleLeftOfChip": true,
+        "titleAtLeftEdge": true,
+        "chipAtRightEdge": true,
+        "chipInsideBody": true,
+        "cardInsideViewport": true,
+        "titleRect": {
+          "left": 30,
+          "right": 109.77,
+          "width": 79.77
+        },
+        "chipRect": {
+          "left": 306.83,
+          "right": 360,
+          "width": 53.17
+        },
+        "bodyRect": {
+          "left": 18,
+          "right": 372,
+          "height": 37.64
+        },
+        "cardHeight": 223.48,
+        "thumbHeight": 185.84,
+        "imageLoaded": true
+      },
+      {
+        "href": "/rush/",
+        "title": "Brain Rush",
+        "chip": "Arcade",
+        "bodyChildren": [
+          "game-title",
+          "game-chip"
+        ],
+        "chipCount": 1,
+        "bodyText": "Brain RushArcade",
+        "bodyLayout": {
+          "display": "flex",
+          "alignItems": "center",
+          "justifyContent": "space-between",
+          "gap": "8px"
+        },
+        "titleStyle": {
+          "whiteSpace": "nowrap",
+          "overflow": "hidden",
+          "textOverflow": "ellipsis",
+          "clipped": false
+        },
+        "chipStyle": {
+          "whiteSpace": "nowrap",
+          "flex": "0 0 auto",
+          "lines": 1
+        },
+        "sameRow": true,
+        "titleLeftOfChip": true,
+        "titleAtLeftEdge": true,
+        "chipAtRightEdge": true,
+        "chipInsideBody": true,
+        "cardInsideViewport": true,
+        "titleRect": {
+          "left": 30,
+          "right": 102.52,
+          "width": 72.52
+        },
+        "chipRect": {
+          "left": 306.83,
+          "right": 360,
+          "width": 53.17
+        },
+        "bodyRect": {
+          "left": 18,
+          "right": 372,
+          "height": 37.64
+        },
+        "cardHeight": 223.48,
+        "thumbHeight": 185.84,
+        "imageLoaded": true
+      },
+      {
+        "href": "/holopinch/",
+        "title": "HoloPinch",
+        "chip": "Toy",
+        "bodyChildren": [
+          "game-title",
+          "game-chip"
+        ],
+        "chipCount": 1,
+        "bodyText": "HoloPinchToy",
+        "bodyLayout": {
+          "display": "flex",
+          "alignItems": "center",
+          "justifyContent": "space-between",
+          "gap": "8px"
+        },
+        "titleStyle": {
+          "whiteSpace": "nowrap",
+          "overflow": "hidden",
+          "textOverflow": "ellipsis",
+          "clipped": false
+        },
+        "chipStyle": {
+          "whiteSpace": "nowrap",
+          "flex": "0 0 auto",
+          "lines": 1
+        },
+        "sameRow": true,
+        "titleLeftOfChip": true,
+        "titleAtLeftEdge": true,
+        "chipAtRightEdge": true,
+        "chipInsideBody": true,
+        "cardInsideViewport": true,
+        "titleRect": {
+          "left": 30,
+          "right": 95.27,
+          "width": 65.27
+        },
+        "chipRect": {
+          "left": 325.41,
+          "right": 360,
+          "width": 34.59
+        },
+        "bodyRect": {
+          "left": 18,
+          "right": 372,
+          "height": 37.64
+        },
+        "cardHeight": 223.48,
+        "thumbHeight": 185.84,
+        "imageLoaded": true
+      },
+      {
+        "href": "/trauma/",
+        "title": "Trauma",
+        "chip": "Narrative",
+        "bodyChildren": [
+          "game-title",
+          "game-chip"
+        ],
+        "chipCount": 1,
+        "bodyText": "TraumaNarrative",
+        "bodyLayout": {
+          "display": "flex",
+          "alignItems": "center",
+          "justifyContent": "space-between",
+          "gap": "8px"
+        },
+        "titleStyle": {
+          "whiteSpace": "nowrap",
+          "overflow": "hidden",
+          "textOverflow": "ellipsis",
+          "clipped": false
+        },
+        "chipStyle": {
+          "whiteSpace": "nowrap",
+          "flex": "0 0 auto",
+          "lines": 1
+        },
+        "sameRow": true,
+        "titleLeftOfChip": true,
+        "titleAtLeftEdge": true,
+        "chipAtRightEdge": true,
+        "chipInsideBody": true,
+        "cardInsideViewport": true,
+        "titleRect": {
+          "left": 30,
+          "right": 73.52,
+          "width": 43.52
+        },
+        "chipRect": {
+          "left": 288.23,
+          "right": 360,
+          "width": 71.77
+        },
+        "bodyRect": {
+          "left": 18,
+          "right": 372,
+          "height": 37.64
+        },
+        "cardHeight": 223.48,
+        "thumbHeight": 185.84,
+        "imageLoaded": true
+      },
+      {
+        "href": "/pocket/",
+        "title": "Tilt Jar",
+        "chip": "Puzzle",
+        "bodyChildren": [
+          "game-title",
+          "game-chip"
+        ],
+        "chipCount": 1,
+        "bodyText": "Tilt JarPuzzle",
+        "bodyLayout": {
+          "display": "flex",
+          "alignItems": "center",
+          "justifyContent": "space-between",
+          "gap": "8px"
+        },
+        "titleStyle": {
+          "whiteSpace": "nowrap",
+          "overflow": "hidden",
+          "textOverflow": "ellipsis",
+          "clipped": false
+        },
+        "chipStyle": {
+          "whiteSpace": "nowrap",
+          "flex": "0 0 auto",
+          "lines": 1
+        },
+        "sameRow": true,
+        "titleLeftOfChip": true,
+        "titleAtLeftEdge": true,
+        "chipAtRightEdge": true,
+        "chipInsideBody": true,
+        "cardInsideViewport": true,
+        "titleRect": {
+          "left": 30,
+          "right": 88.02,
+          "width": 58.02
+        },
+        "chipRect": {
+          "left": 306.83,
+          "right": 360,
+          "width": 53.17
+        },
+        "bodyRect": {
+          "left": 18,
+          "right": 372,
+          "height": 37.64
+        },
+        "cardHeight": 223.48,
+        "thumbHeight": 185.84,
+        "imageLoaded": true
+      },
+      {
+        "href": "/paperbag/",
+        "title": "Paperbag Party",
+        "chip": "Brawler",
+        "bodyChildren": [
+          "game-title",
+          "game-chip"
+        ],
+        "chipCount": 1,
+        "bodyText": "Paperbag PartyBrawler",
+        "bodyLayout": {
+          "display": "flex",
+          "alignItems": "center",
+          "justifyContent": "space-between",
+          "gap": "8px"
+        },
+        "titleStyle": {
+          "whiteSpace": "nowrap",
+          "overflow": "hidden",
+          "textOverflow": "ellipsis",
+          "clipped": false
+        },
+        "chipStyle": {
+          "whiteSpace": "nowrap",
+          "flex": "0 0 auto",
+          "lines": 1
+        },
+        "sameRow": true,
+        "titleLeftOfChip": true,
+        "titleAtLeftEdge": true,
+        "chipAtRightEdge": true,
+        "chipInsideBody": true,
+        "cardInsideViewport": true,
+        "titleRect": {
+          "left": 30,
+          "right": 131.52,
+          "width": 101.52
+        },
+        "chipRect": {
+          "left": 300.63,
+          "right": 360,
+          "width": 59.38
+        },
+        "bodyRect": {
+          "left": 18,
+          "right": 372,
+          "height": 37.64
+        },
+        "cardHeight": 223.48,
+        "thumbHeight": 185.84,
+        "imageLoaded": true
+      },
+      {
+        "href": "/sizzle/",
+        "title": "Sizzle",
+        "chip": "Toy",
+        "bodyChildren": [
+          "game-title",
+          "game-chip"
+        ],
+        "chipCount": 1,
+        "bodyText": "SizzleToy",
+        "bodyLayout": {
+          "display": "flex",
+          "alignItems": "center",
+          "justifyContent": "space-between",
+          "gap": "8px"
+        },
+        "titleStyle": {
+          "whiteSpace": "nowrap",
+          "overflow": "hidden",
+          "textOverflow": "ellipsis",
+          "clipped": false
+        },
+        "chipStyle": {
+          "whiteSpace": "nowrap",
+          "flex": "0 0 auto",
+          "lines": 1
+        },
+        "sameRow": true,
+        "titleLeftOfChip": true,
+        "titleAtLeftEdge": true,
+        "chipAtRightEdge": true,
+        "chipInsideBody": true,
+        "cardInsideViewport": true,
+        "titleRect": {
+          "left": 30,
+          "right": 73.52,
+          "width": 43.52
+        },
+        "chipRect": {
+          "left": 325.41,
+          "right": 360,
+          "width": 34.59
+        },
+        "bodyRect": {
+          "left": 18,
+          "right": 372,
+          "height": 37.64
+        },
+        "cardHeight": 223.48,
+        "thumbHeight": 185.84,
+        "imageLoaded": true
+      }
+    ]
+  },
+  "narrow-320": {
+    "status": 200,
+    "errors": [],
+    "cardCount": 9,
+    "scrollWidth": 320,
+    "innerWidth": 320,
+    "bodyScrollHeight": 2290,
+    "cards": [
+      {
+        "href": "/flappy/",
+        "title": "Flappy FPV",
+        "chip": "Arcade",
+        "bodyChildren": [
+          "game-title",
+          "game-chip"
+        ],
+        "chipCount": 1,
+        "bodyText": "Flappy FPVArcade",
+        "bodyLayout": {
+          "display": "flex",
+          "alignItems": "center",
+          "justifyContent": "space-between",
+          "gap": "8px"
+        },
+        "titleStyle": {
+          "whiteSpace": "nowrap",
+          "overflow": "hidden",
+          "textOverflow": "ellipsis",
+          "clipped": false
+        },
+        "chipStyle": {
+          "whiteSpace": "nowrap",
+          "flex": "0 0 auto",
+          "lines": 1
+        },
+        "sameRow": true,
+        "titleLeftOfChip": true,
+        "titleAtLeftEdge": true,
+        "chipAtRightEdge": true,
+        "chipInsideBody": true,
+        "cardInsideViewport": true,
+        "titleRect": {
+          "left": 30,
+          "right": 102.52,
+          "width": 72.52
+        },
+        "chipRect": {
+          "left": 236.83,
+          "right": 290,
+          "width": 53.17
+        },
+        "bodyRect": {
+          "left": 18,
+          "right": 302,
+          "height": 37.64
+        },
+        "cardHeight": 186.73,
+        "thumbHeight": 149.09,
+        "imageLoaded": true
+      },
+      {
+        "href": "/afterbell/",
+        "title": "Afterbell",
+        "chip": "Puzzle",
+        "bodyChildren": [
+          "game-title",
+          "game-chip"
+        ],
+        "chipCount": 1,
+        "bodyText": "AfterbellPuzzle",
+        "bodyLayout": {
+          "display": "flex",
+          "alignItems": "center",
+          "justifyContent": "space-between",
+          "gap": "8px"
+        },
+        "titleStyle": {
+          "whiteSpace": "nowrap",
+          "overflow": "hidden",
+          "textOverflow": "ellipsis",
+          "clipped": false
+        },
+        "chipStyle": {
+          "whiteSpace": "nowrap",
+          "flex": "0 0 auto",
+          "lines": 1
+        },
+        "sameRow": true,
+        "titleLeftOfChip": true,
+        "titleAtLeftEdge": true,
+        "chipAtRightEdge": true,
+        "chipInsideBody": true,
+        "cardInsideViewport": true,
+        "titleRect": {
+          "left": 30,
+          "right": 95.27,
+          "width": 65.27
+        },
+        "chipRect": {
+          "left": 236.83,
+          "right": 290,
+          "width": 53.17
+        },
+        "bodyRect": {
+          "left": 18,
+          "right": 302,
+          "height": 37.64
+        },
+        "cardHeight": 186.73,
+        "thumbHeight": 149.09,
+        "imageLoaded": true
+      },
+      {
+        "href": "/rewire/",
+        "title": "Rewire City",
+        "chip": "Puzzle",
+        "bodyChildren": [
+          "game-title",
+          "game-chip"
+        ],
+        "chipCount": 1,
+        "bodyText": "Rewire CityPuzzle",
+        "bodyLayout": {
+          "display": "flex",
+          "alignItems": "center",
+          "justifyContent": "space-between",
+          "gap": "8px"
+        },
+        "titleStyle": {
+          "whiteSpace": "nowrap",
+          "overflow": "hidden",
+          "textOverflow": "ellipsis",
+          "clipped": false
+        },
+        "chipStyle": {
+          "whiteSpace": "nowrap",
+          "flex": "0 0 auto",
+          "lines": 1
+        },
+        "sameRow": true,
+        "titleLeftOfChip": true,
+        "titleAtLeftEdge": true,
+        "chipAtRightEdge": true,
+        "chipInsideBody": true,
+        "cardInsideViewport": true,
+        "titleRect": {
+          "left": 30,
+          "right": 109.77,
+          "width": 79.77
+        },
+        "chipRect": {
+          "left": 236.83,
+          "right": 290,
+          "width": 53.17
+        },
+        "bodyRect": {
+          "left": 18,
+          "right": 302,
+          "height": 37.64
+        },
+        "cardHeight": 186.73,
+        "thumbHeight": 149.09,
+        "imageLoaded": true
+      },
+      {
+        "href": "/rush/",
+        "title": "Brain Rush",
+        "chip": "Arcade",
+        "bodyChildren": [
+          "game-title",
+          "game-chip"
+        ],
+        "chipCount": 1,
+        "bodyText": "Brain RushArcade",
+        "bodyLayout": {
+          "display": "flex",
+          "alignItems": "center",
+          "justifyContent": "space-between",
+          "gap": "8px"
+        },
+        "titleStyle": {
+          "whiteSpace": "nowrap",
+          "overflow": "hidden",
+          "textOverflow": "ellipsis",
+          "clipped": false
+        },
+        "chipStyle": {
+          "whiteSpace": "nowrap",
+          "flex": "0 0 auto",
+          "lines": 1
+        },
+        "sameRow": true,
+        "titleLeftOfChip": true,
+        "titleAtLeftEdge": true,
+        "chipAtRightEdge": true,
+        "chipInsideBody": true,
+        "cardInsideViewport": true,
+        "titleRect": {
+          "left": 30,
+          "right": 102.52,
+          "width": 72.52
+        },
+        "chipRect": {
+          "left": 236.83,
+          "right": 290,
+          "width": 53.17
+        },
+        "bodyRect": {
+          "left": 18,
+          "right": 302,
+          "height": 37.64
+        },
+        "cardHeight": 186.73,
+        "thumbHeight": 149.09,
+        "imageLoaded": true
+      },
+      {
+        "href": "/holopinch/",
+        "title": "HoloPinch",
+        "chip": "Toy",
+        "bodyChildren": [
+          "game-title",
+          "game-chip"
+        ],
+        "chipCount": 1,
+        "bodyText": "HoloPinchToy",
+        "bodyLayout": {
+          "display": "flex",
+          "alignItems": "center",
+          "justifyContent": "space-between",
+          "gap": "8px"
+        },
+        "titleStyle": {
+          "whiteSpace": "nowrap",
+          "overflow": "hidden",
+          "textOverflow": "ellipsis",
+          "clipped": false
+        },
+        "chipStyle": {
+          "whiteSpace": "nowrap",
+          "flex": "0 0 auto",
+          "lines": 1
+        },
+        "sameRow": true,
+        "titleLeftOfChip": true,
+        "titleAtLeftEdge": true,
+        "chipAtRightEdge": true,
+        "chipInsideBody": true,
+        "cardInsideViewport": true,
+        "titleRect": {
+          "left": 30,
+          "right": 95.27,
+          "width": 65.27
+        },
+        "chipRect": {
+          "left": 255.41,
+          "right": 290,
+          "width": 34.59
+        },
+        "bodyRect": {
+          "left": 18,
+          "right": 302,
+          "height": 37.64
+        },
+        "cardHeight": 186.73,
+        "thumbHeight": 149.09,
+        "imageLoaded": true
+      },
+      {
+        "href": "/trauma/",
+        "title": "Trauma",
+        "chip": "Narrative",
+        "bodyChildren": [
+          "game-title",
+          "game-chip"
+        ],
+        "chipCount": 1,
+        "bodyText": "TraumaNarrative",
+        "bodyLayout": {
+          "display": "flex",
+          "alignItems": "center",
+          "justifyContent": "space-between",
+          "gap": "8px"
+        },
+        "titleStyle": {
+          "whiteSpace": "nowrap",
+          "overflow": "hidden",
+          "textOverflow": "ellipsis",
+          "clipped": false
+        },
+        "chipStyle": {
+          "whiteSpace": "nowrap",
+          "flex": "0 0 auto",
+          "lines": 1
+        },
+        "sameRow": true,
+        "titleLeftOfChip": true,
+        "titleAtLeftEdge": true,
+        "chipAtRightEdge": true,
+        "chipInsideBody": true,
+        "cardInsideViewport": true,
+        "titleRect": {
+          "left": 30,
+          "right": 73.52,
+          "width": 43.52
+        },
+        "chipRect": {
+          "left": 218.23,
+          "right": 290,
+          "width": 71.77
+        },
+        "bodyRect": {
+          "left": 18,
+          "right": 302,
+          "height": 37.64
+        },
+        "cardHeight": 186.73,
+        "thumbHeight": 149.09,
+        "imageLoaded": true
+      },
+      {
+        "href": "/pocket/",
+        "title": "Tilt Jar",
+        "chip": "Puzzle",
+        "bodyChildren": [
+          "game-title",
+          "game-chip"
+        ],
+        "chipCount": 1,
+        "bodyText": "Tilt JarPuzzle",
+        "bodyLayout": {
+          "display": "flex",
+          "alignItems": "center",
+          "justifyContent": "space-between",
+          "gap": "8px"
+        },
+        "titleStyle": {
+          "whiteSpace": "nowrap",
+          "overflow": "hidden",
+          "textOverflow": "ellipsis",
+          "clipped": false
+        },
+        "chipStyle": {
+          "whiteSpace": "nowrap",
+          "flex": "0 0 auto",
+          "lines": 1
+        },
+        "sameRow": true,
+        "titleLeftOfChip": true,
+        "titleAtLeftEdge": true,
+        "chipAtRightEdge": true,
+        "chipInsideBody": true,
+        "cardInsideViewport": true,
+        "titleRect": {
+          "left": 30,
+          "right": 88.02,
+          "width": 58.02
+        },
+        "chipRect": {
+          "left": 236.83,
+          "right": 290,
+          "width": 53.17
+        },
+        "bodyRect": {
+          "left": 18,
+          "right": 302,
+          "height": 37.64
+        },
+        "cardHeight": 186.73,
+        "thumbHeight": 149.09,
+        "imageLoaded": true
+      },
+      {
+        "href": "/paperbag/",
+        "title": "Paperbag Party",
+        "chip": "Brawler",
+        "bodyChildren": [
+          "game-title",
+          "game-chip"
+        ],
+        "chipCount": 1,
+        "bodyText": "Paperbag PartyBrawler",
+        "bodyLayout": {
+          "display": "flex",
+          "alignItems": "center",
+          "justifyContent": "space-between",
+          "gap": "8px"
+        },
+        "titleStyle": {
+          "whiteSpace": "nowrap",
+          "overflow": "hidden",
+          "textOverflow": "ellipsis",
+          "clipped": false
+        },
+        "chipStyle": {
+          "whiteSpace": "nowrap",
+          "flex": "0 0 auto",
+          "lines": 1
+        },
+        "sameRow": true,
+        "titleLeftOfChip": true,
+        "titleAtLeftEdge": true,
+        "chipAtRightEdge": true,
+        "chipInsideBody": true,
+        "cardInsideViewport": true,
+        "titleRect": {
+          "left": 30,
+          "right": 131.52,
+          "width": 101.52
+        },
+        "chipRect": {
+          "left": 230.63,
+          "right": 290,
+          "width": 59.38
+        },
+        "bodyRect": {
+          "left": 18,
+          "right": 302,
+          "height": 37.64
+        },
+        "cardHeight": 186.73,
+        "thumbHeight": 149.09,
+        "imageLoaded": true
+      },
+      {
+        "href": "/sizzle/",
+        "title": "Sizzle",
+        "chip": "Toy",
+        "bodyChildren": [
+          "game-title",
+          "game-chip"
+        ],
+        "chipCount": 1,
+        "bodyText": "SizzleToy",
+        "bodyLayout": {
+          "display": "flex",
+          "alignItems": "center",
+          "justifyContent": "space-between",
+          "gap": "8px"
+        },
+        "titleStyle": {
+          "whiteSpace": "nowrap",
+          "overflow": "hidden",
+          "textOverflow": "ellipsis",
+          "clipped": false
+        },
+        "chipStyle": {
+          "whiteSpace": "nowrap",
+          "flex": "0 0 auto",
+          "lines": 1
+        },
+        "sameRow": true,
+        "titleLeftOfChip": true,
+        "titleAtLeftEdge": true,
+        "chipAtRightEdge": true,
+        "chipInsideBody": true,
+        "cardInsideViewport": true,
+        "titleRect": {
+          "left": 30,
+          "right": 73.52,
+          "width": 43.52
+        },
+        "chipRect": {
+          "left": 255.41,
+          "right": 290,
+          "width": 34.59
+        },
+        "bodyRect": {
+          "left": 18,
+          "right": 302,
+          "height": 37.64
+        },
+        "cardHeight": 186.73,
+        "thumbHeight": 149.09,
+        "imageLoaded": true
+      }
+    ]
+  }
+}
