@@ -57,6 +57,8 @@ SEO is not "add a couple meta tags." Check the concrete generated surfaces:
 - `index.html` title/description/OG/Twitter/JSON-LD for the Brain Rush runtime
 - heading hierarchy and important `aria-label`s
 - Run `npm run verify:seo` after changing catalog metadata or hub pages.
+- `contentUpdatedAt` in `src/hub/catalog.ts` is the actual UTC date of the content change: bump it by hand in the same PR whenever catalog copy or metadata changes. Never derive it from the build date.
+- `llms.txt` is derived from catalog fields only: no hand-written per-game highlight list, no hardcoded game count, and each game appears once.
 
 Keep analytics ID `G-TXVLTJJ878` intact unless explicitly asked.
 

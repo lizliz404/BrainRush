@@ -18,7 +18,7 @@ export { gameAlternateNames, hubIdentity, hubIcons, HUB_THEME_COLOR };
 export type { BilingualLine, FaqItem, GameContent, GameGenre, GameIcon, GameIdentityFacts, GameMount, GameSlug, WorkerBinding };
 
 export const siteUrl = 'https://brainrush.run';
-export const contentUpdatedAt = '2026-12-16';
+export const contentUpdatedAt = '2026-12-20';
 
 export interface GameEntry extends GameIdentityFacts<GameSlug, WorkerBinding>, GameContent {}
 

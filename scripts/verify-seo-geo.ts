@@ -718,7 +718,14 @@ async function verifyRobotsAndLlms() {
     if (llms.includes('## Key Highlights')) {
       fail('llms.txt: hand-maintained Key Highlights list must not return; derive entries from the catalog');
     }
-    if (missing.length === 0 && missingMd.length === 0 && staleEntries.length === 0) {
+    const duplicateEntries = games.filter((game) => {
+      const heading = `### ${game.cardTitle}${game.zhName ? ` · ${game.zhName}` : ''}`;
+      return llms.split(heading).length - 1 !== 1;
+    });
+    if (duplicateEntries.length > 0) {
+      fail(`llms.txt: each game must appear exactly once; broken entries: ${duplicateEntries.map((game) => game.slug).join(', ')}`);
+    }
+    if (missing.length === 0 && missingMd.length === 0 && staleEntries.length === 0 && duplicateEntries.length === 0) {
       pass(`llms.txt: hub plus all ${games.length} catalog-derived canonical URLs, genres, summaries and /games/<slug>.md docs indexed`);
     }
   } catch {
