@@ -45,7 +45,7 @@ export interface DocumentProps {
   schema: unknown;
   robots?: string;
   themeColor?: string;
-  icons?: GameIcon[];
+  icons?: readonly GameIcon[];
   viewport?: string;
   preloadDisplayFont?: boolean;
   markdownAlternate?: string;

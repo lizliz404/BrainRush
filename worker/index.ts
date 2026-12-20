@@ -1,6 +1,6 @@
 import {
   gameFacts,
-  type GameIdentityFacts,
+  type GameFact,
   type GameSlug,
   type WorkerBinding,
 } from '../src/hub/game-facts.ts';
@@ -17,7 +17,7 @@ export interface Env extends Partial<Record<WorkerBinding, Fetcher>> {
   TELEGRAM_CHAT_ID?: string;
 }
 
-type ChildService = { slug: GameSlug; binding: WorkerBinding; redirectHosts: string[] };
+type ChildService = { slug: GameSlug; binding: WorkerBinding; redirectHosts: readonly string[] };
 
 const CHILD_SERVICES: ChildService[] = gameFacts.flatMap((game) =>
   game.workerBinding
@@ -162,7 +162,7 @@ function legacyRedirectUrl(url: URL, targetOrigin: string, prefix?: string): URL
   return new URL(`${targetOrigin}${pathname}${url.search}`);
 }
 
-function rewriteChildLocation(location: string, publicPrefix: string, childUrl: URL, redirectHosts: string[]): string {
+function rewriteChildLocation(location: string, publicPrefix: string, childUrl: URL, redirectHosts: readonly string[]): string {
   let target: URL;
   try {
     target = new URL(location, childUrl);
@@ -260,7 +260,7 @@ function permissionsPolicyFor(slug: GameSlug | undefined): string {
   return GAME_BY_SLUG.get(slug)?.cameraAccess ? 'camera=(self), microphone=()' : 'camera=(), microphone=()';
 }
 
-function gameFromPathname(pathname: string): GameIdentityFacts | undefined {
+function gameFromPathname(pathname: string): GameFact | undefined {
   const segment = pathname.split('/')[1] as GameSlug | undefined;
   return segment ? GAME_BY_SLUG.get(segment) : undefined;
 }
@@ -483,7 +483,7 @@ async function directMountCsp(html: string): Promise<string> {
   ].join('; ');
 }
 
-async function fetchComposedDirectDocument(request: Request, env: Env, game: GameIdentityFacts): Promise<Response> {
+async function fetchComposedDirectDocument(request: Request, env: Env, game: GameFact): Promise<Response> {
   const child = CHILD_BY_SLUG.get(game.slug);
   if (!child) return fetchAssetWithReal404(request, env);
   const publicPrefix = `/${game.slug}`;
@@ -532,7 +532,7 @@ async function fetchChildService(
   env: Env,
   publicPrefix: string,
   binding: WorkerBinding,
-  redirectHosts: string[],
+  redirectHosts: readonly string[],
 ): Promise<Response> {
   const childUrl = new URL(request.url);
   childUrl.pathname = childUrl.pathname.slice(publicPrefix.length) || '/';

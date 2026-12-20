@@ -4,28 +4,6 @@
  * This is the single slug list: catalog.ts joins the prose/FAQ payload onto `gameFacts`,
  * while the Worker imports only this module (no FAQ or long-form copy in its bundle).
  */
-export type GameSlug =
-  | 'flappy'
-  | 'afterbell'
-  | 'rewire'
-  | 'rush'
-  | 'holopinch'
-  | 'trauma'
-  | 'pocket'
-  | 'paperbag'
-  | 'sizzle';
-
-/** Cloudflare service bindings that serve a game's playable runtime and storefront assets. */
-export type WorkerBinding =
-  | 'AFTERBELL'
-  | 'REWIRE_CITY'
-  | 'FLAPPY_FPV'
-  | 'HOLOPINCH'
-  | 'TRAUMA'
-  | 'POCKET_SHELL'
-  | 'PAPERBAG_PARTY'
-  | 'SIZZLE';
-
 /**
  * How the canonical `/<slug>/` page presents the game:
  * - `iframe`: full-viewport iframe pointing at `/play/<slug>/` (static bundle or child Worker).
@@ -46,24 +24,24 @@ export interface GameCardTag {
   color: string;
 }
 
-export interface GameIdentityFacts {
-  slug: GameSlug;
+export interface GameIdentityFacts<Slug extends string = string, Binding extends string = string> {
+  slug: Slug;
   name: string;
   zhName: string;
-  altNames?: string[];
+  altNames?: readonly string[];
   cardTitle: string;
   cardImage: string;
   cardLine?: string;
   image: string;
-  genre: string[];
+  genre: readonly string[];
   seoTitle: string;
   seoDescription: string;
   themeColor: string;
-  icons: GameIcon[];
-  tags: GameCardTag[];
+  icons: readonly GameIcon[];
+  tags: readonly GameCardTag[];
   mount: GameMount;
-  workerBinding?: WorkerBinding;
-  legacyHosts?: string[];
+  workerBinding?: Binding;
+  legacyHosts?: readonly string[];
   legacyZhRedirect?: boolean;
   cameraAccess?: boolean;
 }
@@ -102,7 +80,7 @@ export const gameAlternateNames = (
   return names.length > 0 ? names : undefined;
 };
 
-export const gameFacts: GameIdentityFacts[] = [
+const gameFactList = [
   {
     "slug": "flappy",
     "name": "Flappy FPV",
@@ -510,6 +488,13 @@ export const gameFacts: GameIdentityFacts[] = [
     "mount": "iframe",
     "workerBinding": "SIZZLE"
   }
-];
+] as const satisfies readonly GameIdentityFacts[];
+
+type RawGameFact = (typeof gameFactList)[number];
+export type GameSlug = RawGameFact['slug'];
+export type WorkerBinding = Extract<RawGameFact, { workerBinding: string }>['workerBinding'];
+export type GameFact = GameIdentityFacts<GameSlug, WorkerBinding>;
+
+export const gameFacts: readonly GameFact[] = gameFactList;
 
 export const gameSlugs: GameSlug[] = gameFacts.map((game) => game.slug);

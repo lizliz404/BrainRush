@@ -182,7 +182,7 @@ const identityOf = (game: GameEntry) => ({
 function verifyPageIdentity(
   file: string,
   html: string,
-  expected: { title: string; description: string; themeColor: string; icons: GameIcon[] },
+  expected: { title: string; description: string; themeColor: string; icons: readonly GameIcon[] },
   game?: GameEntry,
 ): void {
   const actualTitle = titleOf(html);
@@ -859,7 +859,7 @@ async function verifyLive(baseUrl: string) {
 
   const checkLiveIdentity = async (
     pathname: string,
-    expected: { title: string; description: string; themeColor: string; icons: GameIcon[] },
+    expected: { title: string; description: string; themeColor: string; icons: readonly GameIcon[] },
     game?: GameEntry,
   ) => {
     const res = await fetchManual(pathname);

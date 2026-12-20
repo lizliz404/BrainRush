@@ -19,7 +19,7 @@ export type { BilingualLine, FaqItem, GameCardTag, GameContent, GameIcon, GameId
 export const siteUrl = 'https://brainrush.run';
 export const contentUpdatedAt = '2026-12-16';
 
-export interface GameEntry extends GameIdentityFacts, GameContent {}
+export interface GameEntry extends GameIdentityFacts<GameSlug, WorkerBinding>, GameContent {}
 
 export const games: GameEntry[] = gameFacts.map((fact) => ({ ...fact, ...gameContent[fact.slug] }));
 
