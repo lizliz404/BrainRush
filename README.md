@@ -1,93 +1,83 @@
-# 速算狂飙 (Brain Rush)
+# BrainRush
 
-> 免费的儿童口算训练 × 英语单词反应小游戏。题目在上方，答案从天上掉下来——接对得分，躲开错误，60 秒冲高分。
+> [Brain Rush 速算狂飙](https://brainrush.run/rush/) 与一组小型浏览器游戏的集合站。题目在上方，答案从天上掉下来——接对得分，躲开错误；也是 [brainrush.run](https://brainrush.run/) 的 Hub。
 
 ![Brain Rush 截图](screenshot.png)
 
-**[brainrush.run/rush](https://brainrush.run/rush/)** · 免费 · 纯前端 · 离线可玩 · 数据只存本地浏览器 · *[English](README.en.md)*
+**[在线玩 Brain Rush](https://brainrush.run/rush/)** · **[游戏 Hub](https://brainrush.run/)** · 免费 · 纯前端 · 离线可玩 · 数据只存本地浏览器 · *[English](README.en.md)*
 
-## 为什么做
+当前契约：[DESIGN.md](./DESIGN.md)（视觉与交互）· [ONTOLOGY.md](./ONTOLOGY.md)（模型、路由与边界）
 
-Brain Rush 不是把练习册搬上网页，而是把**基础口算、英语词汇、反应速度**揉成一局很短的小游戏。
+## 这个仓库是什么
 
-适合：
+- **Hub**：`brainrush.run/` 是 9 个游戏的卡片索引，静态生成。游戏清单、双语介绍、JSON-LD、Markdown 规格、sitemap 与 llms.txt 全部来自 `src/hub/catalog.ts`。
+- **Brain Rush**：`/rush/` 是直接挂载的 60 秒口算/单词反应游戏，代码在本仓库（`src/`、`services/`、`index.html`），并共享一份零 DOM 的微信小游戏构建（`wechat-minigame/`）。
+- **Hub 的挂载层**：`worker/index.ts` 负责规范 URL、旧域名跳转、`/play/<slug>/` 路由、反馈接口；其余游戏来自同级仓库——Afterbell、Rewire City、Flappy FPV、HoloPinch、Trauma、Pocket Shell 通过 Cloudflare service binding 接入；Paperbag Party 与 Sizzle 的构建产物同步在 `public/play/<slug>/`。
 
-- 小学生做 3-5 分钟轻量练习
-- 家长陪练时快速开一局
-- 课堂外刷口算速度、单词反应和注意力
-- 想要无登录、无上传、可离线使用的儿童学习小游戏
+更细的请求流和边界见 [ONTOLOGY.md](./ONTOLOGY.md)。
 
 ## 快速开始
 
+需要 Node 22（与 CI 一致）。
+
 ```bash
-npm install
-npm run dev        # http://localhost:3000
-npm run build      # 生产构建（含类型检查 + 测试）
+npm ci
+npm run dev        # 只起 Brain Rush：http://localhost:3000/play/rush/
+npm run build      # 类型检查 + 测试 + 微信构建/纯净度 + Vite + Hub SSG + SEO 校验
+npm run preview    # 预览 Vite 构建
 ```
 
-## 怎么玩
+Hub 页面是构建期静态生成的，所以想看首页或 `/<slug>/` 店铺页时先 `npm run build`，再静态预览 `dist/`。
 
-题目显示在顶部，多个答案方块从空中掉落。控制底部角色左右移动，接住正确答案得分，碰到错误答案或漏题扣血。
+常用单项命令：
 
-- **操作**：键盘 ← → 或 A / D，移动端拖拽
-- **普通模式**：血量归零结束
-- **60 秒计时模式**：无限命 + 更快节奏，适合短局刷分
+```bash
+npm run check        # tsc --noEmit
+npm run test:worker  # Worker 路由与响应头
+npm run build:hub    # 生成 Hub/店铺页/Markdown/sitemap/llms.txt
+npm run verify:seo   # 校验生成页面的元数据与结构化数据
+npm run verify:arch  # 包体预算、文件行数、遗留文件门禁
+npm run build:wechat && npm run verify:wechat && npm run test:wechat
+```
 
-| 难度 | 血量 | 特点 |
-| --- | --- | --- |
-| Easy | 4 | 速度慢、题目基础，适合入门 |
-| Normal | 3 | 默认模式，兼顾反应与口算 |
-| Hard | 2 | 更快、选项更多、题目更难 |
-| Devil | 1 | 一次失误即结束 |
+## 怎么玩 Brain Rush
 
-## 两种训练模式
+题目在顶部，答案方块从空中落下。控制底部角色接住正确答案；经典模式答错或漏接扣命，60 秒模式不扣命、按答对题数计分。
 
-### 数学冲刺
+- **操作**：键盘 `A` / `D` 或 `←` / `→` 移动，`Space` / `S` / `↓` 速降，`1`–`5` 吸附到对应轨道；触屏点轨道或拖动角色。
+- **学科**：口算（加减乘除、数值范围、余数/负数、快捷模板）与单词（英↔中互译，词库来自 PEP Words 的 `question-kit` 词包）。
+- **模式**：`60 秒冲刺`、`每日挑战`（全员同题，按本地日期出种子）、`经典闯关`（按难度扣命）。
+- **难度**：Easy 4 条命、Normal 3 条命、Hard 2 条命、Devil 1 条命（经典模式生效）。
 
-覆盖加减乘除。菜单内可同屏调节：
+### 解锁内容
 
-- **题型倾向**：随机混合 / 偏向加减 / 偏向乘除
-- **数值范围**：随机 / 十以内 / 二十以内 / 五十以上
-- **开关**：是否允许余数、是否允许负数
-- **快捷模板**：均衡 · 20 内加减 · 乘除专项 · 余数除法 · 负数挑战
+4 个场景：宇宙星空、暖木像素馆默认解锁；白纸教室累计答对 10 题解锁；霓虹竞速达成 8 连击或单局 25 分解锁。
 
-### 单词冲刺
+8 个像素角色（Pixel Adventure CC0 精灵图集）：忍者蛙、赛博小子初始可用；面具侠 5 连击；粉红仔累计答对 15 题；冲刺鸡完成 1 局 60 秒冲刺；蘑菇仔单词模式答对 5 题；跳跳兔 10 连击触发狂热；小幽灵完成 1 次每日挑战或战胜 1 次好友挑战。
 
-支持英译中、中译英与双向混合出题。菜单内可调节出题方向。
+### 本地数据与反馈
 
-词库由 PEP Words 规范词表编译生成（`src/data/word-pack.generated.ts`），离线可用，不依赖外部 API。难度分层控制取词池与候选项数量。
+最高分、错题本、60 秒历史榜、角色/场景、设置和语言都存在 `localStorage`；不登录、不上传、不接外部题库。唯一会发起的网络写入是玩家主动提交反馈时的 `POST /api/feedback`（由部署环境配置 GitHub Issue 或 Telegram 转发）。
 
-## 关键特性
+## Hub 与单游戏边界
 
-- **60 秒 mental math challenge**：短局、高反馈，适合反复刷成绩
-- **错题本**：本地记录数学与单词错题，方便回看
-- **本地隐私**：最高分、错题、60 秒记录、角色外观、题目偏好全部存在 `localStorage`
-- **像素角色**：8 种 Canvas 2D 像素角色，通过分数逐步解锁
-- **零账号依赖**：不登录、不上传、不接外部题库服务
+- `/<slug>/` 是可索引的规范店铺页；`/play/<slug>/` 是 `noindex` 的可玩壳。每个游戏只有一个规范 URL，旧域名和 `/games/<slug>` 都会 301 到它。
+- Brain Rush 在 `/rush/` 直接挂载；Pocket Shell 由 Worker 把店铺页与游戏运行体合成同一份 HTML；其余游戏由完整视口的 iframe 加载 `/play/<slug>/`。
+- Hub 只负责发现、元数据、路由和共享品牌；游戏模拟与渲染归各自仓库。完整双语规格是每页 `<link rel="alternate" type="text/markdown">` 指向的 `/games/<slug>.md`。
 
-## 像素角色
+## 扩展、发布与回退
 
-8 种纯 Canvas 2D 手绘的像素角色，通过游戏分数逐步解锁：
+**加一个游戏**（按 [ONTOLOGY.md](./ONTOLOGY.md) 的边界）：
 
-| 分数 | 角色 | 头部 | 身体 | 腿部 |
-| --- | --- | --- | --- | --- |
-| 0 | Runner 冲刺 | 😄 | 🎽 | 👟 |
-| 8 | Ninja 忍者 | 🥷 | 🥋 | 🥾 |
-| 16 | Skater 滑板 | 😎 | 🧥 | 🛹 |
-| 24 | Robot 机器人 | 🤖 | 🔋 | 🦿 |
-| 32 | Astronaut 宇航员 | 👩‍🚀 | 🛰️ | 🥾 |
-| 40 | Scientist 科学家 | 🧠 | 🥼 | 🧪 |
-| 50 | Hero 英雄 | 🦸 | ⚡ | 🥾 |
-| 65 | Boss | 😈 | 🛡️ | 🔥 |
+1. 在游戏自己的仓库完成构建，确保资源用相对路径、能在 `/play/<slug>/` 下运行。
+2. 在 `src/hub/catalog.ts` 添加条目；把封面放进 `public/cards/<slug>.webp`，分享图放进 `public/og/<slug>.png`。
+3. 按接入方式补挂载：service binding 在 `wrangler.jsonc` 与 `worker/index.ts` 的 `CHILD_SERVICES` / `GAME_SLUGS` 中登记；静态内嵌则把构建产物同步到 `public/play/<slug>/`，并在 `scripts/build-hub-seo.ts` 的拷贝清单中登记。
+4. 补 `worker/index.ts` 的店铺资源白名单与 `scripts/verify-seo-geo.ts` 的别名预言机（如需），跑 `npm run build`。
 
-> 角色绘制合约 → [pixel-character-spec.md](docs/pixel-character-spec.md)
+**发布**：改动走 PR 到 `main`，GitHub Actions 跑 `npm run build`；Cloudflare Workers Builds 由 Git 触发。不要本地 `wrangler deploy`。其他仓库的游戏更新要单独把构建同步进本仓库（如 `public/play/sizzle/`），光推游戏源码不会更新线上页面；同步后核对线上脚本/样式文件名与本次构建一致。
 
-## 技术栈
+**回退**：在 `main` 上 `git revert` 对应合并提交并推送，等 Git 触发的构建完成；静态内嵌游戏回退同步提交即可同时恢复旧构建与旧卡片。服务绑定游戏需回到各自仓库回退并确认绑定仍指向正确服务。
 
-React 19 · TypeScript · Vite · Tailwind CSS · Canvas 2D · animejs · Web Audio API
+## 文档
 
-部署在 Cloudflare Workers（Static Assets + Service Bindings），GitHub push 触发 Workers Builds 即上线。游戏本体位于 `/rush/`；不要本地 `wrangler deploy`。
-
----
-
-文档 · [像素角色 spec](docs/pixel-character-spec.md) · [开发日志](docs/progress.md)
+当前契约随代码一起改：[README.md](./README.md) · [README.en.md](./README.en.md) · [DESIGN.md](./DESIGN.md) · [ONTOLOGY.md](./ONTOLOGY.md)。带日期的调研与证据归档在 `docs/`。

@@ -1,66 +1,80 @@
-# AGENTS.md
+# AGENTS.md — BrainRush
 
-Project-specific guardrails for Brain Rush. Follow global instructions too; this file narrows recurring failure modes for this app.
+Project-specific contract for BrainRush (hub + Brain Rush). Follow global instructions; this file narrows recurring failure modes.
+
+## Start here
+
+Read [README.md](./README.md), [DESIGN.md](./DESIGN.md), and [ONTOLOGY.md](./ONTOLOGY.md) before changing behavior. They are the living contracts; update the affected doc in the same change. Dated research and evidence live under `docs/` and are historical, not current instructions.
 
 ## Product goal
 
-Keep Brain Rush stable, fast, and maintainable. The desired end state is a mature game/app that only needs small tuning, copy, content, or visual tweaks later.
+Keep BrainRush stable, fast, and maintainable: a small hub of full-viewport browser games where each game earns its own visits. The end state only needs small tuning, copy, content, or visual tweaks.
+
+## Hub and game boundary
+
+- `src/hub/catalog.ts` is the single source for public game facts: names, artwork, bilingual copy, structured data, `/games/<slug>.md`, sitemap, and `llms.txt`. Do not hand-maintain a second copy in HTML or docs.
+- `/<slug>/` is the indexable canonical storefront; `/play/<slug>/` is the noindex playable shell. Keep one canonical URL per game and keep legacy hosts/paths redirected to it.
+- Games stay isolated. Brain Rush lives here; the other games live in sibling repos. Service-bound games are declared in `wrangler.jsonc` and `worker/index.ts`; embedded static builds are synced into `public/play/<slug>/` via Git. Do not edit a synced game's compiled files by hand.
+- Keep the visible surface honest: no hidden "machine-only" text walls, no content that promises features the build does not have. The player-facing game is the page; the full bilingual spec is the linked `/games/<slug>.md` alternate.
 
 ## Asset and brand rules
 
 - The canonical Brain Rush logo/favicon asset is `public/brain-rush-icon.svg`.
-- The canonical Brain Rush social preview source is `public/brain-rush-social.svg`; regenerate `public/brain-rush-social.png` from it for OG/Twitter cards.
-- Do not inline logo SVG in `index.html`, React components, JSON, or CSS.
-- `components/BrainRushLogoIcon.tsx` must reuse the canonical static asset.
-- Favicon/preload/OG/Twitter/Schema image references should stay aligned with the canonical asset unless there is a deliberate separate social image.
-- Cross-product PEP Words links/icons should use existing static assets; do not paste SVG data URLs.
+- The canonical social preview source is `public/brain-rush-social.svg`; regenerate `public/brain-rush-social.png` from it.
+- Do not inline the logo SVG in `index.html`, components, JSON, or CSS.
+- Keep favicon/preload/OG/Twitter/schema references aligned with the canonical assets; platform icons must stay raster PNG.
+- Cross-product PEP Words links/icons use existing static assets; do not paste SVG data URLs.
+- Synced games must use relative asset paths so they work under `/play/<slug>/`.
 
 ## Mobile interaction rules
 
-- Mobile touch actions execute immediately on single tap — no confirm step, no tooltip-then-confirm flow.
-- Use standard `onClick` handlers; no deferred pointer actions or double-tap patterns.
+- Touch actions execute on a single tap — no confirm step, no tooltip-then-confirm flow.
+- Use standard click/tap handlers; no deferred pointer actions or double-tap patterns.
 - Avoid interaction patterns that depend on browser double-tap timing or page zoom behavior.
 
 ## Particle and visual tuning rules
 
-- Keep particle behavior bounded and tunable through `PARTICLE_CONFIG` / `INTERACTION_CONFIG`.
-- Do not add a particle/animation library unless an existing dependency cannot do the job. `animejs` is already present.
-- Particle bursts should have hard caps. Current target shape: max about 50 particles, pointer-trigger throttling by pointer type, finite animation duration, and cleanup after animation.
-- Replace vague visual instructions (“more glow”, “less bright”, “longer”) with numeric config changes.
+- Keep particle behavior bounded and tunable through `PARTICLE_CONFIG` / `INTERACTION_CONFIG` in `src/game/constants.ts`.
+- Do not add a particle/animation library unless an existing dependency cannot do the job.
+- Bursts have hard caps (`maxParticles: 50`), finite animation lifetimes, and cleanup after animation.
+- Replace vague visual instructions ("more glow", "less bright", "longer") with numeric config changes. Follow the visual subtraction rules in [DESIGN.md](./DESIGN.md).
 
 ## State-management rules
 
-- `gameState` is the source of truth for major game screens. Do not directly manipulate DOM to switch major states.
-- Modal/open state should live in React state; Escape and outside-click handlers should call state transition helpers such as close/exit functions.
+- Brain Rush shell state lives in `RushShellController` (`src/rush-shell/state.ts`), driven by `GameState` transitions; the simulation (`src/game/simulation.ts`) owns gameplay state.
+- Modal/open state lives in shell state; Escape and outside-click handlers call the existing close/exit helpers.
+- Player progress, scores, mistakes, and settings persist locally in `localStorage`; do not add accounts, uploads, or a backend dependency to gameplay.
+- The hub is static React SSR (`src/hub/`), rendered at build time. Do not add client-side state management or a second app runtime to it.
 - Avoid new state-management dependencies.
 
 ## SEO/GEO rules
 
-- SEO work is not “add a couple meta tags.” Check the concrete surfaces that already exist:
-  - `index.html` title/description/canonical/hreflang/OG/Twitter/JSON-LD
-  - `public/sitemap.xml`
-  - heading hierarchy and important `aria-label`s
-- Keep analytics ID `G-TXVLTJJ878` intact unless explicitly asked.
+SEO is not "add a couple meta tags." Check the concrete generated surfaces:
 
-## Verification and pre-commit checks
+- `src/hub/catalog.ts` → generated `dist/index.html`, `dist/<slug>/index.html`, `dist/games/<slug>.md`, `sitemap.xml`, `robots.txt`, `llms.txt`
+- `index.html` title/description/OG/Twitter/JSON-LD for the Brain Rush runtime
+- heading hierarchy and important `aria-label`s
+- Run `npm run verify:seo` after changing catalog metadata or hub pages.
 
-This project is deployed via Cloudflare Pages (GitHub Connected). **Cloudflare Preview is your primary verification.** Do not mechanically run `npm run check && npm run build` before every commit.
+Keep analytics ID `G-TXVLTJJ878` intact unless explicitly asked.
 
-**When to skip local verification (most changes):**
-- Copy fixes, styling tweaks, config values, static content, markdown
-- Feature work, UI changes, particle tuning, refactors — Cloudflare Preview catches build failures
+## Verification and release
 
-**When to run local checks:**
-- You changed build configuration (`vite.config.ts`, `_headers`, `_redirects`, `wrangler.toml`, `package.json` scripts/deps, `public/` static asset wiring)
-- You changed `index.html`, game state wiring, or import graph structure
-- Liz explicitly asks for local verification
+This project ships via Git-connected Cloudflare Workers Builds (`wrangler.jsonc`; static assets + service bindings). GitHub Actions runs `npm run build` on PRs and pushes to `main`. **Do not run local `wrangler deploy` or upload builds.** Production changes go through a PR and the Git-connected build.
 
-**When you do run checks, use the lightest one that would catch the failure:**
-```bash
-npm run check          # lint + typecheck
-npm run build          # only when build plumbing changed
-```
+Match the check to the change:
 
-## Git/deploy
+| Change | Check |
+| --- | --- |
+| Docs, copy, static config | No build required; verify links and commands you mention |
+| Hub metadata / catalog / SEO | `npm run build:hub && npm run verify:seo` (needs a prior `vite build`, or run `npm run build`) |
+| Worker routing | `npm run test:worker` |
+| Brain Rush gameplay / build plumbing | `npm run build` (typecheck, tests, WeChat build/purity, Vite, hub SSG, SEO verify) |
 
-This project is GitHub-connected for deployment. For low-risk completed fixes, commit and push on the current branch after verification.
+CI runs `npm run build` on every PR. CI auto-fixes are capped at 2 rounds; report a blocker instead of extending the loop.
+
+## Git/deploy workflow
+
+- Write in an isolated worktree and keep changes inside the assigned file scope.
+- Open a PR to `main`; do not merge your own PR without explicit authorization.
+- Rollback is a Git revert on `main` followed by the normal Git-connected build — not a manual production upload.
