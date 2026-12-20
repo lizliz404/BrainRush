@@ -12,6 +12,7 @@ dist
 dist-ssr
 *.local
 .weixin-minigame-helper/
+.unipi/
 
 # Editor directories and files
 .vscode/*
