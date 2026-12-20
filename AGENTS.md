@@ -13,7 +13,8 @@ Keep BrainRush stable, fast, and maintainable: a small hub of full-viewport brow
 ## Hub and game boundary
 
 - Game facts are split: `src/hub/game-facts.ts` is the single slug list plus routing/identity facts (`gameFacts`, derived `GameSlug`/`WorkerBinding` types, `hubIdentity`/`hubIcons`); `src/hub/game-content.ts` holds bilingual long-form copy/FAQ keyed by slug; `src/hub/catalog.ts` joins them and derives schemas, `/games/<slug>.md`, sitemap, and `llms.txt`. Do not add per-game payload to `catalog.ts`, hand-edit slug/binding union types, or hand-maintain a second copy in HTML/docs.
-- The Worker imports only `game-facts.ts` and derives routes, redirects, composed mounting, storefront asset allowlisting, and camera permissions from it; hub UI reads tags/icons/themeColor from the catalog; `build-hub-seo.ts` derives OG copies and copies `public/play/*`. Do not add parallel per-game hardcoded lists to those files. `EXPECTED_GAME_ALIASES` in `scripts/verify-seo-geo.ts` is the one intentional independent alias fixture — add an entry for every new slug (`zhName` + `altNames`, or `[]`).
+- The Worker imports only `game-facts.ts` and derives routes, redirects, composed mounting, storefront asset allowlisting, and camera permissions from it; hub UI reads cardTitle/icons/themeColor from the catalog; `build-hub-seo.ts` derives OG copies and copies `public/play/*`. Do not add parallel per-game hardcoded lists to those files. `EXPECTED_GAME_ALIASES` in `scripts/verify-seo-geo.ts` is the one intentional independent alias fixture — add an entry for every new slug (`zhName` + `altNames`, or `[]`).
+- `genre` is the only gameplay classification and must be a single value from `GAME_GENRES` in `game-facts.ts`; do not add per-game tag chips/colors or mix engine, 3D/2D, duration, or art-style words into it. `cardLine` stays catalog data (not card UI). `catalog.ts` derives `llms.txt` from catalog fields — never hand-maintain a per-game highlight list.
 - `/<slug>/` is the indexable canonical storefront; `/play/<slug>/` is the noindex playable shell. Keep one canonical URL per game and keep legacy hosts/paths redirected to it.
 - Games stay isolated. Brain Rush lives here; the other games live in sibling repos. Service-bound games declare their service in `wrangler.jsonc` and the matching `workerBinding` in `game-facts.ts`; they release from their own repos. Embedded static builds are synced into `public/play/<slug>/` via Git (the build copies every directory there) and still need a `workerBinding` token in `game-facts.ts` (or inline data-URI icons) so `/<slug>/` storefront assets can fall back to `/play/<slug>/`. Do not edit a synced game's compiled files by hand.
 - Keep the visible surface honest: no hidden "machine-only" text walls, no content that promises features the build does not have. The player-facing game is the page; the full bilingual spec is the linked `/games/<slug>.md` alternate.
@@ -56,6 +57,8 @@ SEO is not "add a couple meta tags." Check the concrete generated surfaces:
 - `index.html` title/description/OG/Twitter/JSON-LD for the Brain Rush runtime
 - heading hierarchy and important `aria-label`s
 - Run `npm run verify:seo` after changing catalog metadata or hub pages.
+- `contentUpdatedAt` in `src/hub/catalog.ts` is the actual UTC date of the content change: bump it by hand in the same PR whenever catalog copy or metadata changes. Never derive it from the build date.
+- `llms.txt` is derived from catalog fields only: no hand-written per-game highlight list, no hardcoded game count, and each game appears once.
 
 Keep analytics ID `G-TXVLTJJ878` intact unless explicitly asked.
 

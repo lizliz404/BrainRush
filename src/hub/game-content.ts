@@ -369,28 +369,28 @@ export const gameContent: Record<GameSlug, GameContent> = {
     ]
   },
   "rush": {
-    "h1En": "Brain Rush — 60 Second Math Game & Mental Math Speed Test",
-    "h1Zh": "",
-    "summaryEn": "A 60 second math game and mental math speed test. Questions stay at the top, answers fall, and you move to catch the right one. Play the shared Daily Challenge or run an adjustable vocabulary sprint in the same arcade loop.",
-    "summaryZh": "60 秒数学速算和心算速度测试。题目在上方，答案落下来，移动角色接住正确答案；支持每日挑战，也可以用同一套街机玩法练英语单词中英互译。",
-    "premiseEn": "Brain Rush turns short arithmetic and vocabulary drills into a falling-answer arcade round. It works as a quick mental math speed test, a Daily Challenge sprint (benchmarking 30+ steady, 50+ fast, 70+ elite in 60 seconds), and a Zetamac alternative for instant browser play without an account.",
-    "premiseZh": "速算狂飙把短时间的口算和词汇练习变成下落答案的街机回合。它可以是快速心算速度测试，也可以是每天几分钟的算术训练；不需要账号，成绩与错题只存在本机。",
+    "h1En": "Brain Rush — catch the falling correct answer in math and vocabulary",
+    "h1Zh": "速算狂飙：接住落下的正确答案",
+    "summaryEn": "Move your catcher to grab the falling correct answer and let the wrong ones drop. Questions come from mental math or English-Chinese vocabulary; 60-second timed modes sit alongside classic lives, daily challenges, and mistake drills.",
+    "summaryZh": "移动底部角色接住落下的正确答案，让错误答案掉下去。题目来自口算或英语单词中英互译；60 秒计时模式只是其中一种玩法，还有经典闯关、每日挑战和错题特训。",
+    "premiseEn": "Brain Rush turns short arithmetic and vocabulary drills into a falling-answer arcade round. The core loop is moving to catch the right falling answer while dodging wrong ones; math and words are the two subjects, and 60-second timed modes sit beside classic lives-based runs, a date-seeded Daily Challenge, and mistake drills. Play runs in the browser without an account, and progress stays on your device.",
+    "premiseZh": "速算狂飙把短时间口算和单词练习变成下落答案的街机回合。核心玩法是移动角色接住落下的正确答案、避开错误答案；学科有口算和英语单词，60 秒计时模式与经典扣命闯关、按本地日期出题的每日挑战、错题特训并列。打开浏览器即可游玩，不需要账号，进度只保存在本机。",
     "mechanics": [
       {
-        "en": "Catch correct falling answers and dodge wrong ones before they hit the ground.",
-        "zh": "接住落下的正确答案，躲开错误答案，不要让正确答案落地。"
+        "en": "Catch the falling correct answer; in classic mode a wrong catch or a missed correct answer costs a life.",
+        "zh": "接住落下的正确答案；经典模式下抓错答案或漏接正确答案会扣命。"
       },
       {
-        "en": "Tune math drills by operation mix, number range, remainders, and negative numbers.",
-        "zh": "数学题可以调题型倾向、数值范围、余数和负数。"
+        "en": "Tune math drills by operation mix, number range, remainders, and negative numbers; topic filters apply in classic runs while 60-second and daily modes use the standard set.",
+        "zh": "数学题可以调题型倾向、数值范围、余数和负数；题型筛选作用于经典闯关，60 秒冲刺和每日挑战使用标准题。"
       },
       {
         "en": "Drill English-Chinese vocabulary in either direction, mixed mode, or meaning questions.",
         "zh": "英语单词可以英译中、中译英、双向混合，也可以练词义题。"
       },
       {
-        "en": "Use timed mode as a 60-second mental math speed test or practice mode for controlled repetition.",
-        "zh": "计时模式是 60 秒心算速度测试；练习模式适合放慢速度反复练。"
+        "en": "Play 60-second timed modes (60-second Sprint and Daily Challenge) with no lives, or switch to Classic where mistakes drain lives by difficulty.",
+        "zh": "60 秒计时模式（60 秒冲刺、每日挑战）不扣命、时间到才结算；经典闯关按难度扣命。"
       },
       {
         "en": "Review the local mistake book and 60-second score history after every run.",
@@ -411,8 +411,8 @@ export const gameContent: Record<GameSlug, GameContent> = {
         "zh": "把错题本当成第二轮，专门练刚刚错过的类型，提升最明显。"
       }
     ],
-    "devNoteEn": "Brain Rush was built to remove the friction before practice starts: one tap begins a round, keyboard or finger controls it, and the mistake book is ready the moment the 60 seconds end.",
-    "devNoteZh": "设计目标不是替代认真练习，而是去掉开始练习前的阻力：点一下就能开局，一分钟结束时错题复习已经准备好。",
+    "devNoteEn": "Brain Rush was built to remove the friction before practice starts: one tap begins a round, keyboard or finger controls it, and the mistake book is ready with what to review after each run.",
+    "devNoteZh": "设计目标不是替代认真练习，而是去掉开始练习前的阻力：点一下就能开局，每局结束后错题复习已经准备好。",
     "controls": [
       [
         "← / → or A / D",
@@ -460,8 +460,8 @@ export const gameContent: Record<GameSlug, GameContent> = {
     "faq": [
       {
         "question": "Is Brain Rush a Zetamac alternative?",
-        "answerEn": "Yes, for quick arithmetic speed practice. It shares the core timed mental-math habit in a browser while using a falling-answer arcade loop, local score history, and configurable operations.",
-        "answerZh": "可以当作快速算术速度练习的替代选择。同样是在浏览器里做计时心算，但用下落答案街机玩法并提供本地成绩和题型调节。"
+        "answerEn": "It can replace a timed arithmetic drill, but Brain Rush is a falling-answer catch game covering both math and vocabulary rather than a quiz page: you move to catch the right answer, and it keeps local score history and configurable operations.",
+        "answerZh": "可以当作计时算术练习的一种选择，但速算狂飙是移动接落答案的街机玩法，覆盖口算和单词两类题目，不是网页答题表，并且提供本地成绩记录和题型调节。"
       },
       {
         "question": "Where are scores and mistakes stored?",
@@ -470,8 +470,8 @@ export const gameContent: Record<GameSlug, GameContent> = {
       },
       {
         "question": "What is the 60-second timed mode?",
-        "answerEn": "Timed mode starts harder questions with unlimited lives, faster falling answers, and records a local 60-second score for the chosen subject.",
-        "answerZh": "计时模式从更难的题开始，不限生命，下落更快，并把所选科目的 60 秒成绩记在本机。"
+        "answerEn": "The 60-second modes (60-second Sprint and Daily Challenge) give you one minute with no lives: the round ends when the clock reaches zero, the minimum drop speed is a little faster than classic Normal, and the score is saved locally for the chosen subject.",
+        "answerZh": "60 秒模式（60 秒冲刺、每日挑战）在 60 秒内不限生命，时间归零才结束；最低下落速度比经典普通难度略快，成绩按所选科目保存在本机。"
       }
     ]
   },
@@ -809,115 +809,119 @@ export const gameContent: Record<GameSlug, GameContent> = {
     ]
   },
   "paperbag": {
-    "h1En": "Paperbag Party: one kraft paper bag, four science rules, six trials & a 60-second brawl",
-    "h1Zh": "纸袋派对：一只牛皮纸袋、四条科学因果律、六关试炼与 60 秒环溪混战",
-    "summaryEn": "A chunky, thick-outlined toy science brawler where one kraft paper bag is your head, team ribbon, 4-ball pouch, and KO loot. Trigger four real scientific laws across six deterministic creek trials and 60-second bot party rounds—right in your browser with zero login.",
-    "summaryZh": "厚描边玩具风科学乱斗与益智游戏：一只牛皮纸袋兼任头套、队伍彩带、4 发弹匣与掉袋战利品。在 6 关环溪益智试炼与 60 秒派对混战中亲手触发导电、润湿结冰、燃烧灭火与动量反射四条真实科学因果律，打开浏览器免登录即玩。",
-    "premiseEn": "Every throw uses one simple aim-and-release verb, while the arena obeys four real physical and chemical rules instead of scripted tricks. Water weakens hydrogen bonds in dry kraft paper so a single rubber hit pops the bag; spark arcs race through mineral creek water and metal barrels but stop cold at dry wood and solid ice; frost freezes electrified streams into low-friction curling lanes; and water smothers burning paper or primed fuel barrels in a burst of steam.",
-    "premiseZh": "全游戏只有「瞄准 → 快投或蓄力重投」一个攻击动作，却由四条真实的物理化学规律驱动连锁与反制：水能打断牛皮纸纤维氢键让纸袋一碰就破；静电球顺着含离子溪水与铁桶连环传导，却会被干木箱和固态冰块绝缘阻断；冷霜能冻结带电溪水铺出低摩擦冰壶滑道；水气球与冷霜球还能在关键时刻浇灭着火的纸袋或已经引信的燃料桶。",
+    "h1En": "Paperbag Party: a hand-drawn 3D sticky physics brawl",
+    "h1Zh": "纸袋派对：手绘 3D 粘球物理混战",
+    "summaryEn": "A hand-drawn, cel-shaded 3D sticky physics brawl. Lob rubber and sticky goo balls, chain powder barrel blasts, dash to shake off slime, and knock or steal rival paperbags in a four-fighter creek-valley arena.",
+    "summaryZh": "手绘赛璐璐 3D 粘球物理混战。抛弹力球和粘粘球，引爆连环火药桶，翻滚甩掉身上的粘球，把对手的纸袋打飞甚至抢走——四名角色在溪谷竞技场里混战。",
+    "premiseEn": "One player faces three bots in a sunlit Ring Creek arena crossed by four wooden bridges. Sticky goo balls cling to fighters and slow them down, charged throws arc over crates, dashing sheds goo and bumps rivals, and powder barrels set off chain blasts. Pop a paperbag and its owner goes headless until they grab it back—or a rival steals it for points.",
+    "premiseZh": "一名玩家对抗三名 Bot，战场是阳光下的环溪竞技场，四座木桥横跨溪水。粘粘球会黏在角色身上，越粘越重越慢；蓄力抛球能越过木箱走抛物线；翻滚可以甩掉粘球并撞开对手；打爆火药桶会引发连环爆炸。纸袋被打飞后角色会变“无头”，要赶紧捡回自己的纸袋，否则对手抢走就能得分。",
     "mechanics": [
       {
-        "en": "One kraft paper bag does eight jobs: headwear, color ribbon, 4-ball ammo pouch (lifting the bag to reload), material state (dry, wet, frozen, ignited), KO drop, stealable +2-point trophy, and headless recovery target.",
-        "zh": "纸袋一物多用：既是角色头套与归属彩带，也是 4 发球弹匣（用尽需掀袋换弹 0.9 秒）、材质状态机（干/湿/冻/燃）、KO 掉袋载体，以及可抢夺（+2 分）或无头追回的核心目标。"
+        "en": "Charge and lob rubber or sticky goo balls. Sticky hits add mass and slow the target, and enough stuck goo pops the paperbag.",
+        "zh": "蓄力抛投弹力球和粘粘球。粘球会增加目标负重并减速，黏得够多就把纸袋撑爆。"
       },
       {
-        "en": "Four real science laws interact with five balls (rubber, water, spark, frost, ember): ion conduction & wood/ice insulation, hydrogen-bond wetting & phase-change ice friction, combustion & steam quenching, and elastic ricochet momentum.",
-        "zh": "五种球（弹力/水气/静电/冷霜/火星）受四条真实科学因果律约束：溪水金属离子导电与干木/固态冰绝缘、毛细润湿软化纸袋与相变结冰低摩擦、燃烧三要素与水汽灭火、弹性反射与重蓄力动量推桶。"
+        "en": "Dash or roll to shake off attached goo balls and bump rivals; when your bag pops you go headless, so recover it before a rival steals it.",
+        "zh": "翻滚或冲刺可以甩掉身上的粘球并撞开对手；纸袋被打飞后进入无头状态，要赶在对手抢走前捡回自己的袋子。"
       },
       {
-        "en": "Play 6 deterministic Ring-Creek Science Trials (15–45s puzzles with Par throws and instant R reset) to discover all 8 bilingual Field Notes naturally after triggering each effect.",
-        "zh": "模式 A「6 关环溪益智试炼」：16×10 确定性关卡带 Par 杆数与 R 键秒重开，先动手玩出连锁，再于底部解锁 8 条中英双语实验手记，绝无关前说教弹窗。"
+        "en": "Shoot powder barrels to light their fuse and trigger chain explosions; crates and stone pillars block shots while the creek slows anyone wading through it.",
+        "zh": "射击火药桶点燃引信，引发连环爆炸；木箱和石柱会挡球，溪水会拖慢涉水的角色。"
       },
       {
-        "en": "Jump into 60-second Ring-Creek Party brawls (1P vs 2–3 smart bots, first to 5 points or Sudden Death) with parachute drops, bag steals, and 3-choice science upgrade cards.",
-        "zh": "模式 B「60 秒环溪派对混战」：单人对抗 2–3 名懂科学反制的智能 Bot，先到 5 分绝杀或 60 秒结算（平分触发突然死亡），含空投箱、抢袋舔包与三选一科学强化卡。"
+        "en": "First to 5 points wins, or whoever leads when the 60-second match clock runs out; mid-match you pick one of three upgrade cards (Super Goo, Twin Volley, Slick Wax Coat).",
+        "zh": "先拿到 5 分获胜，或者 60 秒比赛时间结束时得分领先者胜；对局中途可从三张强化卡里选一张（超级粘胶、双连弹幕、防粘蜡层）。"
+      },
+      {
+        "en": "Trigger physics in play—sticky mass, parabolic throws, recoil, wet-grip friction, heavy rolling inertia—to unlock five bilingual Field Notes.",
+        "zh": "在实战中触发粘重减速、抛物线、反冲动量、湿滑摩擦、重物滚动惯性等物理现象，即可解锁 5 条双语实验手记。"
       }
     ],
     "tips": [
       {
-        "en": "Soak dry kraft bags or dry fuel threats with water first: wet paper loses hydrogen-bond strength and pops in one hit, while water quenches a primed fuel barrel before it blasts.",
-        "zh": "善用水气球一石二鸟：打湿干纸袋可直接破甲一击爆飞，也能在 0.8 秒内浇灭刚被点燃的燃料桶完成反制。"
+        "en": "Dash before sticky goo stacks too high: past four balls your sprint slows sharply, and the fifth pops the bag.",
+        "zh": "别等粘球叠太高再翻滚：身上黏到四颗后冲刺明显变慢，第五颗会直接撑爆纸袋。"
       },
       {
-        "en": "Freeze creek water with frost to build safe insulating bridges, or push heavy iron barrels across ice lanes with a full-charge rubber throw for a 24-unit curling strike.",
-        "zh": "用冷霜球冻住带电溪水既能搭桥过河又能切断电流；铺好冰道后用满蓄力弹力球推重铁桶，可借低摩擦惯性贯穿全场撞碎木箱与对手。"
+        "en": "Aim at a powder barrel next to a rival instead of the rival directly—the blast knocks bags off and can chain to more barrels.",
+        "zh": "瞄准对手身边的火药桶而不是对手本人——爆炸能炸飞纸袋，还可能引爆更多火药桶。"
       },
       {
-        "en": "When your bag pops and you go headless, sprint to grab it back before a rival steals it for +2 points—recovering your own bag refills ammo and opens a 3-choice science upgrade.",
-        "zh": "纸袋被打飞进入无头状态后别慌：先利用 +15% 恐慌移速抢在对手舔包（+2 分）前捡回自己的袋子，不仅立刻回满弹药还能触发科学强化卡三选一。"
+        "en": "If you lose your bag and go headless, sprint back to the dropped bag first; a rival who grabs it scores instead.",
+        "zh": "纸袋被打飞进入无头状态后，先冲回去捡自己的袋子；被对手抢先捡走就会给对方送分。"
       }
     ],
-    "devNoteEn": "Paperbag Party pairs the physical comedy of losing and stealing paperbag heads with a deterministic 60 Hz causal simulation: four real science laws create emergent combos and counterplay without scripted special cases, playable in seconds on desktop or one-handed mobile.",
-    "devNoteZh": "《纸袋派对》把「掉袋抢袋」的物理喜剧装进一套纯确定性 60 Hz 仿真核里：不用一堆随机魔法技能，只靠四条真实科学规律就能涌现十种连锁与反制，支持桌面键鼠与手机单手触控打开即玩。",
+    "devNoteEn": "Paperbag Party pairs the physical comedy of losing and stealing paperbag heads with a deterministic 1/60s Rapier physics simulation rendered as hand-drawn cel-shaded 3D: sticky mass, charged lobs, chain barrels and dashing create emergent counterplay without scripted special cases.",
+    "devNoteZh": "《纸袋派对》把掉袋抢袋的物理喜剧装进一套确定性 1/60 秒 Rapier 物理仿真里，再用 Three.js 手绘赛璐璐 3D 渲染：粘重、蓄力抛、连环火药桶和翻滚撞人自然涌现反制，不靠写死的技能脚本。",
     "controls": [
       [
-        "WASD / Arrow keys",
-        "Move fighter across grass, bridges, water, and ice",
-        "在草地、木桥、溪水与冰面间移动角色"
+        "WASD",
+        "Move",
+        "移动"
       ],
       [
-        "Mouse aim + Click / J / Z",
-        "Aim; tap for quick throw or hold to charge heavy impulse",
-        "鼠标瞄准；点按快投，长按蓄力重投（推动铁桶/延长弹射）"
+        "Right-drag / Q / E",
+        "Turn the third-person camera",
+        "转动第三人称视角"
       ],
       [
-        "E / K / X",
-        "Pick up dropped bag or interact (auto-grab nearby)",
-        "拾取掉落纸袋或互动（靠近自动吸附兜底）"
+        "Hold left click",
+        "Charge and release to throw",
+        "按住蓄力，松手抛球"
+      ],
+      [
+        "Space",
+        "Roll / dash to shake off goo and bump rivals",
+        "翻滚或冲刺甩掉粘球并撞开对手"
       ],
       [
         "R",
-        "Instant 0.1s reset in Science Trials",
-        "益智试炼中瞬时重置当前关卡"
+        "Reload (lift the paperbag)",
+        "换弹（掀袋重新装球）"
       ],
       [
-        "Touch (one-handed)",
-        "Drag to move, drag/hold aim zone and release to throw",
-        "单指虚拟摇杆走位，按住蓄力松手向准星/最近目标投球"
+        "Touch",
+        "Left side moves, right side turns the camera, hold the throw zone to charge",
+        "左侧移动，右侧转视角，按住抛球区蓄力松手"
       ]
     ],
     "facts": [
       [
         "Format",
-        "Sprite-stacking toy science puzzle & party brawler",
-        "假 3D 厚描边玩具风科学益智与派对乱斗"
+        "Hand-drawn 3D sticky physics brawl",
+        "手绘 3D 粘球物理混战"
       ],
       [
-        "Modes",
-        "6 Science Trials + 60s Ring-Creek Party (1P vs Bots)",
-        "6 关环溪试炼 + 60 秒人机派对混战"
+        "Players",
+        "1 player vs 3 bots (first to 5 or 60 seconds)",
+        "1 名玩家对抗 3 名 Bot（先到 5 分或 60 秒）"
       ],
       [
-        "Science Laws",
-        "Conduction, Wetting/Ice Friction, Combustion, Momentum",
-        "导电绝缘、润湿结冰摩擦、燃烧灭火、动量反射"
+        "Field Notes",
+        "5 physics laws unlocked by playing",
+        "5 条物理规律，玩中解锁"
       ],
       [
         "Languages",
         "English and Chinese",
-        "英文和中文双语"
+        "英文和中文"
       ]
     ],
     "faq": [
       {
-        "question": "How do you win in Paperbag Party?",
-        "answerEn": "In the 6 Science Trials, clear each 16x10 creek puzzle by popping target bags or reaching the golden bag within Par throws. In 60-second Ring-Creek Party, reach 5 points first—or lead when the clock hits zero (+1 KO pop, +2 bag steal, +1 multi-pop chain bonus, with Sudden Death on ties).",
-        "answerZh": "在 6 关环溪试炼中，按关卡目标爆飞所有对手纸袋或跨溪夺取黄金纸袋即可通关；在 60 秒派对混战中，率先拿到 5 分立即绝杀或时间结束得分最高者胜（爆袋 +1、舔包抢袋 +2、连锁双杀额外 +1，平分进突然死亡）。"
+        "question": "How do you win a match in Paperbag Party?",
+        "answerEn": "Be the first to reach 5 points, or hold the lead when the 60-second match clock runs out. Popping a rival's paperbag scores, and grabbing a dropped bag before its owner can scores extra.",
+        "answerZh": "先拿到 5 分立即获胜，或 60 秒比赛时间结束时得分领先者胜。打爆对手纸袋可以得分，抢先捡走别人掉落的纸袋还能额外加分。"
       },
       {
-        "question": "What are the four real science laws in the game?",
-        "answerEn": "1) Electrolytic conduction: mineral creek water, wet targets, and metal barrels carry spark arcs, while dry wood, dry paper, and solid ice insulate. 2) Wetting & ice phase change: water breaks hydrogen bonds so paper pops in one hit, and frost turns water into slippery insulating ice. 3) Combustion & steam quenching: ember ignites dry targets and fuel barrels, while water or frost extinguishes them. 4) Elastic reflection & impulse: rubber bounces off stone pillars and charged throws shove heavy barrels.",
-        "answerZh": "四条规律分别为：1) 离子导电与绝缘（溪水、湿目标与铁桶传导静电，干木、干纸和固态冰阻断电流）；2) 润湿与相变摩擦（水破坏氢键让纸袋一碰就破，冷霜将水冻成低摩擦绝缘冰桥）；3) 燃烧三要素与蒸汽灭火（火星引燃干物与油桶，泼水降温隔氧反制）；4) 弹性反射与动量传递（弹力球按入射角等于反射角折射，重蓄力才能推动重铁桶）。"
+        "question": "What do sticky goo balls do?",
+        "answerEn": "Sticky balls attach to a fighter, add mass, and slow movement; a fifth ball pops the paperbag. Rolling or dashing shakes off one attached ball, or two with Slick Wax Coat.",
+        "answerZh": "粘粘球会黏在角色身上，增加负重并拖慢移动；黏到第五颗会把纸袋撑爆。翻滚或冲刺能甩掉身上的一颗粘球，装备防粘蜡层后一次能甩掉两颗。"
       },
       {
-        "question": "Can I play solo without waiting for a multiplayer lobby?",
-        "answerEn": "Yes. Paperbag Party starts instantly in your browser with zero login: the 6 Science Trials are solo puzzles, and Ring-Creek Party pits you against 2–3 smart bots that obey the exact same physics, steal dropped bags, quench fires in the creek, and trigger chain reactions.",
-        "answerZh": "可以。游戏打开浏览器零登录即玩：6 关试炼为纯单人益智关卡，60 秒派对混战内置 2–3 名遵守同一套物理规则的智能 Bot，会抢舔掉落纸袋、跳溪灭火并利用溪水导电反杀。"
-      },
-      {
-        "question": "Do I have to read physics walls of text before playing?",
-        "answerEn": "No. Paperbag Party follows a discovery-before-explanation rule: every stage opens straight into play with zero pre-level lectures, and short bilingual Field Notes unlock at the bottom only after you trigger each reaction yourself.",
-        "answerZh": "不需要。游戏坚持「先玩出连锁，后记笔记」：每关开局零弹窗零说教，只有当你亲手触发对应的物理化学反应后，底部才会出现一行短反馈并解锁对应的中英实验手记。"
+        "question": "Does Paperbag Party have a solo mode or physics notes?",
+        "answerEn": "Everything runs solo against three bots that obey the same physics—no lobby, no login. Playing also unlocks five bilingual Field Notes explaining the sticky mass, parabolic throw, momentum, wet-friction and rolling-inertia laws you trigger.",
+        "answerZh": "全程单人对战三名遵守同一套物理规则的 Bot，不需要联机大厅或登录。游玩还会解锁 5 条双语实验手记，解释你在对局中触发的粘重减速、抛物线、反冲动量、湿滑摩擦与重物滚动惯性。"
       }
     ]
   },

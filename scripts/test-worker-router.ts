@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { handleRequest, type Env } from '../worker/index.ts';
 import { games } from '../src/hub/catalog.ts';
-import { gameFacts } from '../src/hub/game-facts.ts';
+import { GAME_GENRES, gameFacts } from '../src/hub/game-facts.ts';
 import { renderGamePage } from '../src/hub/GamePage.tsx';
 
 type Fetcher = Env['ASSETS'];
@@ -938,9 +938,12 @@ async function testCatalogIdentityComplete() {
         `${game.slug}: icon ${icon.href} is not game-owned`,
       );
     }
-    assert.ok(Array.isArray(game.tags) && game.tags.length > 0, `${game.slug}: missing card tags`);
+    assert.ok(
+      (GAME_GENRES as readonly string[]).includes(game.genre),
+      `${game.slug}: genre ${String(game.genre)} is outside the controlled gameplay vocabulary`,
+    );
   }
-  console.log(`✓ catalog identity complete for all ${games.length} games (title, description, theme-color, favicons, tags)`);
+  console.log(`✓ catalog identity complete for all ${games.length} games (title, description, theme-color, favicons, controlled genre)`);
 }
 
 async function testCatalogDrivenRoutesAndMissingGames() {
