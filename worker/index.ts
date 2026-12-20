@@ -1,24 +1,46 @@
+import {
+  gameFacts,
+  type GameIdentityFacts,
+  type GameSlug,
+  type WorkerBinding,
+} from '../src/hub/game-facts.ts';
+
 type Fetcher = {
   fetch(input: Request | string, init?: RequestInit): Promise<Response>;
 };
 
-export interface Env {
+export interface Env extends Partial<Record<WorkerBinding, Fetcher>> {
   ASSETS: Fetcher;
-  AFTERBELL: Fetcher;
-  REWIRE_CITY: Fetcher;
-  FLAPPY_FPV: Fetcher;
-  HOLOPINCH: Fetcher;
-  TRAUMA: Fetcher;
-  POCKET_SHELL: Fetcher;
-  PAPERBAG_PARTY?: Fetcher;
-  SIZZLE?: Fetcher;
   GITHUB_TOKEN?: string;
   GITHUB_REPO?: string;
   TELEGRAM_BOT_TOKEN?: string;
   TELEGRAM_CHAT_ID?: string;
 }
 
-type ChildServiceBinding = 'AFTERBELL' | 'REWIRE_CITY' | 'FLAPPY_FPV' | 'HOLOPINCH' | 'TRAUMA' | 'POCKET_SHELL' | 'PAPERBAG_PARTY' | 'SIZZLE';
+type ChildService = { slug: GameSlug; binding: WorkerBinding; redirectHosts: string[] };
+
+const CHILD_SERVICES: ChildService[] = gameFacts.flatMap((game) =>
+  game.workerBinding
+    ? [{ slug: game.slug, binding: game.workerBinding, redirectHosts: game.legacyHosts ?? [] }]
+    : [],
+);
+const CHILD_BY_SLUG = new Map(CHILD_SERVICES.map((child) => [child.slug, child]));
+const GAME_BY_SLUG = new Map(gameFacts.map((game) => [game.slug, game]));
+const GAME_SLUGS: GameSlug[] = gameFacts.map((game) => game.slug);
+const GAME_SLUG_SET = new Set<string>(GAME_SLUGS);
+const EXACT_SLASH_REDIRECTS = new Set(GAME_SLUGS.map((slug) => `/${slug}`));
+const LEGACY_ZH_SLUGS = new Set(gameFacts.filter((game) => game.legacyZhRedirect).map((game) => game.slug));
+const COMPOSED_GAMES = gameFacts.filter((game) => game.mount === 'composed');
+const APEX_HOST = 'brainrush.run';
+const WWW_HOST = 'www.brainrush.run';
+const LEGACY_HOST_REDIRECTS: Record<string, { targetOrigin: string; prefix?: string }> = {
+  'pep-words.brainrush.run': { targetOrigin: 'https://pep-words.lizliz.xyz' },
+};
+for (const game of gameFacts) {
+  for (const host of game.legacyHosts ?? []) {
+    LEGACY_HOST_REDIRECTS[host] = { targetOrigin: 'https://brainrush.run', prefix: `/${game.slug}` };
+  }
+}
 
 type FeedbackPayload = {
   app?: string;
@@ -30,32 +52,6 @@ type FeedbackPayload = {
   difficulty?: string;
   url?: string;
   userAgent?: string;
-};
-
-const GAME_SLUGS = ['afterbell', 'rewire', 'rush', 'flappy', 'holopinch', 'trauma', 'pocket', 'paperbag', 'sizzle'] as const;
-type GameSlug = (typeof GAME_SLUGS)[number];
-
-const CHILD_SERVICES: Array<{ slug: Exclude<GameSlug, 'rush'>; binding: ChildServiceBinding; redirectHosts: string[] }> = [
-  { slug: 'afterbell', binding: 'AFTERBELL', redirectHosts: ['afterbell.brainrush.run'] },
-  { slug: 'rewire', binding: 'REWIRE_CITY', redirectHosts: ['rewire.brainrush.run'] },
-  { slug: 'flappy', binding: 'FLAPPY_FPV', redirectHosts: ['flappybird.lizliz.xyz'] },
-  { slug: 'holopinch', binding: 'HOLOPINCH', redirectHosts: ['holopinch.lizliz.xyz'] },
-  { slug: 'trauma', binding: 'TRAUMA', redirectHosts: [] },
-  { slug: 'pocket', binding: 'POCKET_SHELL', redirectHosts: [] },
-  { slug: 'paperbag', binding: 'PAPERBAG_PARTY', redirectHosts: [] },
-  { slug: 'sizzle', binding: 'SIZZLE', redirectHosts: [] },
-];
-
-const CHILD_BY_SLUG = new Map(CHILD_SERVICES.map((child) => [child.slug, child]));
-const EXACT_SLASH_REDIRECTS = new Set(GAME_SLUGS.map((slug) => `/${slug}`));
-const APEX_HOST = 'brainrush.run';
-const WWW_HOST = 'www.brainrush.run';
-const LEGACY_HOST_REDIRECTS: Record<string, { targetOrigin: string; prefix?: string }> = {
-  'pep-words.brainrush.run': { targetOrigin: 'https://pep-words.lizliz.xyz' },
-  'afterbell.brainrush.run': { targetOrigin: 'https://brainrush.run', prefix: '/afterbell' },
-  'rewire.brainrush.run': { targetOrigin: 'https://brainrush.run', prefix: '/rewire' },
-  'flappybird.lizliz.xyz': { targetOrigin: 'https://brainrush.run', prefix: '/flappy' },
-  'holopinch.lizliz.xyz': { targetOrigin: 'https://brainrush.run', prefix: '/holopinch' },
 };
 
 const json = (body: unknown, status = 200) =>
@@ -159,7 +155,7 @@ function legacyRedirectUrl(url: URL, targetOrigin: string, prefix?: string): URL
     pathname = `${prefix}${url.pathname}`;
   }
 
-  if ((prefix === '/flappy' || prefix === '/holopinch') && (pathname === `${prefix}/zh` || pathname === `${prefix}/zh/`)) {
+  if (prefix && LEGACY_ZH_SLUGS.has(prefix.slice(1) as GameSlug) && (pathname === `${prefix}/zh` || pathname === `${prefix}/zh/`)) {
     pathname = `${prefix}/`;
   }
 
@@ -260,6 +256,15 @@ function applyImmutableAssetCache(headers: Headers, status: number, pathname: st
   }
 }
 
+function permissionsPolicyFor(slug: GameSlug | undefined): string {
+  return GAME_BY_SLUG.get(slug)?.cameraAccess ? 'camera=(self), microphone=()' : 'camera=(), microphone=()';
+}
+
+function gameFromPathname(pathname: string): GameIdentityFacts | undefined {
+  const segment = pathname.split('/')[1] as GameSlug | undefined;
+  return segment ? GAME_BY_SLUG.get(segment) : undefined;
+}
+
 function normalizePublicResponse(response: Response, pathname: string): Response {
   return withHeaders(response, (headers) => {
     headers.set('X-Content-Type-Options', 'nosniff');
@@ -270,10 +275,7 @@ function normalizePublicResponse(response: Response, pathname: string): Response
     if ((headers.get('Content-Type') ?? '').toLowerCase().includes('text/html')) {
       headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
       headers.set('X-Frame-Options', 'SAMEORIGIN');
-      headers.set(
-        'Permissions-Policy',
-        pathname === '/holopinch/' ? 'camera=(self), microphone=()' : 'camera=(), microphone=()',
-      );
+      headers.set('Permissions-Policy', permissionsPolicyFor(gameFromPathname(pathname)?.slug));
     }
   });
 }
@@ -297,10 +299,7 @@ function normalizePlayResponse(response: Response, pathname: string, slug: GameS
     }
 
     if (!headers.has('Permissions-Policy')) {
-      headers.set(
-        'Permissions-Policy',
-        slug === 'holopinch' ? 'camera=(self), microphone=()' : 'camera=(), microphone=()',
-      );
+      headers.set('Permissions-Policy', permissionsPolicyFor(slug));
     }
   });
 }
@@ -321,12 +320,9 @@ function normalizeStorefrontAssetResponse(response: Response): Response {
   });
 }
 
-const POCKET_PUBLIC_PREFIX = '/pocket';
-const POCKET_PLAY_BASE = '/play/pocket/';
-
-const POCKET_DIRECT_CSS = `
-body.is-game-page .game-stage[data-game-slug="pocket"] > #stage,
-body.is-game-page .game-stage[data-game-slug="pocket"] > #boot {
+const directMountCss = (slug: GameSlug): string => `
+body.is-game-page .game-stage[data-game-slug="${slug}"] > #stage,
+body.is-game-page .game-stage[data-game-slug="${slug}"] > #boot {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -334,7 +330,7 @@ body.is-game-page .game-stage[data-game-slug="pocket"] > #boot {
 }
 `;
 
-type PocketRuntimeParts = {
+type DirectRuntimeParts = {
   resourceHtml: string;
   styleHtml: string;
   bodyHtml: string;
@@ -349,21 +345,21 @@ function isRelativeRuntimeUrl(value: string): boolean {
   return !/^[a-z][a-z0-9+.-]*:/i.test(value) && !value.startsWith('//') && !value.startsWith('/');
 }
 
-function isPocketModuleScript(tag: string): boolean {
+function isDirectModuleScript(tag: string): boolean {
   const type = tagAttribute(tag, 'type')?.toLowerCase();
   if (type !== 'module') return false;
   const src = tagAttribute(tag, 'src');
   return src !== null && isRelativeRuntimeUrl(src);
 }
 
-function isPocketResourceHint(tag: string): boolean {
+function isDirectResourceHint(tag: string): boolean {
   const rel = new Set((tagAttribute(tag, 'rel') ?? '').toLowerCase().split(/\s+/).filter(Boolean));
   if (!['preload', 'modulepreload', 'prefetch', 'stylesheet'].some((kind) => rel.has(kind))) return false;
   const href = tagAttribute(tag, 'href');
   return href !== null && isRelativeRuntimeUrl(href);
 }
 
-function extractPocketRuntimeParts(childHtml: string): PocketRuntimeParts | null {
+function extractDirectRuntimeParts(childHtml: string): DirectRuntimeParts | null {
   const headOpen = childHtml.indexOf('<head');
   const headClose = childHtml.indexOf('</head>');
   const bodyOpen = childHtml.indexOf('<body');
@@ -378,8 +374,8 @@ function extractPocketRuntimeParts(childHtml: string): PocketRuntimeParts | null
   const styleTags = childHead.match(/<style\b[^>]*>[\s\S]*?<\/style\s*>/gi) ?? [];
   const scriptTags = childHead.match(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi) ?? [];
   const linkTags = childHead.match(/<link\b[^>]*>/gi) ?? [];
-  const moduleScripts = scriptTags.filter(isPocketModuleScript);
-  const resourceHints = linkTags.filter(isPocketResourceHint);
+  const moduleScripts = scriptTags.filter(isDirectModuleScript);
+  const resourceHints = linkTags.filter(isDirectResourceHint);
   if (moduleScripts.length !== 1) return null;
 
   const bodyHtml = childHtml.slice(bodyOpenEnd + 1, bodyClose).trim();
@@ -392,8 +388,8 @@ function extractPocketRuntimeParts(childHtml: string): PocketRuntimeParts | null
   };
 }
 
-function composePocketDirectDocument(parentHtml: string, childHtml: string): string | null {
-  const runtime = extractPocketRuntimeParts(childHtml);
+function composeDirectDocument(parentHtml: string, childHtml: string, slug: GameSlug): string | null {
+  const runtime = extractDirectRuntimeParts(childHtml);
   if (!runtime) return null;
 
   const headOpen = parentHtml.indexOf('<head');
@@ -406,7 +402,7 @@ function composePocketDirectDocument(parentHtml: string, childHtml: string): str
   if (parentStyleStart < 0 || parentStyleStart > headClose) return null;
 
   const bodyStart = parentHtml.indexOf('<body', headClose);
-  const stageMarker = parentHtml.indexOf('data-game-slug="pocket"', bodyStart);
+  const stageMarker = parentHtml.indexOf(`data-game-slug="${slug}"`, bodyStart);
   if (bodyStart < 0 || stageMarker < 0) return null;
   const stageStart = parentHtml.lastIndexOf('<section', stageMarker);
   const stageOpenEnd = parentHtml.indexOf('>', stageMarker);
@@ -421,12 +417,12 @@ function composePocketDirectDocument(parentHtml: string, childHtml: string): str
 
   return [
     parentHtml.slice(0, earlyHeadInsert),
-    `<base href="${POCKET_PLAY_BASE}">`,
+    `<base href="/play/${slug}/">`,
     runtime.resourceHtml,
     parentHtml.slice(earlyHeadInsert, parentStyleStart),
     runtime.styleHtml,
     parentHtml.slice(parentStyleStart, headClose),
-    `<style>${POCKET_DIRECT_CSS}</style>`,
+    `<style>${directMountCss(slug)}</style>`,
     parentHtml.slice(headClose, stageOpenEnd + 1),
     '\n',
     runtime.bodyHtml,
@@ -468,7 +464,7 @@ async function inlineScriptHashes(html: string): Promise<string[]> {
   return hashes;
 }
 
-async function pocketDirectCsp(html: string): Promise<string> {
+async function directMountCsp(html: string): Promise<string> {
   const hashes = await inlineScriptHashes(html);
   return [
     "default-src 'self'",
@@ -487,19 +483,20 @@ async function pocketDirectCsp(html: string): Promise<string> {
   ].join('; ');
 }
 
-async function fetchPocketDirectDocument(request: Request, env: Env): Promise<Response> {
-  const child = CHILD_BY_SLUG.get('pocket');
+async function fetchComposedDirectDocument(request: Request, env: Env, game: GameIdentityFacts): Promise<Response> {
+  const child = CHILD_BY_SLUG.get(game.slug);
   if (!child) return fetchAssetWithReal404(request, env);
+  const publicPrefix = `/${game.slug}`;
 
   const [parentResult, childResult] = await Promise.allSettled([
     env.ASSETS.fetch(request),
-    fetchChildService(request, env, POCKET_PUBLIC_PREFIX, child.binding, child.redirectHosts),
+    fetchChildService(request, env, publicPrefix, child.binding, child.redirectHosts),
   ]);
 
   if (parentResult.status === 'rejected') throw parentResult.reason;
   const parentResponse = parentResult.value;
   const useParentFallback = (response: Response, html?: string) =>
-    normalizePublicResponse(html === undefined ? response : responseWithTransformedHtml(response, html), '/pocket/');
+    normalizePublicResponse(html === undefined ? response : responseWithTransformedHtml(response, html), `/${game.slug}/`);
 
   if (parentResponse.status !== 200 || !(parentResponse.headers.get('Content-Type') ?? '').toLowerCase().includes('text/html')) {
     return useParentFallback(parentResponse);
@@ -512,21 +509,21 @@ async function fetchPocketDirectDocument(request: Request, env: Env): Promise<Re
   }
 
   const [parentHtml, childHtml] = await Promise.all([parentResponse.text(), childResponse.text()]);
-  const composedHtml = composePocketDirectDocument(parentHtml, childHtml);
+  const composedHtml = composeDirectDocument(parentHtml, childHtml, game.slug);
   if (!composedHtml) return useParentFallback(parentResponse, parentHtml);
 
   const headers = new Headers(parentResponse.headers);
   headers.delete('Content-Length');
   headers.delete('Content-Encoding');
   headers.delete('ETag');
-  headers.set('Content-Security-Policy', await pocketDirectCsp(composedHtml));
+  headers.set('Content-Security-Policy', await directMountCsp(composedHtml));
   return normalizePublicResponse(
     new Response(composedHtml, {
       status: parentResponse.status,
       statusText: parentResponse.statusText,
       headers,
     }),
-    '/pocket/',
+    `/${game.slug}/`,
   );
 }
 
@@ -534,7 +531,7 @@ async function fetchChildService(
   request: Request,
   env: Env,
   publicPrefix: string,
-  binding: ChildServiceBinding,
+  binding: WorkerBinding,
   redirectHosts: string[],
 ): Promise<Response> {
   const childUrl = new URL(request.url);
@@ -565,21 +562,26 @@ async function fetchPlayService(request: Request, env: Env, child: (typeof CHILD
   return normalizePlayResponse(response, new URL(request.url).pathname, child.slug);
 }
 
-async function fetchRushPlayAsset(request: Request, env: Env): Promise<Response> {
+async function fetchStaticPlayAsset(request: Request, env: Env, slug: GameSlug): Promise<Response> {
   const response = await env.ASSETS.fetch(request);
-  return normalizePlayResponse(response, new URL(request.url).pathname, 'rush');
+  return normalizePlayResponse(response, new URL(request.url).pathname, slug);
 }
 
-function storefrontAssetMatch(pathname: string): { slug: Exclude<GameSlug, 'rush'>; assetPath: string } | null {
-  const match = pathname.match(/^\/(afterbell|rewire|flappy|holopinch|trauma|pocket|paperbag|sizzle)\/(og-image\.png|og\.png|og-share\.png|favicon(?:-[^/.]+)?\.[^/]+|apple-touch-icon\.png|manifest\.webmanifest|brain-rush-social\.png|audio\/bgm\.mp3)$/);
+const STOREFRONT_SLUGS = CHILD_SERVICES.map((child) => child.slug);
+const STOREFRONT_ASSET_PATTERN = new RegExp(
+  `^/(${STOREFRONT_SLUGS.join('|')})/(og-image\\.png|og\\.png|og-share\\.png|favicon(?:-[^/.]+)?\\.[^/]+|apple-touch-icon\\.png|manifest\\.webmanifest|brain-rush-social\\.png|audio\\/bgm\\.mp3)$`,
+);
+
+function storefrontAssetMatch(pathname: string): { slug: GameSlug; assetPath: string } | null {
+  const match = pathname.match(STOREFRONT_ASSET_PATTERN);
   if (!match) return null;
   return {
-    slug: match[1] as Exclude<GameSlug, 'rush'>,
+    slug: match[1] as GameSlug,
     assetPath: `/${match[2]}`,
   };
 }
 
-async function fetchStorefrontAsset(request: Request, env: Env, slug: Exclude<GameSlug, 'rush'>): Promise<Response> {
+async function fetchStorefrontAsset(request: Request, env: Env, slug: GameSlug): Promise<Response> {
   const child = CHILD_BY_SLUG.get(slug);
   if (!child) return normalizeStorefrontAssetResponse(new Response('Not found', { status: 404 }));
   let response: Response;
@@ -680,15 +682,15 @@ export async function handleRequest(request: Request, env: Env): Promise<Respons
     return redirectTo(canonicalUrl);
   }
 
-  const gamesMatch = url.pathname.match(/^\/games\/(afterbell|rewire|rush|flappy|holopinch|trauma|pocket|paperbag|sizzle)\/?$/);
-  if (gamesMatch) {
+  const gamesMatch = url.pathname.match(/^\/games\/([^/]+)\/?$/);
+  if (gamesMatch && GAME_SLUG_SET.has(gamesMatch[1])) {
     const canonicalUrl = new URL(request.url);
     canonicalUrl.pathname = `/${gamesMatch[1]}/`;
     return redirectTo(canonicalUrl);
   }
 
-  const localeMatch = url.pathname.match(/^\/(flappy|holopinch)\/zh\/?$/);
-  if (localeMatch) {
+  const localeMatch = url.pathname.match(/^\/([^/]+)\/zh\/?$/);
+  if (localeMatch && LEGACY_ZH_SLUGS.has(localeMatch[1] as GameSlug)) {
     const canonicalUrl = new URL(request.url);
     canonicalUrl.pathname = `/${localeMatch[1]}/`;
     return redirectTo(canonicalUrl);
@@ -712,17 +714,16 @@ export async function handleRequest(request: Request, env: Env): Promise<Respons
   }
 
   if (playRoute) {
-    if (playRoute.slug === 'rush') {
-      return fetchRushPlayAsset(request, env);
-    }
-    const child = CHILD_BY_SLUG.get(playRoute.slug as Exclude<GameSlug, 'rush'>);
+    const child = CHILD_BY_SLUG.get(playRoute.slug);
     if (child) {
       return fetchPlayService(request, env, child);
     }
+    return fetchStaticPlayAsset(request, env, playRoute.slug);
   }
 
-  if (url.pathname === '/pocket/' && request.method === 'GET') {
-    return fetchPocketDirectDocument(request, env);
+  const composedGame = COMPOSED_GAMES.find((game) => url.pathname === `/${game.slug}/`);
+  if (composedGame && request.method === 'GET') {
+    return fetchComposedDirectDocument(request, env, composedGame);
   }
 
   const storefrontAsset = storefrontAssetMatch(url.pathname);

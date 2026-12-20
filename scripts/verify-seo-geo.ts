@@ -1,6 +1,15 @@
 import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
-import { canonicalPath, games, gameSlugs, playPath, siteUrl, type GameSlug } from '../src/hub/catalog.ts';
+import {
+  canonicalPath,
+  games,
+  gameSlugs,
+  hubIdentity,
+  siteUrl,
+  type GameEntry,
+  type GameIcon,
+  type GameSlug,
+} from '../src/hub/catalog.ts';
 
 const root = process.cwd();
 
@@ -98,6 +107,169 @@ function canonicalOf(html: string): string | null {
   return tag ? getAttr(tag, 'href') : null;
 }
 
+function titleOf(html: string): string | null {
+  const match = html.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i);
+  return match ? decodeEntities(match[1]).trim() : null;
+}
+
+function themeColorOf(html: string): string | null {
+  const tag = firstTag(html, /<meta\b[^>]*name=["']theme-color["'][^>]*>/i);
+  return tag ? getAttr(tag, 'content') : null;
+}
+
+interface IconLink {
+  rel: string;
+  href: string;
+  type: string | null;
+  sizes: string | null;
+}
+
+function iconLinksOf(html: string): IconLink[] {
+  const links: IconLink[] = [];
+  for (const match of html.matchAll(/<link\b[^>]*>/gi)) {
+    const tag = match[0];
+    const rel = getAttr(tag, 'rel');
+    if (rel !== 'icon' && rel !== 'apple-touch-icon') continue;
+    links.push({
+      rel,
+      href: decodeEntities(getAttr(tag, 'href') ?? ''),
+      type: getAttr(tag, 'type'),
+      sizes: getAttr(tag, 'sizes'),
+    });
+  }
+  return links;
+}
+
+function normalizeIcon(icon: GameIcon | IconLink): IconLink {
+  return {
+    rel: icon.rel ?? 'icon',
+    href: icon.href,
+    type: icon.type ?? null,
+    sizes: icon.sizes ?? null,
+  };
+}
+
+function iconSignature(icon: GameIcon | IconLink): string {
+  const normalized = normalizeIcon(icon);
+  return `${normalized.rel}|${normalized.href}|${normalized.type ?? ''}|${normalized.sizes ?? ''}`;
+}
+
+const iconBytesValid = (href: string, body: Uint8Array): boolean => {
+  if (href.startsWith('data:image/svg+xml,')) {
+    const decoded = decodeURIComponent(href.slice('data:image/svg+xml,'.length));
+    return decoded.includes('<svg');
+  }
+  if (/\.svg(?:\?|$)/i.test(href)) {
+    return Buffer.from(body).toString('utf8').includes('<svg');
+  }
+  if (/\.ico(?:\?|$)/i.test(href)) {
+    return body.length >= 4 && body[0] === 0 && body[1] === 0 && body[2] === 1 && body[3] === 0;
+  }
+  if (/\.png(?:\?|$)/i.test(href)) {
+    const sig = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+    return body.length >= 8 && sig.every((byte, index) => body[index] === byte);
+  }
+  return body.length > 0;
+};
+
+const identityOf = (game: GameEntry) => ({
+  title: game.seoTitle,
+  description: game.seoDescription,
+  themeColor: game.themeColor,
+  icons: game.icons,
+});
+
+function verifyPageIdentity(
+  file: string,
+  html: string,
+  expected: { title: string; description: string; themeColor: string; icons: GameIcon[] },
+  game?: GameEntry,
+): void {
+  const actualTitle = titleOf(html);
+  if (actualTitle !== expected.title) {
+    fail(`${file}: <title> is ${JSON.stringify(actualTitle)}, expected ${JSON.stringify(expected.title)}`);
+  }
+  const actualDescription = metaDescriptionOf(html);
+  if (actualDescription !== expected.description) {
+    fail(`${file}: meta description does not match the catalog identity for ${game ? game.slug : 'the hub'}`);
+  }
+  const actualThemeColor = themeColorOf(html);
+  if (actualThemeColor !== expected.themeColor) {
+    fail(`${file}: theme-color is ${actualThemeColor ?? 'missing'}, expected ${expected.themeColor}`);
+  }
+  const expectedIcons = expected.icons.map(iconSignature);
+  const actualIcons = iconLinksOf(html).map(iconSignature);
+  if (JSON.stringify(actualIcons) !== JSON.stringify(expectedIcons)) {
+    fail(`${file}: favicon links ${JSON.stringify(actualIcons)} do not match catalog ${JSON.stringify(expectedIcons)}`);
+  }
+  if (!game) {
+    if (!html.includes('href="/favicon.ico"')) fail(`${file}: missing /favicon.ico link`);
+    const touchIcon = iconLinksOf(html).find((icon) => icon.rel === 'apple-touch-icon');
+    if (!touchIcon || touchIcon.href.endsWith('.svg')) {
+      fail(`${file}: apple-touch-icon is "${touchIcon?.href ?? 'missing'}", must be raster PNG (not .svg)`);
+    }
+    pass(`${file}: hub title, description, theme-color and ${expected.icons.length} favicon links match hubIdentity`);
+    return;
+  }
+  const iconLinks = iconLinksOf(html);
+  if (iconLinks.length === 0 || !iconLinks.some((icon) => icon.rel === 'icon')) {
+    fail(`${file}: game page must own at least one rel="icon" favicon`);
+  }
+  for (const icon of iconLinks) {
+    const scoped = icon.href.startsWith(`/${game.slug}/`) || icon.href.startsWith('data:image/');
+    if (!scoped) {
+      fail(`${file}: game favicon ${icon.href} must be game-owned under /${game.slug}/ or inline data URI`);
+    }
+    if (icon.rel === 'apple-touch-icon' && icon.href.endsWith('.svg')) {
+      fail(`${file}: apple-touch-icon is "${icon.href}", must be raster PNG (not .svg)`);
+    }
+  }
+  pass(`${file}: ${game.slug} title, description, theme-color and ${expected.icons.length} game-owned favicon links match catalog`);
+}
+
+async function verifyDeclaredIconAssets(game: GameEntry): Promise<void> {
+  for (const icon of game.icons) {
+    if (icon.href.startsWith('data:image/svg+xml,')) {
+      if (!iconBytesValid(icon.href, new Uint8Array())) {
+        fail(`${game.slug}: inline favicon data URI is not a valid SVG`);
+      }
+      pass(`${game.slug}: inline favicon data URI carries the original game mark`);
+      continue;
+    }
+    const prefix = `/${game.slug}/`;
+    if (!icon.href.startsWith(prefix)) {
+      fail(`${game.slug}: favicon ${icon.href} is not scoped under ${prefix}`);
+      continue;
+    }
+    const relative = icon.href.slice(prefix.length);
+    const candidates = [
+      path.join(distDir, 'play', game.slug, relative),
+      path.join(distDir, game.slug, relative),
+    ];
+    let found = false;
+    for (const candidate of candidates) {
+      if (!(await exists(candidate))) continue;
+      found = true;
+      const body = await readFile(candidate);
+      if (body.length === 0) {
+        fail(`${game.slug}: icon ${icon.href} is an empty file`);
+      } else if (!iconBytesValid(icon.href, new Uint8Array(body))) {
+        fail(`${game.slug}: icon ${icon.href} content is not a valid image`);
+      } else {
+        pass(`${game.slug}: icon ${icon.href} exists in dist (${body.length} B) with valid image content`);
+      }
+      break;
+    }
+    if (!found) {
+      if (game.workerBinding) {
+        pass(`${game.slug}: icon ${icon.href} is served by the ${game.workerBinding} storefront route`);
+      } else {
+        fail(`${game.slug}: icon ${icon.href} is neither in dist nor backed by a workerBinding`);
+      }
+    }
+  }
+}
+
 function ogUrlOf(html: string): string | null {
   const tag = firstTag(html, /<meta\b[^>]*property=["']og:url["'][^>]*>/i);
   return tag ? getAttr(tag, 'content') : null;
@@ -174,9 +346,10 @@ async function verifyCanonicalPage(
   file: string,
   expectedCanonical: string,
   minimumMachineReadableChars: number,
-  options: { gameSlug?: GameSlug } = {},
+  options: { game?: GameEntry } = {},
 ): Promise<number> {
-  const { gameSlug } = options;
+  const { game } = options;
+  const gameSlug = game?.slug;
   let html: string;
   try {
     html = await readDist(file);
@@ -213,13 +386,6 @@ async function verifyCanonicalPage(
     );
   }
 
-  const touchIcon = appleTouchIconOf(html);
-  if (!touchIcon || touchIcon.endsWith('.svg')) {
-    fail(`${file}: apple-touch-icon is "${touchIcon ?? 'missing'}", must be raster PNG (not .svg)`);
-  }
-  if (!html.includes('href="/favicon.ico"')) {
-    fail(`${file}: missing /favicon.ico link`);
-  }
 
   const canonical = canonicalOf(html);
   if (canonical !== expectedCanonical) {
@@ -231,12 +397,14 @@ async function verifyCanonicalPage(
     fail(`${file}: og:url is ${ogUrl ?? 'missing'}, expected ${expectedCanonical}`);
   }
 
+  verifyPageIdentity(file, html, game ? identityOf(game) : hubIdentity, game);
+
   const h1s = h1Texts(machineReadableHtml);
   if (h1s.length !== 1 || !h1s[0]) {
     fail(`${file}: expected exactly one machine-readable H1, found ${h1s.length}`);
   }
 
-  if (/hreflang=/i.test(html) || html.includes('/flappy/zh/') || html.includes('/holopinch/zh/')) {
+  if (/hreflang=/i.test(html) || games.some((entry) => entry.legacyZhRedirect && html.includes(`/${entry.slug}/zh/`))) {
     fail(`${file}: contains deprecated or unlocalized hreflang/zh alternate`);
   }
 
@@ -333,7 +501,7 @@ async function verifyCanonicalPage(
         fail(`${file}: VideoGame JSON-LD missing featureList mapped from mechanics`);
       }
 
-      const expectedAliases = EXPECTED_GAME_ALIASES[gameSlug];
+      const expectedAliases = EXPECTED_GAME_ALIASES[gameSlug as GameSlug] ?? [];
       const declared = gameNode.alternateName;
       const declaredAliases = (Array.isArray(declared) ? declared : declared == null ? [] : [declared]).map(String);
       if (declaredAliases.join('|') !== expectedAliases.join('|')) {
@@ -403,17 +571,17 @@ async function verifyCanonicalPage(
       fail(`${file}: <head> is ${headBytes} B (cap 5120 B; keep JSON-LD in <body>)`);
     }
 
-    if (gameSlug === 'rush') {
+    if (game?.mount === 'direct') {
       if (/<iframe\b/i.test(html)) {
-        fail(`${file}: /rush/ must mount directly without an iframe`);
+        fail(`${file}: direct-mount game must not use an iframe`);
       }
-      if (!html.includes('src="/play/rush/assets/') && !html.includes("src='/play/rush/assets/")) {
-        fail(`${file}: direct-mount /rush/ is missing /play/rush/assets/ module script`);
+      if (!html.includes(`src="/play/${gameSlug}/assets/`) && !html.includes(`src='/play/${gameSlug}/assets/`)) {
+        fail(`${file}: direct-mount game is missing /play/${gameSlug}/assets/ module script`);
       }
       if (!html.includes('id="root"')) {
-        fail(`${file}: direct-mount /rush/ is missing #root mount point`);
+        fail(`${file}: direct-mount game is missing #root mount point`);
       }
-      pass(`${file}: direct-mount Brain Rush (${headBytes} B <head>, 0 iframe, body VideoGame+FAQPage JSON-LD, /games/rush.md)`);
+      pass(`${file}: direct-mount ${game?.cardTitle} (${headBytes} B <head>, 0 iframe, body VideoGame+FAQPage JSON-LD, /games/${gameSlug}.md)`);
     } else {
       const iframeSrc = `src="/play/${gameSlug}/"`;
       if (!html.includes(iframeSrc)) {
@@ -454,8 +622,8 @@ async function verifySitemap(): Promise<number> {
   const extra = urls.filter((url) => !expected.includes(url));
   if (missing.length) fail(`sitemap.xml: missing ${missing.join(', ')}`);
   if (extra.length) fail(`sitemap.xml: has non-canonical URLs ${extra.join(', ')}`);
-  if (urls.length !== expected.length || urls.length !== 10) {
-    fail(`sitemap.xml: has ${urls.length} URLs, expected ${expected.length} (10 canonical URLs)`);
+  if (urls.length !== expected.length) {
+    fail(`sitemap.xml: has ${urls.length} URLs, expected ${expected.length} canonical URLs`);
   }
   if (xml.includes('/games/') || xml.includes('/play/') || xml.includes('/zh/')) {
     fail('sitemap.xml: contains guide split, internal play, or fake zh URLs');
@@ -665,14 +833,16 @@ async function verifyLive(baseUrl: string) {
   }
 
   // 3. Live 404 asset must never receive immutable cache
-  const missingAssetRes = await fetchManual('/play/afterbell/assets/missing.js');
+  const probeGame = games.find((game) => game.workerBinding) ?? games[0];
+  const missingAssetPath = `/play/${probeGame.slug}/assets/missing.js`;
+  const missingAssetRes = await fetchManual(missingAssetPath);
   const missingCache = missingAssetRes.headers.get('cache-control') ?? '';
   if (missingAssetRes.status !== 404) {
-    fail(`live /play/afterbell/assets/missing.js: status ${missingAssetRes.status}, expected 404`);
+    fail(`live ${missingAssetPath}: status ${missingAssetRes.status}, expected 404`);
   } else if (missingCache.toLowerCase().includes('immutable')) {
-    fail(`live /play/afterbell/assets/missing.js: poisoned with immutable cache (${missingCache})`);
+    fail(`live ${missingAssetPath}: poisoned with immutable cache (${missingCache})`);
   } else {
-    pass(`live /play/afterbell/assets/missing.js: HTTP 404 without immutable (${missingCache || 'none'})`);
+    pass(`live ${missingAssetPath}: HTTP 404 without immutable (${missingCache || 'none'})`);
   }
 
   // 4. Live HSTS + UTF-8 check on /
@@ -685,6 +855,48 @@ async function verifyLive(baseUrl: string) {
     fail(`live /: missing charset=utf-8 in Content-Type (got "${contentType}")`);
   } else {
     pass(`live /: HSTS (${hsts}) and UTF-8 Content-Type (${contentType}) verified`);
+  }
+
+  const checkLiveIdentity = async (
+    pathname: string,
+    expected: { title: string; description: string; themeColor: string; icons: GameIcon[] },
+    game?: GameEntry,
+  ) => {
+    const res = await fetchManual(pathname);
+    const html = await res.text();
+    if (res.status !== 200) {
+      fail(`live ${pathname}: status ${res.status}, expected 200 for identity check`);
+      return;
+    }
+    const failuresBefore = failures.length;
+    verifyPageIdentity(`live ${pathname}`, html, expected, game);
+    if (failures.length === failuresBefore) {
+      pass(`live ${pathname}: title, description, theme-color and favicon links match catalog`);
+    }
+    for (const icon of expected.icons) {
+      if (icon.href.startsWith('data:')) {
+        if (!iconBytesValid(icon.href, new Uint8Array())) {
+          fail(`live ${pathname}: inline icon ${icon.href.slice(0, 48)}… is not a valid SVG`);
+        }
+        continue;
+      }
+      const iconUrl = `${origin}${icon.href}`;
+      const iconRes = await fetch(iconUrl, { headers: { 'User-Agent': 'BrainRush-SEO-Verifier/1.0' } });
+      if (iconRes.status !== 200) {
+        fail(`live ${pathname}: icon ${icon.href} returned HTTP ${iconRes.status}`);
+        continue;
+      }
+      const bytes = new Uint8Array(await iconRes.arrayBuffer());
+      if (!iconBytesValid(icon.href, bytes)) {
+        fail(`live ${pathname}: icon ${icon.href} returned invalid image content`);
+      }
+    }
+    pass(`live ${pathname}: ${expected.icons.length} declared icon URLs verified (HTTP + image bytes)`);
+  };
+
+  await checkLiveIdentity('/', hubIdentity);
+  for (const game of games) {
+    await checkLiveIdentity(canonicalPath(game.slug), identityOf(game), game);
   }
 }
 
@@ -732,14 +944,30 @@ if (liveFlagIndex >= 0) {
 }
 
 // Hub has masthead + plant toy + cards + human footer; game pages are pure 100dvh stages with sr-only H1 + body JSON-LD + /games/<slug>.md.
+const identityFailuresBefore = failures.length;
+for (const game of games) {
+  if (!game.seoTitle?.trim() || !game.seoDescription?.trim()) {
+    fail(`${game.slug}: catalog entry is missing title/description identity`);
+  }
+  if (!/^#[0-9a-fA-F]{6}$/.test(game.themeColor ?? '')) {
+    fail(`${game.slug}: catalog entry is missing a valid themeColor`);
+  }
+  if (!Array.isArray(game.icons) || game.icons.length === 0) {
+    fail(`${game.slug}: catalog entry is missing favicons (new games must declare icons in catalog.ts)`);
+  }
+}
+if (failures.length === identityFailuresBefore) {
+  pass(`catalog identity complete for all ${games.length} games (title, description, theme-color, favicons)`);
+}
 machineReadableCounts['/'] = await verifyCanonicalPage('index.html', `${siteUrl}/`, 100);
-for (const slug of gameSlugs) {
-  machineReadableCounts[`/${slug}/`] = await verifyCanonicalPage(
-    `${slug}/index.html`,
-    `${siteUrl}${canonicalPath(slug)}`,
+for (const game of games) {
+  machineReadableCounts[`/${game.slug}/`] = await verifyCanonicalPage(
+    `${game.slug}/index.html`,
+    `${siteUrl}${canonicalPath(game.slug)}`,
     10,
-    { gameSlug: slug },
+    { game },
   );
+  await verifyDeclaredIconAssets(game);
 }
 const sitemapCount = await verifySitemap();
 await verifyRobotsAndLlms();

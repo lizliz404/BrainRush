@@ -45,7 +45,8 @@ export function GamePage({ game }: GamePageProps) {
       canonical={canonical}
       image={game.image}
       schema={gameSchema(game)}
-      themeColor={game.slug === 'pocket' ? '#E8E4DC' : '#0b1120'}
+      themeColor={game.themeColor}
+      icons={game.icons}
       markdownAlternate={gameMarkdownPath(game.slug)}
       pageCss="game"
       bodyClass="is-game-page"
@@ -64,7 +65,7 @@ export function GamePage({ game }: GamePageProps) {
           loading="eager"
           data-game-frame
         />
-        {game.slug === 'pocket' ? (
+        {game.mount === 'composed' ? (
           <div className="game-boot" aria-hidden="true">
             <span className="game-boot-dot" />
           </div>
@@ -89,7 +90,8 @@ export function RushDirectPage({ game }: GamePageProps) {
       canonical={canonical}
       image={game.image}
       schema={gameSchema(game)}
-      themeColor="#070B18"
+      themeColor={game.themeColor}
+      icons={game.icons}
       viewport="width=device-width, initial-scale=1.0, viewport-fit=cover"
       markdownAlternate={gameMarkdownPath(game.slug)}
       inlineCss={rushBootCss}

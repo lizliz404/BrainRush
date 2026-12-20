@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import path from 'node:path';
 import { handleRequest, type Env } from '../worker/index.ts';
 import { games } from '../src/hub/catalog.ts';
+import { gameFacts } from '../src/hub/game-facts.ts';
 import { renderGamePage } from '../src/hub/GamePage.tsx';
 
 type Fetcher = Env['ASSETS'];
@@ -105,17 +108,13 @@ function makeEnv(overrides: Partial<Env> = {}): Env {
     },
   };
   const child = (): Fetcher => ({ fetch: async () => childResponse('<h1>child</h1>') });
+  const childBindings = Object.fromEntries(
+    games.flatMap((game) => (game.workerBinding ? [[game.workerBinding, child()]] : [])),
+  ) as Partial<Env>;
 
   return {
     ASSETS: assets,
-    AFTERBELL: child(),
-    REWIRE_CITY: child(),
-    FLAPPY_FPV: child(),
-    HOLOPINCH: child(),
-    TRAUMA: child(),
-    POCKET_SHELL: child(),
-    PAPERBAG_PARTY: child(),
-    SIZZLE: child(),
+    ...childBindings,
     ...overrides,
   };
 }
@@ -619,6 +618,12 @@ async function testPocketCanonicalDirectComposition() {
   assert.ok(body.includes('href="assets/console.bin"'), 'Pocket preload hint missing');
   assert.ok(!body.includes('RAW CHILD TITLE MUST NOT WIN'), 'child title leaked into composed metadata');
   assert.ok(!body.includes('raw child metadata must not win'), 'child meta description leaked into composed metadata');
+  const pocketMeta = pocketGame!;
+  assert.ok(body.includes(`<meta name="description" content="${pocketMeta.seoDescription}"/>`), 'composed page lost the catalog description');
+  assert.ok(body.includes(`<meta name="theme-color" content="${pocketMeta.themeColor}"/>`), 'composed page lost the catalog theme-color');
+  for (const icon of pocketMeta.icons) {
+    assert.ok(body.includes(`href="${icon.href}"`), `composed page lost favicon ${icon.href}`);
+  }
   assert.ok(!body.includes('.webmcp/bridge.js'), 'child/injected runtime-adjacent scripts must not be duplicated');
   assert.ok(body.includes('<link rel="canonical" href="https://brainrush.run/pocket/"/>'), 'canonical link missing or changed');
   assert.ok(body.includes('<link rel="alternate" type="text/markdown" href="/games/pocket.md"/>'), 'markdown alternate link missing');
@@ -916,6 +921,195 @@ async function testGameMarkdownEndpoints() {
   console.log('✓ /games/<slug>.md serves 200 text/markdown; charset=utf-8 without colliding with /games/<slug>/ redirects');
 }
 
+async function testCatalogIdentityComplete() {
+  assert.ok(games.length > 0);
+  const slugs = new Set<string>();
+  for (const game of gameFacts) {
+    assert.ok(!slugs.has(game.slug), `duplicate slug ${game.slug}`);
+    slugs.add(game.slug);
+    assert.ok(game.seoTitle.trim().length > 0, `${game.slug}: missing title`);
+    assert.ok(game.seoDescription.trim().length > 0, `${game.slug}: missing description`);
+    assert.match(game.themeColor, /^#[0-9a-fA-F]{6}$/, `${game.slug}: invalid themeColor`);
+    assert.ok(Array.isArray(game.icons) && game.icons.length > 0, `${game.slug}: missing favicons`);
+    assert.ok(game.icons.some((icon) => (icon.rel ?? 'icon') === 'icon'), `${game.slug}: missing rel=icon`);
+    for (const icon of game.icons) {
+      assert.ok(
+        icon.href.startsWith(`/${game.slug}/`) || icon.href.startsWith('data:image/svg+xml,'),
+        `${game.slug}: icon ${icon.href} is not game-owned`,
+      );
+    }
+    assert.ok(Array.isArray(game.tags) && game.tags.length > 0, `${game.slug}: missing card tags`);
+  }
+  console.log(`✓ catalog identity complete for all ${games.length} games (title, description, theme-color, favicons, tags)`);
+}
+
+async function testCatalogDrivenRoutesAndMissingGames() {
+  for (const game of games) {
+    const noSlash = await handleRequest(new Request(`https://brainrush.run/${game.slug}?x=1`), makeEnv());
+    assert.equal(noSlash.status, 301, `${game.slug}: slash redirect status`);
+    assert.equal(noSlash.headers.get('Location'), `https://brainrush.run/${game.slug}/?x=1`);
+
+    const legacySplit = await handleRequest(new Request(`https://brainrush.run/games/${game.slug}?x=1`), makeEnv());
+    assert.equal(legacySplit.status, 301, `${game.slug}: /games/ redirect`);
+    assert.equal(legacySplit.headers.get('Location'), `https://brainrush.run/${game.slug}/?x=1`);
+
+    if (game.legacyZhRedirect) {
+      const legacyZh = await handleRequest(new Request(`https://brainrush.run/${game.slug}/zh/?x=1`), makeEnv());
+      assert.equal(legacyZh.status, 301, `${game.slug}: legacy /zh/ redirect`);
+      assert.equal(legacyZh.headers.get('Location'), `https://brainrush.run/${game.slug}/?x=1`);
+    }
+
+    if (game.workerBinding) {
+      const seen: Array<{ pathname: string; search: string }> = [];
+      const service: Fetcher = {
+        fetch: async (input) => {
+          const url = urlOf(input);
+          seen.push({ pathname: url.pathname, search: url.search });
+          return childResponse('<h1>child</h1>');
+        },
+      };
+      const res = await handleRequest(
+        new Request(`https://brainrush.run/play/${game.slug}/deep/path?x=1`),
+        makeEnv({ [game.workerBinding]: service } as Partial<Env>),
+      );
+      assert.equal(res.status, 200, `${game.slug}: play route`);
+      assert.deepEqual(seen, [{ pathname: '/deep/path', search: '?x=1' }], `${game.slug}: child path stripping`);
+    } else {
+      const seen: string[] = [];
+      const assets: Fetcher = {
+        fetch: async (input) => {
+          seen.push(urlOf(input).pathname);
+          return htmlResponse('<h1>static play</h1>');
+        },
+      };
+      const res = await handleRequest(
+        new Request(`https://brainrush.run/play/${game.slug}/?x=1`),
+        makeEnv({ ASSETS: assets }),
+      );
+      assert.equal(res.status, 200, `${game.slug}: static play route`);
+      assert.deepEqual(seen, [`/play/${game.slug}/`]);
+    }
+  }
+
+  for (const ghostPath of ['/ghost/', '/ghost', '/games/ghost', '/games/ghost/', '/play/ghost/', '/ghost/zh/']) {
+    const res = await handleRequest(new Request(`https://brainrush.run${ghostPath}`), makeEnv());
+    assert.equal(res.status, 404, `${ghostPath}: unknown games must not be routed or redirected`);
+  }
+  console.log(`✓ catalog drives redirects and play routes for all ${games.length} games; unknown slugs stay HTTP 404`);
+}
+
+async function testCatalogFaviconUrlsResolve() {
+  for (const game of games) {
+    const httpIcons = game.icons.filter((icon) => !icon.href.startsWith('data:'));
+    if (httpIcons.length === 0) {
+      for (const icon of game.icons) {
+        const decoded = decodeURIComponent(icon.href.slice(icon.href.indexOf(',') + 1));
+        assert.ok(decoded.includes('<svg'), `${game.slug}: inline favicon is not SVG`);
+      }
+      continue;
+    }
+    if (game.workerBinding) {
+      const seen: string[] = [];
+      const service: Fetcher = {
+        fetch: async (input) => {
+          const url = urlOf(input);
+          seen.push(url.pathname);
+          return new Response('icon-bytes', {
+            status: 200,
+            headers: {
+              'Content-Type': url.pathname.endsWith('.svg') ? 'image/svg+xml' : 'image/png',
+              'Cache-Control': 'public, max-age=0, must-revalidate',
+              'Content-Security-Policy': "default-src 'self'",
+              'X-Frame-Options': 'DENY',
+            },
+          });
+        },
+      };
+      const env = makeEnv({ [game.workerBinding]: service } as Partial<Env>);
+      for (const icon of httpIcons) {
+        const res = await handleRequest(new Request(`https://brainrush.run${icon.href}`), env);
+        assert.equal(res.status, 200, `${game.slug}: favicon ${icon.href}`);
+        assert.equal(res.headers.get('X-Robots-Tag'), null, `${game.slug}: favicon must not be noindex`);
+        assert.match(res.headers.get('Content-Type') ?? '', /^image\//, `${game.slug}: favicon content-type`);
+      }
+      assert.deepEqual(
+        seen,
+        httpIcons.map((icon) => icon.href.slice(`/${game.slug}`.length)),
+        `${game.slug}: favicon paths proxied to child binding`,
+      );
+    } else {
+      const seen: string[] = [];
+      const assets: Fetcher = {
+        fetch: async (input) => {
+          const url = urlOf(input);
+          seen.push(url.pathname);
+          return new Response('icon-bytes', {
+            status: 200,
+            headers: { 'Content-Type': url.pathname.endsWith('.svg') ? 'image/svg+xml' : 'image/png' },
+          });
+        },
+      };
+      for (const icon of httpIcons) {
+        const res = await handleRequest(new Request(`https://brainrush.run${icon.href}`), makeEnv({ ASSETS: assets }));
+        assert.equal(res.status, 200, `${game.slug}: favicon ${icon.href}`);
+      }
+      assert.deepEqual(seen, httpIcons.map((icon) => icon.href), `${game.slug}: static favicon paths served from ASSETS`);
+    }
+    for (const icon of httpIcons) {
+      assert.ok(icon.href.startsWith(`/${game.slug}/`), `${game.slug}: favicon ${icon.href} must be game-owned`);
+    }
+  }
+  console.log(`✓ all declared favicon URLs for ${games.length} games resolve to 200 image responses without leaking hub icons`);
+}
+
+async function testEmbeddedStaticFaviconFallback() {
+  const publicPlayDir = path.join(process.cwd(), 'public', 'play');
+  const embeddedGames = games.filter((game) => existsSync(path.join(publicPlayDir, game.slug)));
+  const embeddedSlugs = embeddedGames.map((game) => game.slug);
+  assert.ok(embeddedSlugs.includes('paperbag'), 'paperbag static bundle missing from public/play');
+  assert.ok(embeddedSlugs.includes('sizzle'), 'sizzle static bundle missing from public/play');
+
+  for (const game of embeddedGames) {
+    const seen: string[] = [];
+    const assets: Fetcher = {
+      fetch: async (input) => {
+        const url = urlOf(input);
+        seen.push(url.pathname);
+        const prefix = `/play/${game.slug}/`;
+        assert.ok(url.pathname.startsWith(prefix), `${game.slug}: unexpected ASSETS fallback path ${url.pathname}`);
+        const file = path.join(publicPlayDir, game.slug, url.pathname.slice(prefix.length));
+        const body = readFileSync(file);
+        const type = file.endsWith('.svg') ? 'image/svg+xml' : file.endsWith('.ico') ? 'image/vnd.microsoft.icon' : 'image/png';
+        return new Response(body, {
+          status: 200,
+          headers: {
+            'Content-Type': type,
+            'Cache-Control': 'public, max-age=0, must-revalidate',
+            'Content-Security-Policy': "default-src 'self'",
+            'X-Frame-Options': 'DENY',
+          },
+        });
+      },
+    };
+    const overrides: Record<string, unknown> = { ASSETS: assets };
+    if (game.workerBinding) overrides[game.workerBinding] = undefined;
+    const env = makeEnv(overrides as Partial<Env>);
+    const httpIcons = game.icons.filter((icon) => !icon.href.startsWith('data:'));
+    for (const icon of httpIcons) {
+      const response = await handleRequest(new Request(`https://brainrush.run${icon.href}`), env);
+      assert.equal(response.status, 200, `${game.slug}: static fallback ${icon.href}`);
+      assert.equal(response.headers.get('X-Robots-Tag'), null, `${game.slug}: static fallback must stay indexable`);
+      assert.match(response.headers.get('Content-Type') ?? '', /^image\//, `${game.slug}: static fallback content-type`);
+      const bytes = new Uint8Array(await response.arrayBuffer());
+      assert.ok(bytes.length > 0, `${game.slug}: static fallback ${icon.href} returned empty body`);
+      if (icon.href.endsWith('.svg')) assert.ok(Buffer.from(bytes).toString('utf8').includes('<svg'));
+      if (icon.href.endsWith('.png')) assert.deepEqual([...bytes.slice(0, 4)], [0x89, 0x50, 0x4e, 0x47]);
+    }
+    assert.deepEqual(seen, httpIcons.map((icon) => `/play${icon.href}`), `${game.slug}: static fallback paths`);
+  }
+  console.log(`✓ binding-less ${embeddedSlugs.join('/')} favicon URLs fall back to real public/play static files with valid image bytes`);
+}
+
 await testHttpsAndWwwCanonicalization();
 await testLegacyHostRedirects();
 await testGamesAndLocaleRedirects();
@@ -932,5 +1126,9 @@ await testCanonicalPageUsesAssetsNotChild();
 await testChildRedirectRewriteUnderPlay();
 await testPlaySlashRedirect();
 await testReal404();
+await testCatalogIdentityComplete();
+await testCatalogDrivenRoutesAndMissingGames();
+await testCatalogFaviconUrlsResolve();
+await testEmbeddedStaticFaviconFallback();
 
 console.log('Worker router tests passed.');
