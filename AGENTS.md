@@ -12,10 +12,10 @@ Keep BrainRush stable, fast, and maintainable: a small hub of full-viewport brow
 
 ## Hub and game boundary
 
-- `src/hub/catalog.ts` is the single source for public game facts: names, artwork, bilingual copy, structured data, `/games/<slug>.md`, sitemap, and `llms.txt`. Do not hand-maintain a second copy in HTML or docs.
-- When catalog carries `mount` / `workerBinding` / `icons` / `tags` / `legacyHosts`, the Worker, hub build, and SEO verifier derive their per-game lists from it; do not add hardcoded slug/alias/icon/tag lists. On current main, only the transitional copies named in the README checklist may be synced.
+- Game facts are split: `src/hub/game-facts.ts` is the single slug list plus routing/identity facts (`GameSlug`, `WorkerBinding`, `gameFacts`, `hubIdentity`/`hubIcons`); `src/hub/game-content.ts` holds bilingual long-form copy/FAQ keyed by slug; `src/hub/catalog.ts` joins them and derives schemas, `/games/<slug>.md`, sitemap, and `llms.txt`. Do not add per-game payload to `catalog.ts` or hand-maintain a second copy in HTML/docs.
+- The Worker imports only `game-facts.ts` and derives routes, redirects, composed mounting, storefront asset allowlisting, and camera permissions from it; hub UI reads tags/icons/themeColor from the catalog; `build-hub-seo.ts` derives OG copies and copies `public/play/*`. Do not add parallel per-game hardcoded lists to those files. `EXPECTED_GAME_ALIASES` in `scripts/verify-seo-geo.ts` is the one intentional independent oracle — add an entry when a new game has aliases.
 - `/<slug>/` is the indexable canonical storefront; `/play/<slug>/` is the noindex playable shell. Keep one canonical URL per game and keep legacy hosts/paths redirected to it.
-- Games stay isolated. Brain Rush lives here; the other games live in sibling repos. Service-bound games are declared in `wrangler.jsonc` and the catalog (`workerBinding`; current main: `worker/index.ts`); embedded static builds are synced into `public/play/<slug>/` via Git. Static embedded games still need the catalog binding/route path (or inline data-URI icons) so `/<slug>/` storefront assets can fall back to `/play/<slug>/`. Do not edit a synced game's compiled files by hand.
+- Games stay isolated. Brain Rush lives here; the other games live in sibling repos. Service-bound games declare their service in `wrangler.jsonc` and the matching `workerBinding` in `game-facts.ts`; embedded static builds are synced into `public/play/<slug>/` via Git (the build copies every directory there). Static embedded games still need a `workerBinding` token in `game-facts.ts` (or inline data-URI icons) so `/<slug>/` storefront assets can fall back to `/play/<slug>/`. Do not edit a synced game's compiled files by hand.
 - Keep the visible surface honest: no hidden "machine-only" text walls, no content that promises features the build does not have. The player-facing game is the page; the full bilingual spec is the linked `/games/<slug>.md` alternate.
 
 ## Asset and brand rules
@@ -23,7 +23,7 @@ Keep BrainRush stable, fast, and maintainable: a small hub of full-viewport brow
 - The canonical Brain Rush logo/favicon asset is `public/brain-rush-icon.svg`.
 - The canonical social preview source is `public/brain-rush-social.svg`; regenerate `public/brain-rush-social.png` from it.
 - Do not inline the logo SVG in `index.html`, components, JSON, or CSS.
-- Keep the hub home/404 on the canonical root icons (`/favicon.ico`, `/brain-rush-icon.svg`, `/apple-touch-icon.png`). Game storefronts own their `themeColor` and `icons` in the catalog when supported: `/<slug>/...` or inline SVG data URI, `apple-touch-icon` PNG only, never the hub mark. Keep OG/Twitter/schema references aligned with the declared artwork.
+- Keep the hub home/404 on the canonical root icons (`/favicon.ico`, `/brain-rush-icon.svg`, `/apple-touch-icon.png`). Game storefronts declare game-owned `themeColor` and `icons` in `game-facts.ts`: `/<slug>/...` or inline SVG data URI, at least one `rel="icon"`, `apple-touch-icon` PNG only. Brain Rush (`/rush/`) is the explicit brand-reuse exception — it is the same product as the hub and uses `/rush/favicon.ico`, `/rush/brain-rush-icon.svg`, `/rush/apple-touch-icon.png` (copied from `public/` by the build). Other games must not reuse the hub mark. Keep OG/Twitter/schema references aligned with the declared artwork.
 - Cross-product PEP Words links/icons use existing static assets; do not paste SVG data URLs.
 - Synced games must use relative asset paths so they work under `/play/<slug>/`.
 

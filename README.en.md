@@ -10,9 +10,9 @@ Current contracts: [DESIGN.md](./DESIGN.md) (visual & interaction) · [ONTOLOGY.
 
 ## What this repo is
 
-- **Hub**: `brainrush.run/` is a statically generated card index for small browser games. The game list, bilingual copy, JSON-LD, Markdown specs, sitemap, and llms.txt all come from `src/hub/catalog.ts`.
+- **Hub**: `brainrush.run/` is a statically generated card index for small browser games. Routing and identity facts live in `src/hub/game-facts.ts`, bilingual long-form copy in `src/hub/game-content.ts`, and `src/hub/catalog.ts` joins them to generate JSON-LD, Markdown specs, sitemap, and llms.txt.
 - **Brain Rush**: `/rush/` is the directly mounted 60-second arithmetic/vocabulary reaction game. Its code lives here (`src/`, `services/`, `index.html`), and shares one zero-DOM WeChat Mini Game build (`wechat-minigame/`).
-- **Hub mount layer**: `worker/index.ts` owns canonical URLs, legacy host redirects, `/play/<slug>/` routes, and feedback. The other games live in sibling repos — Afterbell, Rewire City, Flappy FPV, HoloPinch, Trauma, and Pocket Shell arrive through Cloudflare service bindings; Paperbag Party and Sizzle builds are synced under `public/play/<slug>/`.
+- **Hub mount layer**: `worker/index.ts` derives canonical URLs, legacy host redirects, `/play/<slug>/` routes, storefront asset allowlisting, and feedback from `game-facts.ts` only (long-form copy never enters the Worker bundle). The other games live in sibling repos — Afterbell, Rewire City, Flappy FPV, HoloPinch, Trauma, and Pocket Shell arrive through Cloudflare service bindings; Paperbag Party and Sizzle builds are synced under `public/play/<slug>/`.
 
 See [ONTOLOGY.md](./ONTOLOGY.md) for the request flow and boundaries.
 
@@ -67,28 +67,18 @@ Best scores, mistake book, 60s history, hero/world choices, settings, and langua
 
 ## Add-game and rollback checklist
 
-Version note: **[catalog-driven]** below means `src/hub/catalog.ts` already carries `mount` / `workerBinding` / `icons` / `tags` / `legacyHosts` (the identity refactor). In that layout the Worker, build, and verifier derive from the catalog — do not add another hardcoded list. **[current main]** covers the transition until those fields land.
-
 ### Add one game (minimal)
 
-- [ ] **Pick a slug and mount**: the game must run under `/play/<slug>/` with relative asset paths. Default `mount: 'iframe'`; `direct` for a runtime built and mounted in this repo (Brain Rush); `composed` for a Worker-composed storefront (Pocket Shell).
+- [ ] **Pick a slug and mount**: the game must run under `/play/<slug>/` with relative asset paths. Default `mount: 'iframe'`; `direct` for a runtime mounted in this repo (Brain Rush's `renderRushDirectPage` boot shell); `composed` for a Worker-composed storefront (Pocket Shell).
 - [ ] **Pick delivery**:
-  - **Service binding**: the game is its own Worker. Add `{ binding, service }` to `wrangler.jsonc` `services` and set the same `workerBinding` in the catalog entry. The child serves its playable app at `/` and may serve `/<slug>/favicon*`, `/apple-touch-icon.png`, `/og*.png`, `/manifest.webmanifest`, `/audio/bgm.mp3` storefront assets; the Worker strips the `/play/<slug>/*` prefix before proxying.
-  - **Static embedded**: put the build under `public/play/<slug>/`; no `wrangler.jsonc` service is needed. [catalog-driven] `scripts/build-hub-seo.ts` copies every directory under `public/play/`; [current main] also add a copy block in `copyPublicAssets()`. Give the catalog entry a `workerBinding` token anyway (when the env binding is absent, runtime falls back to `ASSETS` at `/play/<slug>/`) so `/<slug>/` storefront assets such as icons can fall back to `/play/<slug>/`; without a token, use inline SVG data-URI icons.
-- [ ] **Add the catalog entry** in `src/hub/catalog.ts`: copy, `cardImage`, `image`, `themeColor`, `icons`, `tags`, `mount`, plus `altNames` / `legacyHosts` / `legacyZhRedirect` / `cameraAccess` when needed.
-- [ ] **Add artwork**: hub card `public/cards/<slug>.webp` (800×420, ≤50 KB); share poster `public/og/<slug>.png` (1200×630). [catalog-driven] copy lists are derived from catalog/directories; [current main] also add the OG name to `ogCards` in `scripts/build-hub-seo.ts`.
-- [ ] **Icon boundary**: Hub root icons (`/favicon.ico`, `/brain-rush-icon.svg`, `/apple-touch-icon.png`, canonical sources in `public/`) belong only to the hub home and 404. In the catalog-driven layout a game storefront declares its own `icons`: paths must live under `/<slug>/` or be inline SVG data URIs, `apple-touch-icon` must be a PNG, and the hub mark must not be reused. [current main] has no per-game icon field yet; do not copy or hardcode hub icons in `Document.tsx` ahead of the migration.
-- [ ] **No duplicate hardcoding**: [catalog-driven] a new binding name only needs adding to the `WorkerBinding` union in `catalog.ts`; Worker routes, legacy hosts, storefront asset allowlist, home card tags, page icons/theme color, sitemap/llms, and verifier aliases/icons all derive from the catalog. [current main] sync only these transitional copies:
-
-  | Location | [current main] transitional copy |
-  | --- | --- |
-  | `worker/index.ts` | `GAME_SLUGS`, `CHILD_SERVICES`, `LEGACY_HOST_REDIRECTS`, `storefrontAssetMatch`, `/games` and `/zh` regexes, `/pocket/` special case |
-  | `src/hub/HomePage.tsx` | `cardTags` |
-  | `src/hub/Document.tsx` | root favicon links (only change when migrating to catalog identity) |
-  | `scripts/build-hub-seo.ts` | `ogCards`, static `public/play/<slug>` copy block |
-  | `scripts/verify-seo-geo.ts` | `EXPECTED_GAME_ALIASES` |
-
-- [ ] **Verify**: run `npm run build` (CI runs it too); check `/`, `/<slug>/`, `/play/<slug>/`, `/games/<slug>.md`, `/sitemap.xml`, `/llms.txt`, card/icon/OG assets, and the `verify:seo` output.
+  - **Service binding (separate Worker)**: add `{ binding, service }` to `wrangler.jsonc` `services` and set the same name in `game-facts.ts` `workerBinding`. The child serves its playable app at `/` and may serve storefront assets (`favicon*`, `apple-touch-icon.png`, `og.png`/`og-image.png`/`og-share.png`, `manifest.webmanifest`, `brain-rush-social.png`, `audio/bgm.mp3`); the Worker strips the `/play/<slug>/` prefix when proxying and proxies `/<slug>/<asset>` to the child.
+  - **Static embedded**: put the build under `public/play/<slug>/`; no `wrangler.jsonc` service is needed, and the build copies every directory under `public/play/`. Still give `game-facts.ts` a `workerBinding` token (when the env binding is absent, runtime falls back to `ASSETS` at `/play/<slug>/`) so `/<slug>/` storefront assets such as icons have a route; without a token, icons must be inline SVG data URIs. `/play/<slug>/` itself uses the same ASSETS fallback.
+- [ ] **Write routing and identity facts** in `src/hub/game-facts.ts`, the single slug list: add the slug to the `GameSlug` union and add a `GameIdentityFacts` entry to `gameFacts` with `name`, `zhName`, `altNames`, `cardTitle`, `cardImage`, `image`, `genre`, `seoTitle`, `seoDescription`, `themeColor`, `icons`, `tags`, `mount`, plus `workerBinding` / `legacyHosts` / `legacyZhRedirect` / `cameraAccess` when needed. Add any new binding name to the `WorkerBinding` union too.
+- [ ] **Write content** in `src/hub/game-content.ts` under the same slug: `GameContent` (`h1En/h1Zh`, `summary*`, `premise*`, `mechanics`, `tips`, `devNote*`, `controls`, `facts`, `faq`). `src/hub/catalog.ts` only joins `gameFacts + gameContent`; it does not need a per-game edit.
+- [ ] **Add artwork**: hub card `public/cards/<slug>.webp` (800×420, ≤50 KB); share poster `public/og/<slug>.png` (1200×630, `image` uses `${siteUrl}/og/<slug>.png`). The build copies cards and `/og/` images from the catalog automatically; if `image` points at the game's own `/<slug>/og*.png`, put it under `public/play/<slug>/` or in the child service.
+- [ ] **Icon boundary**: hub home and 404 use root icons (`/favicon.ico`, `/brain-rush-icon.svg`, `/apple-touch-icon.png`, canonical sources in `public/`, declared by `hubIdentity`/`hubIcons`). A game storefront declares its own `icons` in `game-facts.ts`: hrefs must start with `/<slug>/` or be inline SVG data URIs (`data:image/svg+xml,...`); at least one `rel="icon"` is required, and `apple-touch-icon` must be a PNG. **The only brand-reuse exception is Brain Rush**: `/rush/` is the same product as the hub, so its storefront icons are `/rush/favicon.ico`, `/rush/brain-rush-icon.svg`, `/rush/apple-touch-icon.png`; the build copies the Brain Rush brand icons from `public/` into `dist/rush/` and `dist/play/rush/`. Other games must not reuse the hub mark.
+- [ ] **No duplicate hardcoding**: `worker/index.ts` derives routes, legacy host redirects, `/zh` redirects, storefront asset allowlist, `composed` mounting, and camera permissions from `game-facts.ts`; `HomePage`/`Document`/`GamePage` read `tags`/`icons`/`themeColor` from the catalog; `build-hub-seo.ts` copies `public/play/*` and `/og/` images from `game.image` automatically. A normal new game needs no edits to those files. The one intentional independent check is `EXPECTED_GAME_ALIASES` in `scripts/verify-seo-geo.ts`: add an entry for every new slug (`zhName` + `altNames`, or `[]` when it has no aliases).
+- [ ] **Verify**: run `npm run build` (CI runs it too); check `/`, `/<slug>/`, `/play/<slug>/`, `/games/<slug>.md`, `/sitemap.xml`, `/llms.txt`, card/icon/OG assets, and the `verify:seo` output; after release, `tsx scripts/verify-seo-geo.ts --live https://brainrush.run` checks live page identity.
 
 ### Doc update triggers
 
