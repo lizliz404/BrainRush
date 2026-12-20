@@ -244,6 +244,7 @@ export function HomePage() {
                 </div>
                 <div className="game-body">
                   <h2 className="game-title">{game.cardTitle}</h2>
+                  <span className="game-chip">{game.genre}</span>
                 </div>
               </a>
             ))}
