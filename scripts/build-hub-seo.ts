@@ -1,6 +1,6 @@
 import { copyFile, cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { games, llmsTxt, renderGameMarkdown, robotsTxt, sitemapXml } from '../src/hub/catalog.ts';
+import { games, llmsTxt, renderGameMarkdown, robotsTxt, siteUrl, sitemapXml } from '../src/hub/catalog.ts';
 import { renderGamePage, renderRushDirectPage } from '../src/hub/GamePage.tsx';
 import { hubHomeCss } from '../src/hub/Document.tsx';
 import { renderHomePage } from '../src/hub/HomePage.tsx';
@@ -106,6 +106,7 @@ async function copyPublicAssets() {
   }
   for (const file of rootIconAssets) {
     await copyFile(path.join(root, 'public', file), path.join(distDir, file));
+    await copyFile(path.join(root, 'public', file), path.join(rushStorefrontDir, file));
   }
   for (const game of games) {
     await copyFile(
@@ -114,22 +115,26 @@ async function copyPublicAssets() {
     );
   }
 
-  // Hand-authored share cards: one 1200x630 poster for the hub and per upgraded game.
-  const ogCards = ['hub', 'rush', 'pocket', 'trauma', 'paperbag', 'sizzle', 'afterbell', 'rewire'];
-  for (const slug of ogCards) {
-    await copyFile(path.join(root, 'public', 'og', `${slug}.png`), path.join(ogDistDir, `${slug}.png`));
+  // Hand-authored share cards: the hub poster plus every catalog game pointing at /og/<name>.png.
+  const ogCardNames = new Set<string>(['hub']);
+  const ogImagePattern = new RegExp(`^${siteUrl.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/og/([^/]+)\\.png$`);
+  for (const game of games) {
+    const match = game.image.match(ogImagePattern);
+    if (match) ogCardNames.add(match[1]);
+  }
+  for (const name of [...ogCardNames].sort()) {
+    await copyFile(path.join(root, 'public', 'og', `${name}.png`), path.join(ogDistDir, `${name}.png`));
   }
 
-  // Embedded static game bundles (served directly by env.ASSETS until standalone Worker binding is provisioned).
-  const playPaperbagSrcDir = path.join(root, 'public', 'play', 'paperbag');
-  const playPaperbagDistDir = path.join(distDir, 'play', 'paperbag');
-  await rm(playPaperbagDistDir, { recursive: true, force: true });
-  await cp(playPaperbagSrcDir, playPaperbagDistDir, { recursive: true });
-
-  const playSizzleSrcDir = path.join(root, 'public', 'play', 'sizzle');
-  const playSizzleDistDir = path.join(distDir, 'play', 'sizzle');
-  await rm(playSizzleDistDir, { recursive: true, force: true });
-  await cp(playSizzleSrcDir, playSizzleDistDir, { recursive: true });
+  // Embedded static game bundles: every directory under public/play/ is copied as-is.
+  const publicPlayDir = path.join(root, 'public', 'play');
+  const playEntries = await readdir(publicPlayDir, { withFileTypes: true });
+  for (const entry of playEntries) {
+    if (!entry.isDirectory()) continue;
+    const distPlayDir = path.join(distDir, 'play', entry.name);
+    await rm(distPlayDir, { recursive: true, force: true });
+    await cp(path.join(publicPlayDir, entry.name), distPlayDir, { recursive: true });
+  }
 }
 
 async function main() {
@@ -163,7 +168,7 @@ async function main() {
   for (const game of games) {
     const dir = path.join(distDir, game.slug);
     await mkdir(dir, { recursive: true });
-    const html = game.slug === 'rush' ? renderRushDirectPage(game, rushRuntimeHeadHtml) : renderGamePage(game);
+    const html = game.mount === 'direct' ? renderRushDirectPage(game, rushRuntimeHeadHtml) : renderGamePage(game);
     await writeFile(path.join(dir, 'index.html'), html);
     await writeFile(path.join(gamesMdDir, `${game.slug}.md`), renderGameMarkdown(game));
   }

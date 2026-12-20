@@ -26,7 +26,7 @@ export function NotFoundPage() {
         <main className="not-found-main">
           <p className="not-found-code">404</p>
           <h1>Page not found</h1>
-          <p>This route is not part of BrainRush. Pick one of the nine games below or return to the index.</p>
+          <p>This route is not part of BrainRush. Pick one of the {games.length} games below or return to the index.</p>
           <nav className="not-found-links" aria-label="BrainRush games">
             <a href="/">All games</a>
             {games.map((game) => (

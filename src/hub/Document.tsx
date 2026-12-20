@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { hubIdentity, type GameIcon } from './catalog.ts';
 
 export function minifyCss(css: string): string {
   return css
@@ -44,6 +45,7 @@ export interface DocumentProps {
   schema: unknown;
   robots?: string;
   themeColor?: string;
+  icons?: readonly GameIcon[];
   viewport?: string;
   preloadDisplayFont?: boolean;
   markdownAlternate?: string;
@@ -61,7 +63,8 @@ export function Document({
   image,
   schema,
   robots = 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
-  themeColor = '#f7f3ec',
+  themeColor = hubIdentity.themeColor,
+  icons = hubIdentity.icons,
   viewport = 'width=device-width, initial-scale=1.0',
   preloadDisplayFont = false,
   markdownAlternate,
@@ -95,9 +98,15 @@ export function Document({
             crossOrigin="anonymous"
           />
         ) : null}
-        <link rel="icon" href="/favicon.ico" sizes="32x32" />
-        <link rel="icon" href="/brain-rush-icon.svg" type="image/svg+xml" />
-        <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+        {icons.map((icon) => (
+          <link
+            key={`${icon.rel ?? 'icon'}-${icon.href}`}
+            rel={icon.rel ?? 'icon'}
+            href={icon.href}
+            type={icon.type}
+            sizes={icon.sizes}
+          />
+        ))}
         {externalCssHref ? <link rel="stylesheet" href={externalCssHref} /> : null}
         <meta property="og:type" content="website" />
         <meta property="og:site_name" content="BrainRush" />
