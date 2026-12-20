@@ -475,11 +475,20 @@ async function verifyCanonicalPage(
         }
       }
     }
+    const cardHtml = bodyHtml.replace(/<script\b[\s\S]*?<\/script>/gi, '');
+    if (/\.game-(?:chip|tags|line)\b|class="[^"]*\bgame-(?:chip|tags|line)\b/i.test(cardHtml)) {
+      fail(`${file}: hub cards must not render tag chips or cardLine descriptions`);
+    }
+    for (const game of games) {
+      if (!cardHtml.includes(`<h2 class="game-title">${game.cardTitle}</h2>`)) {
+        fail(`${file}: card title-only markup missing for ${game.slug}`);
+      }
+    }
     const headBytes = Buffer.byteLength(headHtml);
     if (headBytes > 8 * 1024) {
       fail(`${file}: <head> is ${headBytes} B (cap 8192 B; keep JSON-LD in <body>)`);
     }
-    pass(`${file}: clean masthead header, footer plant toy + human links, ${headBytes} B <head>, body JSON-LD, <=2 image preloads (${imagePreloads.length}), all ${games.length} cards <=50 KB`);
+    pass(`${file}: clean masthead header, footer plant toy + human links, ${headBytes} B <head>, body JSON-LD, <=2 image preloads (${imagePreloads.length}), all ${games.length} cards <=50 KB, title-only card labels`);
   } else {
     const gameNode = findGameNode(schemas);
     if (!gameNode) {
