@@ -1,0 +1,9 @@
+Alimama ShuHeiTi (阿里妈妈数黑体) License Notice
+
+Copyright (c) Alibaba Group / Alimama (阿里妈妈)
+Source: AlimamaShuHeiTi-Bold.ttf (https://www.iconfont.cn/fonts/detail?cnid=a9876128e88749c993b71933772f6611)
+
+License: Free for personal and commercial use (永久免费商用，全社会免费商用),
+including embedding in web applications, mobile apps, and mini-games.
+Subsets in this directory (`alimama-shuheiti-ui.woff2` and `alimama-shuheiti-ui.ttf`)
+are generated mechanically by `scripts/build-ui-font.py` for Brain Rush UI rendering.
