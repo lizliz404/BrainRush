@@ -1051,6 +1051,108 @@ export const gameContent: Record<GameSlug, GameContent> = {
         "answerZh": "是的，《滋滋锅》免费无广告，在浏览器里无需登录、下载或注册，打开就是那口热锅。"
       }
     ]
+  },
+  "lunar-logic": {
+    "h1En": "Lunar Logic: a sunlit Renaissance observatory card roguelike where real math and physics laws shatter enemy locks",
+    "h1Zh": "朔望算局：暖阳观星台手绘卡牌肉鸽，用真实数学与物理定律击碎敌方逻辑锁",
+    "summaryEn": "Ascend a sunlit Mediterranean observatory in a single-player card roguelike inspired by Night of the Full Moon. Instead of quiz popups, weave real K12 laws—parity conservation, monotonic progressions, subarray sums, axial symmetry, and natural resonance—directly into your card combos, forge upgrades, and blood-pact tradeoffs.",
+    "summaryZh": "一座阳光通透的地中海文艺复兴观星台单机卡牌肉鸽：局内零测验弹窗，把奇偶守恒、单调递增、连续求和、轴对称镜像与同频共振等真实 K12 定律直接织进出牌连招，搭配时钟锻炉淬炼与星盘血契博弈，一路破锁登顶月蚀穹顶。",
+    "premiseEn": "Every guardian in the observatory protects itself with a Logic Lock grounded in BrainRush's shared real-world knowledge catalog. Playing cards into the Deduction Tray builds live sequences; completing the lock's invariant shatters it for burst damage, refunds Action Points, staggers the enemy's attack in half, and records your spaced-review mastery in the K12 Almanac.",
+    "premiseZh": "观星台里的每位守卫都身负对应 BrainRush 共享知识库的「逻辑锁」。打出卡牌会在推演星轨中实时拼出序列；一旦满足奇偶交替、严格递增、连续和等于 10 或回文对称等定律，逻辑锁当场粉碎——触发爆发伤害、返还行动力、令敌方攻击减半，并将该定律自动记入 K12 观星图鉴。",
+    "mechanics": [
+      {
+        "en": "Intrinsic Logic Locks: shatter parity, strictly increasing, sum-to-10, same-suit resonance, and palindrome locks directly through card order and glyph manipulation.",
+        "zh": "内生逻辑破锁：通过出牌顺序与印记微调直接破解奇偶交替、严格递增、连续和 10、同维共鸣与 A-B-A 回文对称锁。"
+      },
+      {
+        "en": "Dual Resource Economy: balance Action Points (AP) for core strikes/wards with Focus gems for parity flips, glyph shifts, and mirror copies.",
+        "zh": "双资源博弈：用行动力（AP）打出攻防基干，用专注（Focus）驱动奇偶翻转、印记微调与铜镜映射等解题神技。"
+      },
+      {
+        "en": "Clockwork Forge Encounters: between acts, choose to permanently forge a card (+1), sign a risk-reward blood pact (-6 HP for a Relic and +1 max Focus), or draft/rest.",
+        "zh": "时钟锻炉三岔遭遇：幕间可在「知识锻炉永久淬炼 +1」、「星盘秘约 -6 血换遗物与 +1 专注上限」与「书库纳新 / 露台休整」间权衡。"
+      },
+      {
+        "en": "K12 Shared-Knowledge Almanac: every broken lock persists local mastery progress linked to brainrush.knowledge/v1 everyday anchors and exam takeaways.",
+        "zh": "K12 共享知识图鉴：每次破锁自动记录本地间隔复习熟练度，并关联 brainrush.knowledge/v1 的生活直觉与考点迁移。"
+      }
+    ],
+    "tips": [
+      {
+        "en": "Hover or watch the glowing '破锁' / '推进锁' ribbon on your hand cards to spot lock-solving lines before spending AP.",
+        "zh": "留意手牌顶部的「破锁」与「推进锁」高亮飘带，先凑出破锁序列拿返还 AP 再倾泻输出。"
+      },
+      {
+        "en": "Shattering a lock cuts the enemy's incoming attack in half—often better than spending all your AP on raw Shield.",
+        "zh": "破锁会让敌方本回合攻击直接减半，很多时候比硬叠护盾更省资源、伤害更高。"
+      },
+      {
+        "en": "In the Clockwork Forge, upgrading a low-cost key card or taking +1 max Focus before Act 4 pays off heavily against the Eclipse Pendulum Boss.",
+        "zh": "进入第四幕月蚀穹顶前，在时钟锻炉淬炼低费核心牌或签下 +1 专注上限秘约，能让 Boss 战容错率大幅跃升。"
+      }
+    ],
+    "devNoteEn": "Lunar Logic separates its deterministic TypeScript card/lock engine from declarative TOML knowledge packs compiled and stress-tested across 1,000 multi-core simulated runs every build.",
+    "devNoteZh": "《朔望算局》采用纯 TypeScript 确定性引擎与声明式 TOML 知识包物理分离架构，每次构建均经 8 核 1,000 局蒙特卡洛模拟校验平衡性。",
+    "controls": [
+      [
+        "Click / Tap card",
+        "Play a card from your hand onto the Deduction Tray",
+        "点击手牌打出至推演星轨"
+      ],
+      [
+        "Click / Tap character",
+        "Interact with the standing guardian or archivist for contextual hints",
+        "点击无边框角色触发互动反馈与战术台词"
+      ],
+      [
+        "End Turn button",
+        "Finish your deduction and resolve the enemy's telegraphed intent",
+        "点击「结束推演」结算敌方意图并进入下一回合"
+      ],
+      [
+        "K12 Almanac button",
+        "Inspect unlocked brainrush.knowledge/v1 laws and spaced-review mastery",
+        "点击右上角「K12 图鉴」查看已收录定律与复习进度"
+      ]
+    ],
+    "facts": [
+      [
+        "Format",
+        "Single-player observatory logic card roguelike",
+        "单机观星台益智卡牌肉鸽"
+      ],
+      [
+        "Journey",
+        "7-node ascent across 6 hand-painted Renaissance scenes",
+        "7 节点登塔路线 · 6 幕手绘文艺复兴实景"
+      ],
+      [
+        "Knowledge Base",
+        "Aligned with brainrush.knowledge/v1 (K12 Math & Physics)",
+        "对齐 brainrush.knowledge/v1（K12 数学与物理课标）"
+      ],
+      [
+        "Persistence",
+        "Zero-login localStorage K12 mastery tracking",
+        "免登录本地 localStorage 间隔复习记录"
+      ]
+    ],
+    "faq": [
+      {
+        "question": "How is Lunar Logic different from a math quiz game?",
+        "answerEn": "There are zero multiple-choice popups. Real K12 rules like parity conservation, monotonic progressions, axial symmetry, and resonance are the actual combat rules you exploit to break enemy locks and chain extra Action Points.",
+        "answerZh": "局内没有任何多选题弹窗。奇偶守恒、单调递增、轴对称与共振等真实 K12 定律直接就是战斗规则——你需要利用它们组牌破锁、返还行动力并压制 Boss。"
+      },
+      {
+        "question": "What happens between battles?",
+        "answerEn": "You enter the Clockwork Forge and meet the Observatory Archivist, choosing between forging a deck card (+1), signing a blood pact (-6 HP for a Relic and +1 max Focus), drafting a new card, or resting to heal.",
+        "answerZh": "每战结束后会步入时钟锻炉遇见观星档案官，在「锻炉淬炼卡牌 +1」、「星盘血契 -6 血换遗物与 +1 专注上限」、「书库 3 选 1 新牌」与「露台休整回血」间做出抉择。"
+      },
+      {
+        "question": "Is Lunar Logic free and playable without an account?",
+        "answerEn": "Yes. Lunar Logic runs directly in your browser with zero login or download, and saves your K12 Almanac mastery locally on your device.",
+        "answerZh": "是的，《朔望算局》免费无广告、无需登录或下载，打开浏览器即玩，K12 图鉴熟练度保存在本地浏览器。"
+      }
+    ]
   }
 };
-

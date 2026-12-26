@@ -29,6 +29,7 @@ const EXPECTED_GAME_ALIASES: Record<GameSlug, string[]> = {
   pocket: [],
   paperbag: ['纸袋派对'],
   sizzle: ['滋滋锅'],
+  'lunar-logic': ['朔望算局'],
 };
 const distDir = path.join(root, 'dist');
 

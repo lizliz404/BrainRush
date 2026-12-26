@@ -367,6 +367,26 @@ const gameFactList = [
     ],
     "mount": "iframe",
     "workerBinding": "SIZZLE"
+  },
+  {
+    "slug": "lunar-logic",
+    "name": "Lunar Logic",
+    "zhName": "朔望算局",
+    "cardTitle": "Lunar Logic",
+    "cardImage": "/cards/lunar-logic.webp",
+    "cardLine": "Break K12 math & physics locks with Renaissance card combos.",
+    "image": "https://brainrush.run/og/lunar-logic.png",
+    "genre": "Puzzle",
+    "seoTitle": "Lunar Logic · 朔望算局 — Hand-Painted Observatory Logic Card Roguelike",
+    "seoDescription": "Play Lunar Logic (朔望算局) free online: weave K12 parity, progressions, symmetry, and resonance into sunlit Renaissance card combos with zero quiz popups.",
+    "themeColor": "#161B28",
+    "icons": [
+      { "href": "/lunar-logic/favicon.svg", "type": "image/svg+xml" },
+      { "href": "/lunar-logic/favicon-32.png", "type": "image/png", "sizes": "32x32" },
+      { "href": "/lunar-logic/apple-touch-icon.png", "rel": "apple-touch-icon", "type": "image/png", "sizes": "180x180" }
+    ],
+    "mount": "iframe",
+    "workerBinding": "LUNAR_LOGIC"
   }
 ] as const satisfies readonly GameIdentityFacts[];
 
