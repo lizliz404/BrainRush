@@ -1,7 +1,7 @@
 {
   "name": "lunar-logic",
-  "builtAt": "2026-12-28T23:01:46.364Z",
-  "gitCommit": "fdd53e4",
+  "builtAt": "2026-12-28T23:38:44.084Z",
+  "gitCommit": "49cc75a",
   "packId": "observatory-core",
   "packVersion": "2.0.0",
   "simulation": {
@@ -9,8 +9,8 @@
     "packVersion": "2.0.0",
     "runs": 1000,
     "threads": 8,
-    "elapsedMs": 904,
-    "runsPerSec": 1106,
+    "elapsedMs": 913,
+    "runsPerSec": 1095,
     "winRate": 80.6,
     "wins": 806,
     "avgEncounter": 4,
