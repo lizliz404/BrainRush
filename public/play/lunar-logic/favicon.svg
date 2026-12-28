@@ -1,6 +1,21 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#161b28"/>
-  <circle cx="32" cy="32" r="22" fill="none" stroke="#e8b84b" stroke-width="2.5"/>
-  <path d="M36 16A16 16 0 1 0 46 42A13 13 0 1 1 36 16Z" fill="#ffe494"/>
-  <circle cx="43" cy="22" r="3" fill="#46a8e6"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <radialGradient id="bg" cx="35%" cy="28%" r="78%">
+      <stop offset="0%" stop-color="#1d294a"/>
+      <stop offset="100%" stop-color="#0b1020"/>
+    </radialGradient>
+    <linearGradient id="moon" x1="16" y1="12" x2="48" y2="52" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fff4c8"/>
+      <stop offset="48%" stop-color="#f5ce70"/>
+      <stop offset="100%" stop-color="#c9892b"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="8" y1="8" x2="56" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#f7da8a" stop-opacity="0.7"/>
+      <stop offset="100%" stop-color="#8c6223" stop-opacity="0.35"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="15" fill="url(#bg)"/>
+  <rect x="2.5" y="2.5" width="59" height="59" rx="12.5" stroke="url(#rim)" stroke-width="2"/>
+  <path d="M37.5 13.5C26.2 14.3 17.5 23.7 17.5 35.1C17.5 46.9 27.1 56.5 38.9 56.5C44.8 56.5 50.1 54.1 54 50.2C43.8 51.3 34.8 43.3 34.8 32.9C34.8 25.1 39.7 18.4 46.6 15.8C43.8 14.2 40.7 13.3 37.5 13.5Z" transform="translate(-4 -3)" fill="url(#moon)"/>
+  <path d="M44 17L46.4 22.6L52 25L46.4 27.4L44 33L41.6 27.4L36 25L41.6 22.6L44 17Z" fill="#fff8de"/>
 </svg>
