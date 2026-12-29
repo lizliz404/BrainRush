@@ -1156,24 +1156,24 @@ export const gameContent: Record<GameSlug, GameContent> = {
     ]
   },
   "pig-highway": {
-    "h1En": "Highway Pig: tumble off a livestock truck at 140 kg and sprint into oncoming traffic to shed weight and get faster",
-    "h1Zh": "掉猪高速路：140 公斤肥猪从运猪车跌落高速，逆向躲车一路掉秤到 52 公斤，越跑越快",
-    "summaryEn": "A 3D wet-asphalt motorway runner built in Three.js. Start as a lumbering 140 kg pig tumbling out of a livestock truck with a zero-cut 180° camera whip into oncoming headlights. Every meter dodged and every semi-truck belly-slide burns weight—exponentially sharpening steering, jump tiers, and speed across four randomized highway weather presets.",
-    "summaryZh": "一款纯浏览器 3D 湿滑高速跑酷：开局 140 kg 肥猪从运猪大货车尾门跌落、180° 环绕甩镜零切镜直面滚滚车流。每多跑一米、每次贴车擦身与钻半挂车底都在实时掉秤，体型肉眼变瘦，转向灵敏度、跳跃高度与冲刺速度呈指数级提升，并随机切换暴雨、黄昏、晴天与浓雾四种高速天气。",
-    "premiseEn": "Unlike agile arcade runners, you begin heavy, wide, and slow. Dodging oncoming sedans, hopping cones, and belly-sliding under towering semi-trailers melts kg off your pig in real time—transforming a drifting 140 kg boar into a razor-sharp 52 kg sprinter as highway traffic escalates to match.",
-    "premiseZh": "不同于开局就灵巧的传统跑酷，你一开始是沉重迟钝、惯性极大的 140 公斤大肥猪。在湿滑高速上躲避迎面车流、跳过雪糕筒、伏地钻过半挂车底会持续燃烧体重，把笨重肥猪一路练成 52 公斤闪电飞猪。",
+    "h1En": "Highway Pig: escape a packed livestock semi at 140 kg and run through real motorway traffic to 52 kg",
+    "h1Zh": "掉猪高速路：从满载活猪的半挂车摔落高速，逆穿真实车流一路掉秤到 52 公斤",
+    "summaryEn": "You fall out the back of a towering livestock semi packed with your herd at 140 kg. No fake roadblock spam—just real oncoming semis, vans, SUVs, and sedans. Splashing through storm puddles drags your speed; blazing sun burns weight 1.35× faster; dense fog pays 1.5× for close dodges. Toggle between gritty PBR and The Witness-inspired painterly comic graphics live.",
+    "summaryZh": "开局 140 公斤，你从挤满猪群的双层运猪半挂车尾门摔上湿滑高速。没有莫名其妙的高频路障，只有迎面扑来的真实半挂、厢货、SUV 与轿车。暴雨积水产生真实阻力减速与打滑，艳阳高温带来 1.35 倍暴汗燃脂，浓雾低能见度给 1.5 倍擦身加成。支持一键在写实 PBR 与《证人》式手绘漫画风之间实时切换。",
+    "premiseEn": "At 140 kg you drift wide, skid late, and barely clear a bumper. Every meter and under-semi slide burns weight off your body—tightening steering, lifting jump tiers, and cranking highway speed until you're threading tight truck gaps at 52 kg.",
+    "premiseZh": "140 公斤时你惯性巨大、转弯飘得厉害；每跑一米、每次伏地钻半挂车底都在实时掉秤，体型肉眼变瘦、转向回正变脆、车流节奏同步拉满，直到你化身 52 公斤飞猪穿针引线。",
     "mechanics": [
       {
-        "en": "Zero-Cut 180° Truck-Drop Intro: snap the tailgate latch, tumble onto the wet asphalt, and whip seamlessly into oncoming highway traffic.",
-        "zh": "地铁跑酷式零切镜 180° 掉猪开场：货车尾门崩开、肥猪跌落砸出水花，镜头绕猪回甩直面迎面车灯。"
+        "en": "Livestock Semi Escape: seven animated pigs ride inside the slatted semi-trailer; snap the latch on Start and you alone tumble onto the wet motorway.",
+        "zh": "满载半挂掉猪开场：栅栏半挂里挤满 7 头活猪，尾门崩开瞬间只有你摔上湿滑高速，其余 6 头探头看着大车远去。"
       },
       {
-        "en": "Exponential Weight-Physics Engine (140 kg → 52 kg): losing weight non-linearly tightens steering, unlocks higher jump tiers, shrinks belly-slide clearance, and ramps forward speed.",
-        "zh": "非线性指数体重物理引擎（140 kg → 52 kg）：掉秤让转向回正呈指数变快、解锁更高跳跃档位、缩小伏地钻车底高度并同步拉升车流节奏。"
+        "en": "Real Weather Physics: storm puddles drag your speed with hydroplane spray, sunny heat accelerates weight burn by 1.35×, and fog awards 1.5× close-call points.",
+        "zh": "真实天气物理：暴雨积水拖慢速度并扬起水雾，艳阳天高温触发 1.35 倍燃脂 buff，浓雾低能见度给 1.5 倍擦身奖励。"
       },
       {
-        "en": "Four Randomized Weather Presets: every run rolls Twilight, Storm, Sunny, or Fog with real-time planar road reflections and dynamic lighting.",
-        "zh": "四种随机天气（湿沥青黄昏、暴雨狂风、艳阳晴天、浓雾清晨）：实时平面倒影路面与动态氛围，每局都有意外惊喜。"
+        "en": "Live Dual Art Direction: swap instantly in Settings or with T between gritty wet-asphalt PBR and painterly comic visuals.",
+        "zh": "双画风实时切换：设置面板或 T 键一键在写实湿沥青 PBR 与《证人》手绘漫画风间无缝切换。"
       }
     ],
     "tips": [

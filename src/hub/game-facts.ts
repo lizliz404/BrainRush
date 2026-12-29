@@ -394,14 +394,16 @@ const gameFactList = [
     "zhName": "掉猪高速路",
     "cardTitle": "Highway Pig",
     "cardImage": "/cards/pig-highway.webp",
-    "cardLine": "Fall off the truck at 140 kg. Run against oncoming traffic to slim down and speed up.",
+    "cardLine": "Fall off a packed livestock semi at 140 kg. Run real motorway traffic and shed weight until you fly.",
     "image": "https://brainrush.run/og/pig-highway.png",
     "genre": "Arcade",
-    "seoTitle": "Highway Pig · 掉猪高速路 — 3D Wet-Asphalt Motorway Runner (Free Browser)",
-    "seoDescription": "Play Highway Pig (掉猪高速路) free in your browser: tumble off a truck at 140 kg, dodge oncoming traffic, lose weight to 52 kg, and get faster.",
+    "seoTitle": "Highway Pig · 掉猪高速路 — 140 kg Pig vs. Oncoming Motorway Traffic",
+    "seoDescription": "Tumble off a livestock semi at 140 kg and run real oncoming motorway traffic. Storm puddles drag you, sun burns weight 1.35× faster, and 52 kg flies.",
     "themeColor": "#0d1320",
     "icons": [
-      { "href": "/pig-highway/favicon.svg", "type": "image/svg+xml" }
+      { "href": "/pig-highway/favicon.svg", "type": "image/svg+xml" },
+      { "href": "/pig-highway/favicon-32.png", "type": "image/png", "sizes": "32x32" },
+      { "href": "/pig-highway/apple-touch-icon.png", "rel": "apple-touch-icon", "type": "image/png", "sizes": "180x180" }
     ],
     "mount": "iframe",
     "workerBinding": "PIG_HIGHWAY"
