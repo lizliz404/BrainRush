@@ -1154,5 +1154,63 @@ export const gameContent: Record<GameSlug, GameContent> = {
         "answerZh": "是的，《朔望算局》免费无广告、无需登录或下载，打开浏览器即玩，K12 图鉴熟练度保存在本地浏览器。"
       }
     ]
+  },
+  "pig-highway": {
+    "h1En": "Highway Pig: tumble off a livestock truck at 140 kg and sprint into oncoming traffic to shed weight and get faster",
+    "h1Zh": "掉猪高速路：140 公斤肥猪从运猪车跌落高速，逆向躲车一路掉秤到 52 公斤，越跑越快",
+    "summaryEn": "A 3D wet-asphalt motorway runner built in Three.js. Start as a lumbering 140 kg pig tumbling out of a livestock truck with a zero-cut 180° camera whip into oncoming headlights. Every meter dodged and every semi-truck belly-slide burns weight—exponentially sharpening steering, jump tiers, and speed across four randomized highway weather presets.",
+    "summaryZh": "一款纯浏览器 3D 湿滑高速跑酷：开局 140 kg 肥猪从运猪大货车尾门跌落、180° 环绕甩镜零切镜直面滚滚车流。每多跑一米、每次贴车擦身与钻半挂车底都在实时掉秤，体型肉眼变瘦，转向灵敏度、跳跃高度与冲刺速度呈指数级提升，并随机切换暴雨、黄昏、晴天与浓雾四种高速天气。",
+    "premiseEn": "Unlike agile arcade runners, you begin heavy, wide, and slow. Dodging oncoming sedans, hopping cones, and belly-sliding under towering semi-trailers melts kg off your pig in real time—transforming a drifting 140 kg boar into a razor-sharp 52 kg sprinter as highway traffic escalates to match.",
+    "premiseZh": "不同于开局就灵巧的传统跑酷，你一开始是沉重迟钝、惯性极大的 140 公斤大肥猪。在湿滑高速上躲避迎面车流、跳过雪糕筒、伏地钻过半挂车底会持续燃烧体重，把笨重肥猪一路练成 52 公斤闪电飞猪。",
+    "mechanics": [
+      {
+        "en": "Zero-Cut 180° Truck-Drop Intro: snap the tailgate latch, tumble onto the wet asphalt, and whip seamlessly into oncoming highway traffic.",
+        "zh": "地铁跑酷式零切镜 180° 掉猪开场：货车尾门崩开、肥猪跌落砸出水花，镜头绕猪回甩直面迎面车灯。"
+      },
+      {
+        "en": "Exponential Weight-Physics Engine (140 kg → 52 kg): losing weight non-linearly tightens steering, unlocks higher jump tiers, shrinks belly-slide clearance, and ramps forward speed.",
+        "zh": "非线性指数体重物理引擎（140 kg → 52 kg）：掉秤让转向回正呈指数变快、解锁更高跳跃档位、缩小伏地钻车底高度并同步拉升车流节奏。"
+      },
+      {
+        "en": "Four Randomized Weather Presets: every run rolls Twilight, Storm, Sunny, or Fog with real-time planar road reflections and dynamic lighting.",
+        "zh": "四种随机天气（湿沥青黄昏、暴雨狂风、艳阳晴天、浓雾清晨）：实时平面倒影路面与动态氛围，每局都有意外惊喜。"
+      }
+    ],
+    "tips": [
+      {
+        "en": "Duck (S / Down) under high semi-truck trailers for a massive under-slide weight-loss burst.",
+        "zh": "遇到高底盘半挂货车直接按 S / 下滑伏地钻车底，一次就能触发大幅掉秤加成。"
+      },
+      {
+        "en": "At 140 kg, steer early to compensate for heavy drift inertia; once below 90 kg you can snap lanes effortlessly.",
+        "zh": "140 公斤时转向惯性大要提前变道；掉到 90 公斤以下后手感会脱胎换骨。"
+      }
+    ],
+    "devNoteEn": "Highway Pig runs 100% client-side in WebGL2 / Three.js with a pure DOM-free exponential weight-physics simulation and zero backend or login requirements.",
+    "devNoteZh": "《掉猪高速路》100% 纯前端 WebGL2 / Three.js 运行，内置纯零 DOM 指数级体重物理引擎，零后端、免登录即开即玩。",
+    "controls": [
+      ["A / D or ← / → or Swipe", "Steer between highway lanes", "左右变道躲避迎面车流"],
+      ["Space / W / ↑ or Swipe Up", "Hop / Hurdle / Vault over low obstacles", "跳跃越过雪糕筒与低障碍"],
+      ["S / ↓ or Swipe Down", "Belly-slide under towering semi-truck trailers", "伏地滑铲钻过半挂货车底盘"],
+      ["V", "Toggle 3rd-person chase & 1st-person snout view", "一键切换第三人称与第一人称猪鼻视角"]
+    ],
+    "facts": [
+      ["Format", "3D endless motorway runner (WebGL2)", "3D 高速公路逆向躲车跑酷（WebGL2）"],
+      ["Core Loop", "140 kg → 52 kg exponential weight-loss speed curve", "140 kg → 52 kg 指数级掉秤加速循环"],
+      ["Weather", "4 randomized presets (Twilight, Storm, Sunny, Fog)", "4 套随机写实天气（黄昏/暴雨/晴天/浓雾）"],
+      ["Persistence", "Zero-login localStorage best distance & lightest kg", "免登录本地记录最佳里程与最轻体重"]
+    ],
+    "faq": [
+      {
+        "question": "How does losing weight change gameplay in Highway Pig?",
+        "answerEn": "Weight directly drives a non-linear physics engine: as you drop from 140 kg toward 52 kg, steering inertia shrinks exponentially, jump height unlocks higher tiers, your hitbox slims down, and top speed climbs.",
+        "answerZh": "体重直接驱动非线性物理引擎：从 140 kg 减到 52 kg 过程中，转向惯性呈指数减小、跳跃高度解锁更高档位、碰撞包络变瘦且冲刺速度不断飙升。"
+      },
+      {
+        "question": "Is Highway Pig free to play in the browser?",
+        "answerEn": "Yes. It runs completely in your desktop or mobile browser with zero download or account required.",
+        "answerZh": "完全免费，桌面和手机浏览器打开即玩，无需下载或注册。"
+      }
+    ]
   }
 };

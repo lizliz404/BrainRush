@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <title>HIGHWAY PIG — Drop, Run, Lose Weight</title>
+    <meta name="description" content="Fall off a livestock truck onto a rain-slicked twilight highway at 140 kg. Dodge oncoming semis, burn weight every meter, and morph from chubby pig to shredded sprinter." />
+    <meta property="og:title" content="HIGHWAY PIG" />
+    <meta property="og:description" content="140 kg chubby pig falls off a livestock truck. Every meter burns weight. The slimmer you get, the faster you run." />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="./og.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="HIGHWAY PIG" />
+    <meta name="twitter:description" content="Fall off the truck at 140 kg. Run to get shredded." />
+    <meta name="twitter:image" content="./og.png" />
+    <style>:root{--ink:#f7f4ec;--ink-dim:#f7f4ecb8;--amber:#ffb742;--pink:#ff8fb4;--green:#007d52;--panel:#0c1016b8;--border:#ffffff29}*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;margin:0;padding:0}html,body{width:100%;height:100%;color:var(--ink);touch-action:none;background:#0b1018;font-family:Inter,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Helvetica Neue,Arial,sans-serif;overflow:hidden}#app{position:fixed;inset:0;overflow:hidden}canvas{width:100%;height:100%;display:block}#title-overlay{pointer-events:none;flex-direction:column;justify-content:flex-end;align-items:center;gap:12px;padding-bottom:max(4.5vh,30px);transition:opacity .35s,transform .35s;display:flex;position:fixed;inset:0}#title-overlay.hidden{opacity:0;pointer-events:none;transform:translateY(18px)}.start-btn{pointer-events:auto;cursor:pointer;color:#fffef7;letter-spacing:.14em;text-transform:uppercase;background:linear-gradient(#106c44eb,#0a4a2ef2);border:2px solid #fff0c8e6;border-radius:10px;padding:14px 36px;font-size:clamp(16px,2.1vw,22px);font-weight:900;transition:transform .14s,filter .14s,box-shadow .14s;box-shadow:0 10px 36px #0000008c,0 0 28px #28d28240,inset 0 1px #ffffff59}.start-btn:hover{filter:brightness(1.08);transform:translateY(-2px)scale(1.03);box-shadow:0 14px 40px #000000a6,0 0 38px #ffbe5a59}.start-btn:active{transform:translateY(1px)scale(.98)}.key-hint{letter-spacing:.1em;text-transform:uppercase;color:#fff5e1cc;text-shadow:0 2px 8px #000000e6;font-size:12px;font-weight:600}#hud{top:max(16px, env(safe-area-inset-top));pointer-events:none;opacity:0;justify-content:center;align-items:flex-start;transition:opacity .35s,transform .35s;display:flex;position:fixed;left:0;right:0;transform:translateY(-10px)}#hud.visible{opacity:1;transform:translateY(0)}.hud-strip{-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);background:#0a0e148f;border:1px solid #ffffff24;border-radius:999px;align-items:center;gap:clamp(18px,3vw,34px);padding:9px 24px;display:flex;box-shadow:0 8px 28px #0000006b}.hud-stat{flex-direction:column;align-items:center;min-width:70px;display:flex}.hud-label{letter-spacing:.16em;color:var(--ink-dim);text-transform:uppercase;font-size:10px;font-weight:700;line-height:1.1}.hud-val{font-variant-numeric:tabular-nums;letter-spacing:.01em;text-shadow:0 2px 10px #000000a6;font-size:clamp(20px,2.6vw,28px);font-weight:900;line-height:1.1}#hud-weight{color:var(--pink);transition:color .3s}#hud-weight.lean{color:#7dffb3}#hud-close{color:var(--amber)}.hud-weight-bar{background:#ffffff29;border-radius:999px;width:68px;height:4px;margin-top:3px;overflow:hidden}.hud-weight-fill{transform-origin:0;background:linear-gradient(90deg,#6df7ad,#ff8fb4);width:100%;height:100%;transition:transform .1s linear}#callout{letter-spacing:.06em;color:#ffd369;text-shadow:0 3px #783000e6,0 0 26px #ffaf2dcc;pointer-events:none;opacity:0;white-space:nowrap;font-size:clamp(22px,3.6vw,38px);font-style:italic;font-weight:900;transition:opacity .14s,transform .18s cubic-bezier(.2,1.35,.35,1);position:fixed;top:22%;left:50%;transform:translate(-50%,-50%)scale(.85)}#callout.show{opacity:1;transform:translate(-50%,-50%)scale(1.06)}#corner-controls{bottom:max(16px, env(safe-area-inset-bottom));right:max(16px, env(safe-area-inset-right));z-index:20;gap:8px;display:flex;position:fixed}.icon-btn{cursor:pointer;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#fff8e8e0;letter-spacing:.08em;text-transform:uppercase;background:#0c10168f;border:1px solid #ffffff2e;border-radius:8px;padding:8px 12px;font-size:11px;font-weight:800;transition:background .15s,transform .12s}.icon-btn:hover{background:#1c2430d1;transform:translateY(-1px)}#tier-badge{top:max(18px, env(safe-area-inset-top));left:max(18px, env(safe-area-inset-left));letter-spacing:.14em;text-transform:uppercase;color:var(--ink-dim);pointer-events:none;opacity:0;background:#0c101673;border:1px solid #ffffff24;border-radius:6px;padding:5px 10px;font-size:10px;font-weight:800;transition:opacity .3s;position:fixed}#tier-badge.visible{opacity:1}#gameover{-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);opacity:0;pointer-events:none;z-index:30;background:radial-gradient(circle,#0a0c1240,#080a0eb8);justify-content:center;align-items:center;transition:opacity .3s;display:flex;position:fixed;inset:0}#gameover.visible{opacity:1;pointer-events:auto}.go-card{text-align:center;background:linear-gradient(#0e3e2af0,#0b1816f5);border:2.5px solid #f5f5e8e0;border-radius:14px;width:min(92vw,430px);padding:26px 26px 22px;box-shadow:0 24px 70px #000000b8,0 0 0 4px #0a0e148c}.go-tag{letter-spacing:.18em;color:#161616;background:#ffb742;border-radius:4px;margin-bottom:10px;padding:3px 10px;font-size:11px;font-weight:900;display:inline-block}.go-title{letter-spacing:.04em;text-shadow:0 3px 14px #0000008c;margin-bottom:18px;font-size:clamp(28px,5vw,38px);font-weight:900;line-height:1.05}.go-grid{grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:20px;display:grid}.go-cell{background:#00000047;border:1px solid #ffffff1f;border-radius:9px;padding:10px 8px}.go-cell-label{letter-spacing:.14em;text-transform:uppercase;color:var(--ink-dim);font-size:10px;font-weight:700}.go-cell-val{font-variant-numeric:tabular-nums;margin-top:2px;font-size:22px;font-weight:900}.go-cell-val.pink{color:var(--pink)}.go-cell-val.amber{color:var(--amber)}.go-cell-val.mint{color:#7dffb3}.go-sub{color:#fff5e1b8;letter-spacing:.08em;text-transform:uppercase;margin-top:10px;font-size:11px}#flash{pointer-events:none;opacity:0;z-index:15;background:radial-gradient(circle at 50% 60%,#ffe8c673,#ff6e502e);transition:opacity .28s;position:fixed;inset:0}</style>
+    <script type="module" crossorigin src="./assets/index-DbfSqVC9.js"></script>
+  </head>
+  <body>
+    <div id="app"></div>
+
+    <div id="tier-badge">140 KG · HEAVY</div>
+
+    <div id="hud">
+      <div class="hud-strip">
+        <div class="hud-stat">
+          <span class="hud-label">Meters</span>
+          <span class="hud-val" id="hud-meters">0</span>
+        </div>
+        <div class="hud-stat">
+          <span class="hud-label">Weight</span>
+          <span class="hud-val" id="hud-weight">140 kg</span>
+          <div class="hud-weight-bar"><div class="hud-weight-fill" id="hud-weight-fill"></div></div>
+        </div>
+        <div class="hud-stat">
+          <span class="hud-label">Close</span>
+          <span class="hud-val" id="hud-close">0</span>
+        </div>
+      </div>
+    </div>
+
+    <div id="callout">CLOSE +5</div>
+    <div id="flash"></div>
+
+    <div id="title-overlay">
+      <button class="start-btn" id="btn-start" type="button">DROP &amp; RUN</button>
+      <div class="key-hint">A/D Lanes · Space/↑ Hop · S Belly-Slide · W Weather · V Cam</div>
+    </div>
+
+    <div id="gameover">
+      <div class="go-card">
+        <div class="go-tag" id="go-tag">BACK ON THE TRUCK</div>
+        <div class="go-title" id="go-title">140 KG → 96 KG</div>
+        <div class="go-grid">
+          <div class="go-cell">
+            <div class="go-cell-label">Distance</div>
+            <div class="go-cell-val" id="go-meters">0 m</div>
+          </div>
+          <div class="go-cell">
+            <div class="go-cell-label">Weight Lost</div>
+            <div class="go-cell-val mint" id="go-lost">-0 kg</div>
+          </div>
+          <div class="go-cell">
+            <div class="go-cell-label">Best Run</div>
+            <div class="go-cell-val amber" id="go-best">0 m</div>
+          </div>
+          <div class="go-cell">
+            <div class="go-cell-label">Lightest Ever</div>
+            <div class="go-cell-val pink" id="go-lightest">140 kg</div>
+          </div>
+        </div>
+        <button class="start-btn" id="btn-retry" type="button" style="width:100%;">DROP AGAIN</button>
+        <div class="go-sub">Space / Enter to restart · V to toggle snout cam</div>
+      </div>
+    </div>
+
+    <div id="corner-controls">
+      <button class="icon-btn" id="btn-weather" type="button" title="Cycle weather (W)">WX: TWILIGHT</button>
+      <button class="icon-btn" id="btn-cam" type="button" title="Toggle camera (V)">CAM: 3P</button>
+      <button class="icon-btn" id="btn-mute" type="button" title="Toggle audio (M)">SFX: ON</button>
+    </div>
+
+  </body>
+</html>

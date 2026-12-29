@@ -387,6 +387,24 @@ const gameFactList = [
     ],
     "mount": "iframe",
     "workerBinding": "LUNAR_LOGIC"
+  },
+  {
+    "slug": "pig-highway",
+    "name": "Highway Pig",
+    "zhName": "掉猪高速路",
+    "cardTitle": "Highway Pig",
+    "cardImage": "/cards/pig-highway.webp",
+    "cardLine": "Fall off the truck at 140 kg. Run against oncoming traffic to slim down and speed up.",
+    "image": "https://brainrush.run/og/pig-highway.png",
+    "genre": "Arcade",
+    "seoTitle": "Highway Pig · 掉猪高速路 — 3D Wet-Asphalt Motorway Runner (Free Browser)",
+    "seoDescription": "Play Highway Pig (掉猪高速路) free in your browser: tumble off a truck at 140 kg, dodge oncoming traffic, lose weight to 52 kg, and get faster.",
+    "themeColor": "#0d1320",
+    "icons": [
+      { "href": "/pig-highway/favicon.svg", "type": "image/svg+xml" }
+    ],
+    "mount": "iframe",
+    "workerBinding": "PIG_HIGHWAY"
   }
 ] as const satisfies readonly GameIdentityFacts[];
 
