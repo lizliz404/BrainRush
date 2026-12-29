@@ -3,81 +3,129 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-    <title>HIGHWAY PIG — Drop, Run, Lose Weight</title>
-    <meta name="description" content="Fall off a livestock truck onto a rain-slicked twilight highway at 140 kg. Dodge oncoming semis, burn weight every meter, and morph from chubby pig to shredded sprinter." />
-    <meta property="og:title" content="HIGHWAY PIG" />
-    <meta property="og:description" content="140 kg chubby pig falls off a livestock truck. Every meter burns weight. The slimmer you get, the faster you run." />
+    <meta name="theme-color" content="#0b1018" />
+    <title>HIGHWAY PIG — Free-Roam Motorway Runner</title>
+    <meta name="description" content="Fall off a livestock truck at 140 kg. Steer continuously across the wet motorway, slide between semi wheels, vault cars, and morph into a 52 kg sprinter." />
+    <meta name="robots" content="index,follow,max-image-preview:large" />
+    <link rel="canonical" href="https://brainrush.run/pig-highway/" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+    <meta property="og:title" content="HIGHWAY PIG — 140 kg → 52 kg" />
+    <meta property="og:description" content="Fall off a livestock truck at 140 kg. Free-roam into oncoming motorway traffic. Burn weight every meter." />
     <meta property="og:type" content="website" />
-    <meta property="og:image" content="./og.png" />
+    <meta property="og:url" content="https://brainrush.run/pig-highway/" />
+    <meta property="og:image" content="https://brainrush.run/pig-highway/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Chubby pink pig running wrong-way down a rain-slicked highway facing oncoming semi headlights" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="HIGHWAY PIG" />
-    <meta name="twitter:description" content="Fall off the truck at 140 kg. Run to get shredded." />
-    <meta name="twitter:image" content="./og.png" />
-    <style>:root{--ink:#f7f4ec;--ink-dim:#f7f4ecb8;--amber:#ffb742;--pink:#ff8fb4;--green:#007d52;--panel:#0c1016b8;--border:#ffffff29}*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;margin:0;padding:0}html,body{width:100%;height:100%;color:var(--ink);touch-action:none;background:#0b1018;font-family:Inter,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Helvetica Neue,Arial,sans-serif;overflow:hidden}#app{position:fixed;inset:0;overflow:hidden}canvas{width:100%;height:100%;display:block}#title-overlay{pointer-events:none;flex-direction:column;justify-content:flex-end;align-items:center;gap:12px;padding-bottom:max(4.5vh,30px);transition:opacity .35s,transform .35s;display:flex;position:fixed;inset:0}#title-overlay.hidden{opacity:0;pointer-events:none;transform:translateY(18px)}.start-btn{pointer-events:auto;cursor:pointer;color:#fffef7;letter-spacing:.14em;text-transform:uppercase;background:linear-gradient(#106c44eb,#0a4a2ef2);border:2px solid #fff0c8e6;border-radius:10px;padding:14px 36px;font-size:clamp(16px,2.1vw,22px);font-weight:900;transition:transform .14s,filter .14s,box-shadow .14s;box-shadow:0 10px 36px #0000008c,0 0 28px #28d28240,inset 0 1px #ffffff59}.start-btn:hover{filter:brightness(1.08);transform:translateY(-2px)scale(1.03);box-shadow:0 14px 40px #000000a6,0 0 38px #ffbe5a59}.start-btn:active{transform:translateY(1px)scale(.98)}.key-hint{letter-spacing:.1em;text-transform:uppercase;color:#fff5e1cc;text-shadow:0 2px 8px #000000e6;font-size:12px;font-weight:600}#hud{top:max(16px, env(safe-area-inset-top));pointer-events:none;opacity:0;justify-content:center;align-items:flex-start;transition:opacity .35s,transform .35s;display:flex;position:fixed;left:0;right:0;transform:translateY(-10px)}#hud.visible{opacity:1;transform:translateY(0)}.hud-strip{-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);background:#0a0e148f;border:1px solid #ffffff24;border-radius:999px;align-items:center;gap:clamp(18px,3vw,34px);padding:9px 24px;display:flex;box-shadow:0 8px 28px #0000006b}.hud-stat{flex-direction:column;align-items:center;min-width:70px;display:flex}.hud-label{letter-spacing:.16em;color:var(--ink-dim);text-transform:uppercase;font-size:10px;font-weight:700;line-height:1.1}.hud-val{font-variant-numeric:tabular-nums;letter-spacing:.01em;text-shadow:0 2px 10px #000000a6;font-size:clamp(20px,2.6vw,28px);font-weight:900;line-height:1.1}#hud-weight{color:var(--pink);transition:color .3s}#hud-weight.lean{color:#7dffb3}#hud-close{color:var(--amber)}.hud-weight-bar{background:#ffffff29;border-radius:999px;width:68px;height:4px;margin-top:3px;overflow:hidden}.hud-weight-fill{transform-origin:0;background:linear-gradient(90deg,#6df7ad,#ff8fb4);width:100%;height:100%;transition:transform .1s linear}#callout{letter-spacing:.06em;color:#ffd369;text-shadow:0 3px #783000e6,0 0 26px #ffaf2dcc;pointer-events:none;opacity:0;white-space:nowrap;font-size:clamp(22px,3.6vw,38px);font-style:italic;font-weight:900;transition:opacity .14s,transform .18s cubic-bezier(.2,1.35,.35,1);position:fixed;top:22%;left:50%;transform:translate(-50%,-50%)scale(.85)}#callout.show{opacity:1;transform:translate(-50%,-50%)scale(1.06)}#corner-controls{bottom:max(16px, env(safe-area-inset-bottom));right:max(16px, env(safe-area-inset-right));z-index:20;gap:8px;display:flex;position:fixed}.icon-btn{cursor:pointer;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#fff8e8e0;letter-spacing:.08em;text-transform:uppercase;background:#0c10168f;border:1px solid #ffffff2e;border-radius:8px;padding:8px 12px;font-size:11px;font-weight:800;transition:background .15s,transform .12s}.icon-btn:hover{background:#1c2430d1;transform:translateY(-1px)}#tier-badge{top:max(18px, env(safe-area-inset-top));left:max(18px, env(safe-area-inset-left));letter-spacing:.14em;text-transform:uppercase;color:var(--ink-dim);pointer-events:none;opacity:0;background:#0c101673;border:1px solid #ffffff24;border-radius:6px;padding:5px 10px;font-size:10px;font-weight:800;transition:opacity .3s;position:fixed}#tier-badge.visible{opacity:1}#gameover{-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);opacity:0;pointer-events:none;z-index:30;background:radial-gradient(circle,#0a0c1240,#080a0eb8);justify-content:center;align-items:center;transition:opacity .3s;display:flex;position:fixed;inset:0}#gameover.visible{opacity:1;pointer-events:auto}.go-card{text-align:center;background:linear-gradient(#0e3e2af0,#0b1816f5);border:2.5px solid #f5f5e8e0;border-radius:14px;width:min(92vw,430px);padding:26px 26px 22px;box-shadow:0 24px 70px #000000b8,0 0 0 4px #0a0e148c}.go-tag{letter-spacing:.18em;color:#161616;background:#ffb742;border-radius:4px;margin-bottom:10px;padding:3px 10px;font-size:11px;font-weight:900;display:inline-block}.go-title{letter-spacing:.04em;text-shadow:0 3px 14px #0000008c;margin-bottom:18px;font-size:clamp(28px,5vw,38px);font-weight:900;line-height:1.05}.go-grid{grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:20px;display:grid}.go-cell{background:#00000047;border:1px solid #ffffff1f;border-radius:9px;padding:10px 8px}.go-cell-label{letter-spacing:.14em;text-transform:uppercase;color:var(--ink-dim);font-size:10px;font-weight:700}.go-cell-val{font-variant-numeric:tabular-nums;margin-top:2px;font-size:22px;font-weight:900}.go-cell-val.pink{color:var(--pink)}.go-cell-val.amber{color:var(--amber)}.go-cell-val.mint{color:#7dffb3}.go-sub{color:#fff5e1b8;letter-spacing:.08em;text-transform:uppercase;margin-top:10px;font-size:11px}#flash{pointer-events:none;opacity:0;z-index:15;background:radial-gradient(circle at 50% 60%,#ffe8c673,#ff6e502e);transition:opacity .28s;position:fixed;inset:0}</style>
-    <script type="module" crossorigin src="./assets/index-DbfSqVC9.js"></script>
+    <meta name="twitter:title" content="HIGHWAY PIG — Drop &amp; Run" />
+    <meta name="twitter:description" content="Fall off the livestock truck at 140 kg. Run to get shredded." />
+    <meta name="twitter:image" content="https://brainrush.run/pig-highway/og.png" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": ["VideoGame", "WebApplication"],
+        "name": "HIGHWAY PIG",
+        "alternateName": "掉猪高速路",
+        "url": "https://brainrush.run/pig-highway/",
+        "image": "https://brainrush.run/pig-highway/og.png",
+        "description": "Zero-asset 3D WebGL2 continuous free-roam motorway runner where a 140 kg pig falls off a livestock truck and burns weight every meter down to 52 kg.",
+        "genre": ["Endless runner", "Arcade"],
+        "applicationCategory": "GameApplication",
+        "operatingSystem": "Any",
+        "browserRequirements": "Requires WebGL 2",
+        "gamePlatform": ["Web browser", "Mobile browser"],
+        "playMode": "SinglePlayer",
+        "inLanguage": "en",
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+      }
+    </script>
+    <style>:root{--sign-green:#095436;--sign-green-dark:#063d27;--sign-border:#eceae0;--sign-yellow:#eab127;--ink:#f4f3eb;--ink-dim:#f4f3ebc7;--mint:#7dffb3;--pink:#ffa2be;--edge-shadow:-2px -2px 0 #090b0f, 2px -2px 0 #090b0f, -2px 2px 0 #090b0f, 2px 2px 0 #090b0f, 0px 4px 12px #000000d9;--edge-sm:-1.5px -1.5px 0 #090b0f, 1.5px -1.5px 0 #090b0f, -1.5px 1.5px 0 #090b0f, 1.5px 1.5px 0 #090b0f, 0px 2px 6px #000000d9}*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;margin:0;padding:0}html,body{width:100%;height:100%;color:var(--ink);touch-action:none;background:#0a0e15;font-family:Inter,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Helvetica Neue,Arial,sans-serif;overflow:hidden}#app{position:fixed;inset:0;overflow:hidden}canvas{width:100%;height:100%;display:block}.sr-only{clip:rect(0,0,0,0);white-space:nowrap;width:1px;height:1px;position:absolute;overflow:hidden}.plate-btn{pointer-events:auto;cursor:pointer;border:3px solid var(--sign-border);background:var(--sign-green);color:var(--ink);letter-spacing:.14em;text-transform:uppercase;border-radius:6px;min-height:52px;padding:13px 34px;font-size:clamp(16px,2vw,21px);font-weight:900;transition:transform .1s,background .12s;box-shadow:0 6px #0000008c,0 12px 28px #0000008c}.plate-btn:hover{background:#0c6642;transform:translateY(-2px)}.plate-btn:active{transform:translateY(3px);box-shadow:0 2px #0009}.plate-btn-alt{pointer-events:auto;cursor:pointer;background:var(--sign-yellow);color:#141210;letter-spacing:.12em;text-transform:uppercase;border:2.5px solid #161512;border-radius:5px;min-height:48px;padding:10px 18px;font-size:13px;font-weight:900;transition:transform .1s,filter .12s;box-shadow:0 4px #0000008c}.plate-btn-alt:hover{filter:brightness(1.06);transform:translateY(-1px)}.plate-btn-alt:active{transform:translateY(2px)}.plate-btn-dark{pointer-events:auto;cursor:pointer;border:2.5px solid var(--sign-border);color:var(--ink);letter-spacing:.12em;text-transform:uppercase;background:#171d24;border-radius:5px;min-height:48px;padding:10px 18px;font-size:13px;font-weight:900;transition:transform .1s,background .12s;box-shadow:0 4px #0000008c}.plate-btn-dark:hover{background:#232c36}.bare-btn{cursor:pointer;color:#f4f3ebe0;letter-spacing:.11em;text-transform:uppercase;text-shadow:var(--edge-sm);background:0 0;border:none;min-width:48px;min-height:48px;padding:0 10px;font-size:12px;font-weight:900;transition:color .12s,transform .1s}.bare-btn:hover{color:var(--sign-yellow);transform:translateY(-1px)}#title-overlay{pointer-events:none;padding:0 16px max(78px, calc(env(safe-area-inset-bottom) + 68px));z-index:12;flex-direction:column;justify-content:flex-end;align-items:center;gap:10px;transition:opacity .28s,transform .28s;display:flex;position:fixed;inset:0}#title-overlay.hidden{opacity:0;pointer-events:none;transform:translateY(14px)}#title-overlay.hidden .plate-btn{pointer-events:none}.key-hint{letter-spacing:.09em;text-transform:uppercase;color:var(--ink);text-shadow:var(--edge-sm);text-align:center;max-width:min(92vw,620px);font-size:11px;font-weight:800;line-height:1.35}#hud{top:max(12px, env(safe-area-inset-top));pointer-events:none;opacity:0;z-index:15;flex-direction:column;align-items:center;transition:opacity .28s;display:flex;position:fixed;left:50%;transform:translate(-50%)}#hud.visible{opacity:1}#hud-meters{font-variant-numeric:tabular-nums;letter-spacing:.02em;color:var(--ink);text-shadow:var(--edge-shadow);font-size:clamp(34px,5vw,52px);font-weight:900;line-height:.96}.hud-subline{font-variant-numeric:tabular-nums;letter-spacing:.1em;text-transform:uppercase;text-shadow:var(--edge-sm);align-items:center;gap:12px;margin-top:2px;font-size:clamp(12px,1.5vw,15px);font-weight:900;display:flex}#hud-weight{color:var(--pink)}#hud-weight.lean{color:var(--mint)}#hud-close{color:var(--sign-yellow)}#tier-badge{color:#f4f3ebd1;letter-spacing:.12em;text-shadow:var(--edge-sm);margin-top:1px;font-size:11px}#btn-pause{top:max(8px, env(safe-area-inset-top));right:max(10px, env(safe-area-inset-right));cursor:pointer;color:#f4f3ebd1;letter-spacing:.12em;text-shadow:var(--edge-sm);z-index:25;background:0 0;border:none;justify-content:center;align-items:center;min-width:48px;min-height:48px;font-size:20px;font-weight:900;display:none;position:fixed}#btn-pause.visible{display:inline-flex}#callout{letter-spacing:.08em;text-transform:uppercase;color:var(--sign-yellow);text-shadow:var(--edge-shadow);pointer-events:none;opacity:0;white-space:nowrap;z-index:16;font-size:clamp(20px,3.8vw,34px);font-weight:900;transition:opacity .12s,transform .15s ease-out;position:fixed;top:27%;left:50%;transform:translate(-50%,-50%)scale(.9)}#callout.show{opacity:1;transform:translate(-50%,-50%)scale(1.02)}#corner-controls{bottom:max(10px, env(safe-area-inset-bottom));right:max(10px, env(safe-area-inset-right));z-index:40;gap:2px;display:flex;position:fixed}body.state-playing #btn-weather{display:none}@media (max-width:779px){body.state-playing #corner-controls,body.state-intro #corner-controls{display:none}}#pause-overlay,#gameover{opacity:0;pointer-events:none;z-index:30;background:#06090e8f;justify-content:center;align-items:center;padding:16px;transition:opacity .2s;display:flex;position:fixed;inset:0}#pause-overlay{z-index:35}#pause-overlay.visible,#gameover.visible{opacity:1;pointer-events:auto}.sign-sheet{background:var(--sign-green);border:4px solid var(--sign-border);text-align:center;border-radius:8px;width:min(92vw,420px);padding:24px 22px 20px;box-shadow:0 10px #00000085,0 24px 60px #000000b8}.sign-tag{background:var(--sign-yellow);color:#141210;letter-spacing:.16em;border-radius:3px;margin-bottom:10px;padding:4px 10px;font-size:11px;font-weight:900;display:inline-block}.sign-headline{letter-spacing:.04em;text-shadow:0 2px #00000080;margin-bottom:16px;font-size:clamp(28px,5.2vw,38px);font-weight:900;line-height:1.05}.sign-grid{grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:16px;display:grid}.sign-cell{background:var(--sign-green-dark);border:1.5px solid #eceae059;border-radius:4px;padding:9px 6px}.sign-cell-label{letter-spacing:.14em;color:var(--ink-dim);text-transform:uppercase;font-size:10px;font-weight:800}.sign-cell-val{font-variant-numeric:tabular-nums;margin-top:2px;font-size:21px;font-weight:900}.sign-cell-val.mint{color:var(--mint)}.sign-cell-val.amber{color:var(--sign-yellow)}.sign-cell-val.pink{color:var(--pink)}.sign-actions{flex-direction:column;gap:9px;display:flex}.sign-row{gap:9px;display:flex}.sign-row>button{flex:1}.pause-toggles{flex-wrap:wrap;justify-content:center;gap:6px;margin-bottom:14px;display:flex}.sign-sub{letter-spacing:.09em;text-transform:uppercase;color:#f4f3ebc7;margin-top:10px;font-size:10px;font-weight:800}#flash{pointer-events:none;opacity:0;z-index:14;background:radial-gradient(circle at 50% 60%,#ffe8c661,#ff6e5024);transition:opacity .22s;position:fixed;inset:0}</style>
+    <script type="module" crossorigin src="./assets/index-oUCKTCOF.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/three-DIOk1gpd.js">
   </head>
-  <body>
+  <body class="state-title">
+    <h1 class="sr-only">HIGHWAY PIG — Continuous Free-Roam 3D Motorway Runner (140 kg to 52 kg)</h1>
     <div id="app"></div>
 
-    <div id="tier-badge">140 KG · HEAVY</div>
-
+    <!-- Pure bare road-sign typography directly over sky (NO box, NO blur!) -->
     <div id="hud">
-      <div class="hud-strip">
-        <div class="hud-stat">
-          <span class="hud-label">Meters</span>
-          <span class="hud-val" id="hud-meters">0</span>
-        </div>
-        <div class="hud-stat">
-          <span class="hud-label">Weight</span>
-          <span class="hud-val" id="hud-weight">140 kg</span>
-          <div class="hud-weight-bar"><div class="hud-weight-fill" id="hud-weight-fill"></div></div>
-        </div>
-        <div class="hud-stat">
-          <span class="hud-label">Close</span>
-          <span class="hud-val" id="hud-close">0</span>
-        </div>
+      <div id="hud-meters">0 m</div>
+      <div class="hud-subline">
+        <span id="hud-weight">140 KG</span>
+        <span id="hud-close">CLOSE 0</span>
       </div>
+      <div id="tier-badge">HEAVY BOAR · HOP</div>
     </div>
 
+    <button id="btn-pause" type="button" aria-label="Pause game">II</button>
     <div id="callout">CLOSE +5</div>
     <div id="flash"></div>
 
     <div id="title-overlay">
-      <button class="start-btn" id="btn-start" type="button">DROP &amp; RUN</button>
-      <div class="key-hint">A/D Lanes · Space/↑ Hop · S Belly-Slide · W Weather · V Cam</div>
+      <button class="plate-btn" id="btn-start" type="button">DROP &amp; RUN</button>
+      <div class="key-hint" id="title-hint">Hold A/D Steer · Space/↑ Hop · S Slide · W Weather · V Cam</div>
+    </div>
+
+    <div id="pause-overlay">
+      <div class="sign-sheet">
+        <div class="sign-tag">PAUSED</div>
+        <div class="sign-headline" id="pause-stats">0 m · 140 KG</div>
+        <div class="pause-toggles">
+          <button class="plate-btn-dark" id="p-wx" type="button">WX: TWILIGHT</button>
+          <button class="plate-btn-dark" id="p-cam" type="button">CAM: 3P</button>
+          <button class="plate-btn-dark" id="p-sfx" type="button">SFX: ON</button>
+        </div>
+        <div class="sign-actions">
+          <button class="plate-btn" id="btn-resume" type="button" style="width:100%;">RESUME</button>
+          <div class="sign-row">
+            <button class="plate-btn-dark" id="btn-pause-restart" type="button">RESTART</button>
+            <button class="plate-btn-dark" id="btn-pause-title" type="button">TITLE</button>
+          </div>
+        </div>
+      </div>
     </div>
 
     <div id="gameover">
-      <div class="go-card">
-        <div class="go-tag" id="go-tag">BACK ON THE TRUCK</div>
-        <div class="go-title" id="go-title">140 KG → 96 KG</div>
-        <div class="go-grid">
-          <div class="go-cell">
-            <div class="go-cell-label">Distance</div>
-            <div class="go-cell-val" id="go-meters">0 m</div>
+      <div class="sign-sheet">
+        <div class="sign-tag" id="go-tag">BACK ON THE TRUCK</div>
+        <div class="sign-headline" id="go-title">140 KG → 96 KG</div>
+        <div class="sign-grid">
+          <div class="sign-cell">
+            <div class="sign-cell-label">Distance</div>
+            <div class="sign-cell-val" id="go-meters">0 m</div>
           </div>
-          <div class="go-cell">
-            <div class="go-cell-label">Weight Lost</div>
-            <div class="go-cell-val mint" id="go-lost">-0 kg</div>
+          <div class="sign-cell">
+            <div class="sign-cell-label">Weight Lost</div>
+            <div class="sign-cell-val mint" id="go-lost">-0 kg</div>
           </div>
-          <div class="go-cell">
-            <div class="go-cell-label">Best Run</div>
-            <div class="go-cell-val amber" id="go-best">0 m</div>
+          <div class="sign-cell">
+            <div class="sign-cell-label">Best Run</div>
+            <div class="sign-cell-val amber" id="go-best">0 m</div>
           </div>
-          <div class="go-cell">
-            <div class="go-cell-label">Lightest Ever</div>
-            <div class="go-cell-val pink" id="go-lightest">140 kg</div>
+          <div class="sign-cell">
+            <div class="sign-cell-label">Lightest Ever</div>
+            <div class="sign-cell-val pink" id="go-lightest">140 kg</div>
           </div>
         </div>
-        <button class="start-btn" id="btn-retry" type="button" style="width:100%;">DROP AGAIN</button>
-        <div class="go-sub">Space / Enter to restart · V to toggle snout cam</div>
+        <div class="sign-actions">
+          <button class="plate-btn" id="btn-retry" type="button" style="width:100%;">DROP AGAIN</button>
+          <div class="sign-row">
+            <button class="plate-btn-alt" id="btn-share" type="button">SHARE ON X</button>
+            <button class="plate-btn-dark" id="btn-go-title" type="button">TITLE</button>
+          </div>
+        </div>
+        <div class="sign-sub" id="go-sub">Space / Enter to restart · W weather · V snout cam</div>
       </div>
     </div>
 
     <div id="corner-controls">
-      <button class="icon-btn" id="btn-weather" type="button" title="Cycle weather (W)">WX: TWILIGHT</button>
-      <button class="icon-btn" id="btn-cam" type="button" title="Toggle camera (V)">CAM: 3P</button>
-      <button class="icon-btn" id="btn-mute" type="button" title="Toggle audio (M)">SFX: ON</button>
+      <button class="bare-btn" id="btn-weather" type="button" title="Cycle weather (W)">WX: TWILIGHT</button>
+      <button class="bare-btn" id="btn-cam" type="button" title="Toggle camera (V)">CAM: 3P</button>
+      <button class="bare-btn" id="btn-mute" type="button" title="Toggle audio (M)">SFX: ON</button>
     </div>
 
   </body>
