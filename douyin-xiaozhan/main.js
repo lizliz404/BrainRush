@@ -11,9 +11,8 @@ import { pointerToCanvasUV } from './pointer-coordinates.js';
 
 // Capture the first-frame-ready callback synchronously, before any async work
 // (skill rule: 首屏画好且点按可用后调用 exactly once).
-const feedReady = typeof dy !== 'undefined' && typeof dy.deferFeedReady === 'function'
-  ? dy.deferFeedReady()
-  : null;
+// Keep the literal `dy.deferFeedReady()` call for CLI 1.3.1 readiness scan.
+const feedReady = dy.deferFeedReady();
 let readySent = false;
 function sendReady() {
   if (readySent || typeof feedReady !== 'function') return;

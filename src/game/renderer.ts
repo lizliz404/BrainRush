@@ -382,7 +382,7 @@ export const renderArena = ({
     const lx = runwayX + activeLane * laneW;
     ctx.save();
     drawRoundedRect(ctx, runwayX, trackTop, runwayW, floorY - trackTop + 8, 16);
-    ctx.clip();
+    if (typeof ctx.clip === 'function') ctx.clip();
     const laneGrad = ctx.createLinearGradient(0, trackTop, 0, floorY);
     laneGrad.addColorStop(0, 'rgba(0,0,0,0)');
     laneGrad.addColorStop(1, theme.laneActiveBg);
@@ -412,7 +412,7 @@ export const renderArena = ({
 
   ctx.save();
   drawRoundedRect(ctx, runwayX, trackTop, runwayW, bands.arenaBottom - trackTop, 16);
-  ctx.clip();
+  if (typeof ctx.clip === 'function') ctx.clip();
 
   for (const block of sim.blocks) {
     const bx = (block.x / 100) * width;

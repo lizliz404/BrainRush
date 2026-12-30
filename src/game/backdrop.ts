@@ -181,7 +181,17 @@ export const renderMenuBackdrop = ({
   const floorY = isPortrait ? height * 0.635 : height * 0.775;
 
   drawWorldBackdrop(ctx, theme, width, height, floorY, timeMs, 0);
-  if (!showStage) return;
+
+  if (!showStage) {
+    const t = timeMs / 1000;
+    ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '700 22px monospace'; ctx.globalAlpha = 0.09;
+    for (let i = 0; i < 6; i += 1) {
+      const s = AMBIENT_SEEDS[i * 9];
+      ctx.fillStyle = i & 1 ? theme.gold : theme.accent;
+      ctx.fillText('+×7?A÷'[i], s.x * width + Math.sin(t + s.phase) * 12, (s.y * height + t * (12 + i * 3)) % (height + 36) - 18);
+    }
+    return ctx.restore();
+  }
 
   // Subtle decorative arcade runway floor rail across the bottom band
   ctx.save();

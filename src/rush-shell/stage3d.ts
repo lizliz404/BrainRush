@@ -100,11 +100,24 @@ export function renderMenu3DStage(
   ctx.strokeStyle = paint(g2.createLinearGradient(x + w * 0.06, 0, x + w * 0.94, 0), CLEAR, theme.floorLine, CLEAR);
   ctx.beginPath(); ctx.moveTo(x + w * 0.06, floorY); ctx.lineTo(x + w * 0.94, floorY); ctx.stroke(); ctx.restore();
 
-  // 2. Ambient contact shadow that tightens as the cube rises; a back glow on dark worlds.
+  // 2. Ambient contact shadow that tightens as the cube rises; a back glow + orbiting energy ring.
   const lift = MX(0.6, MN(1.1, 1 - bob * 0.012));
-  ellipse(cubeCx, floorY, cubeR * 1.55 * lift, cubeR * 0.3 * lift,
-    radial(theme.isLight ? `rgba(15,23,42,${0.2 * lift})` : `rgba(0,0,0,${0.5 * lift})`));
-  if (!theme.isLight) ellipse(cubeCx, cubeCy, cubeR * 2.6, cubeR * 2.6, radial(css(acc, 0.2)));
+  ellipse(cubeCx, floorY, cubeR * 1.65 * lift, cubeR * 0.32 * lift,
+    radial(theme.isLight ? `rgba(15,23,42,${0.22 * lift})` : `rgba(0,0,0,${0.54 * lift})`));
+  if (!theme.isLight) ellipse(cubeCx, cubeCy, cubeR * 2.9, cubeR * 2.9, radial(css(acc, 0.24)));
+
+  const rc = ctx as unknown as CanvasRenderingContext2D;
+  if (rc.ellipse) {
+    ctx.save(); ctx.translate(cubeCx, cubeCy + cubeR * 0.08);
+    ctx.strokeStyle = css(hexRgb(modeColor), 0.34); ctx.lineWidth = 1.6;
+    ctx.beginPath(); rc.ellipse(0, 0, cubeR * 1.72, cubeR * 0.52, 0, 0, TAU); ctx.stroke();
+    for (let i = 0; i < 3; i += 1) {
+      const a = t + i * 2.094;
+      ctx.fillStyle = i === 1 ? theme.gold : modeColor;
+      ctx.beginPath(); ctx.arc(C(a) * cubeR * 1.72, S(a) * cubeR * 0.52, 3 + S(t * 4 + i * 2), 0, TAU); ctx.fill();
+    }
+    ctx.restore();
+  }
 
   // 3. Project the cube: yaw on a level turntable, then the fixed camera tilt.
   const sq = 1 + m.bounce * 0.16, sxz = 1 / Math.sqrt(MX(0.7, sq));
@@ -200,10 +213,10 @@ export function renderMenu3DStage(
   ctx.restore();
 
   drawStudioCharacter(ctx as unknown as CanvasRenderingContext2D, {
-    x: compact ? x + w * 0.74 : x + w * 0.78, y: floorY, size: compact ? MX(40, MN(52, visH * 0.4)) : 60,
+    x: compact ? x + w * 0.74 : x + w * 0.78, y: floorY, size: compact ? MX(44, MN(56, visH * 0.43)) : 70,
     avatar: state.avatar, mood: nowMs < state.menuCheerUntil ? 'happy' : 'waiting',
     timeMs, vx: 0, facing: -1, showShadow: true,
-    shadowColor: theme.isLight ? 'rgba(15,23,42,0.16)' : 'rgba(0,0,0,0.42)', feverColor: theme.gold,
+    shadowColor: theme.isLight ? 'rgba(15,23,42,0.18)' : 'rgba(0,0,0,0.45)', feverColor: theme.gold,
   });
 
   const hitR = cubeR * 1.95, hitTop = MX(y, cubeCy - hitR);

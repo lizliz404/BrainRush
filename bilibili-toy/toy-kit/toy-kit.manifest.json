@@ -1,0 +1,9 @@
+{
+  "kit": "bilibili-toy-kit",
+  "schema": 1,
+  "files": {
+    "runtime/index.ts": "fc2434b75be17da55267a15a5f1b91fa61af98d2f3e4f6635058b57323083e59",
+    "runtime/toyBridge.ts": "0a00edf2acf5a083920ebd807db3432f5c839ff544060b83f34c034dfbef7ae7",
+    "runtime/types.ts": "4bdbd08dbee1dcd55bbcc964d3e4303d7d6696c3a24f736c063432d93bd3956b"
+  }
+}

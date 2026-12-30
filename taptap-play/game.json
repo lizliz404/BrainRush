@@ -1,0 +1,22 @@
+{
+  "title": "速算狂飙",
+  "slug": "brain-rush",
+  "desc": "60 秒街机冲刺！左右移动接住正确的口算或英语单词答案，连击暴走冲高分。",
+  "category": "arcade",
+  "tags": ["Math", "Quiz", "Arcade"],
+  "howto": [
+    "左右拖动或点按接住正确答案",
+    "连续答对提升连击倍率",
+    "60 秒内尽可能冲击更高分数"
+  ],
+  "hint": "点按或拖动接正确答案",
+  "inputs": ["tap", "drag", "keyboard"],
+  "platforms": ["mobile", "desktop"],
+  "orientation": "any",
+  "cover": "cover.webp",
+  "poster": "#070b18",
+  "mark": "⚡",
+  "ai": true,
+  "takeover": "fresh",
+  "devModel": "Gemini 4 Neon"
+}

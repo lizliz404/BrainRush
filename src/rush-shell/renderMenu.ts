@@ -1,5 +1,5 @@
 import { Difficulty, PlayMode, SubjectMode, WorldId } from '../../types';
-import { ARCADE_FONT, Canvas2DLike, DISPLAY_FONT, drawArcadeButton, drawPanel, fitFontPx, HitRegistry, MONO_FONT } from '../canvas-kit/primitives';
+import { ARCADE_FONT, Canvas2DLike, DISPLAY_FONT, drawArcadeButton, drawPanel, drawRoundRect, fitFontPx, HitRegistry, MONO_FONT } from '../canvas-kit/primitives';
 import { drawCanvasIcon, type CanvasIconName } from '../canvas-kit/icons';
 import { CharacterId, DIFFICULTY_CONFIG } from '../game/constants';
 import { renderMenuBackdrop } from '../game/backdrop';
@@ -132,14 +132,14 @@ export function renderMenuView(
   // Three densities: roomy (tall phones), snug (<740px tall), tight (snug + rival banner).
   const compact = hasRival || vp.height < 740;
   const tight = compact && (hasRival || vp.height < 640);
-  const topY = isWide ? 52 : utilityBottom + (tight ? 8 : compact ? 12 : 22);
-  const titleSize = isWide ? 36 : compact ? 24 : 30;
-  text(platform.appTitle(lang), vp.width / 2, topY, `700 ${titleSize}px ${DISPLAY_FONT}`, theme.uiText, 'center', 'top', vp.width - 32);
-
-  const streakNote = state.progress.dailyStreak > 0 ? ` · ${copy.dailyStreak(state.progress.dailyStreak)}` : '';
-  const statLine = `${isWide ? `${copy.tagline} · ` : ''}${copy.bestLabel(state.bestScores[state.subjectMode])}${streakNote}`;
-  const statY = topY + (isWide ? 44 : titleSize + (compact ? 6 : 8));
-  text(statLine, vp.width / 2, statY, `500 12px ${MONO_FONT}`, theme.uiMuted, 'center', 'top', vp.width - 32);
+  const topY = isWide ? 48 : utilityBottom + (tight ? 8 : compact ? 12 : 22), titleSize = isWide ? 40 : compact ? 25 : 32;
+  const appTitleStr = platform.appTitle(lang), titleFont = `700 ${titleSize}px ${DISPLAY_FONT}`;
+  text(appTitleStr, vp.width / 2, topY + (isWide ? 3 : 2), titleFont, theme.isLight ? 'rgba(15,23,42,0.14)' : 'rgba(0,0,0,0.55)', 'center', 'top', vp.width - 32);
+  text(appTitleStr, vp.width / 2, topY, titleFont, theme.uiText, 'center', 'top', vp.width - 32);
+  const barW = Math.min(112, Math.max(64, titleSize * 2.4));
+  ctx.fillStyle = modeColor; ctx.fillRect(vp.width / 2 - barW / 2, topY + titleSize + 4, barW, 2.5);
+  const statY = topY + (isWide ? 52 : titleSize + (compact ? 11 : 13));
+  text(`${isWide ? `${copy.tagline} · ` : ''}${copy.bestLabel(state.bestScores[state.subjectMode])}${state.progress.dailyStreak > 0 ? ` · ${copy.dailyStreak(state.progress.dailyStreak)}` : ''}`, vp.width / 2, statY, `500 12px ${MONO_FONT}`, theme.uiMuted, 'center', 'top', vp.width - 32);
   const headerBottom = statY + 18;
 
   // 3. Spacing scale (4px rhythm) + responsive 2-column desktop vs portrait stack
@@ -293,6 +293,13 @@ export function renderMenuView(
     fill: ctaFill, textColor: ctaText, depthColor: ctaDepth, radius: 15,
     hovered: isHovered('start-primary'), pressed: ctaPressed, onTap: actions.onStartSelected,
   });
+  const sp = ((timeMs / 1000) % 3.4) / 0.85, sx = ix - 48 + sp * (iw + 96);
+  if (sp < 1 && ctx.clip) {
+    ctx.save(); drawRoundRect(ctx, ix, ry + (ctaPressed ? 2 : 0), iw, ctaH, 15); ctx.clip();
+    ctx.fillStyle = 'rgba(255,255,255,.26)'; ctx.beginPath();
+    ctx.moveTo(sx, ry); ctx.lineTo(sx + 32, ry); ctx.lineTo(sx + 8, ry + ctaH); ctx.lineTo(sx - 24, ry + ctaH);
+    ctx.fill(); ctx.restore();
+  }
   const kbdRes = showKbd ? 56 : 0, maxCtaW = Math.max(60, iw - kbdRes - 52);
   const ctaPx = fitFontPx(ctx, ctaLabel, ARCADE_FONT, maxCtaW, 17, 13, 700);
   ctx.font = `700 ${ctaPx}px ${ARCADE_FONT}`;

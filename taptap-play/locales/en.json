@@ -1,0 +1,16 @@
+{
+  "_meta": {
+    "title": "Brain Rush",
+    "desc": "60-second catch-the-answer arcade! Slide or tap falling answers in mental math and English-Chinese vocabulary.",
+    "hint": "Tap or drag to catch answers",
+    "tags": ["Math", "Quiz", "Arcade"],
+    "howto": [
+      "Tap or slide to catch the falling correct answer",
+      "Chain hits to build streak multipliers",
+      "Beat your best score in 60 seconds"
+    ]
+  },
+  "ui": {
+    "appTitle": "Brain Rush"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "slug": "brain-rush",
+  "title": "速算狂飙",
+  "category": "GAME",
+  "visibility": "link-only",
+  "theme": "dark",
+  "poster": "assets/poster.png",
+  "icon": "assets/icon.png",
+  "description": "60 秒街机冲刺！左右移动接住正确的口算或英语单词答案，连击暴走冲击高分。"
+}

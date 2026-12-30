@@ -1,0 +1,9 @@
+{
+  "kit": "taptap-play-kit",
+  "schema": 1,
+  "files": {
+    "runtime/feedBridge.ts": "0a42b63954257ad23ea34c01006af6ca52ff153f4c5cf77d4930528d95f3f1ba",
+    "runtime/index.ts": "72c647b44b9f4cf0610eb20c60ef8eaf7382c4adb4303ae43df8886ad232c951",
+    "runtime/types.ts": "1ff1d1016958ee4c052b007f1c96ff09f738e42396d77be8f1b8978cc23750a2"
+  }
+}

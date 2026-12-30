@@ -151,14 +151,17 @@ export function drawQuestionBoard(ctx, W, bands, questionText, { timeLeftMs = nu
   ctx.fill();
   if (timeLeftMs != null) {
     const pct = Math.max(0, Math.min(1, timeLeftMs / 60000));
-    ctx.save();
-    core.drawRoundRect(ctx, pX, pY, pW, pH, 13);
-    ctx.clip();
+    const barPad = 8;
+    const barW = Math.max(0, pW - barPad * 2);
+    const barY = pY + pH - 5;
+    core.drawRoundRect(ctx, pX + barPad, barY, barW, 3.5, 2);
     ctx.fillStyle = 'rgba(255,255,255,0.12)';
-    ctx.fillRect(pX, pY + pH - 4, pW, 4);
-    ctx.fillStyle = timeLeftMs <= 10000 ? theme.coral : theme.gold;
-    ctx.fillRect(pX, pY + pH - 4, pW * pct, 4);
-    ctx.restore();
+    ctx.fill();
+    if (barW * pct > 1) {
+      core.drawRoundRect(ctx, pX + barPad, barY, barW * pct, 3.5, 2);
+      ctx.fillStyle = timeLeftMs <= 10000 ? theme.coral : theme.gold;
+      ctx.fill();
+    }
   }
   core.drawRoundRect(ctx, pX, pY, pW, pH, 13);
   ctx.strokeStyle = theme.promptBorder;

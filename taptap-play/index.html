@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#070B18" />
+    <title>速算狂飙 · Brain Rush</title>
+    <style>
+      html, body, #root {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #070B18;
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      #feed-anchor {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        z-index: 1;
+      }
+      canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+        touch-action: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="feed-anchor" data-feed-anchor aria-hidden="true"></div>
+    <div id="root"></div>
+    <script src="./xd-i18n.js"></script>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>
