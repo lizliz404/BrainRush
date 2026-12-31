@@ -1270,5 +1270,64 @@ export const gameContent: Record<GameSlug, GameContent> = {
         "answerZh": "完全免费，手机和电脑浏览器打开即玩，支持单指拖拽与鼠标操作，无需下载或登录。"
       }
     ]
+  },
+  "diamond-pipe": {
+    "h1En": "Diamond Pipe: skate the dead-end wall before you dig through",
+    "h1Zh": "差一铲，先翻板：把挖钻石死胡同直接当成 3D 半管",
+    "summaryEn": "A 3D WebGL2 skate-or-dig arcade game inspired by the classic dead-end diamond wall gag. Pump the curved mine tunnel, land 3D kickflips on a procedural maple board, shave the crust thinner to push your multiplier up to 20x, and choose whether to cash out or smash into a nested Matryoshka mine.",
+    "summaryZh": "把经典“差一铲挖到钻石”死胡同变成 3D 半管！踩着翘头枫木滑板压弧面腾空 Kickflip，挥镐削薄土壳把倍率一路顶到 ×20，随时决定比个 🤙 收手落袋，还是砸穿墙壁钻进无限套娃的下一层矿道。",
+    "premiseEn": "Everyone knows the cartoon miner who turns around one inch before diamonds. Diamond Pipe skips the misery and turns that last wall into a quarter-pipe — except breaking through might just drop you into another tunnel inside a tunnel.",
+    "premiseZh": "大家都看过那张差一寸放弃挖钻石的经典梗图。这次不苦逼挥镐了，直接把死胡同土墙当半管踩板炫技——但砸穿之后可能是钻石海，也可能是无限套娃、廉价蓝石、垃圾袋或眨眼怪。",
+    "mechanics": [
+      {
+        "en": "Thin-crust risk multiplier: shave the wall from 34 cm down toward 0 cm to multiply every trick from 1x up to 20x as glowing cracks leak what waits behind.",
+        "zh": "薄壳风险倍率：挥镐把土墙从 34 cm 削薄，裂缝漏光透露墙后线索，同时把翻板倍率从 ×1 一路拉到 ×20。"
+      },
+      {
+        "en": "Matryoshka infinite recursion vs. Mystery single layer: break through into another nested tunnel where the previous mine shrinks into a tiny doorway behind you.",
+        "zh": "无限套娃 / 盲盒单层双模式：砸穿土壳钻进洞口，上一条矿道缩小成背后墙上的小门，永远纠结该收手还是再往里赌一层。"
+      },
+      {
+        "en": "Live-swappable 3D heroes and styles: swap between 5 WebGL2 GLB skaters (H) and 3 visual passes (1/2/3: Clean 3D, bright comic, and retro Bayer dither).",
+        "zh": "实时热切 5 位 3D 滑手（H 键）与 3 套渲染画风（1/2/3：Clean 3D、亮白梗图、像素抖动）。"
+      }
+    ],
+    "tips": [
+      {
+        "en": "Pump right (D) into the vertical curve, launch with Space, and tap Space or J/K mid-air to chain kickflips before landing cleanly.",
+        "zh": "按住 D 压弧面蓄力冲墙，起跳后空中连按 Space 或 J/K 翻板，落地稳稳吃分。"
+      },
+      {
+        "en": "Cash out early with Q when cracks turn green or red — trash bags slash your payout and blinking eyes chase you straight at the camera.",
+        "zh": "看到裂缝泛绿或泛红赶紧按 Q 见好就收，砸穿垃圾袋会大缩水，砸穿眨眼怪会直接冲屏追人。"
+      }
+    ],
+    "devNoteEn": "Built with Three.js WebGL2, number-flow odometer scoring, procedural Web Audio SFX, and a deterministic pure TypeScript ramp simulation.",
+    "devNoteZh": "基于 Three.js WebGL2、number-flow 滚牌计分、纯程序化 Web Audio 音效与确定性纯 TS 弧面物理仿真构建。",
+    "controls": [
+      ["A / D or ← / →", "Pump back and forth along the curved quarter-pipe", "左右压板蓄力，顺着弧形土墙冲刺"],
+      ["Space / W / ↑ (then J / K)", "Launch off the transition and perform mid-air flips", "起跳，空中再按执行 3D 翻板特技"],
+      ["E", "Swings pickaxe to shave the crust thinner and boost multiplier", "削一铲：削薄土壳拉高倍率并透出线索"],
+      ["Q", "Flash shaka and bank the current carry score", "🤙 收手：见好就收落袋当前分"],
+      ["H / 1-3 / M / R", "Swap 3D hero, switch render style, mute audio, restart", "热切 3D 主角、切换画风、静音、重开"]
+    ],
+    "facts": [
+      ["Format", "3D WebGL2 skate-or-dig arcade game", "3D WebGL2 半管挖洞街机小游戏"],
+      ["Modes", "Infinite Matryoshka & Mystery single-layer", "无限套娃 / 盲盒单层双模式"],
+      ["Visuals", "3 live styles & 5 swappable 3D characters", "3 套实时画风与 5 位可切换 3D 角色"],
+      ["Persistence", "Zero-login local best score & thinnest survive record", "免登录本地保存最高分与最薄逃生记录"]
+    ],
+    "faq": [
+      {
+        "question": "What happens when you break all the way through the wall in Diamond Pipe?",
+        "answerEn": "In Matryoshka mode you zoom straight into a nested tunnel with higher stakes; depending on the layer, you may also hit bonus diamonds, cheap blue rock, trash bags, or a blinking-eye hazard chase.",
+        "answerZh": "在无限套娃模式下你会钻进倍率更高的下一层嵌套矿道；不同层还可能撞上钻石海洋、廉价蓝石、垃圾袋或眨眼怪追击。"
+      },
+      {
+        "question": "Does Diamond Pipe work on mobile?",
+        "answerEn": "Yes. Portrait and landscape mobile viewports include touch controls along the bottom bar with no login or download required.",
+        "answerZh": "支持手机竖屏与横屏，底栏自带触控按键，打开即玩无需下载登录。"
+      }
+    ]
   }
 };

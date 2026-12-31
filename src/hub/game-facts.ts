@@ -427,6 +427,26 @@ const gameFactList = [
     ],
     "mount": "composed",
     "workerBinding": "IRON_LOAD"
+  },
+  {
+    "slug": "diamond-pipe",
+    "name": "Diamond Pipe",
+    "zhName": "差一铲，先翻板",
+    "cardTitle": "Diamond Pipe",
+    "cardImage": "/cards/diamond-pipe.webp",
+    "cardLine": "Turn the classic dead-end diamond wall into a 3D quarter-pipe. Shave it razor-thin, kickflip, or break through into an infinite nested mine.",
+    "image": "https://brainrush.run/og/diamond-pipe.png",
+    "genre": "Arcade",
+    "seoTitle": "Diamond Pipe · 差一铲，先翻板 — 3D Halfpipe Matryoshka Mine (Free Browser)",
+    "seoDescription": "Carve a 3D dead-end diamond wall like a quarter-pipe, kickflip up to 20x multiplier, cash out early, or smash into an infinite nested mine.",
+    "themeColor": "#201712",
+    "icons": [
+      { "href": "/diamond-pipe/favicon.svg", "type": "image/svg+xml" },
+      { "href": "/diamond-pipe/favicon-32.png", "type": "image/png", "sizes": "32x32" },
+      { "href": "/diamond-pipe/apple-touch-icon.png", "rel": "apple-touch-icon", "type": "image/png", "sizes": "180x180" }
+    ],
+    "mount": "composed",
+    "workerBinding": "DIAMOND_PIPE"
   }
 ] as const satisfies readonly GameIdentityFacts[];
 

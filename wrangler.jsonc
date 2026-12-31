@@ -35,6 +35,10 @@
     {
       "binding": "IRON_LOAD",
       "service": "iron-load"
+    },
+    {
+      "binding": "DIAMOND_PIPE",
+      "service": "diamond-pipe"
     }
   ],
   "routes": [
