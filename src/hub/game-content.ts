@@ -1230,14 +1230,14 @@ export const gameContent: Record<GameSlug, GameContent> = {
         "zh": "12 段刚体围成的真中空圆孔：没对准会磕在杆头弹开，对准后丝滑滑入并砰然砸实。"
       },
       {
-        "en": "Switch live between 20 kg and 15 kg Olympic bars, load freely, or chase target weights on the crisp mechanical number ticker.",
-        "zh": "支持实时切换 20 kg / 15 kg 奥林匹克杠铃杆，自由装片或挑战顶部滚轮数字牌给出的目标配重。"
+        "en": "Switch live between 20 kg / 15 kg bars, 4 camera angles (3/4, End-On, Front, Top), 4 gym skins, and 4 rendering styles (Bayer 8, Bayer 4, Clean 3D, 1-Bit).",
+        "zh": "支持实时切换 20 kg / 15 kg 杠铃杆、4 个视角（3/4、End-On、Front、Top）、4 套健身房皮肤与 4 种渲染画风（Bayer 8、Bayer 4、Clean 3D、1-Bit）。"
       }
     ],
     "tips": [
       {
-        "en": "Lift heavy 25 kg and 20 kg plates slightly above the sleeve before nudging inward so gravity helps settle the bore onto the bar.",
-        "zh": "拎 25 kg 或 20 kg 重片时先抬略高于钢套再往里推，顺着重力更容易一次穿孔。"
+        "en": "Switch to End-On view (V) when lining up heavy plates to stare straight down the ribbed chrome sleeve mouth.",
+        "zh": "拎重片不好对准时按 V 切到 End-On 正对杆口视角，直接沿着滚花硬铬钢套瞄准穿孔。"
       },
       {
         "en": "Use IPF colors to read weight at a glance: red 25, blue 20, yellow 15, green 10, white 5, dark red 2.5, silver 1.25.",

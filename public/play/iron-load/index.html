@@ -6,49 +6,53 @@
       name="viewport"
       content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
     />
-    <meta name="theme-color" content="#c6ccc4" />
+    <meta name="theme-color" content="#f2eee6" />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
     <title>Iron Load — Heavy Barbell Physics</title>
     <meta
       name="description"
-      content="Grab heavy calibrated Olympic plates under real gravity, feel the mass sag, and thread the 50 mm bore onto a Bayer-dithered 3D barbell sleeve."
+      content="Grab heavy calibrated IPF plates under real gravity, feel the mass sag, and slam the hollow steel bore onto an Olympic barbell sleeve."
     />
-    <meta property="og:title" content="Iron Load · 重铁套杆" />
-    <meta property="og:description" content="Heft real IPF weight plates from 1.25 kg to 25 kg against gravity and inertia, then slam the hollow bore onto a 3D Bayer-dithered Olympic barbell." />
+    <meta property="og:title" content="Iron Load — Grab. Lift. Slam." />
+    <meta property="og:description" content="Heavy plates. Real gravity. One hole. Feel every kilogram sag and slam home onto a ribbed Olympic steel sleeve." />
     <meta property="og:type" content="website" />
     <meta property="og:image" content="./og.png" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Iron Load · 重铁套杆" />
-    <meta name="twitter:description" content="Heft real IPF weight plates against gravity and slam the hollow bore onto a 3D Bayer-dithered Olympic barbell." />
+    <meta name="twitter:title" content="Iron Load — Grab. Lift. Slam." />
+    <meta name="twitter:description" content="Heavy plates. Real gravity. One hole. Thread calibrated IPF iron onto a colorful strength-gym Olympic barbell." />
     <meta name="twitter:image" content="./og.png" />
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
         "@type": "VideoGame",
         "name": "Iron Load",
-        "alternateName": ["重铁套杆"],
         "genre": "Toy",
         "gamePlatform": "Web Browser",
         "operatingSystem": "Any",
         "image": "./og.png",
-        "description": "Heft real IPF weight plates from 1.25 kg to 25 kg against gravity and inertia, then slam the hollow bore onto a 3D Bayer-dithered Olympic barbell."
+        "description": "Grab heavy calibrated IPF plates under real gravity, feel the mass sag, and slam the hollow steel bore onto an Olympic barbell sleeve."
       }
     </script>
-    <script type="module" crossorigin src="./assets/index-dBzq5OEO.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-C2dMmsmM.css">
+    <script type="module" crossorigin src="./assets/index-Dyac81uX.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-BSL0xIDt.css">
   </head>
   <body>
     <div id="app">
-      <div id="stage" aria-label="Interactive 3D barbell platform"></div>
+      <div id="stage" aria-label="Interactive 3D free-weight gym barbell platform"></div>
 
       <header class="hud-top">
-        <div class="readout-left">
+        <section class="scoreboard-card" aria-label="Barbell load scoreboard">
+          <div class="eyebrow-row">
+            <span class="wordmark-chip"><span class="chip-dot" aria-hidden="true"></span>IRON LOAD</span>
+            <span id="side-readout" class="side-pill">Each side: 20</span>
+            <span id="target-chip" class="target-chip" hidden></span>
+          </div>
+
           <div class="weight-row">
             <number-flow id="weight-flow" class="weight-flow"></number-flow>
-            <span class="unit">kg</span>
-            <span id="target-chip" class="target-chip" hidden></span>
+            <span class="unit">KG</span>
           </div>
 
           <div class="ruler-wrap" title="Drag to set a target weight challenge">
@@ -67,26 +71,49 @@
             />
           </div>
 
-          <div class="meta-line">
-            <span id="side-readout">Each side: 20</span>
-            <span id="status-hint" class="status-hint">Drag any plate onto the bar</span>
-          </div>
-        </div>
+          <div id="status-hint" class="status-hint">Drag any plate onto the sleeve</div>
+        </section>
 
-        <nav class="controls-right" aria-label="Bar and view controls">
-          <div class="bar-toggle">
-            <button id="btn-bar-20" class="bar-btn is-active" type="button">20 kg bar</button>
-            <button id="btn-bar-15" class="bar-btn" type="button">15 kg bar</button>
-          </div>
-          <div class="utility-row">
-            <button id="btn-target" class="util-btn" type="button" title="Call a target weight">Target</button>
-            <button id="btn-collar" class="util-btn" type="button" title="Lock or unlock collar">Collar</button>
-            <button id="btn-badges" class="util-btn" type="button" title="059 material badges">
-              Badges <span id="badge-count">0/7</span>
+        <nav class="controls-deck" aria-label="Bar, badge, and view controls">
+          <div class="deck-row-primary">
+            <div class="bar-toggle" role="group" aria-label="Barbell weight">
+              <button id="btn-bar-20" class="bar-btn is-active" type="button">
+                <span class="cap-dot cap-blue" aria-hidden="true"></span>20 KG BAR
+              </button>
+              <button id="btn-bar-15" class="bar-btn" type="button">
+                <span class="cap-dot cap-gold" aria-hidden="true"></span>15 KG BAR
+              </button>
+            </div>
+
+            <button id="btn-badges" class="badges-hero-btn" type="button" title="Open collectible material badges">
+              <span id="badge-preview-stack" class="badge-preview-stack" aria-hidden="true"></span>
+              <span class="badges-hero-copy">
+                <span class="badges-hero-label">Badges</span>
+                <span id="badge-count" class="badges-hero-count">0/7</span>
+              </span>
             </button>
-            <button id="btn-dither" class="util-btn is-active" type="button" title="Toggle Bayer dithering (P)">Dither</button>
-            <button id="btn-sound" class="util-btn" type="button" title="Mute or unmute sound (M)">Sound</button>
-            <button id="btn-strip" class="util-btn" type="button" title="Strip all plates (C)">Strip</button>
+          </div>
+
+          <div class="deck-row-actions">
+            <button id="btn-target" class="pill-btn" type="button" title="Call a target weight">Target</button>
+            <button id="btn-collar" class="pill-btn" type="button" title="Lock or unlock collar">Collar</button>
+            <button id="btn-sound" class="pill-btn" type="button" title="Mute or unmute sound (M)">Sound</button>
+            <button id="btn-strip" class="pill-btn pill-danger" type="button" title="Strip all plates (C)">Strip</button>
+          </div>
+
+          <div class="deck-row-switchers">
+            <button id="btn-cam" class="switch-btn" type="button" title="Cycle camera viewpoint (V)">
+              <span class="switch-key">View</span>
+              <span id="cam-label" class="switch-val">3/4</span>
+            </button>
+            <button id="btn-skin" class="switch-btn" type="button" title="Cycle gym environment skin (G)">
+              <span class="switch-key">Gym</span>
+              <span id="skin-label" class="switch-val">Boutique</span>
+            </button>
+            <button id="btn-style" class="switch-btn" type="button" title="Cycle rendering art style (P)">
+              <span class="switch-key">Style</span>
+              <span id="style-label" class="switch-val">Bayer 8</span>
+            </button>
           </div>
         </nav>
       </header>
@@ -103,10 +130,10 @@
       <section id="badge-drawer" class="badge-drawer" hidden aria-label="Achievement badges">
         <div class="drawer-head">
           <div>
-            <h2>Badges · 059 Materials</h2>
-            <p class="drawer-sub">Pure-code 2.5D SDF enamel, bead, perler, patch, balloon &amp; acrylic</p>
+            <h2>Material Badges</h2>
+            <p class="drawer-sub">Pure-code enamel, bead, perler, patch, balloon and acrylic unlocks</p>
           </div>
-          <button id="btn-close-badges" class="util-btn" type="button">Close</button>
+          <button id="btn-close-badges" class="pill-btn" type="button">Close</button>
         </div>
         <div id="badge-grid" class="badge-grid"></div>
       </section>

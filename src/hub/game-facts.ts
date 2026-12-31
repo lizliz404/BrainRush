@@ -418,8 +418,8 @@ const gameFactList = [
     "image": "https://brainrush.run/og/iron-load.png",
     "genre": "Toy",
     "seoTitle": "Iron Load · 重铁套杆 — 3D Physics Olympic Barbell Loader (Free Browser)",
-    "seoDescription": "Heft real IPF weight plates from 1.25 kg to 25 kg against gravity and inertia, then slam the hollow bore onto a 3D Bayer-dithered Olympic barbell.",
-    "themeColor": "#c6ccc4",
+    "seoDescription": "Heft real IPF weight plates from 1.25 kg to 25 kg against gravity and inertia, then slam the hollow bore onto an Olympic barbell across 4 gym skins.",
+    "themeColor": "#f2eee6",
     "icons": [
       { "href": "/iron-load/favicon.svg", "type": "image/svg+xml" },
       { "href": "/iron-load/favicon-32.png", "type": "image/png", "sizes": "32x32" },
