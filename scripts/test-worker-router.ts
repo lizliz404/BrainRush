@@ -1102,8 +1102,35 @@ async function testEmbeddedStaticFaviconFallback() {
   const publicPlayDir = path.join(process.cwd(), 'public', 'play');
   const embeddedGames = games.filter((game) => existsSync(path.join(publicPlayDir, game.slug)));
   const embeddedSlugs = embeddedGames.map((game) => game.slug);
-  assert.ok(embeddedSlugs.includes('paperbag'), 'paperbag static bundle missing from public/play');
-  assert.ok(embeddedSlugs.includes('sizzle'), 'sizzle static bundle missing from public/play');
+  if (embeddedGames.length === 0) {
+    // All child games are now served via independent Workers + Service Bindings.
+    // Still verify that when a binding is absent at runtime, favicon URLs fall back cleanly to ASSETS /play/<slug>/...
+    const sampleGame = games.find((game) => game.workerBinding && game.icons.some((icon) => !icon.href.startsWith('data:')));
+    assert.ok(sampleGame, 'expected at least one service-bound game with HTTP icons');
+    const seen: string[] = [];
+    const assets: Fetcher = {
+      fetch: async (input) => {
+        const url = urlOf(input);
+        seen.push(url.pathname);
+        const type = url.pathname.endsWith('.svg') ? 'image/svg+xml' : 'image/png';
+        const body = url.pathname.endsWith('.svg')
+          ? '<svg xmlns="http://www.w3.org/2000/svg"></svg>'
+          : new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+        return new Response(body, { status: 200, headers: { 'Content-Type': type } });
+      },
+    };
+    const overrides: Record<string, unknown> = { ASSETS: assets, [sampleGame.workerBinding!]: undefined };
+    const env = makeEnv(overrides as Partial<Env>);
+    const httpIcons = sampleGame.icons.filter((icon) => !icon.href.startsWith('data:'));
+    for (const icon of httpIcons) {
+      const response = await handleRequest(new Request(`https://brainrush.run${icon.href}`), env);
+      assert.equal(response.status, 200, `${sampleGame.slug}: static fallback ${icon.href}`);
+      assert.equal(response.headers.get('X-Robots-Tag'), null, `${sampleGame.slug}: static fallback must stay indexable`);
+    }
+    assert.deepEqual(seen, httpIcons.map((icon) => `/play${icon.href}`));
+    console.log(`✓ all child games use independent Worker service bindings (verified synthetic ASSETS fallback on ${sampleGame.slug})`);
+    return;
+  }
 
   for (const game of embeddedGames) {
     const seen: string[] = [];

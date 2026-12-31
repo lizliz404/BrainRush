@@ -33,6 +33,22 @@
       "service": "pocket-shell"
     },
     {
+      "binding": "PAPERBAG_PARTY",
+      "service": "paperbag-party"
+    },
+    {
+      "binding": "SIZZLE",
+      "service": "sizzle"
+    },
+    {
+      "binding": "LUNAR_LOGIC",
+      "service": "lunar-logic"
+    },
+    {
+      "binding": "PIG_HIGHWAY",
+      "service": "pig-highway"
+    },
+    {
       "binding": "IRON_LOAD",
       "service": "iron-load"
     },
