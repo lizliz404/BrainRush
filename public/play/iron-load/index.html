@@ -35,13 +35,44 @@
         "description": "Grab heavy calibrated IPF plates under real gravity, feel the mass sag, and slam the hollow steel bore onto an Olympic barbell sleeve."
       }
     </script>
-    <script type="module" crossorigin src="./assets/index-Dyac81uX.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-BSL0xIDt.css">
+    <script type="module" crossorigin src="./assets/index-DHDOcDp8.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/cannon-Bc4eXRc8.js">
+    <link rel="modulepreload" crossorigin href="./assets/three-core-B7Ute6vf.js">
+    <link rel="modulepreload" crossorigin href="./assets/three-eZj9yFu9.js">
+    <link rel="stylesheet" crossorigin href="./assets/index-uyU4wPQV.css">
   </head>
   <body>
     <div id="app">
       <div id="stage" aria-label="Interactive 3D free-weight gym barbell platform"></div>
 
+      <section id="opener" class="boot" hidden aria-label="First lift">
+        <div class="lift-light" aria-hidden="true"></div>
+        <h1>IRON <em>LOAD</em></h1>
+        <div class="call-weight">60 KG <span>➜</span> 100 KG</div>
+        <button id="slam" type="button" class="ck-drag-host" aria-label="Slide 20 kg plate onto barbell"></button>
+        <div class="lift-actions">
+          <button id="skip-lift" type="button">Free play</button>
+        </div>
+      </section>
+      <script>
+        // Show the lift while the 3D module downloads. Keep the first action if it arrives early.
+        (() => {
+          const panel = document.getElementById('opener');
+          try {
+            if (localStorage.getItem('iron-load:skip-lift') === '1') return;
+            if (JSON.parse(localStorage.getItem('iron-load:badges') || '[]').includes('first-thread')) return;
+          } catch {}
+          panel.hidden = false;
+          panel.onclick = event => {
+            if (event.target.closest('#skip-lift')) panel.dataset.intent = 'skip';
+            else if (event.target.closest('#slam') || (event.clientX > innerWidth / 2 && Math.abs(event.clientY - innerHeight / 2) < innerHeight / 4)) panel.dataset.intent = 'slide';
+          };
+          panel.onpointerdown = event => { panel.dataset.from = String(event.clientX); };
+          panel.onpointerup = event => {
+            if (Number(panel.dataset.from) - event.clientX > Math.min(100, innerWidth * .18)) panel.dataset.intent = 'slide';
+          };
+        })();
+      </script>
       <header class="hud-top">
         <section class="scoreboard-card" aria-label="Barbell load scoreboard">
           <div class="eyebrow-row">
