@@ -31,6 +31,10 @@
     {
       "binding": "POCKET_SHELL",
       "service": "pocket-shell"
+    },
+    {
+      "binding": "IRON_LOAD",
+      "service": "iron-load"
     }
   ],
   "routes": [
