@@ -700,6 +700,39 @@ async function testPocketCompositionFallsBackToStaticParent() {
   console.log('✓ invalid or unavailable Pocket child output degrades to the existing static iframe parent');
 }
 
+async function testIronLoadComposedDirectMount() {
+  const ironMeta = games.find((game) => game.slug === 'iron-load');
+  assert.ok(ironMeta);
+  const parentHtml = POCKET_PARENT_HTML
+    .replaceAll('pocket', 'iron-load')
+    .replaceAll('Tilt Jar', 'Iron Load');
+  const childHtml = `<!doctype html><html lang="en"><head>
+    <title>Iron Load</title>
+    <script type="module" crossorigin src="./assets/index-DHDOcDp8.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-uyU4wPQV.css">
+  </head><body>
+    <div id="app"><div id="stage"></div><section id="opener" hidden></section></div>
+    <script>document.getElementById('opener')?.setAttribute('data-boot','1');</script>
+  </body></html>`;
+  const assets: Fetcher = {
+    fetch: async (input) => (urlOf(input).pathname === '/iron-load/' ? htmlResponse(parentHtml) : new Response('missing', { status: 404 })),
+  };
+  const ironChild: Fetcher = {
+    fetch: async (input) => (urlOf(input).pathname === '/' ? htmlResponse(childHtml) : new Response('missing', { status: 404 })),
+  };
+  const response = await handleRequest(
+    new Request('https://brainrush.run/iron-load/'),
+    makeEnv({ ASSETS: assets, IRON_LOAD: ironChild }),
+  );
+  assert.equal(response.status, 200);
+  const body = await response.text();
+  assert.ok(!body.includes('<iframe'), 'composed /iron-load/ must not contain an iframe');
+  assert.ok(body.includes('<base href="/play/iron-load/">'), 'composed /iron-load/ needs controlled base');
+  assert.ok(body.includes('id="app"') && body.includes('id="stage"') && body.includes('id="opener"'));
+  assert.match(response.headers.get('Content-Security-Policy') ?? '', /'sha256-[^']+'/);
+  console.log('✓ /iron-load/ composes #app/#stage runtime directly with hashed CSP and no iframe');
+}
+
 async function testCanonicalPageUsesAssetsNotChild() {
   const childCalls: string[] = [];
   const flappy: Fetcher = {
@@ -1125,6 +1158,7 @@ await testRushPlayServedFromAssets();
 await testStorefrontAssetProxy();
 await testPocketCanonicalDirectComposition();
 await testPocketCompositionFallsBackToStaticParent();
+await testIronLoadComposedDirectMount();
 await testCanonicalPageUsesAssetsNotChild();
 await testChildRedirectRewriteUnderPlay();
 await testPlaySlashRedirect();

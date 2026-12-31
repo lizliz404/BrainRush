@@ -321,6 +321,7 @@ function normalizeStorefrontAssetResponse(response: Response): Response {
 }
 
 const directMountCss = (slug: GameSlug): string => `
+body.is-game-page .game-stage[data-game-slug="${slug}"] > #app,
 body.is-game-page .game-stage[data-game-slug="${slug}"] > #stage,
 body.is-game-page .game-stage[data-game-slug="${slug}"] > #boot {
   position: absolute;
@@ -379,7 +380,8 @@ function extractDirectRuntimeParts(childHtml: string): DirectRuntimeParts | null
   if (moduleScripts.length !== 1) return null;
 
   const bodyHtml = childHtml.slice(bodyOpenEnd + 1, bodyClose).trim();
-  if (!/id=["']stage["']/.test(bodyHtml) || !/id=["']boot["']/.test(bodyHtml)) return null;
+  const hasRootContainer = /id=["']boot["']/.test(bodyHtml) || /id=["']app["']/.test(bodyHtml);
+  if (!/id=["']stage["']/.test(bodyHtml) || !hasRootContainer) return null;
 
   return {
     resourceHtml: [...resourceHints, ...moduleScripts].join('\n'),

@@ -425,7 +425,7 @@ const gameFactList = [
       { "href": "/iron-load/favicon-32.png", "type": "image/png", "sizes": "32x32" },
       { "href": "/iron-load/apple-touch-icon.png", "rel": "apple-touch-icon", "type": "image/png", "sizes": "180x180" }
     ],
-    "mount": "iframe",
+    "mount": "composed",
     "workerBinding": "IRON_LOAD"
   }
 ] as const satisfies readonly GameIdentityFacts[];
