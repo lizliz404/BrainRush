@@ -409,6 +409,41 @@ const gameFactList = [
     "workerBinding": "PIG_HIGHWAY"
   },
   {
+    "slug": "firsthand",
+    "name": "Firsthand",
+    "zhName": "亲历",
+    "cardTitle": "Firsthand",
+    "cardImage": "/cards/firsthand.webp",
+    "cardLine": "Crank the mint and watch what your banknote can still buy.",
+    "image": "https://brainrush.run/og/firsthand.png",
+    "genre": "Puzzle",
+    "seoTitle": "Firsthand · 亲历 — Money & Markets Puzzle Game | Brain Rush",
+    "seoDescription": "Play Firsthand on Brain Rush. Operate a printing press, follow the price of bread and explore purchasing power in a free landscape browser puzzle.",
+    "themeColor": "#f7f1e3",
+    "icons": [
+      {
+        "href": "/firsthand/favicon.svg",
+        "type": "image/svg+xml"
+      },
+      {
+        "href": "/firsthand/favicon-32.png",
+        "type": "image/png",
+        "sizes": "32x32"
+      },
+      {
+        "href": "/firsthand/apple-touch-icon.png",
+        "rel": "apple-touch-icon",
+        "type": "image/png",
+        "sizes": "180x180"
+      }
+    ],
+    "mount": "iframe",
+    "workerBinding": "FIRSTHAND",
+    "legacyHosts": [
+      "firsthand.brainrush.run"
+    ]
+  },
+  {
     "slug": "iron-load",
     "name": "Iron Load",
     "zhName": "重铁套杆",

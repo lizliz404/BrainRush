@@ -12,7 +12,7 @@
 
 - **Hub**：`brainrush.run/` 是小型浏览器游戏的卡片索引，静态生成。路由与身份事实在 `src/hub/game-facts.ts`，双语长文在 `src/hub/game-content.ts`，`src/hub/catalog.ts` 合并两者并生成 JSON-LD、Markdown 规格、sitemap 与 llms.txt。
 - **Brain Rush**：`/rush/` 是直接挂载的口算/单词反应游戏——移动角色接住落下的正确答案，60 秒冲刺只是其中一个模式，代码在本仓库（`src/`、`services/`、`index.html`），并共享一份零 DOM 的微信小游戏构建（`wechat-minigame/`）。
-- **Hub 的挂载层**：`worker/index.ts` 只从 `game-facts.ts` 推导规范 URL、旧域名跳转、`/play/<slug>/` 路由、店铺资源白名单与反馈接口（不把长文打进 Worker）；其余游戏来自同级仓库——Afterbell、Rewire City、Flappy FPV、HoloPinch、Trauma、Pocket Shell 通过 Cloudflare service binding 接入；Paperbag Party 与 Sizzle 的构建产物同步在 `public/play/<slug>/`。
+- **Hub 的挂载层**：除 `/rush/` 外，各游戏均通过 Cloudflare Service Bindings 接入。`worker/index.ts` 从 `game-facts.ts` 推导路由。Firsthand 的规范入口是 `https://brainrush.run/firsthand/`，旧域名只做 301，`/play/firsthand/` 只供嵌入。
 
 更细的请求流和边界见 [ONTOLOGY.md](./ONTOLOGY.md)。
 

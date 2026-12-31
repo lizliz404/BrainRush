@@ -137,6 +137,7 @@ async function testHttpsAndWwwCanonicalization() {
 
 async function testLegacyHostRedirects() {
   const cases = [
+    ['https://firsthand.brainrush.run/?ref=old', 'https://brainrush.run/firsthand/?ref=old'],
     ['https://pep-words.brainrush.run/lesson/3?utm=legacy', 'https://pep-words.lizliz.xyz/lesson/3?utm=legacy'],
     ['https://afterbell.brainrush.run/wing/physics?x=1', 'https://brainrush.run/afterbell/wing/physics?x=1'],
     ['https://rewire.brainrush.run/interchange?x=1', 'https://brainrush.run/rewire/interchange?x=1'],

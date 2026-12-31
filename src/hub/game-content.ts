@@ -1213,6 +1213,82 @@ export const gameContent: Record<GameSlug, GameContent> = {
       }
     ]
   },
+  "firsthand": {
+    "h1En": "Firsthand — What can your money buy?",
+    "h1Zh": "亲历 · 手里的钱还能买多少面包？",
+    "summaryEn": "Firsthand is a landscape puzzle game on Brain Rush. Work the mint and follow a banknote through a changing market. Play in English or Chinese.",
+    "summaryZh": "《亲历》是 Brain Rush 的横屏解谜游戏。亲手开动印钞机，再去面包店看看手里的钱还值多少。支持中英文。",
+    "premiseEn": "A note still says 100 marks. If the price of a loaf doubles, how much breakfast is left? Change one thing at a time and watch the result.",
+    "premiseZh": "纸币上依然印着 100 马克。面包涨了一倍，你还能买到多少早餐？每次改变一个条件，看看结果。",
+    "mechanics": [
+      {
+        "en": "Turn the press and watch a banknote shrink as purchasing power falls.",
+        "zh": "转动印钞机，观察纸币随购买力下降而缩小。"
+      },
+      {
+        "en": "Track the price of bread against the cash in your hand.",
+        "zh": "对照面包标价和手里的现金。"
+      }
+    ],
+    "tips": [
+      {
+        "en": "Rotate your phone before you start.",
+        "zh": "开始前先把手机横过来。"
+      },
+      {
+        "en": "Pause and undo a move to compare outcomes.",
+        "zh": "暂停后撤销一步，比较两次结果。"
+      }
+    ],
+    "devNoteEn": "Each chapter gives you a different object to manipulate.",
+    "devNoteZh": "每章用不同的物件来演示一个经济现象。",
+    "controls": [
+      [
+        "Tap / click",
+        "Select an action",
+        "选择操作"
+      ],
+      [
+        "Pause",
+        "Undo or reset the chapter",
+        "撤销或重置章节"
+      ],
+      [
+        "Notes",
+        "Read field notes",
+        "查看笔记"
+      ]
+    ],
+    "facts": [
+      [
+        "Format",
+        "Browser puzzle",
+        "网页解谜"
+      ],
+      [
+        "Orientation",
+        "Landscape",
+        "横屏"
+      ],
+      [
+        "Languages",
+        "English and Chinese",
+        "中英文"
+      ]
+    ],
+    "faq": [
+      {
+        "question": "What does Firsthand teach?",
+        "answerEn": "The opening puzzles explore inflation and purchasing power through a printing press and a bakery.",
+        "answerZh": "开篇通过印钞机和面包店让你体验通货膨胀与购买力变化。"
+      },
+      {
+        "question": "Can I play Firsthand on my phone?",
+        "answerEn": "Yes. Open Firsthand on Brain Rush in a browser and turn your phone sideways to play.",
+        "answerZh": "可以。在浏览器打开 Brain Rush 的《亲历》，横屏游玩。"
+      }
+    ]
+  },
   "iron-load": {
     "h1En": "Iron Load: heft real IPF weight plates onto an Olympic barbell",
     "h1Zh": "重铁套杆：亲手把真实竞赛杠铃片套进奥林匹克钢杆",
@@ -1235,6 +1311,10 @@ export const gameContent: Record<GameSlug, GameContent> = {
       }
     ],
     "tips": [
+      {
+        "en": "Choose Challenge → 3 lifts to start with an empty bar. Add 20, then 10, then 5 kg on each side. Your three loading times count toward a personal best for that bar.",
+        "zh": "选择 Challenge → 3 lifts 从空杆起步。左右各装 20、再加 10、再加 5 公斤。三次装片用时相加，两种杆分别保存个人最快纪录。"
+      },
       {
         "en": "Switch to End-On view (V) when lining up heavy plates to stare straight down the ribbed chrome sleeve mouth.",
         "zh": "拎重片不好对准时按 V 切到 End-On 正对杆口视角，直接沿着滚花硬铬钢套瞄准穿孔。"
@@ -1293,6 +1373,10 @@ export const gameContent: Record<GameSlug, GameContent> = {
       }
     ],
     "tips": [
+      {
+        "en": "Land a flip on this layer, then exit with Q at 5 cm or less before the wall breaks. The precision bonus starts at 500 points on layer one and grows as the wall thins.",
+        "zh": "在本层完成翻板落地，墙厚剩 5 厘米以内时按 Q 收手。第一层精准奖励从 500 分起，墙越薄加分越高，砸穿就失去这次机会。"
+      },
       {
         "en": "Pump right (D) into the vertical curve, launch with Space, and tap Space or J/K mid-air to chain kickflips before landing cleanly.",
         "zh": "按住 D 压弧面蓄力冲墙，起跳后空中连按 Space 或 J/K 翻板，落地稳稳吃分。"

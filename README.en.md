@@ -12,7 +12,7 @@ Current contracts: [DESIGN.md](./DESIGN.md) (visual & interaction) · [ONTOLOGY.
 
 - **Hub**: `brainrush.run/` is a statically generated card index for small browser games. Routing and identity facts live in `src/hub/game-facts.ts`, bilingual long-form copy in `src/hub/game-content.ts`, and `src/hub/catalog.ts` joins them to generate JSON-LD, Markdown specs, sitemap, and llms.txt.
 - **Brain Rush**: `/rush/` is the directly mounted falling-answer arcade for mental math and English-Chinese vocabulary — move to catch the falling correct answer; 60-second sprints are only one set of modes. Its code lives here (`src/`, `services/`, `index.html`), and shares one zero-DOM WeChat Mini Game build (`wechat-minigame/`).
-- **Hub mount layer**: `worker/index.ts` derives canonical URLs, legacy host redirects, `/play/<slug>/` routes, storefront asset allowlisting, and feedback from `game-facts.ts` only (long-form copy never enters the Worker bundle). The other games live in sibling repos — Afterbell, Rewire City, Flappy FPV, HoloPinch, Trauma, and Pocket Shell arrive through Cloudflare service bindings; Paperbag Party and Sizzle builds are synced under `public/play/<slug>/`.
+- **Hub mounts** — All games except `/rush/` use Cloudflare service bindings. The Worker derives routes from `game-facts.ts`. Firsthand lives at `https://brainrush.run/firsthand/`. The former host only redirects and `/play/firsthand/` is for embedding.
 
 See [ONTOLOGY.md](./ONTOLOGY.md) for the request flow and boundaries.
 

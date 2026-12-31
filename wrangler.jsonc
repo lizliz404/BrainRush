@@ -1,5 +1,7 @@
 {
   "name": "brainrush",
+  "workers_dev": false,
+  "preview_urls": false,
   "compatibility_date": "2026-12-08",
   "main": "worker/index.ts",
   "assets": {
@@ -47,6 +49,10 @@
     {
       "binding": "PIG_HIGHWAY",
       "service": "pig-highway"
+    },
+    {
+      "binding": "FIRSTHAND",
+      "service": "firsthand"
     },
     {
       "binding": "IRON_LOAD",
