@@ -1212,5 +1212,63 @@ export const gameContent: Record<GameSlug, GameContent> = {
         "answerZh": "完全免费，桌面和手机浏览器打开即玩，无需下载或注册。"
       }
     ]
+  },
+  "iron-load": {
+    "h1En": "Iron Load: heft real IPF weight plates onto an Olympic barbell",
+    "h1Zh": "重铁套杆：亲手把真实竞赛杠铃片套进奥林匹克钢杆",
+    "summaryEn": "A tactile 3D physics barbell-loading toy rendered in ordered Bayer color dithering. Grab real IPF competition plates from 1.25 kg to 25 kg, feel their mass droop and swing against gravity, and thread the hollow steel bore onto a knurled Olympic sleeve.",
+    "summaryZh": "3D 有序 Bayer 抖动彩色像素风的真实物理套杠铃玩具。拎起 1.25 kg 到 25 kg 的 IPF 竞赛杠铃片，感受沉重下垂与惯性摇晃，把圆孔稳稳怼进滚花奥林匹克钢套。",
+    "premiseEn": "Most barbell apps are calculators that teleport numbers onto a diagram. Iron Load strips away spreadsheets and leaves one physical ring-on-a-peg obsession: fighting real gravity and inertia to slam heavy iron home.",
+    "premiseZh": "市面上大多数杠铃软件都是输数字的计算器，而《重铁套杆》剥掉一切表单，只保留最解压的物理动作：拎着几十公斤真铁片对抗重力与惯性，把中空钢孔咔嚓怼上钢杆。",
+    "mechanics": [
+      {
+        "en": "True mass-driven dragging: 1.25 kg silver plates zip effortlessly with your pointer while 25 kg red plates sag, lag, and pendulum under gravity.",
+        "zh": "真实质量拖拽手感：1.25 kg 银片轻巧跟手，25 kg 红片则会明显下坠、滞后并随甩动摆荡。"
+      },
+      {
+        "en": "Hollow 12-segment ring collision: miss the sleeve and the iron clangs off the collar; line it up and it slides home with a rubber-and-steel impact.",
+        "zh": "12 段刚体围成的真中空圆孔：没对准会磕在杆头弹开，对准后丝滑滑入并砰然砸实。"
+      },
+      {
+        "en": "Switch live between 20 kg and 15 kg Olympic bars, load freely, or chase target weights on the crisp mechanical number ticker.",
+        "zh": "支持实时切换 20 kg / 15 kg 奥林匹克杠铃杆，自由装片或挑战顶部滚轮数字牌给出的目标配重。"
+      }
+    ],
+    "tips": [
+      {
+        "en": "Lift heavy 25 kg and 20 kg plates slightly above the sleeve before nudging inward so gravity helps settle the bore onto the bar.",
+        "zh": "拎 25 kg 或 20 kg 重片时先抬略高于钢套再往里推，顺着重力更容易一次穿孔。"
+      },
+      {
+        "en": "Use IPF colors to read weight at a glance: red 25, blue 20, yellow 15, green 10, white 5, dark red 2.5, silver 1.25.",
+        "zh": "按 IPF 竞赛配色一眼读重：红 25、蓝 20、黄 15、绿 10、白 5、深红 2.5、银 1.25。"
+      }
+    ],
+    "devNoteEn": "Iron Load combines Three.js, an ordered Bayer color dither pass, and cannon-es rigid-body physics in a pure client-side browser bundle with zero login or download.",
+    "devNoteZh": "《重铁套杆》基于 Three.js、有序 Bayer 彩色抖动通道与 cannon-es 刚体物理构建，纯前端浏览器即开即玩，免登录免下载。",
+    "controls": [
+      ["Pointer / Touch drag", "Grab, lift, and slide weight plates onto or off the sleeve", "按住拖拽抓起杠铃片，对准钢套套入或拔出"],
+      ["Scroll wheel / Q & E", "Fine-tune plate pitch angle while carrying", "滚轮或 Q/E 键微调拎片俯仰倾角"],
+      ["20 kg / 15 kg toggle", "Switch Olympic bar weight", "切换 20 kg / 15 kg 杠铃杆"],
+      ["Strip / C", "Drop all loaded plates off the bar", "一键抖落清杆"]
+    ],
+    "facts": [
+      ["Format", "3D Bayer-dithered physics barbell toy", "3D Bayer 抖动像素风物理套杆玩具"],
+      ["Physics", "cannon-es rigid-body mass & hollow-ring collision", "cannon-es 刚体质量与中空圆环碰撞"],
+      ["Plates", "7 IPF competition weights (1.25 kg – 25 kg)", "7 种 IPF 国际竞赛片（1.25 kg – 25 kg）"],
+      ["Persistence", "Zero-login local browser badges & audio preference", "免登录本地保存成就徽章与音效偏好"]
+    ],
+    "faq": [
+      {
+        "question": "How is Iron Load different from a barbell plate calculator?",
+        "answerEn": "Plates never teleport onto the bar. You physically lift each IPF plate against gravity and inertia and thread its hollow center ring onto the steel sleeve.",
+        "answerZh": "铁片不会一键瞬移上杆。你需要亲手拎起不同质量的竞赛片，克服重力下垂和惯性摇晃，把中空圆孔套进钢杆。"
+      },
+      {
+        "question": "Is Iron Load free to play on mobile and desktop?",
+        "answerEn": "Yes. It runs directly in mobile and desktop browsers with touch drag or mouse controls and no account or install required.",
+        "answerZh": "完全免费，手机和电脑浏览器打开即玩，支持单指拖拽与鼠标操作，无需下载或登录。"
+      }
+    ]
   }
 };

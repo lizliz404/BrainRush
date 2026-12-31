@@ -31,6 +31,7 @@ const EXPECTED_GAME_ALIASES: Record<GameSlug, string[]> = {
   sizzle: ['滋滋锅'],
   'lunar-logic': ['朔望算局'],
   'pig-highway': ['掉猪高速路'],
+  'iron-load': ['重铁套杆'],
 };
 const distDir = path.join(root, 'dist');
 

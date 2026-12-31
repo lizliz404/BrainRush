@@ -407,6 +407,26 @@ const gameFactList = [
     ],
     "mount": "iframe",
     "workerBinding": "PIG_HIGHWAY"
+  },
+  {
+    "slug": "iron-load",
+    "name": "Iron Load",
+    "zhName": "重铁套杆",
+    "cardTitle": "Iron Load",
+    "cardImage": "/cards/iron-load.webp",
+    "cardLine": "Heft real IPF plates against gravity and slam the bore onto an Olympic steel sleeve.",
+    "image": "https://brainrush.run/og/iron-load.png",
+    "genre": "Toy",
+    "seoTitle": "Iron Load · 重铁套杆 — 3D Physics Olympic Barbell Loader (Free Browser)",
+    "seoDescription": "Heft real IPF weight plates from 1.25 kg to 25 kg against gravity and inertia, then slam the hollow bore onto a 3D Bayer-dithered Olympic barbell.",
+    "themeColor": "#c6ccc4",
+    "icons": [
+      { "href": "/iron-load/favicon.svg", "type": "image/svg+xml" },
+      { "href": "/iron-load/favicon-32.png", "type": "image/png", "sizes": "32x32" },
+      { "href": "/iron-load/apple-touch-icon.png", "rel": "apple-touch-icon", "type": "image/png", "sizes": "180x180" }
+    ],
+    "mount": "iframe",
+    "workerBinding": "IRON_LOAD"
   }
 ] as const satisfies readonly GameIdentityFacts[];
 

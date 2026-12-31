@@ -435,6 +435,7 @@ a {
 .game-card[data-hub-game="sizzle"] { --card-accent: #d95d1e; }
 .game-card[data-hub-game="lunar-logic"] { --card-accent: #4f46e5; }
 .game-card[data-hub-game="pig-highway"] { --card-accent: #c2410c; }
+.game-card[data-hub-game="iron-load"] { --card-accent: #d92b2b; }
 
 .game-card:hover {
   transform: translateY(-4px);

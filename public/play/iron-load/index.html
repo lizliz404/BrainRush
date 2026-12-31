@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#c6ccc4" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+    <title>Iron Load — Heavy Barbell Physics</title>
+    <meta
+      name="description"
+      content="Grab heavy calibrated Olympic plates under real gravity, feel the mass sag, and thread the 50 mm bore onto a Bayer-dithered 3D barbell sleeve."
+    />
+    <meta property="og:title" content="Iron Load · 重铁套杆" />
+    <meta property="og:description" content="Heft real IPF weight plates from 1.25 kg to 25 kg against gravity and inertia, then slam the hollow bore onto a 3D Bayer-dithered Olympic barbell." />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="./og.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Iron Load · 重铁套杆" />
+    <meta name="twitter:description" content="Heft real IPF weight plates against gravity and slam the hollow bore onto a 3D Bayer-dithered Olympic barbell." />
+    <meta name="twitter:image" content="./og.png" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "VideoGame",
+        "name": "Iron Load",
+        "alternateName": ["重铁套杆"],
+        "genre": "Toy",
+        "gamePlatform": "Web Browser",
+        "operatingSystem": "Any",
+        "image": "./og.png",
+        "description": "Heft real IPF weight plates from 1.25 kg to 25 kg against gravity and inertia, then slam the hollow bore onto a 3D Bayer-dithered Olympic barbell."
+      }
+    </script>
+    <script type="module" crossorigin src="./assets/index-dBzq5OEO.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-C2dMmsmM.css">
+  </head>
+  <body>
+    <div id="app">
+      <div id="stage" aria-label="Interactive 3D barbell platform"></div>
+
+      <header class="hud-top">
+        <div class="readout-left">
+          <div class="weight-row">
+            <number-flow id="weight-flow" class="weight-flow"></number-flow>
+            <span class="unit">kg</span>
+            <span id="target-chip" class="target-chip" hidden></span>
+          </div>
+
+          <div class="ruler-wrap" title="Drag to set a target weight challenge">
+            <div id="ruler-ticks" class="ruler-ticks" aria-hidden="true"></div>
+            <div id="ruler-current" class="ruler-marker ruler-current" aria-hidden="true"></div>
+            <div id="ruler-target" class="ruler-marker ruler-target" hidden aria-hidden="true"></div>
+            <input
+              id="ruler-input"
+              class="ruler-input"
+              type="range"
+              min="20"
+              max="220"
+              step="2.5"
+              value="60"
+              aria-label="Target weight ruler in kilograms"
+            />
+          </div>
+
+          <div class="meta-line">
+            <span id="side-readout">Each side: 20</span>
+            <span id="status-hint" class="status-hint">Drag any plate onto the bar</span>
+          </div>
+        </div>
+
+        <nav class="controls-right" aria-label="Bar and view controls">
+          <div class="bar-toggle">
+            <button id="btn-bar-20" class="bar-btn is-active" type="button">20 kg bar</button>
+            <button id="btn-bar-15" class="bar-btn" type="button">15 kg bar</button>
+          </div>
+          <div class="utility-row">
+            <button id="btn-target" class="util-btn" type="button" title="Call a target weight">Target</button>
+            <button id="btn-collar" class="util-btn" type="button" title="Lock or unlock collar">Collar</button>
+            <button id="btn-badges" class="util-btn" type="button" title="059 material badges">
+              Badges <span id="badge-count">0/7</span>
+            </button>
+            <button id="btn-dither" class="util-btn is-active" type="button" title="Toggle Bayer dithering (P)">Dither</button>
+            <button id="btn-sound" class="util-btn" type="button" title="Mute or unmute sound (M)">Sound</button>
+            <button id="btn-strip" class="util-btn" type="button" title="Strip all plates (C)">Strip</button>
+          </div>
+        </nav>
+      </header>
+
+      <div id="drag-badge" class="drag-badge" hidden></div>
+      <div id="badge-toast" class="badge-toast" hidden>
+        <img id="badge-toast-img" alt="" />
+        <div>
+          <div id="badge-toast-title" class="toast-title"></div>
+          <div id="badge-toast-sub" class="toast-sub"></div>
+        </div>
+      </div>
+
+      <section id="badge-drawer" class="badge-drawer" hidden aria-label="Achievement badges">
+        <div class="drawer-head">
+          <div>
+            <h2>Badges · 059 Materials</h2>
+            <p class="drawer-sub">Pure-code 2.5D SDF enamel, bead, perler, patch, balloon &amp; acrylic</p>
+          </div>
+          <button id="btn-close-badges" class="util-btn" type="button">Close</button>
+        </div>
+        <div id="badge-grid" class="badge-grid"></div>
+      </section>
+
+      <footer class="dock-bottom" aria-label="Plate rack — drag up onto the bar">
+        <div id="plate-rack" class="plate-rack"></div>
+      </footer>
+    </div>
+  </body>
+</html>
