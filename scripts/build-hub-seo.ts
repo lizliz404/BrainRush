@@ -126,9 +126,9 @@ async function copyPublicAssets() {
     await copyFile(path.join(root, 'public', 'og', `${name}.png`), path.join(ogDistDir, `${name}.png`));
   }
 
-  // Embedded static game bundles: every directory under public/play/ is copied as-is.
+  // Embedded static game bundles: every directory under public/play/ is copied as-is when present.
   const publicPlayDir = path.join(root, 'public', 'play');
-  const playEntries = await readdir(publicPlayDir, { withFileTypes: true });
+  const playEntries = await readdir(publicPlayDir, { withFileTypes: true }).catch(() => []);
   for (const entry of playEntries) {
     if (!entry.isDirectory()) continue;
     const distPlayDir = path.join(distDir, 'play', entry.name);
