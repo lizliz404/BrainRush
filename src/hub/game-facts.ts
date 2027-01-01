@@ -482,6 +482,26 @@ const gameFactList = [
     ],
     "mount": "composed",
     "workerBinding": "DIAMOND_PIPE"
+  },
+  {
+    "slug": "label-find-tape",
+    "name": "Label Find Tape",
+    "zhName": "撕标找胶带",
+    "cardTitle": "Label Find Tape",
+    "cardImage": "/cards/label-find-tape.webp",
+    "cardLine": "Tilt into side light to find the invisible tape edge, peel stubborn labels cleanly, and crack open a four-sided latiao pouch.",
+    "image": "https://brainrush.run/og/label-find-tape.png",
+    "genre": "Toy",
+    "seoTitle": "Label Find Tape · 撕标找胶带 — 3D Tactile Tape Peeling Toy | Brain Rush",
+    "seoDescription": "Tilt into side light to find the hidden tape edge, peel paper labels cleanly, rub off sticky residue, and wrestle open a stubborn latiao pouch.",
+    "themeColor": "#281e16",
+    "icons": [
+      { "href": "/label-find-tape/favicon.svg", "type": "image/svg+xml" },
+      { "href": "/label-find-tape/favicon-32.png", "type": "image/png", "sizes": "32x32" },
+      { "href": "/label-find-tape/apple-touch-icon.png", "rel": "apple-touch-icon", "type": "image/png", "sizes": "180x180" }
+    ],
+    "mount": "iframe",
+    "workerBinding": "LABEL_FIND_TAPE"
   }
 ] as const satisfies readonly GameIdentityFacts[];
 

@@ -1413,5 +1413,72 @@ export const gameContent: Record<GameSlug, GameContent> = {
         "answerZh": "支持手机竖屏与横屏，底栏自带触控按键，打开即玩无需下载登录。"
       }
     ]
+  },
+  "label-find-tape": {
+    "h1En": "Label & Find Tape: a 3D tactile everyday peeling toy",
+    "h1Zh": "撕标找胶带：摸出透明胶带头、整张揭纸标与手撕辣条小包",
+    "summaryEn": "A 3D tactile browser toy about everyday peeling frustrations: tilt a parcel or jam jar into side light to spot the invisible packing-tape edge, peel clean without V-splitting, rub paper residue into gray crumbs, or wrestle open a stubborn square latiao pouch by hand or with a third-person Naiwa bite assist.",
+    "summaryZh": "把日常拆箱与撕标签的小烦躁做成 3D 桌面手感玩具：倾斜快递盒或果酱瓶借侧光找透明胶带头，稳稳扯整条不劈叉，低角揭纸标并把残胶搓成灰屑；第 3 关还能手撕或召唤第三人称奶蛙上嘴咬开四边撕完依然封死的辣条小包。",
+    "premiseEn": "Unpacking a delivery box, peeling a paper jar label, and ripping open a slippery spicy snack pouch all live on the same tactile spectrum. Every clean strip and crumpled bit lands in a ceramic scrap tray—right until an intruder slaps a fresh sticker down or steals the prize at 100%.",
+    "premiseZh": "拆快递箱、揭果酱瓶不干胶和撕方形辣条小包，在生活里本就是同一类上头的小烦躁。撕下的胶带、碎纸、胶屑和铝箔条都会堆进右下角陶瓷废料盘，清到 100% 还有人手拍新贴纸、猫爪盖章或奶蛙抢吃的尾刀反转。",
+    "mechanics": [
+      {
+        "en": "Four-state tape edge discovery: tilt the 3D parcel or jar into grazing light and swipe across the invisible cut seam to feel the step-up, glint, and friction click.",
+        "zh": "四态摸胶带头：倾斜 3D 快递盒或果酱瓶借侧光反光，划过隐藏切口靠高光和摩擦声突变摸出翘角。"
+      },
+      {
+        "en": "Asymmetric tension peeling and label rubbing: pull packing tape steadily to avoid diagonal V-splits, and peel paper labels slowly or rub torn white backing into gray adhesive crumbs.",
+        "zh": "非对称张力撕扯与搓胶：顺着方向稳拉透明胶避免斜劈叉留细丝；纸标扯破后可来回搓出灰色胶屑球清理干净。"
+      },
+      {
+        "en": "Square latiao pouch & third-person Naiwa bite mode: rip all four serrated foil edges only to find the inner oil film still sealed, then break through by hand or let Naiwa lean in, chomp, and shake-rip.",
+        "zh": "辣条小包与奶蛙嘴咬模式：四条锯齿铝箔边撕完内膜依然封死，需继续斜划破袋，或切换「奶蛙嘴咬」让桌旁第三人称奶蛙探头咬边甩头撕。"
+      }
+    ],
+    "tips": [
+      {
+        "en": "Right-drag or toggle Tilt first to catch the thin specular glint along the clear packing tape seam before scratching blindly.",
+        "zh": "先按右键拖拽或点「倾斜找反光」，借侧光看到透明胶带切口高光再顺势摸头。"
+      },
+      {
+        "en": "When a paper label tears and leaves white residue, rub back and forth quickly over the patch to roll it into gray crumbs.",
+        "zh": "纸标撕破留下白色残胶时，在同一片区域快速来回揉搓就能搓出灰屑球清掉。"
+      },
+      {
+        "en": "On the latiao pouch stage, ripping all 4 outer foil edges still leaves the inner seal intact—slash diagonally across the center or let Naiwa bite straight through.",
+        "zh": "辣条小包四条外边都撕完后内层油膜依然封着，记得斜划中间破袋或直接让奶蛙上嘴咬开。"
+      }
+    ],
+    "devNoteEn": "Built with Three.js, a zero-DOM TypeScript tactile simulation using 1eurofilter and simplex-noise, and procedural Web Audio foley for tape glide, tear bursts, foil crinkles, and ceramic tray drops.",
+    "devNoteZh": "基于 Three.js、接入 1eurofilter 与 simplex-noise 的零 DOM 纯 TS 物理手感仿真，以及全程序化 Web Audio 摩擦/撕裂/铝箔拟音引擎构建。",
+    "controls": [
+      ["Drag / Touch swipe", "Feel for the tape edge, peel tape or paper labels, rub adhesive residue, or rip foil edges", "划动找胶带头、顺向撕胶带或纸标、来回搓残胶或手撕铝箔边"],
+      ["Right-drag / Tilt button", "Tilt the 3D parcel or jar into side light to reveal the tape seam", "右键拖拽或点「倾斜找反光」转动 3D 物件借侧光找切口"],
+      ["Stage switcher", "Switch between Parcel Box, Jam Jar, and Latiao Pouch", "顶部切换快递盒、果酱瓶与辣条小包"],
+      ["Hand / Naiwa Bite toggle", "Switch between hand ripping and third-person Naiwa chomp-and-shake on the latiao stage", "辣条关切换手撕或第三人称奶蛙嘴咬模式"]
+    ],
+    "facts": [
+      ["Format", "3D tactile peeling browser toy", "3D 桌面触感撕标网页玩具"],
+      ["Stages", "3 everyday objects (Parcel, Jam Jar, Latiao Pouch)", "3 个日常物件关卡（快递盒、果酱瓶、辣条小包）"],
+      ["Audio", "Procedural Web Audio tape, paper, and foil foley", "全程序化 Web Audio 胶带、纸标与铝箔拟音"],
+      ["Access", "Free in browser, zero login or download", "浏览器打开即玩，免登录免下载"]
+    ],
+    "faq": [
+      {
+        "question": "How do you find the transparent tape edge in Label & Find Tape?",
+        "answerEn": "Right-drag on the canvas or click Tilt to angle the parcel box or jam jar into side light, then swipe across the tape seam until the glint, sound shift, and lifted corner catch.",
+        "answerZh": "右键拖拽画面或点「倾斜找反光」让物件借侧光，再划过胶面感受反光、摩擦音变化与微小翘角即可摸出胶带头。"
+      },
+      {
+        "question": "Why is the latiao pouch still sealed after ripping all four sides?",
+        "answerEn": "That is the classic snack-pouch gag: tearing the four serrated outer foil edges leaves the inner oily plastic film intact, so you must slash diagonally across the pouch or switch to Naiwa Bite mode to break through.",
+        "answerZh": "这是还原现实里最气的桥段：四条锯齿外边都撕完了内层油膜还是封着的，需要斜划袋身或切到奶蛙嘴咬模式才能真正破袋。"
+      },
+      {
+        "question": "Is Label & Find Tape free to play on desktop and mobile?",
+        "answerEn": "Yes. It runs directly in desktop and mobile browsers with mouse or touch controls and requires no account or install.",
+        "answerZh": "完全免费，电脑和手机浏览器打开即玩，支持鼠标与触控操作，无需下载或登录。"
+      }
+    ]
   }
 };

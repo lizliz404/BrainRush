@@ -34,6 +34,7 @@ const EXPECTED_GAME_ALIASES: Record<GameSlug, string[]> = {
   'firsthand': ['亲历'],
   'iron-load': ['重铁套杆'],
   'diamond-pipe': ['差一铲，先翻板'],
+  'label-find-tape': ['撕标找胶带'],
 };
 const distDir = path.join(root, 'dist');
 

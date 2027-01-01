@@ -61,6 +61,10 @@
     {
       "binding": "DIAMOND_PIPE",
       "service": "diamond-pipe"
+    },
+    {
+      "binding": "LABEL_FIND_TAPE",
+      "service": "label-find-tape"
     }
   ],
   "routes": [
