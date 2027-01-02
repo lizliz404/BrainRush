@@ -1,6 +1,6 @@
 # BrainRush
 
-> [Brain Rush](https://brainrush.run/rush/) plus a small collection of browser games. Questions stay at the top, answers fall from the sky — catch the right ones, dodge the wrong ones; this repo is also the hub for [brainrush.run](https://brainrush.run/).
+> [Brain Rush — 60s falling-answer math & vocab arcade](https://brainrush.run/rush/): one 60-second round, slide your frog to catch the falling right answer (12 × 7 = ?) across mental math and English-Chinese vocabulary. This repo is also the hub for [brainrush.run](https://brainrush.run/).
 
 ![Brain Rush screenshot](screenshot.png)
 

@@ -1,6 +1,6 @@
 # BrainRush
 
-> [Brain Rush 速算狂飙](https://brainrush.run/rush/) 与一组小型浏览器游戏的集合站。题目在上方，答案从天上掉下来——接对得分，躲开错误；也是 [brainrush.run](https://brainrush.run/) 的 Hub。
+> [速算狂飙：60秒脑洞口算与单词接球](https://brainrush.run/rush/) —— 60 秒一局，移动青蛙接住落下的正确答案（12 × 7 = ？），口算和英语单词一起练。这里也是 [brainrush.run](https://brainrush.run/) 的小游戏 Hub。
 
 ![Brain Rush 截图](screenshot.png)
 

@@ -245,8 +245,8 @@ const gameFactList = [
     "cardImage": "/cards/rush.webp",
     "image": "https://brainrush.run/og/rush.png",
     "genre": "Arcade",
-    "seoTitle": "Brain Rush — Catch-the-Answer Math & Vocabulary Arcade",
-    "seoDescription": "Play Brain Rush free: move to catch falling correct answers in mental math and English-Chinese vocabulary drills, with 60-second and classic modes.",
+    "seoTitle": "Brain Rush — 60s Falling-Answer Math & Vocab Arcade",
+    "seoDescription": "Slide to catch the falling right answer in 60 seconds: mental math and English-Chinese vocab arcade with combos, daily challenge and mistake drills.",
     "themeColor": "#070B18",
     "icons": [
       {

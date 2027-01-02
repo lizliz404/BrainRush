@@ -1,10 +1,10 @@
 {
   "slug": "brain-rush",
-  "title": "速算狂飙",
+  "title": "速算狂飙：60秒脑洞口算与单词接球",
   "category": "GAME",
   "visibility": "link-only",
   "theme": "dark",
   "poster": "assets/poster.png",
   "icon": "assets/icon.png",
-  "description": "60 秒街机冲刺！左右移动接住正确的口算或英语单词答案，连击暴走冲击高分。"
+  "description": "60 秒一局！移动青蛙接住落下的正确答案：12 × 7 = ？口算和英语单词一起练，连击暴走，错题本自动记录。"
 }

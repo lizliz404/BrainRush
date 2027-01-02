@@ -369,10 +369,10 @@ export const gameContent: Record<GameSlug, GameContent> = {
     ]
   },
   "rush": {
-    "h1En": "Brain Rush — catch the falling correct answer in math and vocabulary",
-    "h1Zh": "速算狂飙：接住落下的正确答案",
-    "summaryEn": "Move your catcher to grab the falling correct answer and let the wrong ones drop. Questions come from mental math or English-Chinese vocabulary; 60-second timed modes sit alongside classic lives, daily challenges, and mistake drills.",
-    "summaryZh": "移动底部角色接住落下的正确答案，让错误答案掉下去。题目来自口算或英语单词中英互译；60 秒计时模式只是其中一种玩法，还有经典闯关、每日挑战和错题特训。",
+    "h1En": "Brain Rush — 60s falling-answer math & vocab arcade",
+    "h1Zh": "速算狂飙：60秒脑洞口算与单词接球",
+    "summaryEn": "One 60-second round: slide your frog to catch the falling right answer — 12 × 7 = ? mental math and English-Chinese vocabulary, with combo multipliers, daily challenges, and a local mistake book.",
+    "summaryZh": "60 秒一局：移动青蛙接住落下的正确答案，12 × 7 = ？口算和英语单词一起练，连击翻倍、每日挑战、错题本自动记录。",
     "premiseEn": "Brain Rush turns short arithmetic and vocabulary drills into a falling-answer arcade round. The core loop is moving to catch the right falling answer while dodging wrong ones; math and words are the two subjects, and 60-second timed modes sit beside classic lives-based runs, a date-seeded Daily Challenge, and mistake drills. Play runs in the browser without an account, and progress stays on your device.",
     "premiseZh": "速算狂飙把短时间口算和单词练习变成下落答案的街机回合。核心玩法是移动角色接住落下的正确答案、避开错误答案；学科有口算和英语单词，60 秒计时模式与经典扣命闯关、按本地日期出题的每日挑战、错题特训并列。打开浏览器即可游玩，不需要账号，进度只保存在本机。",
     "mechanics": [

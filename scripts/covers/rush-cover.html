@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Brain Rush cover</title>
+<style>
+  @font-face {
+    font-family: 'JetBrains';
+    src: url('/node_modules/@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2') format('woff2');
+    font-weight: 100 800;
+    font-display: block;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: #050914; overflow: hidden; }
+  .cover { position: relative; overflow: hidden; background: #050914; }
+  .cover > * { position: absolute; }
+  .bg { inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .scrim { inset: 0; }
+  .title {
+    font-family: 'Noto Sans CJK SC', 'Noto Sans SC', sans-serif;
+    font-weight: 900;
+    color: #ffffff;
+    line-height: 1.02;
+    letter-spacing: 0.02em;
+    text-align: center;
+    white-space: pre-line;
+    text-shadow: 0 4px 0 #0c4a6e, 0 0 34px rgba(56, 189, 248, 0.55), 0 10px 40px rgba(2, 6, 18, 0.75);
+  }
+  .sub {
+    font-family: 'JetBrains', 'Noto Sans CJK SC', monospace;
+    font-weight: 700;
+    color: #fde047;
+    letter-spacing: 0.01em;
+    text-align: center;
+    white-space: nowrap;
+    text-shadow: 0 3px 0 rgba(2, 6, 18, 0.85), 0 0 26px rgba(250, 204, 21, 0.55);
+  }
+  .eq {
+    font-family: 'JetBrains', monospace;
+    font-weight: 800;
+    color: #ffffff;
+    background: rgba(6, 12, 28, 0.9);
+    border: 3px solid rgba(56, 189, 248, 0.85);
+    box-shadow: 0 14px 36px rgba(2, 6, 18, 0.65), 0 0 34px rgba(56, 189, 248, 0.32), inset 0 0 22px rgba(56, 189, 248, 0.14);
+    border-radius: 22px;
+    padding: 0.16em 0.5em 0.22em;
+    white-space: nowrap;
+    text-align: center;
+    letter-spacing: 0.01em;
+  }
+  .eq .q { color: #38bdf8; }
+  .tile {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 18px;
+    font-family: 'JetBrains', monospace;
+    font-weight: 800;
+    background: #f6f2e8;
+    color: #0f172a;
+    border: 2px solid rgba(15, 23, 42, 0.22);
+    box-shadow: 0 8px 0 #b9b1a1, 0 16px 30px rgba(2, 6, 18, 0.55), inset 0 2px 0 rgba(255, 255, 255, 0.95);
+  }
+  .tile.decoy { opacity: 0.86; }
+  .tile.hit {
+    background: linear-gradient(180deg, #ffffff 0%, #dff3ff 100%);
+    color: #0b3a7a;
+    border: 4px solid #38bdf8;
+    box-shadow: 0 12px 0 #0284c7, 0 0 60px rgba(56, 189, 248, 0.85), 0 22px 40px rgba(2, 6, 18, 0.6), inset 0 2px 0 rgba(255, 255, 255, 1);
+  }
+  .pop {
+    font-family: 'Noto Sans CJK SC', sans-serif;
+    font-weight: 900;
+    color: #fde047;
+    text-shadow: 0 3px 0 #071122, 0 0 26px rgba(250, 204, 21, 0.8);
+    transform: rotate(7deg);
+    white-space: nowrap;
+  }
+  .badge {
+    font-family: 'JetBrains', monospace;
+    font-weight: 800;
+    color: #0b1220;
+    background: #38bdf8;
+    border-radius: 999px;
+    white-space: nowrap;
+    box-shadow: 0 6px 0 rgba(2, 6, 18, 0.55);
+  }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<script>
+const params = new URLSearchParams(location.search);
+const presetName = params.get('preset') || 'og';
+const W = Number(params.get('w') || 1200);
+const H = Number(params.get('h') || 630);
+const u = Math.min(W, H) / 100;
+
+const KEY16 = '/douyin-xiaozhan/assets/covers/keyart-16x9.jpg';
+const KEY9 = '/douyin-xiaozhan/assets/covers/keyart-9x16.jpg';
+
+// x/y/w/h are percentages of the container; sizes are in `u` (1% of the short side).
+const PRESETS = {
+  // 16:9 — hub OG/card and standalone /rush/ social card
+  og: {
+    lang: 'en',
+    bg: KEY16, pos: '50% 50%',
+    scrim: 'linear-gradient(94deg, rgba(4,9,22,0.94) 0%, rgba(4,9,22,0.78) 30%, rgba(4,9,22,0.12) 52%, rgba(4,9,22,0) 66%)',
+    title: { text: 'BRAIN\nRUSH', x: 4.5, y: 16, size: 14.2, align: 'left' },
+    sub: { text: '60s Math + Vocab Arcade', x: 4.8, y: 55, size: 3.9, align: 'left' },
+    eq: { text: '12 × 7 = <span class="q">?</span>', cx: 76, top: 6, size: 9.6 },
+    tiles: [
+      { text: '72', x: 43, y: 42, w: 9.6, h: 10.6, size: 5.0, kind: 'decoy' },
+      { text: '96', x: 90.5, y: 54, w: 8.4, h: 9.4, size: 4.4, kind: 'decoy' },
+      { text: '84', cx: 77, cy: 45, w: 17.5, h: 15.5, size: 8.6, kind: 'hit' },
+    ],
+    pop: { text: '+10', x: 87.5, y: 32, size: 4.6 },
+  },
+  // 4:3 — Bilibili Toy poster
+  toy: {
+    lang: 'zh',
+    bg: KEY16, pos: '62% 50%',
+    scrim: 'linear-gradient(96deg, rgba(4,9,22,0.95) 0%, rgba(4,9,22,0.8) 28%, rgba(4,9,22,0.14) 48%, rgba(4,9,22,0) 62%)',
+    title: { text: '速算\n狂飙', x: 5, y: 15, size: 15.6, align: 'left' },
+    sub: { text: '60秒脑洞口算 · 单词接球', x: 5.4, y: 74, size: 4.0, align: 'left' },
+    eq: { text: '12 × 7 = <span class="q">?</span>', cx: 75, top: 5, size: 8.6 },
+    tiles: [
+      { text: '72', x: 43, y: 66, w: 9.6, h: 7.6, size: 4.6, kind: 'decoy' },
+      { text: '96', x: 90.5, y: 57, w: 8.6, h: 7.2, size: 4.2, kind: 'decoy' },
+      { text: '84', cx: 78, cy: 45, w: 20.5, h: 14, size: 9.4, kind: 'hit' },
+    ],
+    pop: { text: '+10', x: 89, y: 31, size: 5.0 },
+  },
+  // 9:16 — Douyin mobile cover (1080x1920)
+  douyin: {
+    lang: 'zh',
+    bg: KEY9, pos: '50% 50%',
+    scrim: 'linear-gradient(180deg, rgba(4,9,22,0.95) 0%, rgba(4,9,22,0.82) 19%, rgba(4,9,22,0.2) 38%, rgba(4,9,22,0) 50%)',
+    title: { text: '速算狂飙', x: 0, y: 4.2, size: 21.5, align: 'center', full: true },
+    sub: { text: '60秒脑洞口算 · 单词接球', x: 0, y: 15.8, size: 6.0, align: 'center', full: true },
+    eq: { text: '12 × 7 = <span class="q">?</span>', cx: 50, top: 21.5, size: 14.2 },
+    tiles: [
+      { text: '72', x: 7, y: 37.5, w: 21, h: 6.2, size: 8.4, kind: 'decoy' },
+      { text: '96', x: 72, y: 37.5, w: 21, h: 6.2, size: 8.4, kind: 'decoy' },
+      { text: '84', cx: 70.5, cy: 56.5, w: 27, h: 11.5, size: 11.5, kind: 'hit' },
+    ],
+    pop: { text: '+10', x: 86.5, y: 48, size: 6.4 },
+  },
+  // 3:4 — TapTap Play cover (600x800)
+  taptap: {
+    lang: 'zh',
+    bg: KEY9, pos: '50% 40%',
+    scrim: 'linear-gradient(180deg, rgba(4,9,22,0.95) 0%, rgba(4,9,22,0.8) 22%, rgba(4,9,22,0.16) 42%, rgba(4,9,22,0) 55%)',
+    title: { text: '速算狂飙', x: 0, y: 4, size: 19.2, align: 'center', full: true },
+    sub: { text: '60秒脑洞口算 · 单词接球', x: 0, y: 20.5, size: 5.2, align: 'center', full: true },
+    eq: { text: '12 × 7 = <span class="q">?</span>', cx: 50, top: 26.5, size: 11.6 },
+    tiles: [
+      { text: '72', x: 6, y: 41, w: 21, h: 6.8, size: 7.8, kind: 'decoy' },
+      { text: '96', x: 73, y: 41, w: 21, h: 6.8, size: 7.8, kind: 'decoy' },
+      { text: '84', cx: 70.5, cy: 62, w: 27, h: 13.5, size: 10.6, kind: 'hit' },
+    ],
+    pop: { text: '+10', x: 84, y: 53, size: 5.6 },
+  },
+  // 16:9 — Douyin PC cover (1280x720)
+  douyinpc: {
+    lang: 'zh',
+    bg: KEY16, pos: '50% 50%',
+    scrim: 'linear-gradient(94deg, rgba(4,9,22,0.95) 0%, rgba(4,9,22,0.8) 28%, rgba(4,9,22,0.12) 50%, rgba(4,9,22,0) 64%)',
+    title: { text: '速算\n狂飙', x: 5, y: 18, size: 15.0, align: 'left' },
+    sub: { text: '60秒脑洞口算 · 单词接球', x: 5.4, y: 72, size: 3.9, align: 'left' },
+    eq: { text: '12 × 7 = <span class="q">?</span>', cx: 77, top: 6, size: 9.6 },
+    tiles: [
+      { text: '72', x: 46.5, y: 62, w: 9.0, h: 8.2, size: 4.6, kind: 'decoy' },
+      { text: '96', x: 91, y: 55, w: 8.0, h: 7.6, size: 4.2, kind: 'decoy' },
+      { text: '84', cx: 78, cy: 45, w: 19.5, h: 15, size: 9.4, kind: 'hit' },
+    ],
+    pop: { text: '+10', x: 88, y: 33, size: 5.0 },
+  },
+};
+
+const cfg = PRESETS[presetName] || PRESETS.og;
+const stage = document.getElementById('stage');
+stage.style.position = 'relative';
+stage.style.width = W + 'px';
+stage.style.height = H + 'px';
+
+function el(cls, html) {
+  const d = document.createElement('div');
+  d.className = cls;
+  if (html !== undefined) d.innerHTML = html;
+  return d;
+}
+
+const cover = el('cover');
+cover.style.width = W + 'px';
+cover.style.height = H + 'px';
+stage.appendChild(cover);
+
+const bg = document.createElement('img');
+bg.className = 'bg';
+bg.src = cfg.bg;
+bg.style.objectPosition = cfg.pos || '50% 50%';
+cover.appendChild(bg);
+
+const scrim = el('scrim');
+scrim.style.background = cfg.scrim;
+cover.appendChild(scrim);
+
+const place = (node, c) => {
+  if (c.full) {
+    node.style.left = '0';
+    node.style.width = '100%';
+  } else {
+    node.style.left = c.x + '%';
+    node.style.textAlign = c.align || 'left';
+  }
+  node.style.top = c.y + '%';
+  node.style.fontSize = (c.size * u) + 'px';
+  cover.appendChild(node);
+};
+
+if (cfg.title) place(el('title', cfg.title.text.replace(/\n/g, '<br>')), cfg.title);
+if (cfg.sub) place(el('sub', cfg.sub.text), cfg.sub);
+
+if (cfg.eq) {
+  const eq = el('eq', cfg.eq.text);
+  eq.style.fontSize = (cfg.eq.size * u) + 'px';
+  eq.style.top = cfg.eq.top + '%';
+  eq.style.left = cfg.eq.cx + '%';
+  eq.style.transform = 'translateX(-50%)';
+  cover.appendChild(eq);
+}
+
+for (const t of cfg.tiles || []) {
+  const node = el('tile ' + (t.kind || 'decoy'), t.text);
+  node.style.width = t.w + '%';
+  node.style.height = t.h + '%';
+  node.style.fontSize = (t.size * u) + 'px';
+  if (t.cx !== undefined) {
+    node.style.left = t.cx + '%';
+    node.style.transform = 'translateX(-50%)';
+  } else {
+    node.style.left = t.x + '%';
+  }
+  if (t.cy !== undefined) {
+    node.style.top = t.cy + '%';
+    node.style.transform = (node.style.transform ? node.style.transform + ' ' : '') + 'translateY(-50%)';
+  } else {
+    node.style.top = t.y + '%';
+  }
+  cover.appendChild(node);
+}
+
+if (cfg.pop) {
+  const p = el('pop', cfg.pop.text);
+  p.style.left = cfg.pop.x + '%';
+  p.style.top = cfg.pop.y + '%';
+  p.style.fontSize = (cfg.pop.size * u) + 'px';
+  cover.appendChild(p);
+}
+
+if (cfg.badge) {
+  const b = el('badge', cfg.badge.text);
+  b.style.left = cfg.badge.x + '%';
+  b.style.top = cfg.badge.y + '%';
+  b.style.fontSize = (cfg.badge.size * u) + 'px';
+  b.style.padding = `${0.3 * cfg.badge.size * u}px ${0.7 * cfg.badge.size * u}px`;
+  cover.appendChild(b);
+}
+
+window.__coverReady = (async () => {
+  await document.fonts.ready;
+  await Promise.all([...document.images].map((img) => img.decode().catch(() => {})));
+  return true;
+})();
+</script>
+</body>
+</html>

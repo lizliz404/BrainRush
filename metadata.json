@@ -1,5 +1,8 @@
 {
   "name": "Brain Rush",
-  "description": "Free browser arcade: move to catch falling correct answers in mental math and English-Chinese vocabulary, with 60-second timed modes, classic lives, mistake review, pixel characters, and local-only data.",
+  "zhName": "速算狂飙：60秒脑洞口算与单词接球",
+  "title": "Brain Rush — 60s Falling-Answer Math & Vocab Arcade",
+  "description": "Slide to catch the falling right answer in 60 seconds: mental math and English-Chinese vocab arcade with combos, daily challenge and mistake drills.",
+  "descriptionZh": "60 秒一局！移动青蛙接住落下的正确答案：12 × 7 = ？口算和英语单词一起练，连击暴走，错题本自动记录，手机电脑打开就玩。",
   "requestFramePermissions": []
 }

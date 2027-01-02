@@ -38,7 +38,8 @@
     "pack:taptap": "node ../_system/taptap-play-kit/tap.mjs pack taptap-play --out-dir /tmp/brainrush-taptap-pack",
     "build:toy": "node bilibili-toy/scripts/build.mjs",
     "verify:toy": "node ../_system/bilibili-toy-kit/toy-kit.mjs verify bilibili-toy",
-    "pack:toy": "node ../_system/bilibili-toy-kit/toy-kit.mjs pack bilibili-toy --out-dir /tmp/brainrush-toy-pack"
+    "pack:toy": "node ../_system/bilibili-toy-kit/toy-kit.mjs pack bilibili-toy --out-dir /tmp/brainrush-toy-pack",
+    "covers:rush": "node scripts/covers/render-rush-covers.mjs"
   },
   "dependencies": {
     "@fontsource-variable/jetbrains-mono": "^5.3.1",
