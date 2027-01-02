@@ -10,16 +10,16 @@ import { Canvas2DLike } from './primitives';
 //   o cx cy r a0 a1 (new arc) · a (continuing arc, angles in 30° steps)
 //   t duotone tint fill + stroke · s stroke · f fill · b fill + stroke
 export type CanvasIconName =
-  | 'play' | 'pause' | 'sliders' | 'speaker-on' | 'speaker-off' | 'info' | 'calendar' | 'flag'
+  | 'play' | 'pause' | 'sliders' | 'gear' | 'speaker-on' | 'speaker-off' | 'calendar' | 'flag'
   | 'timer' | 'math' | 'word' | 'rank' | 'star' | 'lock' | 'heart' | 'fire';
 
 const ICONS: Record<CanvasIconName, string> = {
   play: 'm2-lH;2Izb',
   pause: 'r/-+?&br?-+?&b',
   sliders: 'm+0lK0m+;lK;m+FlKFsr=,,+&br07,+&br;B,+&b',
+  gear: 'o;;*#;o;;1#;m;(l;-m;Il;Nm(;l-;mI;lN;m..l11mH.lE1m.Hl1EmHHlEEs',
   'speaker-on': 'm*6l26;.;H2@*@zbo<;*8>o<;18>s',
   'speaker-off': 'm*6l26;.;H2@*@zbmB5lLAmL5lBAs',
-  info: 'r++CC,tm;:l;Cso;4&#;f',
   calendar: 'r+.CA)tr+.C+&fm4*l40mB*lB0sm;;l=@B@>C?H;E7H8C4@9@zf',
   flag: 'm/,lH4/=ztm/Kl/,s',
   timer: 'o;>1#;tm;>l;6m;>lAAm6*l@*m;*l;0mF1lI.s',

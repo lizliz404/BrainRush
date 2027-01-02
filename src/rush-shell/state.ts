@@ -511,6 +511,9 @@ export class RushShellController {
 
       if (this.state.tuningOpen && this.platform.renderTuningOverlay) {
         this.platform.renderTuningOverlay(ctx, this.registry, this.state, {
+          muted: this.platform.audio.isMuted(), allowLangToggle: this.platform.allowLangToggle,
+          onToggleMute: () => this.toggleMute(), onToggleLang: () => this.toggleLang(),
+          onOpenNativeModal: this.platform.openNativeModal ? (k) => this.platform.openNativeModal?.(k) : undefined,
           onChangeTuning: (next) => { this.state.tuning = next; this.platform.storage.setItem(this.platform.storageKeys.tuning, JSON.stringify(next)); },
           onChangeWordTuning: (next) => { this.state.wordTuning = next; this.platform.storage.setItem(this.platform.storageKeys.wordTuning, JSON.stringify(next)); },
           onChangeFeelTuning: (next) => { this.state.feelTuning = next; this.platform.storage.setItem(this.platform.storageKeys.feelTuning, JSON.stringify(next)); },

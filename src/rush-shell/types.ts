@@ -151,6 +151,11 @@ export interface ShellPlatformAdapter {
     registry: HitRegistry,
     state: ShellViewState,
     actions: {
+      muted?: boolean;
+      allowLangToggle?: boolean;
+      onToggleMute?: () => void;
+      onToggleLang?: () => void;
+      onOpenNativeModal?: (kind: 'mistakes' | 'data' | 'feedback') => void;
       onChangeTuning: (next: GameTuning) => void;
       onChangeWordTuning: (next: WordTuning) => void;
       onChangeFeelTuning: (next: GameFeelTuning) => void;

@@ -109,21 +109,11 @@ export function renderMenuView(
     iconBtn('top-mute', lx, muted ? 'speaker-off' : 'speaker-on', muted ? theme.uiMuted : theme.uiText, actions.onToggleMute);
     iconBtn('top-tune', lx + 44, 'sliders', theme.uiMuted, actions.onOpenTuning);
   } else {
-    const pad = isWide ? 20 : 14;
-    const topBtn = (id: string, x: number, w: number, label: string, onTap: () => void, textColor = theme.uiText) =>
-      drawArcadeButton(ctx, registry, {
-        id, x, y: barY, w, h: 32, label, fill: theme.uiPanelBg, textColor, border: theme.uiPanelBorder,
-        radius: 10, fontSize: 12, hovered: isHovered(id), pressed: isPressed(id), onTap,
-      });
-    iconBtn('top-tune', pad, 'sliders', theme.uiMuted, actions.onOpenTuning);
-    topBtn('top-mistakes', pad + 44, isWide ? 94 : 70, copy.mistakesBtn, () => actions.onOpenNativeModal('mistakes'));
-    let rx = vp.width - pad - 36;
-    iconBtn('top-feedback', rx, 'info', theme.uiMuted, () => actions.onOpenNativeModal('feedback'));
-    if (platform.allowLangToggle) {
-      rx -= 54;
-      topBtn('top-lang', rx, 46, copy.langToggle, actions.onToggleLang, theme.accent);
-    }
-    iconBtn('top-mute', rx - 44, muted ? 'speaker-off' : 'speaker-on', muted ? theme.uiMuted : theme.uiText, actions.onToggleMute);
+    const gx = vp.width - (isWide ? 20 : 14) - 44, p = isPressed('top-settings') ? 1 : 0;
+    drawPanel(ctx, gx, barY + p, 44, 44, { fill: theme.uiPanelBg, border: theme.uiPanelBorder, lineWidth: 1.4, radius: 12 });
+    if (isHovered('top-settings') && !p) drawPanel(ctx, gx, barY, 44, 44, { fill: 'rgba(255,255,255,0.08)', radius: 12 });
+    drawCanvasIcon(ctx, 'gear', gx + 12, barY + 12 + p, 20, theme.uiText);
+    registry.add({ id: 'top-settings', x: gx, y: barY, w: 44, h: 44, onTap: actions.onOpenTuning });
   }
 
   // 2. Brand Title & Single-line Stat

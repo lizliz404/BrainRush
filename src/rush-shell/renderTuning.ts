@@ -22,7 +22,8 @@ import type { ShellViewState } from './types';
 declare const __WX_CN_RELEASE__: boolean | undefined;
 
 const EN_TUNING_COPY: Record<string, string> = {
-  tuningTitle: 'Practice & Arena Feel', presets: 'Quick Presets', presetBalanced: 'Balanced',
+  tuningTitle: 'Settings', sound: 'Sound', language: 'Language', mistakes: 'Mistake Book',
+  feedback: 'Data & Info', presets: 'Quick Presets', presetBalanced: 'Balanced',
   presetAdd20: 'Add ≤20', presetMulDiv: '× ÷ ≤20', operations: 'Operations', opMixed: 'Mixed',
   opAddSub: '+ / −', opMulDiv: '× / ÷', range: 'Range', rangeAuto: 'Adaptive', range10: '≤ 10',
   range20: '≤ 20', range50: 'Above 50', remainders: 'Remainders', negatives: 'Negatives',
@@ -33,7 +34,8 @@ const EN_TUNING_COPY: Record<string, string> = {
 };
 
 const ZH_TUNING_COPY: Record<string, string> = {
-  tuningTitle: '题型与手感设置', presets: '快捷方案', presetBalanced: '均衡',
+  tuningTitle: '设置', sound: '声音', language: '语言', mistakes: '错题本',
+  feedback: '数据与关于', presets: '快捷方案', presetBalanced: '均衡',
   presetAdd20: '20内加减', presetMulDiv: '20内乘除', operations: '运算类型', opMixed: '混合',
   opAddSub: '加减', opMulDiv: '乘除', range: '数值范围', rangeAuto: '渐进', range10: '10以内',
   range20: '20以内', range50: '50以上', remainders: '带余数', negatives: '含负数',
@@ -44,6 +46,11 @@ const ZH_TUNING_COPY: Record<string, string> = {
 };
 
 export interface TuningModalActions {
+  muted?: boolean;
+  allowLangToggle?: boolean;
+  onToggleMute?: () => void;
+  onToggleLang?: () => void;
+  onOpenNativeModal?: (kind: 'mistakes' | 'data' | 'feedback') => void;
   onChangeTuning: (next: GameTuning) => void;
   onChangeWordTuning: (next: WordTuning) => void;
   onChangeFeelTuning: (next: GameFeelTuning) => void;
@@ -131,6 +138,43 @@ export function renderTuningModal(
   };
 
   const active = (a: string, b: string): boolean => a === b;
+
+  if (actions.onToggleMute || actions.onToggleLang) {
+    const quickItems: Chip[] = [];
+    if (actions.onToggleMute) {
+      const soundOn = !actions.muted;
+      quickItems.push({
+        key: 'mute',
+        label: `${copy.sound}: ${soundOn ? copy.on : copy.off}`,
+        active: soundOn,
+        onTap: actions.onToggleMute,
+      });
+    }
+    if (actions.allowLangToggle && actions.onToggleLang) {
+      quickItems.push({
+        key: 'lang',
+        label: `${copy.language}: ${lang === 'zh' ? '中文' : 'EN'}`,
+        active: false,
+        onTap: actions.onToggleLang,
+      });
+    }
+    if (quickItems.length > 0) rows.push(chips('sys', quickItems, 32, 12));
+  }
+
+  if (actions.onOpenNativeModal) {
+    const openNative = actions.onOpenNativeModal;
+    rows.push(
+      chips(
+        'util',
+        [
+          { key: 'mistakes', label: copy.mistakes, active: false, onTap: () => { actions.onClose(); openNative('mistakes'); } },
+          { key: 'feedback', label: copy.feedback, active: false, onTap: () => { actions.onClose(); openNative('feedback'); } },
+        ],
+        32,
+        12,
+      ),
+    );
+  }
 
   if (isMath) {
     const presets: Array<{ id: string; label: string; value: GameTuning }> = [

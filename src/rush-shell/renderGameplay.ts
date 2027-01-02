@@ -341,27 +341,21 @@ export function renderGameplayView(
   // not on screen, cannot be checked, and the result is already stated once on the
   // game-over card. The challenge link itself says "same questions" in plain words.
 
-  // 6. Bottom Cue Band — desktop keyboard hint, or a one-wave touch hint for brand-new players.
-  const showDesktopCue = state.gameState === GameState.PLAYING && showLaneKeys && vp.isDesktop;
+  // 6. Bottom Cue Band — one-wave touch hint for brand-new touch players only (no permanent desktop hint strip).
   const showFirstWaveTouchCue =
     state.gameState === GameState.PLAYING &&
     state.progress.totalSolved === 0 &&
     snap.score === 0 &&
     sim.waveId <= 1 &&
     (!showLaneKeys || !vp.isDesktop);
-  if (showDesktopCue || showFirstWaveTouchCue) {
-    const hintText = showDesktopCue
-      ? state.inputDevice === 'wasd'
-        ? copy.hintWasd
-        : copy.hintArrows
-      : copy.hintTouchWave1;
+  if (showFirstWaveTouchCue) {
     ctx.save();
-    ctx.globalAlpha = showDesktopCue ? 0.72 : 0.78;
+    ctx.globalAlpha = 0.78;
     ctx.fillStyle = theme.uiMuted;
     ctx.font = `600 12px ${SANS_FONT}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'bottom';
-    ctx.fillText(hintText, vp.width / 2, bands.cueBaseline, vp.width - bands.contentInset * 2);
+    ctx.fillText(copy.hintTouchWave1, vp.width / 2, bands.cueBaseline, vp.width - bands.contentInset * 2);
     ctx.restore();
   }
 

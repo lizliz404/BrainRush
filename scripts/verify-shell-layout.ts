@@ -409,7 +409,7 @@ console.log('✓ end card fits, one primary row of tappable actions, no poster b
       'diff-devil',
       'start-primary',
       'dock-toggle',
-      ...(opts.wechat ? ['top-rank', 'top-mute', 'top-tune'] : []),
+      ...(opts.wechat ? ['top-rank', 'top-mute', 'top-tune'] : ['top-settings']),
     ];
     const hits = requiredIds.map((id) => {
       const hit = registry.findById(id);
@@ -423,6 +423,12 @@ console.log('✓ end card fits, one primary row of tappable actions, no poster b
       for (const topId of ['top-rank', 'top-mute', 'top-tune']) {
         const hit = registry.findById(topId)!;
         assert.ok(hit.h >= 44, `${label} ${topId} touch target must be >= 44px (got ${hit.h})`);
+      }
+    } else {
+      const gear = registry.findById('top-settings')!;
+      assert.ok(gear.w >= 44 && gear.h >= 44, `${label} top-settings must be >= 44x44`);
+      for (const oldId of ['top-tune', 'top-mistakes', 'top-mute', 'top-lang', 'top-feedback']) {
+        assert.equal(registry.findById(oldId), null, `${label} must not render stray ${oldId} outside settings`);
       }
     }
     assert.equal(registry.findById('diff-roller'), null, `${label} must not render old diff-roller`);
