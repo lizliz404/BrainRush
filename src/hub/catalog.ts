@@ -31,7 +31,7 @@ export type {
 };
 
 export const siteUrl = 'https://brainrush.run';
-export const contentUpdatedAt = '2026-12-31';
+export const contentUpdatedAt = '2027-01-02';
 
 export interface GameEntry extends GameIdentityFacts<GameSlug, WorkerBinding>, GameContent {}
 

@@ -1354,22 +1354,26 @@ export const gameContent: Record<GameSlug, GameContent> = {
   "diamond-pipe": {
     "h1En": "Diamond Pipe: skate the dead-end wall before you dig through",
     "h1Zh": "差一铲，先翻板：把挖钻石死胡同直接当成 3D 半管",
-    "summaryEn": "A 3D WebGL2 skate-or-dig arcade game inspired by the classic dead-end diamond wall gag. Pump the curved mine tunnel, land 3D kickflips on a procedural maple board, shave the crust thinner to push your multiplier up to 20x, and choose whether to cash out or smash into a nested Matryoshka mine.",
-    "summaryZh": "把经典“差一铲挖到钻石”死胡同变成 3D 半管！踩着翘头枫木滑板压弧面腾空 Kickflip，挥镐削薄土壳把倍率一路顶到 ×20，随时决定比个 🤙 收手落袋，还是砸穿墙壁钻进无限套娃的下一层矿道。",
-    "premiseEn": "Everyone knows the cartoon miner who turns around one inch before diamonds. Diamond Pipe skips the misery and turns that last wall into a quarter-pipe — except breaking through might just drop you into another tunnel inside a tunnel.",
-    "premiseZh": "大家都看过那张差一寸放弃挖钻石的经典梗图。这次不苦逼挥镐了，直接把死胡同土墙当半管踩板炫技——但砸穿之后可能是钻石海，也可能是无限套娃、廉价蓝石、垃圾袋或眨眼怪。",
+    "summaryEn": "A 3D WebGL2 skate-or-dig arcade game inspired by the classic dead-end diamond wall gag. Pump the curved mine tunnel, land 3D kickflips on a procedural maple board with 4 procedural miner-skaters (zero external GLB), shave the crust thinner to push your multiplier up to 20x, and choose whether to cash out or smash into a nested Matryoshka mine—but a mistimed flip or bad landing angle triggers a real bail that wipes your air combo and cracks the crust 3 cm.",
+    "summaryZh": "把经典“差一铲挖到钻石”死胡同变成 3D 半管！踩着翘头枫木滑板压弧面腾空 Kickflip，4 位原创程序化矿工滑手（零外部 GLB），挥镐削薄土壳把倍率一路顶到 ×20，随时决定比个 🤙 收手落袋，还是砸穿墙壁钻进无限套娃的下一层矿道；但翻板时机不对或落地角度不佳会触发真摔板，清空空中连招并震裂 3 cm 薄壳。",
+    "premiseEn": "Everyone knows the cartoon miner who turns around one inch before diamonds. Diamond Pipe turns that last wall into a quarter-pipe—except mistimed flips end in a real bail that cracks the thin crust, and breaking through might just drop you into another tunnel inside a tunnel.",
+    "premiseZh": "大家都看过那张差一寸放弃挖钻石的经典梗图。这次不苦逼挥镐了，直接把死胡同土墙当半管踩板炫技——但翻板失误会真摔板震裂薄壳，砸穿之后可能是钻石海，也可能是无限套娃、廉价蓝石、垃圾袋或眨眼怪。",
     "mechanics": [
       {
         "en": "Thin-crust risk multiplier: shave the wall from 34 cm down toward 0 cm to multiply every trick from 1x up to 20x as glowing cracks leak what waits behind.",
         "zh": "薄壳风险倍率：挥镐把土墙从 34 cm 削薄，裂缝漏光透露墙后线索，同时把翻板倍率从 ×1 一路拉到 ×20。"
       },
       {
-        "en": "Matryoshka infinite recursion vs. Mystery single layer: break through into another nested tunnel where the previous mine shrinks into a tiny doorway behind you.",
-        "zh": "无限套娃 / 盲盒单层双模式：砸穿土壳钻进洞口，上一条矿道缩小成背后墙上的小门，永远纠结该收手还是再往里赌一层。"
+        "en": "Real bail on mistimed landings: over-flipping mid-air or landing at a bad angle wipes the current air combo, tumbles the rider, and cracks 3 cm off the crust—so a bail can accidentally smash you into the next trap. Only the first flip gets a short air buffer; no infinite Space floating.",
+        "zh": "真摔板机制：空中翻板半途再按或落地角度不佳会清空当前空中连招、让滑手翻滚，并震裂 3 cm 薄壳——薄壳够薄时甚至会意外被震穿进下一层陷阱。只有首次翻板有短暂滞空缓冲，不能连按 Space 无限浮空。"
       },
       {
-        "en": "Live-swappable 3D heroes and styles: swap between 5 WebGL2 GLB skaters (H) and 3 visual passes (1/2/3: Clean 3D, bright comic, and retro Bayer dither).",
-        "zh": "实时热切 5 位 3D 滑手（H 键）与 3 套渲染画风（1/2/3：Clean 3D、亮白梗图、像素抖动）。"
+        "en": "Matryoshka infinite recursion vs. Mystery single layer: break through into another nested tunnel where the previous mine shrinks into a tiny doorway behind you.",
+        "zh": "无限套娃 / 盲盒单层双模式：砸穿土壳钻进洞口，上一条矿道缩小成背后墙上的小门，永远纠结该收手还是继续往里砸。"
+      },
+      {
+        "en": "4 procedural riders and 3 visual styles: pick Spark Miner, Crystal Punk, Magma Pro, or Mint Scout—100% procedural Three.js rigs with zero external GLB—plus Clean 3D, Comic Bright, and Retro Dither inside the gear settings sheet; L toggles English / 中文.",
+        "zh": "4 位原创程序化滑手与 3 套画风：可选岩矿滑手、钻霓虹、熔岩老炮、薄荷探矿员，全部为程序化 Three.js 骨骼皮肤、零外部 GLB；配合 Clean 3D、亮白漫画、像素抖动三套画风，统一收进右上角齿轮设置面板；按 L 可切换中 / 英文。"
       }
     ],
     "tips": [
@@ -1378,27 +1382,31 @@ export const gameContent: Record<GameSlug, GameContent> = {
         "zh": "在本层完成翻板落地，墙厚剩 5 厘米以内时按 Q 收手。第一层精准奖励从 500 分起，墙越薄加分越高，砸穿就失去这次机会。"
       },
       {
-        "en": "Pump right (D) into the vertical curve, launch with Space, and tap Space or J/K mid-air to chain kickflips before landing cleanly.",
-        "zh": "按住 D 压弧面蓄力冲墙，起跳后空中连按 Space 或 J/K 翻板，落地稳稳吃分。"
+        "en": "Pump right (D) into the vertical curve, launch with Space, and finish each flip before starting the next—tapping Space or J/K mid-flip or landing at a bad angle triggers a real bail that clears your air combo and cracks the crust 3 cm.",
+        "zh": "按住 D 压弧面蓄力冲墙，起跳后等一次翻板转完再起下一次；翻板半途连按 Space 或 J/K、或落地角度不佳都会真摔板，清空空中连招并震裂 3 cm 薄壳。"
       },
       {
-        "en": "Cash out early with Q when cracks turn green or red — trash bags slash your payout and blinking eyes chase you straight at the camera.",
-        "zh": "看到裂缝泛绿或泛红赶紧按 Q 见好就收，砸穿垃圾袋会大缩水，砸穿眨眼怪会直接冲屏追人。"
+        "en": "Cash out early with Q when cracks turn green or red—trash bags slash your payout and blinking eyes chase you straight at the camera, while a bail can crack a thin wall straight through.",
+        "zh": "看到裂缝泛绿或泛红赶紧按 Q 见好就收，砸穿垃圾袋会大缩水，砸穿眨眼怪会直接冲屏追人；薄壳时一次摔板也可能直接震穿。"
       }
     ],
-    "devNoteEn": "Built with Three.js WebGL2, number-flow odometer scoring, procedural Web Audio SFX, and a deterministic pure TypeScript ramp simulation.",
-    "devNoteZh": "基于 Three.js WebGL2、number-flow 滚牌计分、纯程序化 Web Audio 音效与确定性纯 TS 弧面物理仿真构建。",
+    "devNoteEn": "Built with Three.js WebGL2, number-flow odometer scoring, procedural Web Audio SFX, 4 procedural miner-skater rigs with no external GLB, and a deterministic pure TypeScript ramp simulation with real bails.",
+    "devNoteZh": "基于 Three.js WebGL2、number-flow 滚牌计分、纯程序化 Web Audio 音效、4 位零外部 GLB 的原创程序化滑手骨骼皮肤，以及含真摔板规则的确定性纯 TS 弧面物理仿真构建。",
     "controls": [
       ["A / D or ← / →", "Pump back and forth along the curved quarter-pipe", "左右压板蓄力，顺着弧形土墙冲刺"],
-      ["Space / W / ↑ (then J / K)", "Launch off the transition and perform mid-air flips", "起跳，空中再按执行 3D 翻板特技"],
-      ["E", "Swings pickaxe to shave the crust thinner and boost multiplier", "削一铲：削薄土壳拉高倍率并透出线索"],
+      ["Space / W / ↑ (then Space / J / K)", "Launch off the transition and perform mid-air flips; mistimed flips or bad landing angles bail", "起跳并在空中翻板；翻板时机不对或落地角度不佳会真摔板"],
+      ["E", "Swing pickaxe to shave the crust thinner and boost multiplier", "削一铲：削薄土壳拉高倍率并透出线索"],
       ["Q", "Flash shaka and bank the current carry score", "🤙 收手：见好就收落袋当前分"],
-      ["H / 1-3 / M / R", "Swap 3D hero, switch render style, mute audio, restart", "热切 3D 主角、切换画风、静音、重开"]
+      ["L", "Toggle English / 中文", "切换中 / 英文"],
+      ["Gear settings sheet", "Open the top-right gear to switch mode, the 4 procedural riders, 3 visual styles, audio, and language, or restart / resume", "点右上角齿轮打开设置面板：切换模式、4 位原创程序化滑手、3 套画风、音效与语言，以及重开 / 继续"],
+      ["Bottom touch pad", "Pump, STRIKE, POP / FLIP, and CASH OUT on phone", "手机底栏触控：加速、削一铲、跳 / 翻与收手"]
     ],
     "facts": [
       ["Format", "3D WebGL2 skate-or-dig arcade game", "3D WebGL2 半管挖洞街机小游戏"],
       ["Modes", "Infinite Matryoshka & Mystery single-layer", "无限套娃 / 盲盒单层双模式"],
-      ["Visuals", "3 live styles & 5 swappable 3D characters", "3 套实时画风与 5 位可切换 3D 角色"],
+      ["Riders & visuals", "4 procedural miner-skaters (zero GLB) and 3 live visual styles", "4 位原创程序化滑手（零 GLB）与 3 套实时画风"],
+      ["Bail", "Mistimed flips or bad landing angles wipe the air combo and crack 3 cm of crust", "翻板时机不对或落地角度不佳会清空空中连招并震裂 3 cm 薄壳"],
+      ["Controls & language", "Keyboard, bottom touch pad, gear settings sheet; L toggles EN / 中文", "键盘、底栏触控与齿轮设置面板；L 键切换中 / 英文"],
       ["Persistence", "Zero-login local best score & thinnest survive record", "免登录本地保存最高分与最薄逃生记录"]
     ],
     "faq": [
@@ -1408,76 +1416,98 @@ export const gameContent: Record<GameSlug, GameContent> = {
         "answerZh": "在无限套娃模式下你会钻进倍率更高的下一层嵌套矿道；不同层还可能撞上钻石海洋、廉价蓝石、垃圾袋或眨眼怪追击。"
       },
       {
+        "question": "What happens when I bail in Diamond Pipe?",
+        "answerEn": "A bail is a real fail state: over-flipping mid-air or landing at a bad angle wipes your current air combo, sends the rider tumbling, and cracks 3 cm off the crust. The crack can even push a thin wall to zero and accidentally smash you into the next layer, so land clean before chaining the next flip.",
+        "answerZh": "摔板是真正的失败状态：翻板半途连按或落地角度不佳会清空当前空中连招、让滑手翻滚，并震裂 3 cm 薄壳；薄壳够薄时甚至会被这一下直接震穿，意外掉进下一层。所以先把一次翻板落地站稳再起下一次。"
+      },
+      {
         "question": "Does Diamond Pipe work on mobile?",
-        "answerEn": "Yes. Portrait and landscape mobile viewports include touch controls along the bottom bar with no login or download required.",
-        "answerZh": "支持手机竖屏与横屏，底栏自带触控按键，打开即玩无需下载登录。"
+        "answerEn": "Yes. Portrait and landscape mobile viewports include a bottom touch pad for pump, STRIKE, POP / FLIP, and CASH OUT, plus the gear settings sheet; no login or download required.",
+        "answerZh": "支持手机竖屏与横屏，底栏自带触控按键（加速、削一铲、跳 / 翻、收手），右上角齿轮可打开设置面板，打开即玩无需下载登录。"
+      },
+      {
+        "question": "How do I switch riders, visual styles, or language in Diamond Pipe?",
+        "answerEn": "Open the top-right gear settings sheet to switch mode, choose among the 4 procedural riders (Spark Miner, Crystal Punk, Magma Pro, Mint Scout), pick one of 3 visual styles, toggle audio, or change language. Press L at any time to toggle English / 中文 directly.",
+        "answerZh": "点右上角齿轮打开设置面板，可切换模式、4 位原创程序化滑手（岩矿滑手、钻霓虹、熔岩老炮、薄荷探矿员）、3 套画风、音效与语言；游戏中按 L 也能直接切换中 / 英文。"
       }
     ]
   },
   "label-find-tape": {
-    "h1En": "Label & Find Tape: a 3D tactile everyday peeling toy",
-    "h1Zh": "撕标找胶带：摸出透明胶带头、整张揭纸标与手撕辣条小包",
-    "summaryEn": "A 3D tactile browser toy about everyday peeling frustrations: tilt a parcel or jam jar into side light to spot the invisible packing-tape edge, peel clean without V-splitting, rub paper residue into gray crumbs, or wrestle open a stubborn square latiao pouch by hand or with a third-person Naiwa bite assist.",
-    "summaryZh": "把日常拆箱与撕标签的小烦躁做成 3D 桌面手感玩具：倾斜快递盒或果酱瓶借侧光找透明胶带头，稳稳扯整条不劈叉，低角揭纸标并把残胶搓成灰屑；第 3 关还能手撕或召唤第三人称奶蛙上嘴咬开四边撕完依然封死的辣条小包。",
-    "premiseEn": "Unpacking a delivery box, peeling a paper jar label, and ripping open a slippery spicy snack pouch all live on the same tactile spectrum. Every clean strip and crumpled bit lands in a ceramic scrap tray—right until an intruder slaps a fresh sticker down or steals the prize at 100%.",
-    "premiseZh": "拆快递箱、揭果酱瓶不干胶和撕方形辣条小包，在生活里本就是同一类上头的小烦躁。撕下的胶带、碎纸、胶屑和铝箔条都会堆进右下角陶瓷废料盘，清到 100% 还有人手拍新贴纸、猫爪盖章或奶蛙抢吃的尾刀反转。",
+    "h1En": "Label & Find Tape: a 60-second 3D tactile unboxing shift",
+    "h1Zh": "撕标找胶带：60 秒 3D 拆箱撕标班次",
+    "summaryEn": "A 3D tactile browser toy built around a 60-second Express Unboxing Shift: work through a parcel box, a jam jar, and a four-edge latiao pouch, find the invisible packing-tape edge in side light, peel labels without V-splits, rub residue into gray crumbs, and chase a 1–3 star cleanliness × speed grade with a FLAWLESS ×1.5 bonus and a local best.",
+    "summaryZh": "把日常拆箱与撕标签的小烦躁做成 3D 桌面手感玩具，主循环是 60 秒极速拆箱班次：连拆快递盒 → 果酱瓶 → 四边辣条小包，借侧光摸出透明胶带头，稳稳扯整条不劈叉，低角揭纸标并把残胶搓成灰屑；按整洁度 × 速度拿 1–3 星，零劈叉零撕破触发 FLAWLESS ×1.5 加成，本机保存最高分。",
+    "premiseEn": "Unpacking a delivery box, peeling a paper jar label, and ripping open a slippery spicy snack pouch all live on the same tactile spectrum. The 60s Shift chains those three items into one timed run, with Free Play for any single object; clean strips and scraps land in a ceramic tray, right until a punchline hand, cat paw, or the procedural frog mascot interrupts at 100%.",
+    "premiseZh": "拆快递箱、揭果酱瓶不干胶和撕四边辣条小包，在生活里本就是同一类上头的小烦躁。60 秒班次把这三件串成一局限时连拆，自由模式可任选单件；撕下的胶带、碎纸、胶屑和铝箔条都会堆进右下角陶瓷废料盘，清到 100% 还有人手拍新贴纸、猫爪盖章或程序化小蛙抢吃的尾刀反转。",
     "mechanics": [
       {
-        "en": "Four-state tape edge discovery: tilt the 3D parcel or jar into grazing light and swipe across the invisible cut seam to feel the step-up, glint, and friction click.",
-        "zh": "四态摸胶带头：倾斜 3D 快递盒或果酱瓶借侧光反光，划过隐藏切口靠高光和摩擦声突变摸出翘角。"
+        "en": "60-second Express Unboxing Shift: clear a parcel box → jam jar → four-edge latiao pouch before the clock runs out, with Free Play for any single item and +10s Endless overtime after clearing all three.",
+        "zh": "60 秒极速拆箱班次：在倒计时内连拆快递盒 → 果酱瓶 → 四边辣条小包；通关三件自动解锁 +10 秒无尽加时，也可切自由模式任选单件练习。"
       },
       {
-        "en": "Asymmetric tension peeling and label rubbing: pull packing tape steadily to avoid diagonal V-splits, and peel paper labels slowly or rub torn white backing into gray adhesive crumbs.",
-        "zh": "非对称张力撕扯与搓胶：顺着方向稳拉透明胶避免斜劈叉留细丝；纸标扯破后可来回搓出灰色胶屑球清理干净。"
+        "en": "1–3 star cleanliness × speed grading: zero tape V-splits and zero label tears trigger the FLAWLESS ×1.5 bonus, while speed par, combo, and residue cleanup feed each stage's star rating and local best score.",
+        "zh": "整洁度 × 速度 1–3 星评分：零劈叉零撕破触发 FLAWLESS 完美 ×1.5 加成，速度奖励、连击与残胶清理共同决定每关星级，并在本机保存最高分。"
       },
       {
-        "en": "Square latiao pouch & third-person Naiwa bite mode: rip all four serrated foil edges only to find the inner oil film still sealed, then break through by hand or let Naiwa lean in, chomp, and shake-rip.",
-        "zh": "辣条小包与奶蛙嘴咬模式：四条锯齿铝箔边撕完内膜依然封死，需继续斜划破袋，或切换「奶蛙嘴咬」让桌旁第三人称奶蛙探头咬边甩头撕。"
+        "en": "Four-state tape-edge discovery and rubbing: move the cursor for micro-parallax desk light, drag the empty desk or right-drag to tilt the object, or use phone tilt to catch the clear tape glint; pull tape steadily, peel labels low and slow, and rub torn backing into gray crumbs.",
+        "zh": "四态摸胶带头与搓胶：桌面端移动光标带微距侧光视差，拖动木桌空白处 / 右键拖动倾斜物件，手机可用体感倾斜借光找透明胶带头；稳拉透明胶、低角慢揭纸标、来回搓揉残胶成灰屑。"
+      },
+      {
+        "en": "Four-edge latiao pouch and procedural frog mascot: rip all four serrated foil edges only to find the inner oil film still sealed, then slash diagonally or switch to Frog Bite so the original comic-outlined procedural frog mascot leans in, chomps, and shakes the pouch open; full EN / 中文 copy with one-tap language switch.",
+        "zh": "四边辣条小包与原创程序化小蛙：四条锯齿铝箔边撕完内层油膜依然封死，需斜划破膜或切「小蛙嘴咬」让原创漫画描边程序化小蛙探头咬边甩头撕开；全程中 / 英双语，一键切换。"
       }
     ],
     "tips": [
       {
-        "en": "Right-drag or toggle Tilt first to catch the thin specular glint along the clear packing tape seam before scratching blindly.",
-        "zh": "先按右键拖拽或点「倾斜找反光」，借侧光看到透明胶带切口高光再顺势摸头。"
+        "en": "Start the 60s Shift by dragging the glinting tape edge; on desktop move the cursor for light parallax or drag the empty desk (right-drag also works) to tilt the parcel or jar into side light, and on phone use device tilt.",
+        "zh": "60 秒班次开局先划动反光胶带头；电脑移动光标看侧光视差，或拖动桌面空白处（右键拖动也可）倾斜快递盒 / 果酱瓶借光，手机可用体感倾斜。"
       },
       {
         "en": "When a paper label tears and leaves white residue, rub back and forth quickly over the patch to roll it into gray crumbs.",
         "zh": "纸标撕破留下白色残胶时，在同一片区域快速来回揉搓就能搓出灰屑球清掉。"
       },
       {
-        "en": "On the latiao pouch stage, ripping all 4 outer foil edges still leaves the inner seal intact—slash diagonally across the center or let Naiwa bite straight through.",
-        "zh": "辣条小包四条外边都撕完后内层油膜依然封着，记得斜划中间破袋或直接让奶蛙上嘴咬开。"
+        "en": "On the four-edge latiao pouch, ripping all 4 outer foil edges still leaves the inner seal intact—slash diagonally across the center or switch to Frog Bite and let the frog mascot bite through. Chain clean peels for FLAWLESS ×1.5 and chase 3 stars.",
+        "zh": "辣条小包四条外边都撕完后内层油膜依然封着，记得斜划中间破袋或切「小蛙嘴咬」让程序化小蛙咬开；保持零劈叉零撕破拿 FLAWLESS ×1.5 冲 3 星。"
       }
     ],
-    "devNoteEn": "Built with Three.js, a zero-DOM TypeScript tactile simulation using 1eurofilter and simplex-noise, and procedural Web Audio foley for tape glide, tear bursts, foil crinkles, and ceramic tray drops.",
-    "devNoteZh": "基于 Three.js、接入 1eurofilter 与 simplex-noise 的零 DOM 纯 TS 物理手感仿真，以及全程序化 Web Audio 摩擦/撕裂/铝箔拟音引擎构建。",
+    "devNoteEn": "Built with Three.js and a zero-DOM TypeScript tactile simulation using 1eurofilter and simplex-noise, plus procedural Web Audio foley for tape glide, tear bursts, foil crinkles, and ceramic tray drops. All geometry, materials, and the comic-outlined frog mascot are procedural—zero external GLB assets—with EN / 中文 copy included.",
+    "devNoteZh": "基于 Three.js 与接入 1eurofilter、simplex-noise 的零 DOM 纯 TS 手感仿真，配全程序化 Web Audio 摩擦/撕裂/铝箔拟音。全部几何、材质与漫画描边小蛙均为程序化生成，零外部 GLB 资产，内置中 / 英文案。",
     "controls": [
-      ["Drag / Touch swipe", "Feel for the tape edge, peel tape or paper labels, rub adhesive residue, or rip foil edges", "划动找胶带头、顺向撕胶带或纸标、来回搓残胶或手撕铝箔边"],
-      ["Right-drag / Tilt button", "Tilt the 3D parcel or jar into side light to reveal the tape seam", "右键拖拽或点「倾斜找反光」转动 3D 物件借侧光找切口"],
-      ["Stage switcher", "Switch between Parcel Box, Jam Jar, and Latiao Pouch", "顶部切换快递盒、果酱瓶与辣条小包"],
-      ["Hand / Naiwa Bite toggle", "Switch between hand ripping and third-person Naiwa chomp-and-shake on the latiao stage", "辣条关切换手撕或第三人称奶蛙嘴咬模式"]
+      ["Drag / Touch swipe", "Find the tape edge, pull tape or paper labels, rub residue into crumbs, or rip the four serrated foil edges", "划动找胶带头、顺向撕胶带或纸标、来回搓残胶，或沿四边锯齿撕开辣条小包"],
+      ["Cursor move / Drag empty desk / Right-drag / Phone tilt", "Move the cursor for desk-light parallax, drag the empty desk or right-drag to tilt the 3D parcel or jar into side light, or tilt your phone", "移动光标产生桌面侧光视差，拖动桌面空白处或右键拖动倾斜 3D 物件借侧光，手机端可直接倾斜机身"],
+      ["SHIFT 60s / FREE + stage buttons", "Play the 60-second parcel → jam jar → latiao pouch shift, or switch to Free mode and jump to any of the 3 items", "玩 60 秒快递盒 → 果酱瓶 → 辣条小包班次，或切自由模式直达 3 件物件"],
+      ["Hand Rip / Frog Bite", "Switch between hand-ripping and letting the procedural frog mascot lean in, chomp, and shake the latiao pouch", "切换手撕或让原创程序化小蛙探头咬边甩头撕开辣条小包"],
+      ["Language switch", "Toggle English / 中文 at any time (auto-detects browser language)", "随时切换中文 / English（自动识别浏览器语言）"]
     ],
     "facts": [
-      ["Format", "3D tactile peeling browser toy", "3D 桌面触感撕标网页玩具"],
-      ["Stages", "3 everyday objects (Parcel, Jam Jar, Latiao Pouch)", "3 个日常物件关卡（快递盒、果酱瓶、辣条小包）"],
+      ["Format", "3D tactile peeling browser toy with a 60s unboxing shift", "3D 桌面触感撕标网页玩具，含 60 秒拆箱班次"],
+      ["Stages", "Parcel → Jam Jar → 4-edge Latiao Pouch", "快递盒 → 果酱瓶 → 四边辣条小包"],
+      ["Scoring", "1–3 star cleanliness × speed grading, FLAWLESS ×1.5 bonus, local best", "整洁度 × 速度 1–3 星评分、FLAWLESS ×1.5 加成、本机最高分"],
+      ["Mascot & input", "Procedural frog mascot; cursor light parallax, desk drag / right-drag, phone tilt", "原创程序化小蛙；光标侧光视差、桌面拖拽 / 右键拖动、手机体感倾斜"],
       ["Audio", "Procedural Web Audio tape, paper, and foil foley", "全程序化 Web Audio 胶带、纸标与铝箔拟音"],
-      ["Access", "Free in browser, zero login or download", "浏览器打开即玩，免登录免下载"]
+      ["Access", "Free in browser, EN / 中文, zero login or download", "浏览器打开即玩，中 / 英双语，免登录免下载"]
     ],
     "faq": [
       {
         "question": "How do you find the transparent tape edge in Label & Find Tape?",
-        "answerEn": "Right-drag on the canvas or click Tilt to angle the parcel box or jam jar into side light, then swipe across the tape seam until the glint, sound shift, and lifted corner catch.",
-        "answerZh": "右键拖拽画面或点「倾斜找反光」让物件借侧光，再划过胶面感受反光、摩擦音变化与微小翘角即可摸出胶带头。"
+        "answerEn": "Move the cursor for desk-light parallax, drag the empty desk or right-drag to tilt the parcel box or jam jar into side light, or tilt your phone; then swipe across the tape seam until the glint, sound shift, and lifted corner catch.",
+        "answerZh": "移动光标看桌面侧光视差，拖动桌面空白处或右键拖动倾斜快递盒 / 果酱瓶借侧光，手机端可直接倾斜机身；再划过胶面感受反光、摩擦音变化与微小翘角即可摸出胶带头。"
+      },
+      {
+        "question": "How does the 60-second Shift score 1–3 stars?",
+        "answerEn": "Each stage combines cleanliness and speed: tape V-splits and label tears cost points and cleanliness, while zero splits and zero tears trigger the FLAWLESS ×1.5 bonus. Clean, fast stages earn up to 3 stars, your best score stays local, and clearing all three items unlocks +10s Endless overtime.",
+        "answerZh": "每关按整洁度 × 速度评分：胶带劈叉和纸标撕破会扣分并降低整洁度，零劈叉零撕破则触发 FLAWLESS ×1.5 加成；又快又干净最高拿 3 星，最高分保存在本机，连清三件还会解锁 +10 秒无尽加时。"
       },
       {
         "question": "Why is the latiao pouch still sealed after ripping all four sides?",
-        "answerEn": "That is the classic snack-pouch gag: tearing the four serrated outer foil edges leaves the inner oily plastic film intact, so you must slash diagonally across the pouch or switch to Naiwa Bite mode to break through.",
-        "answerZh": "这是还原现实里最气的桥段：四条锯齿外边都撕完了内层油膜还是封着的，需要斜划袋身或切到奶蛙嘴咬模式才能真正破袋。"
+        "answerEn": "That is the classic snack-pouch gag: tearing the four serrated outer foil edges leaves the inner oily plastic film intact, so you must slash diagonally across the pouch or switch to Frog Bite mode and let the procedural frog mascot chomp through.",
+        "answerZh": "这是还原现实里最气的桥段：四条锯齿外边都撕完了内层油膜还是封着的，需要斜划袋身或切到「小蛙嘴咬」模式，让原创程序化小蛙探头咬边甩头撕开。"
       },
       {
         "question": "Is Label & Find Tape free to play on desktop and mobile?",
-        "answerEn": "Yes. It runs directly in desktop and mobile browsers with mouse or touch controls and requires no account or install.",
-        "answerZh": "完全免费，电脑和手机浏览器打开即玩，支持鼠标与触控操作，无需下载或登录。"
+        "answerEn": "Yes. It runs directly in desktop and mobile browsers with mouse, touch, or phone tilt controls, full English / 中文 switching, and local best scores—no account or install required.",
+        "answerZh": "完全免费，电脑和手机浏览器打开即玩，支持鼠标、触控与手机体感倾斜，中 / 英文一键切换，最高分保存在本机，无需下载或登录。"
       }
     ]
   }
