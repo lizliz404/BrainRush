@@ -1,0 +1,12 @@
+{
+  "api": "https://play.taptap.com/api/xd/",
+  "game": "u-ww58tqg4uy",
+  "code": "n263v7",
+  "url": "https://play.taptap.com/p/n263v7-brain-rush",
+  "base": "092cc1683e9c29b71590",
+  "ignore": [
+    "*.md",
+    "LICENSE",
+    "LICENSE.txt"
+  ]
+}
