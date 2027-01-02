@@ -234,27 +234,6 @@ const gameFactList = [
     "legacyZhRedirect": true
   },
   {
-    "slug": "lunar-logic",
-    "stage": "shipped",
-    "name": "Lunar Logic",
-    "zhName": "朔望算局",
-    "cardTitle": "Lunar Logic",
-    "cardImage": "/cards/lunar-logic.webp",
-    "cardLine": "Weave number patterns into moonlit card combos to shatter enemy locks.",
-    "image": "https://brainrush.run/og/lunar-logic.png",
-    "genre": "Puzzle",
-    "seoTitle": "Lunar Logic — Moonlit Observatory Card Roguelike",
-    "seoDescription": "Play Lunar Logic free in your browser: weave number patterns into moonlit card combos, shatter enemy locks, and climb the observatory.",
-    "themeColor": "#0D1324",
-    "icons": [
-      { "href": "/lunar-logic/favicon.svg", "type": "image/svg+xml" },
-      { "href": "/lunar-logic/favicon-32.png", "type": "image/png", "sizes": "32x32" },
-      { "href": "/lunar-logic/apple-touch-icon.png", "rel": "apple-touch-icon", "type": "image/png", "sizes": "180x180" }
-    ],
-    "mount": "iframe",
-    "workerBinding": "LUNAR_LOGIC"
-  },
-  {
     "slug": "rush",
     "stage": "shipped",
     "name": "Brain Rush",
@@ -288,67 +267,45 @@ const gameFactList = [
     "mount": "direct"
   },
   {
-    "slug": "pocket",
+    "slug": "holopinch",
     "stage": "shipped",
-    "name": "Tilt Jar · Pocket Shell",
+    "name": "HoloPinch",
     "zhName": "",
-    "cardTitle": "Tilt Jar",
-    "cardImage": "/cards/pocket.webp",
-    "image": "https://brainrush.run/og/pocket.png",
-    "genre": "Puzzle",
-    "seoTitle": "Tilt Jar · Pocket Shell — Physics Merge Jar Inside a 3D Toy (Free Browser)",
-    "seoDescription": "Tilt a 3D pocket console to aim and roll cute creatures inside a glass jar. Drop twins to merge and evolve up to King Blob.",
-    "themeColor": "#E8E4DC",
+    "cardTitle": "HoloPinch",
+    "cardImage": "/cards/holopinch.webp",
+    "image": "https://brainrush.run/holopinch/og.png",
+    "genre": "Toy",
+    "seoTitle": "HoloPinch — MediaPipe Hand Tracking & WebGL Hologram Demo",
+    "seoDescription": "Play HoloPinch, a browser AR hologram using live MediaPipe hand tracking or mouse/keyboard controls. Five interactive 3D forms, zero install.",
+    "themeColor": "#0a0a0c",
     "icons": [
       {
-        "href": "/pocket/favicon-32.png",
-        "type": "image/png",
-        "sizes": "32x32"
-      },
-      {
-        "href": "/pocket/apple-touch-icon.png",
-        "rel": "apple-touch-icon",
-        "type": "image/png",
-        "sizes": "180x180"
-      }
-    ],
-    "mount": "composed",
-    "workerBinding": "POCKET_SHELL"
-  },
-  {
-    "slug": "afterbell",
-    "stage": "shipped",
-    "name": "Afterbell",
-    "zhName": "下课铃后",
-    "cardTitle": "Afterbell",
-    "cardImage": "/cards/afterbell.webp",
-    "image": "https://brainrush.run/og/afterbell.png",
-    "genre": "Puzzle",
-    "seoTitle": "Afterbell — Night-Campus Science Puzzle Game (Free Browser)",
-    "seoDescription": "Play Afterbell (下课铃后), a free night-campus science puzzle game. Bend light, ring brass bells, bridge circuits, and grow vines across six wings.",
-    "themeColor": "#0e1522",
-    "icons": [
-      {
-        "href": "/afterbell/favicon.svg",
+        "href": "/holopinch/favicon.svg",
         "type": "image/svg+xml"
       },
       {
-        "href": "/afterbell/favicon-32.png",
+        "href": "/holopinch/favicon-32.png",
         "type": "image/png",
         "sizes": "32x32"
       },
       {
-        "href": "/afterbell/apple-touch-icon.png",
+        "href": "/holopinch/favicon.ico",
+        "sizes": "any"
+      },
+      {
+        "href": "/holopinch/apple-touch-icon.png",
         "rel": "apple-touch-icon",
         "type": "image/png",
         "sizes": "180x180"
       }
     ],
     "mount": "iframe",
-    "workerBinding": "AFTERBELL",
+    "workerBinding": "HOLOPINCH",
     "legacyHosts": [
-      "afterbell.brainrush.run"
-    ]
+      "holopinch.lizliz.xyz"
+    ],
+    "legacyZhRedirect": true,
+    "cameraAccess": true
   },
   {
     "slug": "diamond-pipe",
@@ -393,25 +350,88 @@ const gameFactList = [
     "workerBinding": "LABEL_FIND_TAPE"
   },
   {
-    "slug": "trauma",
+    "slug": "lunar-logic",
     "stage": "lab",
-    "name": "Trauma",
-    "zhName": "创伤",
-    "cardTitle": "Trauma",
-    "cardImage": "/cards/trauma.webp",
-    "image": "https://brainrush.run/og/trauma.png",
-    "genre": "Narrative",
-    "seoTitle": "Trauma · 创伤 — Interactive Paper-Ink Narrative (Free Browser)",
-    "seoDescription": "Play Trauma (创伤), a free paper-ink dinner-table narrative in your browser. Hold to swallow words, release to speak, and return to listen.",
-    "themeColor": "#ece7dd",
+    "name": "Lunar Logic",
+    "zhName": "朔望算局",
+    "cardTitle": "Lunar Logic",
+    "cardImage": "/cards/lunar-logic.webp",
+    "cardLine": "Weave number patterns into moonlit card combos to shatter enemy locks.",
+    "image": "https://brainrush.run/og/lunar-logic.png",
+    "genre": "Puzzle",
+    "seoTitle": "Lunar Logic — Moonlit Observatory Card Roguelike",
+    "seoDescription": "Play Lunar Logic free in your browser: weave number patterns into moonlit card combos, shatter enemy locks, and climb the observatory.",
+    "themeColor": "#0D1324",
+    "icons": [
+      { "href": "/lunar-logic/favicon.svg", "type": "image/svg+xml" },
+      { "href": "/lunar-logic/favicon-32.png", "type": "image/png", "sizes": "32x32" },
+      { "href": "/lunar-logic/apple-touch-icon.png", "rel": "apple-touch-icon", "type": "image/png", "sizes": "180x180" }
+    ],
+    "mount": "iframe",
+    "workerBinding": "LUNAR_LOGIC"
+  },
+  {
+    "slug": "pocket",
+    "stage": "lab",
+    "name": "Tilt Jar · Pocket Shell",
+    "zhName": "",
+    "cardTitle": "Tilt Jar",
+    "cardImage": "/cards/pocket.webp",
+    "image": "https://brainrush.run/og/pocket.png",
+    "genre": "Puzzle",
+    "seoTitle": "Tilt Jar · Pocket Shell — Physics Merge Jar Inside a 3D Toy (Free Browser)",
+    "seoDescription": "Tilt a 3D pocket console to aim and roll cute creatures inside a glass jar. Drop twins to merge and evolve up to King Blob.",
+    "themeColor": "#E8E4DC",
     "icons": [
       {
-        "href": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23ece7dd'/%3E%3Ccircle cx='16' cy='16' r='10' fill='none' stroke='%23141416' stroke-width='2'/%3E%3Ccircle cx='20' cy='13' r='3' fill='%23b83227'/%3E%3C/svg%3E",
+        "href": "/pocket/favicon-32.png",
+        "type": "image/png",
+        "sizes": "32x32"
+      },
+      {
+        "href": "/pocket/apple-touch-icon.png",
+        "rel": "apple-touch-icon",
+        "type": "image/png",
+        "sizes": "180x180"
+      }
+    ],
+    "mount": "composed",
+    "workerBinding": "POCKET_SHELL"
+  },
+  {
+    "slug": "afterbell",
+    "stage": "lab",
+    "name": "Afterbell",
+    "zhName": "下课铃后",
+    "cardTitle": "Afterbell",
+    "cardImage": "/cards/afterbell.webp",
+    "image": "https://brainrush.run/og/afterbell.png",
+    "genre": "Puzzle",
+    "seoTitle": "Afterbell — Night-Campus Science Puzzle Game (Free Browser)",
+    "seoDescription": "Play Afterbell (下课铃后), a free night-campus science puzzle game. Bend light, ring brass bells, bridge circuits, and grow vines across six wings.",
+    "themeColor": "#0e1522",
+    "icons": [
+      {
+        "href": "/afterbell/favicon.svg",
         "type": "image/svg+xml"
+      },
+      {
+        "href": "/afterbell/favicon-32.png",
+        "type": "image/png",
+        "sizes": "32x32"
+      },
+      {
+        "href": "/afterbell/apple-touch-icon.png",
+        "rel": "apple-touch-icon",
+        "type": "image/png",
+        "sizes": "180x180"
       }
     ],
     "mount": "iframe",
-    "workerBinding": "TRAUMA"
+    "workerBinding": "AFTERBELL",
+    "legacyHosts": [
+      "afterbell.brainrush.run"
+    ]
   },
   {
     "slug": "rewire",
@@ -449,6 +469,27 @@ const gameFactList = [
     ]
   },
   {
+    "slug": "trauma",
+    "stage": "lab",
+    "name": "Trauma",
+    "zhName": "创伤",
+    "cardTitle": "Trauma",
+    "cardImage": "/cards/trauma.webp",
+    "image": "https://brainrush.run/og/trauma.png",
+    "genre": "Narrative",
+    "seoTitle": "Trauma · 创伤 — Interactive Paper-Ink Narrative (Free Browser)",
+    "seoDescription": "Play Trauma (创伤), a free paper-ink dinner-table narrative in your browser. Hold to swallow words, release to speak, and return to listen.",
+    "themeColor": "#ece7dd",
+    "icons": [
+      {
+        "href": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23ece7dd'/%3E%3Ccircle cx='16' cy='16' r='10' fill='none' stroke='%23141416' stroke-width='2'/%3E%3Ccircle cx='20' cy='13' r='3' fill='%23b83227'/%3E%3C/svg%3E",
+        "type": "image/svg+xml"
+      }
+    ],
+    "mount": "iframe",
+    "workerBinding": "TRAUMA"
+  },
+  {
     "slug": "firsthand",
     "stage": "lab",
     "name": "Firsthand",
@@ -483,47 +524,6 @@ const gameFactList = [
     "legacyHosts": [
       "firsthand.brainrush.run"
     ]
-  },
-  {
-    "slug": "holopinch",
-    "stage": "lab",
-    "name": "HoloPinch",
-    "zhName": "",
-    "cardTitle": "HoloPinch",
-    "cardImage": "/cards/holopinch.webp",
-    "image": "https://brainrush.run/holopinch/og.png",
-    "genre": "Toy",
-    "seoTitle": "HoloPinch — MediaPipe Hand Tracking & WebGL Hologram Demo",
-    "seoDescription": "Play HoloPinch, a browser AR hologram using live MediaPipe hand tracking or mouse/keyboard controls. Five interactive 3D forms, zero install.",
-    "themeColor": "#0a0a0c",
-    "icons": [
-      {
-        "href": "/holopinch/favicon.svg",
-        "type": "image/svg+xml"
-      },
-      {
-        "href": "/holopinch/favicon-32.png",
-        "type": "image/png",
-        "sizes": "32x32"
-      },
-      {
-        "href": "/holopinch/favicon.ico",
-        "sizes": "any"
-      },
-      {
-        "href": "/holopinch/apple-touch-icon.png",
-        "rel": "apple-touch-icon",
-        "type": "image/png",
-        "sizes": "180x180"
-      }
-    ],
-    "mount": "iframe",
-    "workerBinding": "HOLOPINCH",
-    "legacyHosts": [
-      "holopinch.lizliz.xyz"
-    ],
-    "legacyZhRedirect": true,
-    "cameraAccess": true
   }
 ] as const satisfies readonly GameIdentityFacts[];
 
