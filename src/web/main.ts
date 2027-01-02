@@ -5,8 +5,9 @@
  * JSON Data / Feedback forms. Lazy-loads `services/wordService` only when Word mode is chosen.
  */
 
+import jetbrainsMonoUrl from '@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2?url';
 import { SubjectMode, WorldId } from '../../types';
-import { createWebAudio } from '../../services/audioService';
+import { createLazyWebAudio } from '../../services/audioService';
 import type { Canvas2DLike } from '../canvas-kit/primitives';
 import { detectInitialTouchEnvironment } from '../game/device';
 import type { KeyValueStorage } from '../game/progression';
@@ -100,6 +101,47 @@ export function bootWebRush(): { destroy: () => void } {
   if (!root) throw new Error('Missing #root element');
   root.replaceChildren();
 
+  // Read real CSS env(safe-area-inset-*) through a hidden probe (notch / home bar).
+  const safeProbe = document.createElement('div');
+  safeProbe.setAttribute('aria-hidden', 'true');
+  safeProbe.style.cssText =
+    'position:fixed;inset:0;pointer-events:none;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);';
+  document.body.appendChild(safeProbe);
+  const readSafeArea = (): { top: number; right: number; bottom: number; left: number } => {
+    try {
+      const cs = getComputedStyle(safeProbe);
+      return {
+        top: parseFloat(cs.paddingTop) || 0,
+        right: parseFloat(cs.paddingRight) || 0,
+        bottom: parseFloat(cs.paddingBottom) || 0,
+        left: parseFloat(cs.paddingLeft) || 0,
+      };
+    } catch {
+      return { top: 0, right: 0, bottom: 0, left: 0 };
+    }
+  };
+  let monoFontPromise: Promise<void> | null = null;
+  const ensureMonoFont = (): Promise<void> => {
+    if (monoFontPromise) return monoFontPromise;
+    if (typeof FontFace === 'undefined' || !document.fonts) {
+      monoFontPromise = Promise.resolve();
+      return monoFontPromise;
+    }
+    monoFontPromise = new FontFace(
+      'JetBrains Mono Variable',
+      `url(${jetbrainsMonoUrl}) format("woff2-variations")`,
+      { weight: '400 800', style: 'normal' },
+    )
+      .load()
+      .then((face) => {
+        document.fonts.add(face);
+      })
+      .catch(() => {
+        // Fallback mono stack stays usable; retry is not needed.
+      });
+    return monoFontPromise;
+  };
+
   const canvas = document.createElement('canvas');
   canvas.id = 'rush-canvas';
   canvas.setAttribute('aria-label', 'Brain Rush interactive arcade canvas');
@@ -114,18 +156,27 @@ export function bootWebRush(): { destroy: () => void } {
 
   const isInitialTouch = detectInitialTouchEnvironment();
   const readViewport = (): ShellViewport => {
-    const width = Math.max(320, window.innerWidth);
-    const height = Math.max(480, window.innerHeight);
+    // Never clamp the height to a phone minimum: short landscape viewports must
+    // keep 1:1 canvas/CSS geometry or pointer taps and the picture drift apart.
+    const width = Math.max(240, Math.floor(window.innerWidth || 240));
+    const height = Math.max(240, Math.floor(window.innerHeight || 240));
     const dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 2));
+    const safe = readSafeArea();
+    const safeTop = Math.max(8, Math.round(safe.top));
+    const safeBottom = Math.max(8, Math.round(safe.bottom));
+    const safeLeft = Math.max(0, Math.round(safe.left));
+    const safeRight = Math.max(0, Math.round(safe.right));
     return {
       width,
       height,
       dpr,
-      safeTop: 8,
-      safeBottom: 8,
-      capsuleBottom: 42,
-      capsuleLeft: width - 12,
-      isDesktop: width >= 760 && width > height,
+      safeTop,
+      safeBottom,
+      capsuleBottom: safeTop,
+      capsuleLeft: width - safeRight - 12,
+      safeLeft,
+      safeRight,
+      isDesktop: width >= 600 && width > height,
       isTouch: isInitialTouch,
     };
   };
@@ -155,7 +206,7 @@ export function bootWebRush(): { destroy: () => void } {
     return wordProviderPromise;
   };
 
-  const audio = createWebAudio();
+  const { audio, preload: preloadAudio } = createLazyWebAudio();
   let tuningRenderer: typeof import('../rush-shell/renderTuning').renderTuningModal | null = null;
   let tuningLoading = false;
   const prepareTuningOverlay = () => {
@@ -214,6 +265,14 @@ export function bootWebRush(): { destroy: () => void } {
       lang: LANG_STORAGE_KEY,
     },
     audio,
+    vibrate: (level) => {
+      try {
+        if (window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) return;
+        if (typeof navigator.vibrate === 'function') navigator.vibrate(level === 'medium' ? 28 : 12);
+      } catch {
+        // ignore unsupported vibration
+      }
+    },
     nowMs: () => Date.now(),
     telemetry: emitWebTelemetry,
     ensureWordProvider,
@@ -264,6 +323,9 @@ export function bootWebRush(): { destroy: () => void } {
     syncCanvas();
     shell.setViewport(vp);
   };
+  const armAudio = () => {
+    void preloadAudio();
+  };
   const onPointerDown = (e: PointerEvent) => {
     const rect = canvas.getBoundingClientRect();
     const ptType = e.pointerType === 'touch' ? 'touch' : 'mouse';
@@ -297,6 +359,12 @@ export function bootWebRush(): { destroy: () => void } {
   const onKeyUp = (e: KeyboardEvent) => shell.handleKeyUp(e.code);
 
   window.addEventListener('resize', onResize);
+  window.visualViewport?.addEventListener('resize', onResize);
+  const resizeObserver =
+    typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => onResize()) : null;
+  resizeObserver?.observe(document.documentElement);
+  window.addEventListener('pointerdown', armAudio, { capture: true, passive: true });
+  window.addEventListener('keydown', armAudio, { capture: true });
   canvas.addEventListener('pointerdown', onPointerDown);
   canvas.addEventListener('pointermove', onPointerMove);
   window.addEventListener('pointerup', onPointerUp);
@@ -308,28 +376,20 @@ export function bootWebRush(): { destroy: () => void } {
   const firstNow = typeof performance !== 'undefined' ? performance.now() : Date.now();
   shell.stepAndRender(ctx as unknown as Canvas2DLike, firstNow);
 
+  // Warm gameplay + RushSimulation immediately after the synchronous Frame 0
+  // draw (never wait for a 600 ms idle timeout): Start must be instant. Audio
+  // core/BGM, native modals and JetBrains Mono warm only once the play chunk is
+  // in hand so they never compete with the first-playable payload on slow mobile.
+  const warmPlay = shell.preloadPlayScreens();
+  void warmPlay.then(() => {
+    void audio.prefetchBgmBytes();
+    void ensureModals();
+    void ensureMonoFont();
+  });
+
   let rafId = 0;
-  let postPaintWarmed = false;
   const frame = (ts: number) => {
     shell.stepAndRender(ctx as unknown as Canvas2DLike, ts);
-    if (!postPaintWarmed) {
-      postPaintWarmed = true;
-      // Warm compressed BGM bytes right after Frame 0 menu paint (0 AudioContext created pre-gesture)
-      // so clicking Start decodes immediately from memory with zero network RTT.
-      void audio.prefetchBgmBytes();
-      // Warm gameplay, native modals, & RushSimulation chunks off the critical path so Start and Info stay synchronous.
-      if (typeof window.requestIdleCallback === 'function') {
-        window.requestIdleCallback(() => {
-          shell.preloadPlayScreens();
-          void ensureModals();
-        }, { timeout: 600 });
-      } else {
-        window.setTimeout(() => {
-          shell.preloadPlayScreens();
-          void ensureModals();
-        }, 250);
-      }
-    }
     rafId = requestAnimationFrame(frame);
   };
   rafId = requestAnimationFrame(frame);
@@ -338,12 +398,17 @@ export function bootWebRush(): { destroy: () => void } {
     destroy: () => {
       cancelAnimationFrame(rafId);
       window.removeEventListener('resize', onResize);
+      window.visualViewport?.removeEventListener('resize', onResize);
+      resizeObserver?.disconnect();
+      window.removeEventListener('pointerdown', armAudio, true);
+      window.removeEventListener('keydown', armAudio, true);
       canvas.removeEventListener('pointerdown', onPointerDown);
       canvas.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerup', onPointerUp);
       window.removeEventListener('pointercancel', onPointerUp);
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
+      safeProbe.remove();
       audio.dispose();
     },
   };

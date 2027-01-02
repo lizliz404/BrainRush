@@ -60,7 +60,14 @@ export function renderMenuView(
   const theme = getArenaTheme(state.progress.selectedWorld);
   const copy = getShellCopy(lang);
   const now = platform.nowMs();
-  const isWide = vp.width >= 760 && vp.width > vp.height;
+  const safeLeft = vp.safeLeft ?? 0;
+  const safeRight = vp.safeRight ?? 0;
+  const safeWidth = Math.max(200, vp.width - safeLeft - safeRight);
+  const centerX = safeLeft + safeWidth / 2;
+  // Landscape gets the calmer two-column layout whenever it has real width; short
+  // landscape (phone rotated, small window) compresses chrome instead of clipping.
+  const isWide = vp.width >= 600 && vp.width > vp.height;
+  const shortLandscape = isWide && vp.height < 560;
   const isWechat = platform.platform === 'wechat';
   const isHovered = (id: string) => state.hoverHitId === id;
   const isPressed = (id: string) => state.pressedHitId === id;
@@ -84,7 +91,7 @@ export function renderMenuView(
 
   // 1. Minimal top utility bar
   const muted = platform.audio.isMuted();
-  const barY = vp.safeTop + (isWide ? 12 : 10);
+  const barY = vp.safeTop + (shortLandscape ? 4 : isWide ? 12 : 10);
   const iconBtn = (id: string, x: number, icon: CanvasIconName, color: string, onTap: () => void) => {
     const pressed = isPressed(id);
     const dy = barY + (pressed ? 1 : 0);
@@ -109,50 +116,81 @@ export function renderMenuView(
     iconBtn('top-mute', lx, muted ? 'speaker-off' : 'speaker-on', muted ? theme.uiMuted : theme.uiText, actions.onToggleMute);
     iconBtn('top-tune', lx + 44, 'sliders', theme.uiMuted, actions.onOpenTuning);
   } else {
-    const gx = vp.width - (isWide ? 20 : 14) - 44, p = isPressed('top-settings') ? 1 : 0;
+    const gx = vp.width - safeRight - (isWide ? 20 : 14) - 44, p = isPressed('top-settings') ? 1 : 0;
     drawPanel(ctx, gx, barY + p, 44, 44, { fill: theme.uiPanelBg, border: theme.uiPanelBorder, lineWidth: 1.4, radius: 12 });
     if (isHovered('top-settings') && !p) drawPanel(ctx, gx, barY, 44, 44, { fill: 'rgba(255,255,255,0.08)', radius: 12 });
     drawCanvasIcon(ctx, 'gear', gx + 12, barY + 12 + p, 20, theme.uiText);
-    registry.add({ id: 'top-settings', x: gx, y: barY, w: 44, h: 44, onTap: actions.onOpenTuning });
+    // 48px touch floor on a 44px glyph, kept inside the right safe edge.
+    registry.add({ id: 'top-settings', x: gx - 2, y: barY - 2, w: 48, h: 48, onTap: actions.onOpenTuning });
   }
 
   // 2. Brand Title & Single-line Stat
   const utilityBottom = Math.max(barY + 32, isWechat ? vp.capsuleBottom : 0);
   const hasRival = Boolean(state.rivalChallenge);
-  // Three densities: roomy (tall phones), snug (<740px tall), tight (snug + rival banner).
-  const compact = hasRival || vp.height < 740;
+  // Four densities: short landscape, roomy (tall phones), snug (<740px tall), tight (snug + rival).
+  const compact = !shortLandscape && (hasRival || vp.height < 740);
   const tight = compact && (hasRival || vp.height < 640);
-  const topY = isWide ? 48 : utilityBottom + (tight ? 8 : compact ? 12 : 22), titleSize = isWide ? 40 : compact ? 25 : 32;
+  const topY = shortLandscape
+    ? vp.safeTop + 4
+    : isWide
+      ? Math.max(48, vp.safeTop + 12)
+      : utilityBottom + (tight ? 8 : compact ? 12 : 22);
+  const titleSize = shortLandscape
+    ? Math.max(21, Math.min(30, vp.height * 0.062))
+    : isWide
+      ? Math.min(40, Math.max(28, vp.height * 0.05))
+      : compact ? 25 : 32;
   const appTitleStr = platform.appTitle(lang), titleFont = `700 ${titleSize}px ${DISPLAY_FONT}`;
-  text(appTitleStr, vp.width / 2, topY + (isWide ? 3 : 2), titleFont, theme.isLight ? 'rgba(15,23,42,0.14)' : 'rgba(0,0,0,0.55)', 'center', 'top', vp.width - 32);
-  text(appTitleStr, vp.width / 2, topY, titleFont, theme.uiText, 'center', 'top', vp.width - 32);
+  const titleMaxW = shortLandscape ? Math.max(120, safeWidth - 140) : Math.max(120, safeWidth - 32);
+  text(appTitleStr, centerX, topY + (isWide && !shortLandscape ? 3 : 2), titleFont, theme.isLight ? 'rgba(15,23,42,0.14)' : 'rgba(0,0,0,0.55)', 'center', 'top', titleMaxW);
+  text(appTitleStr, centerX, topY, titleFont, theme.uiText, 'center', 'top', titleMaxW);
   const barW = Math.min(112, Math.max(64, titleSize * 2.4));
-  ctx.fillStyle = modeColor; ctx.fillRect(vp.width / 2 - barW / 2, topY + titleSize + 4, barW, 2.5);
-  const statY = topY + (isWide ? 52 : titleSize + (compact ? 11 : 13));
-  text(`${isWide ? `${copy.tagline} · ` : ''}${copy.bestLabel(state.bestScores[state.subjectMode])}${state.progress.dailyStreak > 0 ? ` · ${copy.dailyStreak(state.progress.dailyStreak)}` : ''}`, vp.width / 2, statY, `500 12px ${MONO_FONT}`, theme.uiMuted, 'center', 'top', vp.width - 32);
-  const headerBottom = statY + 18;
+  ctx.fillStyle = modeColor; ctx.fillRect(centerX - barW / 2, topY + titleSize + 4, barW, 2.5);
+  const statY = shortLandscape
+    ? topY + titleSize + 8
+    : isWide
+      ? topY + titleSize + (compact ? 8 : 10)
+      : topY + titleSize + (compact ? 11 : 13);
+  text(`${isWide && !shortLandscape ? `${copy.tagline} · ` : ''}${copy.bestLabel(state.bestScores[state.subjectMode])}${state.progress.dailyStreak > 0 ? ` · ${copy.dailyStreak(state.progress.dailyStreak)}` : ''}`, centerX, statY, `500 12px ${MONO_FONT}`, theme.uiMuted, 'center', 'top', titleMaxW);
+  const headerBottom = statY + (shortLandscape ? 11 : 18);
 
-  // 3. Spacing scale (4px rhythm) + responsive 2-column desktop vs portrait stack
-  const dockTop = vp.height - vp.safeBottom - 48 - (isWide ? 16 : 12);
+  // 3. Spacing scale (4px rhythm) + responsive 2-column landscape vs portrait stack
+  const dockGap = isWide ? 16 : 12;
+  const dockTop = vp.height - vp.safeBottom - 48 - dockGap;
   const rivalH = 62, rivalGap = tight ? 10 : 12;
-  const padIn = isWide ? 22 : tight ? 14 : compact ? 16 : 18;
-  const gap = isWide ? 14 : tight ? 10 : compact ? 12 : 14;
-  const ctaGap = isWide ? 18 : tight ? 12 : compact ? 16 : 18;
-  const cueH = tight ? 16 : 18;
-  const subH = isWide ? 46 : compact ? 42 : 44;
-  const modeH = isWide ? 70 : tight ? 58 : compact ? 60 : 66;
-  const diffH = isWide ? 42 : compact ? 38 : 40;
-  const ctaH = isWide || !compact ? 52 : 48;
+  const padIn = shortLandscape ? 10 : isWide ? 22 : tight ? 14 : compact ? 16 : 18;
+  const gap = shortLandscape ? 4 : isWide ? 14 : tight ? 10 : compact ? 12 : 14;
+  const ctaGap = shortLandscape ? 4 : isWide ? 18 : tight ? 12 : compact ? 16 : 18;
+  const cueH = shortLandscape ? 12 : tight ? 16 : 18;
+  const subH = shortLandscape ? 48 : 48;
+  const modeH = shortLandscape ? 50 : isWide ? 70 : tight ? 58 : compact ? 60 : 66;
+  const diffH = shortLandscape ? 48 : 48;
+  const ctaH = shortLandscape ? 48 : isWide || !compact ? 52 : 48;
   const cardH = padIn * 2 + cueH + subH + modeH + diffH + ctaH + gap * 3 + ctaGap;
 
   let panelW: number, panelX: number, cursorY: number;
   let stageBounds: { x: number; y: number; w: number; h: number; compact: boolean };
 
-  if (isWide) {
-    const wsW = Math.min(840, vp.width - 48);
+  if (shortLandscape) {
+    // Phone landscape / short small window: one compact header row, two columns,
+    // every row >= 48 px, everything above the bottom dock.
+    const wsW = Math.min(840, Math.max(320, safeWidth - 32));
+    const wsX = safeLeft + (safeWidth - wsW) / 2;
+    const colGap = Math.min(32, Math.max(20, Math.round(wsW * 0.045)));
+    panelW = Math.min(440, Math.round((wsW - colGap) * 0.52));
+    const leftW = wsW - colGap - panelW;
+    const top = headerBottom + 4;
+    const availH = Math.max(cardH, dockTop - 6 - top);
+    const rightH = cardH;
+    stageBounds = { x: wsX, y: top, w: leftW, h: availH, compact: true };
+    panelX = wsX + leftW + colGap;
+    cursorY = top + Math.max(0, (availH - rightH) / 2);
+  } else if (isWide) {
+    const wsW = Math.min(840, Math.max(320, safeWidth - 32));
+    const wsX = safeLeft + (safeWidth - wsW) / 2;
     const colGap = Math.min(44, Math.max(24, Math.round(wsW * 0.05)));
     panelW = Math.min(440, Math.round((wsW - colGap) * 0.55));
-    const leftW = wsW - colGap - panelW, wsX = (vp.width - wsW) / 2;
+    const leftW = wsW - colGap - panelW;
     const rightH = cardH + (hasRival ? rivalH + rivalGap : 0);
     const availH = Math.max(rightH, dockTop - 20 - (headerBottom + 20));
     const stageH = Math.max(rightH, Math.min(380, availH - 12));
@@ -161,8 +199,8 @@ export function renderMenuView(
     panelX = wsX + leftW + colGap;
     cursorY = wsY + Math.max(0, (stageH - rightH) / 2);
   } else {
-    panelW = Math.min(366, vp.width - 24);
-    panelX = (vp.width - panelW) / 2;
+    panelW = Math.min(366, Math.max(240, safeWidth - 24));
+    panelX = safeLeft + (safeWidth - panelW) / 2;
     const headGap = tight ? 4 : compact ? 8 : 12;
     const stGap = tight ? 10 : compact ? 14 : 20;
     const availH = dockTop - (tight ? 10 : 16) - (headerBottom + headGap);
@@ -189,14 +227,18 @@ export function renderMenuView(
     ctx.stroke();
   }
 
-  // 5. Optional ?ch= Rival Duel Banner
+  // 5. Optional ?ch= Rival Duel Banner (short landscape floats it over the stage
+  // column so the 48px command rows still fit above the dock)
   if (state.rivalChallenge) {
     const ch = state.rivalChallenge;
-    drawPanel(ctx, panelX, cursorY, panelW, rivalH, { fill: theme.uiPanelBg, border: theme.gold, lineWidth: 1.5, radius: 16 });
-    text(`${copy.rivalBannerTitle} · ${copy.rivalBannerSub(ch.targetScore)}`, panelX + 14, cursorY + 9, `700 12.5px ${ARCADE_FONT}`, theme.gold, 'left', 'top', panelW - 48);
-    drawArcadeButton(ctx, registry, { id: 'rival-dismiss', x: panelX + panelW - 30, y: cursorY + 6, w: 22, h: 22, label: copy.dismiss, fill: theme.uiSurfaceBg, textColor: theme.uiMuted, radius: 6, fontSize: 13, onTap: actions.onDismissRival });
-    drawArcadeButton(ctx, registry, { id: 'rival-accept', x: panelX + 14, y: cursorY + 31, w: panelW - 28, h: 25, label: copy.acceptDuel, fill: theme.gold, textColor: '#1A1204', radius: 8, fontSize: 12, hovered: isHovered('rival-accept'), pressed: isPressed('rival-accept'), onTap: actions.onAcceptRival });
-    cursorY += rivalH + rivalGap;
+    const rivalX = shortLandscape ? stageBounds.x : panelX;
+    const rivalW = shortLandscape ? stageBounds.w : panelW;
+    const rivalY = shortLandscape ? stageBounds.y : cursorY;
+    drawPanel(ctx, rivalX, rivalY, rivalW, rivalH, { fill: theme.uiPanelBg, border: theme.gold, lineWidth: 1.5, radius: 16 });
+    text(`${copy.rivalBannerTitle} · ${copy.rivalBannerSub(ch.targetScore)}`, rivalX + 14, rivalY + 9, `700 12.5px ${ARCADE_FONT}`, theme.gold, 'left', 'top', rivalW - 48);
+    drawArcadeButton(ctx, registry, { id: 'rival-dismiss', x: rivalX + rivalW - 30, y: rivalY + 6, w: 22, h: 22, label: copy.dismiss, fill: theme.uiSurfaceBg, textColor: theme.uiMuted, radius: 6, fontSize: 13, onTap: actions.onDismissRival });
+    drawArcadeButton(ctx, registry, { id: 'rival-accept', x: rivalX + 14, y: rivalY + 31, w: rivalW - 28, h: 25, label: copy.acceptDuel, fill: theme.gold, textColor: '#1A1204', radius: 8, fontSize: 12, hovered: isHovered('rival-accept'), pressed: isPressed('rival-accept'), onTap: actions.onAcceptRival });
+    if (!shortLandscape) cursorY += rivalH + rivalGap;
   }
 
   // 6. Guiding-Companion Main Command Card: one card, borderless tracks, one bordered selection per row.
@@ -236,7 +278,7 @@ export function renderMenuView(
     const iSz = 18, startX = sx + Math.max(8, (segW - (iSz + 8 + Math.min(maxW, ctx.measureText(label).width))) / 2);
     drawCanvasIcon(ctx, sub === SubjectMode.MATH ? 'math' : 'word', startX, sy + (sh - iSz) / 2, iSz, color);
     text(label, startX + iSz + 8, sy + sh / 2 + 0.5, ctx.font, color, 'left', 'middle', maxW);
-    registry.add({ id, x: sx, y: sy, w: segW, h: sh, onTap: () => actions.onSelectSubject(sub) });
+    registry.add({ id, x: sx, y: ry, w: segW, h: subH, onTap: () => actions.onSelectSubject(sub) });
   });
   ry += subH + gap;
 
@@ -264,7 +306,7 @@ export function renderMenuView(
     if (active) thumb(px, py, pillW, pillH, modeColor, 9);
     else if (isHovered(id)) drawPanel(ctx, px, py, pillW, pillH, { fill: 'rgba(127,127,127,0.08)', radius: 9 });
     text(DIFFICULTY_CONFIG[diff].label[lang], px + pillW / 2, py + pillH / 2 + 0.5, `700 12px ${ARCADE_FONT}`, active ? modeColor : theme.uiMuted, 'center', 'middle', pillW - 8);
-    registry.add({ id, x: px, y: py, w: pillW, h: pillH, onTap: () => actions.onSelectDifficulty(diff) });
+    registry.add({ id, x: px, y: ry, w: pillW, h: diffH, onTap: () => actions.onSelectDifficulty(diff) });
   });
   ry += diffH + ctaGap;
 

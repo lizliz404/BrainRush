@@ -1,5 +1,5 @@
 import '../../src/fonts.css';
-import { createWebAudio } from '../../services/audioService';
+import { createLazyWebAudio } from '../../services/audioService';
 import type { Canvas2DLike } from '../../src/canvas-kit/primitives';
 import {
   AVATAR_STORAGE_KEY,
@@ -79,20 +79,23 @@ const resolveLang = (raw?: string): ShellLang =>
   (raw || xdI18n?.getLocale?.() || 'zh-CN').toLowerCase().startsWith('en') ? 'en' : 'zh';
 
 const readViewport = (): ShellViewport => {
-  const width = Math.max(320, window.innerWidth);
-  const height = Math.max(480, window.innerHeight);
+  const width = Math.max(240, Math.floor(window.innerWidth || 240));
+  const height = Math.max(240, Math.floor(window.innerHeight || 240));
   const dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 2));
-  const safeTop = Math.max(8, safeArea.top);
-  const safeBottom = Math.max(8, safeArea.bottom);
+  const safeTop = Math.max(8, Math.round(safeArea.top));
+  const safeBottom = Math.max(8, Math.round(safeArea.bottom));
+  const safeRight = Math.max(0, Math.round(safeArea.right));
   return {
     width,
     height,
     dpr,
     safeTop,
     safeBottom,
-    capsuleBottom: Math.max(42, safeArea.top + 8),
-    capsuleLeft: Math.max(120, width - Math.max(12, safeArea.right)),
-    isDesktop: width >= 760 && width > height,
+    capsuleBottom: safeTop,
+    capsuleLeft: Math.max(120, width - Math.max(12, safeRight)),
+    safeLeft: 0,
+    safeRight,
+    isDesktop: width >= 600 && width > height,
     isTouch,
   };
 };
@@ -129,7 +132,7 @@ const ensureWordProvider = (): Promise<WordQuestionProvider> => {
   return wordProviderPromise;
 };
 
-const audio = createWebAudio();
+const { audio, preload: preloadAudio } = createLazyWebAudio();
 let shell!: RushShellController;
 
 const startTimedMath = (mode: 'player' | 'demo') => {
@@ -213,6 +216,7 @@ const onResize = () => {
 window.addEventListener('resize', onResize);
 
 canvas.addEventListener('pointerdown', (e) => {
+  void preloadAudio();
   if (isDemo) return;
   const rect = canvas.getBoundingClientRect();
   const ptType = e.pointerType === 'touch' ? 'touch' : 'mouse';
@@ -229,6 +233,7 @@ window.addEventListener('pointerup', () => {
   if (!isDemo) shell.handlePointerUp();
 });
 window.addEventListener('keydown', (e) => {
+  void preloadAudio();
   if (isDemo) return;
   if (['Space', 'ArrowLeft', 'ArrowRight', 'ArrowDown'].includes(e.code)) e.preventDefault();
   shell.handleKeyDown(e.code, e.repeat);
@@ -314,6 +319,7 @@ const boot = async () => {
   syncLocale();
   xdI18n?.onLocaleChange?.(syncLocale);
   await shell.preloadPlayScreens();
+  void preloadAudio();
   feed.connect({
     start(who) {
       isDemo = who === 'demo';
@@ -341,6 +347,7 @@ const boot = async () => {
       audio.setMuted?.(on);
     },
     unlock() {
+      void preloadAudio();
       if (!muted) audio.unlock?.();
     },
     layout(safe) {

@@ -1,7 +1,7 @@
 /*
  * Lean self-hosted typography for Brain Rush:
  * - Game Display & Bilingual UI (Web .woff2 / WeChat .ttf): Alimama ShuHeiTi Bold (~38 KB subset)
- * - Math & Telemetry Mono: JetBrains Mono Variable (~40 KB)
+ * - Math & Telemetry Mono: JetBrains Mono Variable (~40 KB, loaded after first paint by web/main.ts)
  * - Quiz Word Pack & OS fallback: Native CJK sans (PingFang SC / Noto Sans CJK SC / Microsoft YaHei)
  */
 @font-face {
@@ -12,10 +12,3 @@
   src: url("./assets/fonts/alimama-shuheiti-ui.woff2") format("woff2");
 }
 
-@font-face {
-  font-family: "JetBrains Mono Variable";
-  font-style: normal;
-  font-display: swap;
-  font-weight: 400 800;
-  src: url("@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2") format("woff2-variations");
-}

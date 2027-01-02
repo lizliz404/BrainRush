@@ -52,7 +52,9 @@ palette:
 
 ## 4. Interaction and accessibility
 
-- Touch actions execute immediately on a single tap; no confirm-second-tap or tooltip-then-confirm flows. Tap a lane or drag on the play surface.
+- Touch actions execute immediately on a single tap; no confirm-second-tap or tooltip-then-confirm flows. Tap an answer tile to snap/slam, tap a lane or drag on the play surface.
+- Short viewports never clip controls: landscape (`width >= 600 && width > height`) uses a two-column menu, and short landscape (`height < 560`, e.g. `844×390`, `667×375`) compresses to a single-row header + compact rows (all control hit rows >= 48px) above the bottom dock. Portrait stacks stage + command card.
+- Safe area is sensed, not guessed: Web reads `env(safe-area-inset-*)` through a hidden probe and reacts to `ResizeObserver`/`visualViewport`; channel shells use host `safeArea`/`avoidAreas` (Douyin uses a symmetric band per element, never collapsing the whole safe rect for a side rail). The arena floor is clamped above the cue/host safe bottom so tiles, player, cue and CTA never collide.
 - Desktop shows keyboard hints only for real pointer/keyboard input (`A/D` or arrows to move, Space/S/↓ to fast-drop, `1–5` lanes, `P`/`Esc` pause, `M` mute).
 - Keep hit targets large enough for thumbs, maintain visible `:focus-visible` rings in the hub, and provide `prefers-reduced-motion` fallbacks for the hub plant and boot dots.
 - Particle bursts are bounded by `PARTICLE_CONFIG` / `INTERACTION_CONFIG`: max 50 particles, finite lifetimes, cleanup after animation.

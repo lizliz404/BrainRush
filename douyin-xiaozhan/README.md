@@ -6,8 +6,7 @@
 `services/mathService.ts`，经 `src/core.ts` 桥接打包）。本目录只包含平台层：
 入口、Feed/详情双场景、宿主接入（安全区/生命周期/云存档/预制音频）。
 
-平台侧主按钮从 Feed 进入详情页（样式由抖音容器提供，本工程不自绘主按钮，
-不自定义任何样式）；Feed 只做当前题的单击抢答，详情页是完整 60 秒一局。
+竖屏 Feed 使用自绘主按钮（`openplay.json`: `customDetailEntryButton: true`），在 Feed 底部安全区内绘制「开始 60 秒挑战」，点击调用 `dy.enterDetail()` 进入详情页；Feed 只做当前题的单击抢答，详情页是完整 60 秒一局（进入即开始，无二次「开始」门槛）。
 
 ## 目录结构
 
@@ -29,6 +28,8 @@ douyin-xiaozhan/
   douyin-interact-bridge-sdk.js  抖音小站CLI 官方 SDK（模板生成时拷入，勿手改）
   fonts/                  Alimama ShuHeiTi UI 字体（.ttf）+ 许可证
   assets/                 预制音频（BGM bed + 离线烘焙 SFX）与像素角色图集（PNG）
+  scenes/feed.js          Feed：当前题 + 答案砖 + 自绘主按钮 + 自动推进
+  scenes/detail.js        详情：进入即开跑的完整 60 秒局 + Canvas 结算
 ```
 
 ## wx → dy API 映射（相对 `wechat-minigame/`）
@@ -37,7 +38,7 @@ douyin-xiaozhan/
 | --- | --- | --- |
 | 屏幕画布 | `wx.createCanvas()` | `document.querySelector('canvas')` + SDK 适配（H5 工程）；DPR 封顶 2 |
 | 尺寸/方向 | `wx.getWindowInfo`、`wx.onWindowResize` | `window.innerWidth/innerHeight`、`dy.onWindowResize`、`openplay-orientation=portrait` |
-| 安全区 | `wx.getWindowInfo().safeArea` + 微信胶囊 | `dy.watchSafeArea()` 快照（`safeArea`/`avoidAreas`），避让区收进可用矩形后换算 chrome insets |
+| 安全区 | `wx.getWindowInfo().safeArea` + 微信胶囊 | `dy.watchSafeArea()` 快照（`safeArea`/`avoidAreas`）；安全框只取 `safeArea`，侧边互动列用 `symmetricBand()` 按元素居中避让，不整块收缩；无快照用容器对称兜底 |
 | 触摸 | `wx.onTouchStart/Move/End`（clientX/Y） | 标准 `pointerdown` + 模板 `pointer-coordinates.js` 换算 UV；Feed 只接单击 |
 | 生命周期 | `wx.onShow/onHide` | 单一 `dy.onLifecycleChange`（`init/hide/show/scene`），切页保留进度 |
 | 首屏就绪 | 无（默认上报） | 同步 `dy.deferFeedReady()` 取回调，首帧画好且可点按后调用一次 |
@@ -93,15 +94,24 @@ douyin-interact-bridge-cli check <工程外目录>/brainrush-dy.zip --json   # �
 ## Feed / 详情设计要点
 
 - **Feed**（`scenes/feed.js`）：竖屏单文件；刷到即见当前题与答案砖（真
-  `renderArena` 渲染真角色/主题/砖块，冻结在生成位）；单击任一砖即时反馈
-  （对：绿描边「答对了」；错：红描边所选砖 + 绿描边正确砖 + 正确答案文字），
-  再点任意处出下一题。命中热区按绘制砖面外扩到至少 88×88。无弹窗/Toast/
+  `renderArena` 渲染真角色/主题/砖块，冻结在生成位）。安全区使用宿主
+  `watchSafeArea` 的 `safeArea` + `avoidAreas`：底部 CTA 按对称安全带避让右侧
+  互动列，题目/HUD/角色/提示全部留在安全框内；无快照时按容器兜底（侧 20% /
+  顶 15% / 底 75%）。单击任一砖即时反馈：符合核心 `resolveQuickAnswer` 的
+  分数/连击/欢呼/MISS、粒子爆裂、+1/MISS 浮字、音效与轻震；对：绿描边 + 正确
+  反馈，错：红描边所选砖 + 绿描边正确砖 + 正确答案文字。反馈 520ms（答对）/
+  1000ms（答错）后自动出下一题；期间单击任意处立即推进，点中新砖可直接连续
+  作答（始终是单次独立单击）。底部自绘主按钮「开始 60 秒挑战」调用
+  `dy.enterDetail()`（防重复提交），命中区随安全区/避让区重排。无弹窗/Toast/
   输入框/外链/联网。分数写入与详情共用的最高分云存档。
-- **详情**（`scenes/detail.js`）：动态导入分包，冷启动独立可达。完整 60 秒
-  QUICK_60 本地局：开始按钮 → 点砖答题（`handleArenaTap` 冲刺+slam，真实
-  连击/发烧/粒子）→ 到点 Canvas 结算卡（得分、答对数、正确率、最高分、新纪录
-  提示）→「再来一局」立即新局。安全区内布局，Feed↔详情往返保留最高分进度。
-- **核心零改动**：本方言不改 `src/game/*` 与 `wechat-minigame/`；Feed 的
-  计分只写 sim 公开字段（score/correct/streak），题目生成、渲染、物理与结算
-  判定全部走原核心。音频映射：`catch→sfx-catch-<连击>`、`wrong/miss→sfx-miss`、
+- **详情**（`scenes/detail.js`）：动态导入分包，冷启动独立可达。进入即直接
+  开始完整 60 秒 QUICK_60 本地局（无二次开始按钮）：点砖答题
+  （`handleArenaTap` 冲刺+slam，真实连击/发烧/粒子/音效/震动）→ 到点 Canvas
+  结算卡（得分、答对数、正确率、最高分、新纪录提示）→「再来一局」立即新局。
+  尺寸变化只更新画布 backing store 与实时 `env.W/H`，不重建场景、不重开当前局；
+  安全区内布局，Feed↔详情往返保留最高分进度。
+- **共享核心**：`src/core.ts` 桥接核心（`RushSimulation`、`renderArena`、主题、
+  进度、UI primitives）；新增 `stepEffects()` / `resolveQuickAnswer()` 供 Feed
+  冻结题面复用同一套手感与分数规则，`chromeInsets` 让生成行避开宿主安全区。
+  音频映射：`catch→sfx-catch-<连击>`、`wrong/miss→sfx-miss`、
   `slam→sfx-slam`、`laneSnap→sfx-lane-tick`、破纪录结算→`sfx-record`。

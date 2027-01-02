@@ -495,4 +495,24 @@ const baseConfig = {
   console.log('✓ Inverse-algebra & multi-step SRS indexing + DEVIL Q1 no-warmup verified');
 }
 
+{
+  // Quick-answer feedback surface (Douyin Feed): same score/streak/juice contract, no physics.
+  const sim = new RushSimulation({ ...baseConfig, playMode: PlayMode.QUICK_60 });
+  const right = sim.blocks.find((blk) => blk.isCorrect)!;
+  const wrong = sim.blocks.find((blk) => !blk.isCorrect)!;
+  assert.equal(sim.resolveQuickAnswer(right), true, 'Correct quick answer must resolve true');
+  assert.equal(sim.score, 1);
+  assert.equal(sim.streak, 1);
+  assert.ok(sim.particles.length > 0 && sim.particles.length <= PARTICLE_CONFIG.maxParticles, 'Burst stays bounded');
+  assert.equal(sim.bursts.length, 1, 'Quick catch spawns one pixel burst');
+  assert.ok(sim.popups.some((p) => p.text === '+1'), 'Quick catch spawns +1 popup');
+  for (let i = 0; i < 20; i += 1) sim.stepEffects(50);
+  assert.equal(sim.bursts.length, 0, 'Burst cleans up after its lifetime');
+  assert.equal(sim.resolveQuickAnswer(wrong), false, 'Wrong quick answer must resolve false');
+  assert.equal(sim.score, 1);
+  assert.equal(sim.streak, 0);
+  assert.ok(sim.popups.some((p) => p.text === 'MISS'), 'Quick wrong spawns MISS popup');
+  console.log('✓ Quick-answer feedback shares score/streak/juice and cleans up');
+}
+
 console.log('Simulation invariants passed.');

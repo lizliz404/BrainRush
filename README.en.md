@@ -6,7 +6,7 @@
 
 **[Play Brain Rush](https://brainrush.run/rush/)** · **[Game hub](https://brainrush.run/)** · Free · client-side · offline-friendly · data stays in your browser · *[中文](README.md)*
 
-Current contracts: [DESIGN.md](./DESIGN.md) (visual & interaction) · [ONTOLOGY.md](./ONTOLOGY.md) (model, routing & boundaries)
+Current contracts: [DESIGN.md](./DESIGN.md) (visual & interaction) · [ONTOLOGY.md](./ONTOLOGY.md) (model, routing & boundaries) · [KERNEL.md](./KERNEL.md) (why it exists & core spark) · [IA.md](./IA.md) (information architecture) · [USER_JOURNEY.md](./USER_JOURNEY.md) (player journeys)
 
 ## What this repo is
 

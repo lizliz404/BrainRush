@@ -81,6 +81,26 @@ export interface FallbackBgmPlayerLike {
   dispose?(): void;
 }
 
+/** Public audio surface shared by the Web shell and WeChat adapter. */
+export interface AudioCoreApi {
+  prefetchBgmBytes(): Promise<void>;
+  unlock(): void;
+  setMuted(nextMuted: boolean): void;
+  isMuted(): boolean;
+  setBgmPaused(nextPaused: boolean): void;
+  setStreak(nextStreak: number): void;
+  setLast5s(nextLast5s: boolean): void;
+  resetContextForRebuild(): void;
+  playCatch(streak?: number): void;
+  playMiss(): void;
+  playSlam(): void;
+  playLaneTick(): void;
+  playRecord(): void;
+  startBgm(mode: BgmMode): void;
+  stopBgm(immediate?: boolean): void;
+  dispose(): void;
+}
+
 export interface AudioBackendLike {
   getContext: () => SynthAudioContextLike | null;
   schedule?: (fn: () => void, ms: number) => number;

@@ -22,6 +22,24 @@ const SANS_STACK =
 const DISPLAY_STACK =
   '"Silkscreen", "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif';
 
+const LANE_GRADIENT_CACHE = new WeakMap<object, { key: string; gradient: CanvasGradient }>();
+
+function getLaneHighlightGradient(
+  ctx: CanvasRenderingContext2D,
+  trackTop: number,
+  floorY: number,
+  color: string,
+): CanvasGradient {
+  const key = `${trackTop}:${floorY}:${color}`;
+  const hit = LANE_GRADIENT_CACHE.get(ctx);
+  if (hit && hit.key === key) return hit.gradient;
+  const gradient = ctx.createLinearGradient(0, trackTop, 0, floorY);
+  gradient.addColorStop(0, 'rgba(0,0,0,0)');
+  gradient.addColorStop(1, color);
+  LANE_GRADIENT_CACHE.set(ctx, { key, gradient });
+  return gradient;
+}
+
 export interface RenderArenaOptions {
   ctx: CanvasRenderingContext2D;
   sim: RushSimulation;
@@ -324,6 +342,7 @@ export const renderArena = ({
   insets,
 }: RenderArenaOptions): void => {
   const theme = getArenaTheme(worldId);
+  if (insets) sim.setChromeInsets(insets);
   const metrics = computeArenaMetrics(width, height, sim.laneCount, insets);
   const { bands } = metrics;
   const fxFade = Math.max(0, Math.min(1, impactFade));
@@ -383,9 +402,7 @@ export const renderArena = ({
     ctx.save();
     drawRoundedRect(ctx, runwayX, trackTop, runwayW, floorY - trackTop + 8, 16);
     if (typeof ctx.clip === 'function') ctx.clip();
-    const laneGrad = ctx.createLinearGradient(0, trackTop, 0, floorY);
-    laneGrad.addColorStop(0, 'rgba(0,0,0,0)');
-    laneGrad.addColorStop(1, theme.laneActiveBg);
+    const laneGrad = getLaneHighlightGradient(ctx, trackTop, floorY, theme.laneActiveBg);
     ctx.fillStyle = laneGrad;
     ctx.fillRect(lx, trackTop, laneW, floorY - trackTop + 8);
     ctx.restore();
@@ -432,13 +449,12 @@ export const renderArena = ({
     const isTargeted = block.laneIndex === activeLane;
     const inDanger = block.y > 66;
 
-    // Slam velocity trail
+    // Slam velocity trail (solid alpha bands; zero per-frame gradient allocation)
     if (sim.slamActive) {
-      const trailGrad = ctx.createLinearGradient(0, tileY - 44, 0, tileY);
-      trailGrad.addColorStop(0, 'rgba(56, 189, 248, 0)');
-      trailGrad.addColorStop(1, isTargeted ? `${theme.accent}44` : 'rgba(148, 163, 184, 0.14)');
-      ctx.fillStyle = trailGrad;
-      ctx.fillRect(bx - bW / 2 + 6, tileY - 44, bW - 12, 44);
+      ctx.fillStyle = isTargeted ? `${theme.accent}22` : 'rgba(148, 163, 184, 0.08)';
+      ctx.fillRect(bx - bW / 2 + 6, tileY - 44, bW - 12, 16);
+      ctx.fillStyle = isTargeted ? `${theme.accent}38` : 'rgba(148, 163, 184, 0.13)';
+      ctx.fillRect(bx - bW / 2 + 6, tileY - 28, bW - 12, 28);
     }
 
     drawArcadeTile(ctx, theme, {

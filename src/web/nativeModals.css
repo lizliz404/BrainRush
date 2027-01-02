@@ -64,6 +64,7 @@
   padding: 7px 12px;
   font: 700 12px var(--br-sans);
   cursor: pointer;
+  touch-action: manipulation;
 }
 
 .br-btn.primary {
@@ -126,4 +127,14 @@
   color: var(--br-text);
   font: 500 13px var(--br-sans);
   resize: vertical;
+}
+
+@media (pointer: coarse) {
+  .br-btn {
+    min-height: 44px;
+    font-size: 14px;
+  }
+  .br-textarea {
+    font-size: 16px;
+  }
 }

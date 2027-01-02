@@ -5,10 +5,11 @@
 // lane and slams); the keyboard A/D lane move from the desktop build is not
 // carried over because the Douyin container is touch-only here.
 //
-// States: 'ready' (title + 开始 button over the live arena backdrop) ->
+// Entry starts the timer immediately (no second Start gate after the Feed CTA):
 // 'playing' -> 'over' (canvas-drawn settlement card + 再来一局). The sim is
-// created fresh for every run; the best score is shared with Feed through
-// the cloud archive (env.progress).
+// created fresh for every run; the best score is shared with Feed through the
+// cloud archive (env.progress). All geometry reads env.W/env.H live so a
+// resize/rotation never resets the run or stretches the picture.
 
 import {
   createSim,
@@ -24,18 +25,16 @@ import {
 import * as core from '../brainrush-core.js';
 
 export function createDetailScene(env) {
-  const { W, H } = env;
-  let sim = createSim(W, H, { timed: true });
-  sim.blocks = []; // ready screen shows backdrop + character only, no frozen tiles
-  let state = 'ready'; // ready | playing | over
+  let sim = createSim(env.W, env.H, { timed: true, insets: env.insets() });
+  let state = 'playing'; // playing | over
   let endedRecorded = false;
 
   function bands() {
-    return getBands(W, H, env.insets());
+    return getBands(env.W, env.H, env.insets());
   }
 
   function startRun() {
-    sim = createSim(W, H, { timed: true });
+    sim = createSim(env.W, env.H, { timed: true, insets: env.insets() });
     state = 'playing';
     endedRecorded = false;
   }
@@ -52,48 +51,13 @@ export function createDetailScene(env) {
     return sim.score > 0 && sim.score >= env.progress.best && env.progress.best > 0;
   }
 
-  function startButtonRect(b) {
-    const s = uiScale(W);
-    const w = Math.min(W * 0.62, 340);
-    const h = Math.max(72 * s, 64);
-    return { x: (W - w) / 2, y: Math.min(H * 0.74, b.cueTop - h - 12), w, h };
-  }
-
   function draw(ctx, timeMs) {
+    const W = env.W;
+    const H = env.H;
     const theme = getTheme();
     const fonts = core.uiFonts();
     const b = bands();
     drawArena(ctx, sim, W, H, env.insets(), timeMs);
-
-    if (state === 'ready') {
-      const s = uiScale(W);
-      ctx.save();
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillStyle = theme.gold;
-      ctx.font = `700 ${Math.round(38 * s)}px ${fonts.display}`;
-      ctx.fillText('速算狂飙', W / 2, H * 0.3);
-      ctx.fillStyle = theme.uiText;
-      ctx.font = `700 ${Math.round(18 * s)}px ${fonts.sans}`;
-      ctx.fillText('60 秒 · 点中答案砖', W / 2, H * 0.3 + 48 * s);
-      if (env.progress.best > 0) {
-        ctx.fillStyle = theme.uiMuted;
-        ctx.fillText(`最高分 ${env.progress.best}`, W / 2, H * 0.3 + 80 * s);
-      }
-      ctx.restore();
-      const btn = startButtonRect(b);
-      core.drawRoundRect(ctx, btn.x, btn.y, btn.w, btn.h, 14 * s);
-      ctx.fillStyle = theme.accent;
-      ctx.fill();
-      ctx.save();
-      ctx.fillStyle = theme.accentText;
-      ctx.font = `700 ${Math.round(24 * s)}px ${fonts.display}`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('开始', W / 2, btn.y + btn.h / 2 + 1);
-      ctx.restore();
-      return;
-    }
 
     const snap = sim.getHudSnapshot();
     drawHudPill(ctx, W, b, {
@@ -132,7 +96,8 @@ export function createDetailScene(env) {
 
   function update(dtMs) {
     if (state !== 'playing') return;
-    const events = sim.step(dtMs, W, H);
+    sim.setChromeInsets(env.insets());
+    const events = sim.step(dtMs, env.W, env.H);
     env.audio.playEvents(events);
     for (const ev of events) {
       if (ev.type === 'catch') env.audio.vibrate('short');
@@ -144,18 +109,11 @@ export function createDetailScene(env) {
   }
 
   function handleTap(uv) {
+    const W = env.W;
+    const H = env.H;
     const px = uv.x * W;
     const py = uv.y * H;
     const b = bands();
-    if (state === 'ready') {
-      const btn = startButtonRect(b);
-      const hit = { x: btn.x, y: btn.y + btn.h / 2 - Math.max(btn.h, 88) / 2, w: btn.w, h: Math.max(btn.h, 88) };
-      if (pointInRect(px, py, hit)) {
-        startRun();
-        return true;
-      }
-      return false;
-    }
     if (state === 'over') {
       // Recompute the settlement button from drawSettlement's layout inputs.
       const panelW = Math.min(W * 0.86, 540);

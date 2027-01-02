@@ -9,7 +9,7 @@ import { HitRegistry, type Canvas2DLike } from '../src/canvas-kit/primitives';
 import { DEFAULT_AVATAR, DEFAULT_FEEL_TUNING, DEFAULT_TUNING, DEFAULT_WORD_TUNING } from '../src/game/constants';
 import { renderMenuBackdrop } from '../src/game/renderer';
 import { DEFAULT_PROGRESS } from '../src/game/progression';
-import { resolveArenaBands, RushSimulation, type SimHudSnapshot } from '../src/game/simulation';
+import { computeArenaMetrics, resolveArenaBands, RushSimulation, type SimHudSnapshot } from '../src/game/simulation';
 import { renderHeroWorldDock, renderRankModal } from '../src/rush-shell/renderDock';
 import { renderGameOverModal } from '../src/rush-shell/renderGameOver';
 import { renderGameplayView, resolveGameplayHudLayout } from '../src/rush-shell/renderGameplay';
@@ -436,6 +436,10 @@ console.log('✓ end card fits, one primary row of tappable actions, no poster b
     const dock = registry.findById('dock-toggle')!;
     assert.ok(cta.h >= 48, `${label} start-primary height ${cta.h} < 48`);
     assert.ok(cta.y + cta.h < dock.y, `${label} start-primary (${cta.y + cta.h}) must clear bottom dock (${dock.y})`);
+    for (const touchId of ['sub-math', 'sub-word', 'mode-60', 'mode-daily', 'mode-classic', 'diff-easy', 'diff-normal', 'diff-hard', 'diff-devil', 'start-primary', 'dock-toggle', ...(opts.wechat ? ['top-rank', 'top-mute', 'top-tune'] : ['top-settings'])]) {
+      const h = registry.findById(touchId)!;
+      assert.ok(h.h >= 44, `${label} ${touchId} hit height ${h.h} < 44`);
+    }
 
     for (const wid of ['cosmic', 'espresso', 'paper', 'neon']) {
       assert.equal(registry.findById(`world-swatch-${wid}`), null, `${label} must keep theme swatches inside Style dock`);
@@ -462,11 +466,29 @@ console.log('✓ end card fits, one primary row of tappable actions, no poster b
 
   assertMenuLayout('web 390x844 zh', 390, 844, { lang: 'zh' });
   assertMenuLayout('web 390x844 en', 390, 844, { lang: 'en' });
+  assertMenuLayout('web 375x667 en', 375, 667, { lang: 'en' });
   assertMenuLayout('web 390x700 +rival', 390, 700, { rival: true });
+  assertMenuLayout('web 844x390 landscape en', 844, 390, { lang: 'en' });
+  assertMenuLayout('web 844x390 landscape zh +rival', 844, 390, { lang: 'zh', rival: true });
+  assertMenuLayout('web 667x375 landscape zh', 667, 375, { lang: 'zh' });
+  assertMenuLayout('small-window 768x560 en', 768, 560, { lang: 'en' });
   assertMenuLayout('wechat 390x844 +capsule +rival', 390, 844, { wechat: true, rival: true });
   assertMenuLayout('desktop 1280x800 zh', 1280, 800, { lang: 'zh' });
+  assertMenuLayout('desktop 1440x900 en', 1440, 900, { lang: 'en' });
   assertMenuLayout('desktop 1280x800 en +rival', 1280, 800, { lang: 'en', rival: true });
-  console.log('✓ Guiding-Companion menu + 3D stage verified across 390x844, 390x700, WeChat capsule, and 1280x800');
+  console.log('✓ Guiding-Companion menu + 3D stage verified across 375x667, 390x844, 390x700, 844x390/667x375 landscape, 768x560, WeChat capsule, and desktop');
+}
+
+{
+  // Douyin/host chrome floors: a large safeBottom must clamp the floor above cue.
+  const insets = { safeTop: 116, safeBottom: 227, capsuleBottom: 116, safeLeft: 12, safeRight: 12 };
+  const bands = resolveArenaBands(390, 761, insets);
+  assert.ok(bands.floorY <= bands.cueTop - 12 + 0.01, `floorY ${bands.floorY} must clear cueTop ${bands.cueTop}`);
+  assert.ok(bands.arenaBottom <= bands.cueTop - 8 + 0.01, `arenaBottom ${bands.arenaBottom} must clear cue`);
+  assert.ok(bands.floorY >= bands.trackTop + 40, `floorY ${bands.floorY} collapsed into the track`);
+  const metrics = computeArenaMetrics(390, 761, 3, insets);
+  assert.ok(metrics.playerFeetYPct * 7.61 <= bands.cueTop, `player feet ${metrics.playerFeetYPct}% must stay above cue`);
+  console.log('✓ Host safe-bottom floor clamp keeps tiles/player above the cue band');
 }
 
 {

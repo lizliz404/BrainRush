@@ -1,5 +1,5 @@
 import '../../src/fonts.css';
-import { createWebAudio } from '../../services/audioService';
+import { createLazyWebAudio } from '../../services/audioService';
 import type { Canvas2DLike } from '../../src/canvas-kit/primitives';
 import {
   AVATAR_STORAGE_KEY,
@@ -37,18 +37,22 @@ const isTouch =
   (window.matchMedia?.('(pointer: coarse)').matches || (navigator.maxTouchPoints || 0) > 0);
 
 const readViewport = (): ShellViewport => {
-  const width = Math.max(320, window.innerWidth);
-  const height = Math.max(480, window.innerHeight);
+  const width = Math.max(240, Math.floor(window.innerWidth || 240));
+  const height = Math.max(240, Math.floor(window.innerHeight || 240));
   const dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 2));
+  const safeTop = Math.max(8, Math.round(safeArea.top));
+  const safeBottom = Math.max(8, Math.round(safeArea.bottom));
   return {
     width,
     height,
     dpr,
-    safeTop: Math.max(8, safeArea.top),
-    safeBottom: Math.max(8, safeArea.bottom),
-    capsuleBottom: Math.max(42, safeArea.top + 8),
-    capsuleLeft: Math.max(120, width - Math.max(12, safeArea.right)),
-    isDesktop: width >= 760 && width > height,
+    safeTop,
+    safeBottom,
+    capsuleBottom: safeTop,
+    capsuleLeft: Math.max(120, width - Math.max(12, Math.round(safeArea.right))),
+    safeLeft: Math.max(0, Math.round(safeArea.left || 0)),
+    safeRight: Math.max(0, Math.round(safeArea.right)),
+    isDesktop: width >= 600 && width > height,
     isTouch,
   };
 };
@@ -77,7 +81,7 @@ const ensureWordProvider = (): Promise<WordQuestionProvider> => {
   return wordProviderPromise;
 };
 
-const audio = createWebAudio();
+const { audio, preload: preloadAudio } = createLazyWebAudio();
 const cloudKeys = [HIGH_SCORE_STORAGE_KEYS[SubjectMode.MATH], HIGH_SCORE_STORAGE_KEYS[SubjectMode.WORD]];
 
 const platform: ShellPlatformAdapter = {
@@ -158,6 +162,7 @@ window.addEventListener('resize', () => {
   shell.setViewport(vp);
 });
 canvas.addEventListener('pointerdown', (e) => {
+  void preloadAudio();
   const rect = canvas.getBoundingClientRect();
   shell.handlePointerDown(e.clientX - rect.left, e.clientY - rect.top, e.pointerType === 'touch' ? 'touch' : 'mouse');
 });
@@ -167,13 +172,21 @@ canvas.addEventListener('pointermove', (e) => {
 });
 window.addEventListener('pointerup', () => shell.handlePointerUp());
 window.addEventListener('keydown', (e) => {
+  void preloadAudio();
   if (['Space', 'ArrowLeft', 'ArrowRight', 'ArrowDown'].includes(e.code)) e.preventDefault();
   shell.handleKeyDown(e.code, e.repeat);
 });
 window.addEventListener('keyup', (e) => shell.handleKeyUp(e.code));
 
+let warmed = false;
 const frame = (ts: number) => {
   shell.stepAndRender(ctx as unknown as Canvas2DLike, ts);
+  if (!warmed) {
+    warmed = true;
+    window.requestAnimationFrame(() => {
+      void shell.preloadPlayScreens().then(() => preloadAudio());
+    });
+  }
   window.requestAnimationFrame(frame);
 };
 shell.stepAndRender(ctx as unknown as Canvas2DLike, performance.now());

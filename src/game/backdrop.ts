@@ -38,6 +38,14 @@ const AMBIENT_SEEDS: readonly StarSeed[] = Array.from({ length: 64 }, (_, i) => 
   };
 });
 
+interface BackdropGradientCache {
+  key: string;
+  sky: CanvasGradient;
+  glow: CanvasGradient;
+}
+
+const BACKDROP_GRADIENT_CACHE = new WeakMap<object, BackdropGradientCache>();
+
 /**
  * Shared living World Atmosphere renderer (used by BOTH active gameplay & live Menu stage!).
  * Pure backdrop helper with zero imports from simulation.ts or services/*.
@@ -53,26 +61,31 @@ export const drawWorldBackdrop = (
 ): void => {
   const t = timeMs / 1000;
 
-  // 1. Multi-stop Sky Gradient
-  const sky = ctx.createLinearGradient(0, 0, 0, height);
-  sky.addColorStop(0, theme.skyTop);
-  sky.addColorStop(0.55, theme.skyMid);
-  sky.addColorStop(1, theme.skyBottom);
-  ctx.fillStyle = sky;
+  // 1-2. Sky gradient + horizon glow, cached per canvas/size/theme/floor so the
+  // 60 fps frame loop never allocates CanvasGradient objects or churns native heap.
+  const cacheKey = `${width}x${height}:${theme.id}:${Math.round(floorY * 2)}`;
+  let gradients = BACKDROP_GRADIENT_CACHE.get(ctx);
+  if (!gradients || gradients.key !== cacheKey) {
+    const sky = ctx.createLinearGradient(0, 0, 0, height);
+    sky.addColorStop(0, theme.skyTop);
+    sky.addColorStop(0.55, theme.skyMid);
+    sky.addColorStop(1, theme.skyBottom);
+    const glow = ctx.createRadialGradient(
+      width * 0.5,
+      floorY,
+      20,
+      width * 0.5,
+      floorY,
+      Math.max(width, height) * 0.55,
+    );
+    glow.addColorStop(0, theme.horizonGlow);
+    glow.addColorStop(1, 'rgba(0,0,0,0)');
+    gradients = { key: cacheKey, sky, glow };
+    BACKDROP_GRADIENT_CACHE.set(ctx, gradients);
+  }
+  ctx.fillStyle = gradients.sky;
   ctx.fillRect(-16, -16, width + 32, height + 32);
-
-  // 2. Soft horizon glow band behind floor line
-  const glow = ctx.createRadialGradient(
-    width * 0.5,
-    floorY,
-    20,
-    width * 0.5,
-    floorY,
-    Math.max(width, height) * 0.55,
-  );
-  glow.addColorStop(0, theme.horizonGlow);
-  glow.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.fillStyle = glow;
+  ctx.fillStyle = gradients.glow;
   ctx.fillRect(0, 0, width, height);
 
   // 3. Theme-specific architectural texture & parallax atmosphere

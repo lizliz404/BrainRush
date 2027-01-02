@@ -4,7 +4,7 @@ Project-specific contract for BrainRush (hub + Brain Rush). Follow global instru
 
 ## Start here
 
-Read [README.md](./README.md), [DESIGN.md](./DESIGN.md), and [ONTOLOGY.md](./ONTOLOGY.md) before changing behavior. They are the living contracts; update the affected doc in the same change (triggers are in the README checklist). Dated research and evidence under `docs/` are historical, not current instructions.
+Read [README.md](./README.md), [DESIGN.md](./DESIGN.md), [ONTOLOGY.md](./ONTOLOGY.md), [KERNEL.md](./KERNEL.md), [IA.md](./IA.md), and [USER_JOURNEY.md](./USER_JOURNEY.md) before changing behavior. They are the living contracts; update the affected doc in the same change (triggers are in the README checklist). Dated research and evidence under `docs/` are historical, not current instructions.
 
 ## Product goal
 
@@ -74,6 +74,7 @@ Match the check to the change:
 | Hub metadata / catalog / SEO | `npm run build:hub && npm run verify:seo` (needs a prior `vite build`, or run `npm run build`) |
 | Worker routing | `npm run test:worker` |
 | Brain Rush gameplay / build plumbing | `npm run build` (typecheck, tests, WeChat build/purity, Vite, hub SSG, SEO verify) |
+| Channel shells (Toy / TapTap / Douyin) | `npm run build:toy && npm run verify:toy` · `npm run build:taptap && npm run verify:taptap` · `npm run build:dy && npm run verify:dy` (scripts resolve `_system` kits via `scripts/run-system-kit.mjs`; never upload/publish without explicit instruction) |
 
 CI runs `npm run build` on every PR. CI auto-fixes are capped at 2 rounds; report a blocker instead of extending the loop.
 

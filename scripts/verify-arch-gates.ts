@@ -6,7 +6,7 @@ const root = process.cwd();
 const playRushDir = path.join(root, 'dist', 'play', 'rush');
 const assetsDir = path.join(playRushDir, 'assets');
 
-const MAX_INITIAL_BYTES = 95 * 1024; // 95 KB raw budget (down from 130 KB -> 1-RTT decoupled menu!)
+const MAX_INITIAL_BYTES = 88 * 1024; // 88 KB raw budget (lazy audioCore + deferred JetBrains Mono)
 const MAX_SHELL_FILE_LINES = 600;
 
 const failures: string[] = [];
@@ -105,7 +105,7 @@ if (!existsSync(indexHtmlPath) || !existsSync(assetsDir)) {
       );
     } else {
       pass(
-        `web initial JS+CSS ok: ${(rawTotal / 1024).toFixed(2)} KB raw (${rawTotal} B) / ${(gzipTotal / 1024).toFixed(2)} KB gzip (${gzipTotal} B) <= 95 KB [${parts.join(', ')}]`,
+        `web initial JS+CSS ok: ${(rawTotal / 1024).toFixed(2)} KB raw (${rawTotal} B) / ${(gzipTotal / 1024).toFixed(2)} KB gzip (${gzipTotal} B) <= ${(MAX_INITIAL_BYTES / 1024).toFixed(0)} KB [${parts.join(', ')}]`,
       );
     }
 
@@ -115,6 +115,7 @@ if (!existsSync(indexHtmlPath) || !existsSync(assetsDir)) {
       { re: /handleArenaTap\s*\([^)]*\)\s*\{/, label: 'RushSimulation.handleArenaTap body' },
       { re: /brainRushMastery_v1/, label: 'mastery.ts' },
       { re: /generateMathQuestion/, label: 'mathService.ts' },
+      { re: /bedLoopMusicalSec/, label: 'audioCore.ts (must stay in deferred audioCore chunk)' },
     ];
     for (const ref of scriptSrcs.filter((r) => r.includes('/play/rush/assets/'))) {
       const fileName = path.basename(ref);
@@ -131,7 +132,11 @@ if (!existsSync(indexHtmlPath) || !existsSync(assetsDir)) {
     if (!simChunkExists) {
       fail('expected deferred simulation-*.js chunk in dist/play/rush/assets/ (RushSimulation must stay out of entry)');
     }
-    pass('decoupled simulation gate ok: RushSimulation, mathService, and mastery absent from Web entry chunk');
+    const audioChunkExists = readdirSync(assetsDir).some((f) => /^audioCore-.*\.js$/i.test(f));
+    if (!audioChunkExists) {
+      fail('expected deferred audioCore-*.js chunk in dist/play/rush/assets/ (ProceduralAudioCore must stay out of entry)');
+    }
+    pass('decoupled simulation & audio gate ok: RushSimulation, mathService, mastery, and audioCore absent from Web entry chunk');
   }
 
   // Zero React / ReactDOM leak in ANY dist/play/rush/assets/*.js chunk & 1-RTT menu check

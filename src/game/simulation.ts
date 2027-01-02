@@ -136,6 +136,7 @@ export interface SimConfig {
   wordProvider?: WordQuestionProvider;
   masteryStorage?: KeyValueStorage | null;
   masteryNowMs?: () => number;
+  chromeInsets?: ArenaChromeInsets;
 }
 
 /**
@@ -147,6 +148,9 @@ export interface ArenaChromeInsets {
   safeTop: number;
   safeBottom: number;
   capsuleBottom: number;
+  /** Optional host side insets so artwork/hit targets stay out of notches and side rails. */
+  safeLeft?: number;
+  safeRight?: number;
 }
 
 export const DEFAULT_ARENA_INSETS: ArenaChromeInsets = {
@@ -190,8 +194,10 @@ export interface ArenaBands {
   arenaTop: number;
   /** The arena frame's bottom edge; the tile clip ends here. */
   arenaBottom: number;
-  /** The recessed lane frame; always >= arenaTop. */
+  /** Recessed lane frame top; always >= arenaTop. */
   trackTop: number;
+  /** Player floor line in logical px; always clears the bottom cue/safe inset. */
+  floorY: number;
   cueTop: number;
   cueBottom: number;
   /** Baseline the cue text sits on (textBaseline: 'bottom'). */
@@ -208,7 +214,8 @@ export const resolveArenaBands = (
   const safeW = arenaSafeWidth(w);
   const safeH = arenaSafeHeight(h);
   const isPortrait = safeH > safeW;
-  const contentInset = isPortrait ? ARENA_SPACE_PX.related : 20;
+  const sideSafe = Math.max(insets.safeLeft ?? 0, insets.safeRight ?? 0);
+  const contentInset = Math.max(isPortrait ? ARENA_SPACE_PX.related : 20, sideSafe);
 
   const hudTop = insets.safeTop + ARENA_SPACE_PX.hairline;
   const hudBottom = hudTop + HUD_BAND_HEIGHT_PX;
@@ -226,7 +233,10 @@ export const resolveArenaBands = (
 
   const arenaTop = Math.max(hudBottom, questionBottom) + ARENA_SPACE_PX.tight;
   const trackTop = Math.max(arenaTop + ARENA_SPACE_PX.tight, safeH * 0.14);
-  const floorY = (isPortrait ? 89.5 : 90.5) / 100 * safeH;
+  const preferredFloorY = ((isPortrait ? 89.5 : 90.5) / 100) * safeH;
+  // Never let the player floor slip under host chrome / bottom cue (short viewports
+  // and Douyin Feed's safe area reserve): clamp it just above the cue band.
+  const floorY = Math.max(trackTop + 40, Math.min(preferredFloorY, cueTop - 12));
   const arenaBottom = Math.min(floorY + ARENA_SPACE_PX.tight, cueTop - ARENA_SPACE_PX.tight);
 
   return {
@@ -237,6 +247,7 @@ export const resolveArenaBands = (
     arenaTop,
     arenaBottom,
     trackTop,
+    floorY,
     cueTop,
     cueBottom,
     cueBaseline: cueBottom - 2,
@@ -292,7 +303,7 @@ export const computeArenaMetrics = (
 
   const playerSizePx = Math.max(56, Math.min(92, shortSide * (isPortrait ? 0.165 : 0.125)));
   const playerHalfPct = Math.max(4.2, ((playerSizePx * 0.45) / safeW) * 100);
-  const playerFeetYPct = isPortrait ? 89.5 : 90.5;
+  const playerFeetYPct = (bands.floorY / safeH) * 100;
   const playerHeadYPct = playerFeetYPct - (playerSizePx / safeH) * 100 * 0.9;
 
   return {
@@ -565,6 +576,7 @@ export class RushSimulation {
 
   // Game Feel state
   public hitstopMs = 0;
+  private chromeInsets?: ArenaChromeInsets;
   public trauma = 0;
   public squashX = 1;
   public squashY = 1;
@@ -618,6 +630,7 @@ export class RushSimulation {
     this.moveRight = false;
 
     this.hitstopMs = 0;
+    this.chromeInsets = config.chromeInsets;
     this.trauma = 0;
     this.squashX = 1;
     this.squashY = 1;
@@ -679,6 +692,11 @@ export class RushSimulation {
     this.moodUntilMs = this.elapsedMs + 500;
     this.spawnNextWave(viewportW, viewportH);
     return true;
+  }
+
+  /** Live host chrome insets so spawn rows and hit bands clear notches/capsules. */
+  public setChromeInsets(insets: ArenaChromeInsets): void {
+    this.chromeInsets = insets;
   }
 
   public get feverLevel(): 0 | 1 | 2 {
@@ -943,7 +961,7 @@ export class RushSimulation {
     const chosenOptions = shuffleArray([q.answer, ...wrongOptions.slice(0, blockCount - 1)], this.rng);
     const tileLayout = isMath ? undefined : containerPlan.layout;
 
-    const metrics = computeArenaMetrics(viewportW, viewportH, blockCount);
+    const metrics = computeArenaMetrics(viewportW, viewportH, blockCount, this.chromeInsets);
     const dropSpeed = this.getBaseDropSpeedPctPerSec();
 
     // Spawn is clamped into the arena band: the tile's top edge may never sit above
@@ -991,7 +1009,7 @@ export class RushSimulation {
 
   public snapToLane(laneIndex: number, viewportW: number, viewportH: number, events?: SimEvent[]): void {
     if (this.ended || laneIndex < 0 || laneIndex >= this.laneCount) return;
-    const metrics = computeArenaMetrics(viewportW, viewportH, this.laneCount);
+    const metrics = computeArenaMetrics(viewportW, viewportH, this.laneCount, this.chromeInsets);
     const targetX = metrics.horizontalPaddingPct + metrics.laneWidthPct * (laneIndex + 0.5);
     this.targetPointerX = targetX;
     events?.push({ type: 'laneSnap' });
@@ -999,7 +1017,7 @@ export class RushSimulation {
 
   public setPointerTarget(xPct: number, immediate: boolean, viewportW: number, viewportH: number): void {
     if (this.ended) return;
-    const metrics = computeArenaMetrics(viewportW, viewportH, this.laneCount);
+    const metrics = computeArenaMetrics(viewportW, viewportH, this.laneCount, this.chromeInsets);
     const minX = metrics.horizontalPaddingPct + metrics.playerHalfPct;
     const maxX = 100 - metrics.horizontalPaddingPct - metrics.playerHalfPct;
     const clamped = Math.max(minX, Math.min(maxX, xPct));
@@ -1025,7 +1043,7 @@ export class RushSimulation {
     events: SimEvent[],
   ): void {
     if (this.ended) return;
-    const metrics = computeArenaMetrics(viewportW, viewportH, this.laneCount);
+    const metrics = computeArenaMetrics(viewportW, viewportH, this.laneCount, this.chromeInsets);
 
     const tappedBlock = this.blocks.find((b) => {
       const bounds = resolveAnswerTileBounds(b, metrics, viewportW);
@@ -1085,30 +1103,15 @@ export class RushSimulation {
     }
   }
 
-  public step(rawDtMs: number, viewportW: number, viewportH: number): SimEvent[] {
-    const events: SimEvent[] = [];
-    if (this.ended) return events;
-
+  /**
+   * Advances only the cosmetic/juice state (mood, springs, burst particles,
+   * popups, afterimages) plus elapsed time. Shared by the full game step and
+   * by preview surfaces (Douyin Feed) that answer frozen waves without physics.
+   */
+  public stepEffects(rawDtMs: number): void {
     const dtMs = Math.min(Math.max(rawDtMs, 0), 50);
     const dtSec = dtMs / 1000;
     this.elapsedMs += dtMs;
-
-    const isTimed =
-      this.config.playMode === PlayMode.QUICK_60 || this.config.playMode === PlayMode.DAILY_60;
-
-    if (isTimed) {
-      this.timeLeftMs = Math.max(0, this.timeLeftMs - dtMs);
-      if (this.timeLeftMs <= 0) {
-        this.ended = true;
-        this.endReason = 'time';
-        this.blocks = [];
-        this.flushMastery();
-        events.push({ type: 'gameover', finalScore: this.score, reason: 'time' });
-        return events;
-      }
-    }
-
-    const metrics = computeArenaMetrics(viewportW, viewportH, this.laneCount);
 
     // Decay secondary juice springs
     const springDecay = Math.min(1, dtSec * 16);
@@ -1155,6 +1158,121 @@ export class RushSimulation {
       this.afterimages[i].alpha -= dtSec * 4.5;
       if (this.afterimages[i].alpha <= 0) this.afterimages.splice(i, 1);
     }
+  }
+
+  /**
+   * Quick-answer feedback for frozen preview surfaces (Douyin Feed). Applies the
+   * same score/streak/juice rules as a live catch or mistake without spawning
+   * the next wave or writing mastery (the Feed owns wave turnover and audio).
+   */
+  public resolveQuickAnswer(block: Pick<BlockEntity, 'x' | 'y' | 'isCorrect'>): boolean {
+    if (this.ended) return false;
+    const bx = block.x;
+    const by = Math.max(12, Math.min(92, block.y));
+    this.attempts += 1;
+
+    if (block.isCorrect) {
+      this.score += 1;
+      this.correct += 1;
+      this.streak += 1;
+      if (this.streak > this.bestStreak) this.bestStreak = this.streak;
+
+      this.hitstopMs = INTERACTION_CONFIG.catchHitstopMs;
+      this.trauma = Math.min(1, this.trauma + (this.feverLevel >= 2 ? 0.24 : 0.14));
+      this.squashX = 1.16;
+      this.squashY = 0.86;
+      this.mood = 'happy';
+      this.moodUntilMs = this.elapsedMs + INTERACTION_CONFIG.happyMoodMs;
+
+      const burstPalette =
+        this.feverLevel >= 2
+          ? ['#FACC15', '#38BDF8', '#34D399', '#FFFFFF']
+          : ['#34D399', '#38BDF8', '#FACC15'];
+      this.emitBurst(
+        bx,
+        by,
+        burstPalette,
+        this.feverLevel >= 2 ? PARTICLE_CONFIG.feverBurstCount : PARTICLE_CONFIG.catchBurstCount,
+        'shard',
+      );
+      this.bursts.push({
+        x: bx,
+        y: by,
+        lifeMs: 280,
+        maxLifeMs: 280,
+        sizePx: this.feverLevel >= 2 ? 72 : 58,
+      });
+
+      const subtext =
+        this.streak >= 15
+          ? `UNSTOPPABLE ×${this.streak}`
+          : this.streak >= 10
+            ? `FEVER ×${this.streak}`
+            : this.streak >= 5
+              ? `FLOW ×${this.streak}`
+              : this.streak >= 3
+                ? `NICE ×${this.streak}`
+                : undefined;
+
+      this.popups.push({
+        x: bx,
+        y: Math.max(24, by - 3),
+        vy: -15,
+        text: '+1',
+        subtext,
+        color: this.feverLevel >= 2 ? '#FACC15' : '#34D399',
+        lifeMs: 700,
+        maxLifeMs: 700,
+      });
+      return true;
+    }
+
+    this.streak = 0;
+    this.hitstopMs = INTERACTION_CONFIG.hurtHitstopMs;
+    this.trauma = Math.min(1, this.trauma + 0.6);
+    this.squashX = 1.22;
+    this.squashY = 0.8;
+    this.mood = 'hurt';
+    this.moodUntilMs = this.elapsedMs + INTERACTION_CONFIG.hurtMoodMs;
+
+    this.emitBurst(bx, by, ['#FB7185', '#FACC15', '#FFFFFF'], PARTICLE_CONFIG.wrongBurstCount, 'shard');
+    this.popups.push({
+      x: bx,
+      y: Math.max(24, by - 3),
+      vy: -11,
+      text: 'MISS',
+      color: '#FB7185',
+      lifeMs: 740,
+      maxLifeMs: 740,
+    });
+    return false;
+  }
+
+  public step(rawDtMs: number, viewportW: number, viewportH: number): SimEvent[] {
+    const events: SimEvent[] = [];
+    if (this.ended) return events;
+
+    const dtMs = Math.min(Math.max(rawDtMs, 0), 50);
+    const dtSec = dtMs / 1000;
+
+    const isTimed =
+      this.config.playMode === PlayMode.QUICK_60 || this.config.playMode === PlayMode.DAILY_60;
+
+    if (isTimed) {
+      this.timeLeftMs = Math.max(0, this.timeLeftMs - dtMs);
+      if (this.timeLeftMs <= 0) {
+        this.ended = true;
+        this.endReason = 'time';
+        this.blocks = [];
+        this.flushMastery();
+        events.push({ type: 'gameover', finalScore: this.score, reason: 'time' });
+        return events;
+      }
+    }
+
+    const metrics = computeArenaMetrics(viewportW, viewportH, this.laneCount, this.chromeInsets);
+
+    this.stepEffects(dtMs);
 
     if (this.hitstopMs > 0) {
       this.hitstopMs = Math.max(0, this.hitstopMs - dtMs);

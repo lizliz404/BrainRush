@@ -1,6 +1,6 @@
-import { GameState, PlayMode, SubjectMode } from '../../types';
+import { GameState, SubjectMode } from '../../types';
 import type { RushSimulation, SimEvent } from '../game/simulation';
-import type { ShellPlatformAdapter, ShellViewState } from './types';
+import type { ShellViewState } from './types';
 
 export interface KeyInputHooks {
   onSelectSubject: (s: SubjectMode) => void;
@@ -127,4 +127,3 @@ export function touchPlayMove(
   sim.setPointerTarget(xPct, true, state.viewport.width, state.viewport.height);
 }
 
-export type _Unused = PlayMode | ShellPlatformAdapter;

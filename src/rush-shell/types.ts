@@ -13,10 +13,10 @@ import type {
   WorldId,
 } from '../../types';
 import type { Canvas2DLike, HitRegistry } from '../canvas-kit/primitives';
-import type { ProceduralAudioCore } from '../canvas-kit/audioCore';
+import type { AudioCoreApi } from '../canvas-kit/audioTypes';
 import type { CharacterId } from '../game/constants';
 import type { KeyValueStorage, PlayerProgress } from '../game/progression';
-import type { SimHudSnapshot, WordQuestionProvider } from '../game/simulation';
+import type { WordQuestionProvider } from '../game/simulation';
 
 /**
  * Screens that no menu frame draws are kept out of the initial bundle.
@@ -54,6 +54,9 @@ export interface ShellViewport {
   safeBottom: number;
   capsuleBottom: number;
   capsuleLeft: number;
+  /** Optional left/right safe insets (notches, landscape host chrome). */
+  safeLeft?: number;
+  safeRight?: number;
   isDesktop: boolean;
   isTouch: boolean;
 }
@@ -131,7 +134,7 @@ export interface ShellPlatformAdapter {
   initialLang: ShellLang;
   storage: KeyValueStorage;
   storageKeys: ShellStorageKeys;
-  audio: ProceduralAudioCore;
+  audio: AudioCoreApi;
   nowMs: () => number;
   telemetry: ShellTelemetry;
   ensureWordProvider: () => Promise<WordQuestionProvider> | WordQuestionProvider;

@@ -77,8 +77,8 @@ export class RushShellController {
   }
 
   /** Gameplay and game-over screens are fetched only after the menu has painted. */
-  public preloadPlayScreens(): void {
-    this.screens.preloadPlay();
+  public preloadPlayScreens(): Promise<void> {
+    return this.screens.preloadPlay();
   }
 
   public showToast(text: string, ms = 2200, canUndo = false): void {
@@ -173,6 +173,7 @@ export class RushShellController {
       dailyDate: mode === PlayMode.DAILY_60 ? getLocalDateSeed() : undefined,
       seedOverride: this.state.activeRivalRun?.seed, mistakeQueue: this.drillQueue,
       wordProvider, masteryStorage: this.platform.storage, masteryNowMs: this.platform.nowMs,
+      chromeInsets: { safeTop: this.state.viewport.safeTop, safeBottom: this.state.viewport.safeBottom, capsuleBottom: this.state.viewport.capsuleBottom, safeLeft: this.state.viewport.safeLeft, safeRight: this.state.viewport.safeRight },
     };
     if (!this.sim) {
       this.sim = new play.RushSimulation(simConfig, this.state.viewport.width, this.state.viewport.height);

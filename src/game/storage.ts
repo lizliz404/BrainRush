@@ -52,13 +52,31 @@ export const LOCAL_DATA_KEYS = [
   PROGRESS_STORAGE_KEY,
 ];
 
-const browserStorage =
-  typeof localStorage !== 'undefined'
-    ? {
-        getItem: (k: string) => localStorage.getItem(k),
-        setItem: (k: string, v: string) => localStorage.setItem(k, v),
-      }
-    : null;
+// Opaque-origin iframes (sandbox without allow-same-origin) throw on merely
+// accessing window.localStorage, so probe inside try/catch before exposing it.
+const browserStorage = (() => {
+  try {
+    if (typeof localStorage === 'undefined' || !localStorage) return null;
+    return {
+      getItem: (k: string) => {
+        try {
+          return localStorage.getItem(k);
+        } catch {
+          return null;
+        }
+      },
+      setItem: (k: string, v: string) => {
+        try {
+          localStorage.setItem(k, v);
+        } catch {
+          // ignore quota / security errors
+        }
+      },
+    };
+  } catch {
+    return null;
+  }
+})();
 
 export const saveBrowserProgress = (progress: PlayerProgress): void => {
   saveProgressToStorage(progress, browserStorage);

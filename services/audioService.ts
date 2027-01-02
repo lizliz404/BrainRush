@@ -1,4 +1,4 @@
-import { ProceduralAudioCore, SynthAudioContextLike } from '../src/canvas-kit/audioCore';
+import type { AudioCoreApi, BgmMode, SynthAudioContextLike } from '../src/canvas-kit/audioTypes';
 
 declare global {
   interface Window {
@@ -33,23 +33,114 @@ async function fetchAudioBytes(url: string | null): Promise<ArrayBuffer | null> 
 }
 
 /**
- * Thin Web AudioContext adapter delegating 100% of Hybrid BGM/SFX state and DSP
- * to src/canvas-kit/audioCore.ts. Supports explicit post-paint byte warm-up via
- * core.prefetchBgmBytes() while keeping AudioContext construction strictly post-gesture.
+ * Lazy Web AudioContext facade. The ~23 KB ProceduralAudioCore + DSP module is
+ * fetched in its own chunk after Frame 0 / on the first gesture, so it never
+ * blocks the first-screen menu paint. Every call made before the chunk lands is
+ * queued in order and replayed once the real core exists (muted state, BGM
+ * mode, streak, SFX and the in-gesture unlock all survive the handoff).
  */
-export function createWebAudio(): ProceduralAudioCore {
-  const core = new ProceduralAudioCore({
-    getContext: () => {
-      if (typeof window === 'undefined') return null;
-      const Ctor = window.AudioContext || window.webkitAudioContext;
-      return Ctor ? (new Ctor() as unknown as SynthAudioContextLike) : null;
+export function createLazyWebAudio(): { audio: AudioCoreApi; preload: () => Promise<void> } {
+  let core: AudioCoreApi | null = null;
+  let muted = false;
+  let disposed = false;
+  let preloadPromise: Promise<void> | null = null;
+  const queue: Array<(real: AudioCoreApi) => void> = [];
+
+  const flush = (real: AudioCoreApi): void => {
+    if (muted) real.setMuted(true);
+    const pending = queue.splice(0);
+    for (const run of pending) {
+      try {
+        run(real);
+      } catch {
+        // Audio must never break gameplay.
+      }
+    }
+  };
+
+  const preload = (): Promise<void> => {
+    if (preloadPromise) return preloadPromise;
+    preloadPromise = import('../src/canvas-kit/audioCore')
+      .then(({ ProceduralAudioCore }) => {
+        if (disposed) return;
+        const real = new ProceduralAudioCore({
+          getContext: () => {
+            if (typeof window === 'undefined') return null;
+            const Ctor = window.AudioContext || window.webkitAudioContext;
+            return Ctor ? (new Ctor() as unknown as SynthAudioContextLike) : null;
+          },
+          enableBgm: true,
+          loadBgmBytes: () => fetchAudioBytes(BGM_BED_URL),
+          loadFeverBytes: BGM_FEVER_URL ? () => fetchAudioBytes(BGM_FEVER_URL) : undefined,
+        });
+        core = real;
+        flush(real);
+      })
+      .catch(() => {
+        // Retry on a later gesture if the chunk failed to load.
+        preloadPromise = null;
+      });
+    return preloadPromise;
+  };
+
+  const enqueue = (run: (real: AudioCoreApi) => void): void => {
+    if (core) {
+      try {
+        run(core);
+      } catch {
+        // ignore audio errors
+      }
+      return;
+    }
+    queue.push(run);
+    void preload();
+  };
+
+  const audio: AudioCoreApi = {
+    prefetchBgmBytes: () => {
+      enqueue((real) => {
+        void real.prefetchBgmBytes();
+      });
+      return preload();
     },
-    enableBgm: true,
-    loadBgmBytes: () => fetchAudioBytes(BGM_BED_URL),
-    loadFeverBytes: BGM_FEVER_URL ? () => fetchAudioBytes(BGM_FEVER_URL) : undefined,
-  });
+    unlock: () => enqueue((real) => real.unlock()),
+    setMuted: (nextMuted: boolean) => {
+      muted = nextMuted;
+      if (core) {
+        try {
+          core.setMuted(nextMuted);
+        } catch {
+          // ignore audio errors
+        }
+      }
+    },
+    isMuted: () => muted,
+    setBgmPaused: (nextPaused: boolean) => enqueue((real) => real.setBgmPaused(nextPaused)),
+    setStreak: (nextStreak: number) => enqueue((real) => real.setStreak(nextStreak)),
+    setLast5s: (nextLast5s: boolean) => enqueue((real) => real.setLast5s(nextLast5s)),
+    resetContextForRebuild: () => enqueue((real) => real.resetContextForRebuild()),
+    playCatch: (streak = 1) => enqueue((real) => real.playCatch(streak)),
+    playMiss: () => enqueue((real) => real.playMiss()),
+    playSlam: () => enqueue((real) => real.playSlam()),
+    playLaneTick: () => enqueue((real) => real.playLaneTick()),
+    playRecord: () => enqueue((real) => real.playRecord()),
+    startBgm: (mode: BgmMode) => enqueue((real) => real.startBgm(mode)),
+    stopBgm: (immediate = false) => enqueue((real) => real.stopBgm(immediate)),
+    dispose: () => {
+      disposed = true;
+      queue.length = 0;
+      if (core) {
+        try {
+          core.dispose();
+        } catch {
+          // ignore audio errors
+        }
+      }
+    },
+  };
+
   if (typeof window !== 'undefined') {
-    window.addEventListener('beforeunload', () => core.dispose());
+    window.addEventListener('beforeunload', () => audio.dispose());
   }
-  return core;
+  return { audio, preload };
 }

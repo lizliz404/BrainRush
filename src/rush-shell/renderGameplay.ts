@@ -161,6 +161,8 @@ export function renderGameplayView(
     safeTop: vp.safeTop,
     safeBottom: vp.safeBottom,
     capsuleBottom: vp.capsuleBottom,
+    safeLeft: vp.safeLeft,
+    safeRight: vp.safeRight,
   };
   const bands = resolveArenaBands(vp.width, vp.height, insets);
 

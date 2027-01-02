@@ -41,8 +41,8 @@ export class DeferredScreens {
   public preloadDock(): void {}
 
   /** Run screens + simulation, fetched once the menu has painted: no bounce pays for them. */
-  public preloadPlay(): void {
-    void this.ensurePlay();
+  public preloadPlay(): Promise<void> {
+    return this.ensurePlay().then(() => undefined).catch(() => undefined);
   }
 
   public ensurePlay(): Promise<ShellPlayRenderers> {

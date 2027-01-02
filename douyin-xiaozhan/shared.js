@@ -20,7 +20,7 @@ export function getTheme() {
   return core.getArenaTheme(WORLD_ID);
 }
 
-export function createSim(W, H, { timed = true } = {}) {
+export function createSim(W, H, { timed = true, insets } = {}) {
   return new core.RushSimulation(
     {
       difficulty: core.Difficulty.NORMAL,
@@ -30,6 +30,7 @@ export function createSim(W, H, { timed = true } = {}) {
       wordTuning: core.DEFAULT_WORD_TUNING,
       feelTuning: core.DEFAULT_FEEL_TUNING,
       initialLives: 3,
+      chromeInsets: insets,
     },
     W,
     H,

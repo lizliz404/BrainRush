@@ -6,7 +6,7 @@
 
 **[在线玩 Brain Rush](https://brainrush.run/rush/)** · **[游戏 Hub](https://brainrush.run/)** · 免费 · 纯前端 · 离线可玩 · 数据只存本地浏览器 · *[English](README.en.md)*
 
-当前契约：[DESIGN.md](./DESIGN.md)（视觉与交互）· [ONTOLOGY.md](./ONTOLOGY.md)（模型、路由与边界）
+当前契约：[DESIGN.md](./DESIGN.md)（视觉与交互）· [ONTOLOGY.md](./ONTOLOGY.md)（模型、路由与边界）· [KERNEL.md](./KERNEL.md)（为什么存在与核心火花）· [IA.md](./IA.md)（信息架构）· [USER_JOURNEY.md](./USER_JOURNEY.md)（玩家旅程）
 
 ## 这个仓库是什么
 
