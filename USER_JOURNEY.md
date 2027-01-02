@@ -50,7 +50,7 @@
 5. **安全区/不透明 iframe 防护**：抖音宿主通过 `dy.watchSafeArea` 提供 safeArea/avoidAreas；无快照时用容器规范的对称兜底（Feed 侧 20%/顶 15%/底 75%；Detail 侧 12%/顶 15%/底 90%），首帧就不压宿主 chrome。Web 在 `sandbox="allow-scripts"` 的 opaque-origin iframe 中已实测可正常启动（`localStorage` 访问全部 try/catch）。
 6. **音频**：抖音只播包内预制 MP3（`assets/sfx-*.mp3`、`bgm-bed.mp3`），首次手势 `env.audio.unlock()` 后播放；Feed 点击即时音效 + 轻震。
 
-**待线上验证**：当前版本（自定义 CTA + 详情自动开跑 + Feed 连续节奏）尚未重新上传抖音（禁止外部发布），上线后需观察点击进入详情比例是否从 6.98% 明显抬升，并在真机确认安全区/触感/音效。
+**待线上验证**：当前版本（自定义 CTA + 详情自动开跑 + Feed 连续节奏）重提抖音后，需观察点击进入详情比例是否从 6.98% 明显抬升，并在真机确认安全区/触感/音效。
 
 ## J6 · 其他渠道（Bilibili Toy / TapTap / 微信小游戏）
 

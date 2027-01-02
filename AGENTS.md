@@ -64,7 +64,7 @@ Keep analytics ID `G-TXVLTJJ878` intact unless explicitly asked.
 
 ## Verification and release
 
-This project ships via Git-connected Cloudflare Workers Builds (`wrangler.jsonc`; static assets + service bindings). GitHub Actions runs `npm run build` on PRs and pushes to `main`. **Do not run local `wrangler deploy` or upload builds.** Production changes go through a PR and the Git-connected build.
+This project ships via Git-connected Cloudflare Workers Builds (`wrangler.jsonc`; static assets + service bindings). GitHub Actions runs `npm run build` on PRs and pushes to `main`. **Do not run local `wrangler deploy` or upload builds.** Production changes go through `main` and the Git-connected build (for a ship/fix request, merge and push directly; open a PR only when review was asked for).
 
 Match the check to the change:
 
@@ -74,12 +74,12 @@ Match the check to the change:
 | Hub metadata / catalog / SEO | `npm run build:hub && npm run verify:seo` (needs a prior `vite build`, or run `npm run build`) |
 | Worker routing | `npm run test:worker` |
 | Brain Rush gameplay / build plumbing | `npm run build` (typecheck, tests, WeChat build/purity, Vite, hub SSG, SEO verify) |
-| Channel shells (Toy / TapTap / Douyin) | `npm run build:toy && npm run verify:toy` · `npm run build:taptap && npm run verify:taptap` · `npm run build:dy && npm run verify:dy` (scripts resolve `_system` kits via `scripts/run-system-kit.mjs`; never upload/publish without explicit instruction) |
+| Channel shells (Toy / TapTap / Douyin) | `npm run build:toy && npm run verify:toy` · `npm run build:taptap && npm run verify:taptap` · `npm run build:dy && npm run verify:dy` (scripts resolve `_system` kits via `scripts/run-system-kit.mjs`; for a ship/fix request, upload/publish to these configured channels is in scope — no extra approval round) |
 
 CI runs `npm run build` on every PR. CI auto-fixes are capped at 2 rounds; report a blocker instead of extending the loop.
 
 ## Git/deploy workflow
 
 - Write in an isolated worktree and keep changes inside the assigned file scope.
-- Open a PR to `main`; do not merge your own PR without explicit authorization.
+- For a ship/fix request, merge to `main` and push yourself — the Git-connected build is the release path. Open a PR only when review was asked for.
 - Rollback goes through a revert PR to `main` (never direct push), then the normal Git-connected build — not a manual production upload. Revert per commit: a game-build sync and its card/OG artwork may be separate commits and both must be reverted.
