@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: 'Silkscreen'; src: url('/public/og/silkscreen-latin-700-normal.woff2') format('woff2'); font-weight: 700; }
+  @font-face { font-family: 'JetBrains Mono Variable'; src: url('/node_modules/@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2') format('woff2'); font-weight: 400 800; }
+
+  html, body { margin: 0; padding: 0; }
+  body { width: 1200px; height: 630px; overflow: hidden; }
+  .card {
+    position: relative;
+    width: 1200px; height: 630px;
+    background: #17100c;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+  .art {
+    position: absolute;
+    left: 110px;
+    top: -18px;
+    width: 1160px;
+    height: 666px;
+    object-fit: cover;
+    filter: contrast(1.12) saturate(1.22) brightness(1.06);
+  }
+  /* Electric diamond cavern glow bleeding through the thin dirt crust */
+  .diamond-glow {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(430px 460px at 87% 48%, rgba(82, 209, 255, 0.42), rgba(14, 165, 233, 0.12) 48%, rgba(14, 165, 233, 0) 76%),
+      radial-gradient(240px 260px at 69% 46%, rgba(255, 212, 120, 0.18), rgba(255, 190, 90, 0) 70%);
+    mix-blend-mode: screen;
+    pointer-events: none;
+  }
+  .motion-svg {
+    position: absolute;
+    inset: 0;
+    width: 1200px;
+    height: 630px;
+    pointer-events: none;
+  }
+  .blend {
+    position: absolute; inset: 0;
+    background: linear-gradient(
+      90deg,
+      #140d09 0%,
+      #19110c 33%,
+      rgba(25, 17, 12, 0.88) 41%,
+      rgba(25, 17, 12, 0.22) 52%,
+      rgba(25, 17, 12, 0) 62%
+    );
+  }
+  .vignette {
+    position: absolute; inset: 0;
+    box-shadow: inset 0 0 85px rgba(0, 0, 0, 0.5);
+    pointer-events: none;
+  }
+  .type {
+    position: absolute;
+    left: 64px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 470px;
+    color: #f4fbff;
+  }
+  .eyebrow {
+    display: inline-block;
+    margin: 0 0 22px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: rgba(82, 209, 255, 0.14);
+    border: 1.5px solid rgba(82, 209, 255, 0.55);
+    font-family: 'JetBrains Mono Variable', ui-monospace, monospace;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #7dd3fc;
+  }
+  .wordmark {
+    font-family: 'Silkscreen', monospace;
+    font-size: 64px;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    line-height: 1.08;
+    margin: 0 0 28px;
+    color: #f4fbff;
+    text-shadow: 4px 4px 0 #0284c7, 0 0 28px rgba(82, 209, 255, 0.35);
+  }
+  .rule {
+    width: 54px;
+    height: 6px;
+    background: #52d1ff;
+    border-radius: 3px;
+    margin: 0 0 26px;
+    box-shadow: 0 0 18px rgba(82, 209, 255, 0.78);
+  }
+  .line {
+    font-family: 'JetBrains Mono Variable', ui-monospace, monospace;
+    font-size: 23px;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    line-height: 1.6;
+    margin: 0;
+    color: #e2e8f0;
+  }
+  .line strong {
+    color: #7dd3fc;
+    font-weight: 700;
+  }
+</style>
+</head>
+<body>
+  <div class="card">
+    <img class="art" src="/public/og/art/diamond-pipe.png" alt="">
+    <svg class="motion-svg" viewBox="0 0 1200 630" aria-hidden="true">
+      <defs>
+        <linearGradient id="carveArc" x1="0%" y1="100%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#f59e0b" stop-opacity="0"/>
+          <stop offset="55%" stop-color="#fbbf24" stop-opacity="0.72"/>
+          <stop offset="100%" stop-color="#52d1ff" stop-opacity="0.95"/>
+        </linearGradient>
+      </defs>
+      <!-- Dynamic speed streaks following the quarter-pipe carve -->
+      <path d="M 595 456 Q 778 446 828 292" fill="none" stroke="url(#carveArc)" stroke-width="5" stroke-linecap="round" opacity="0.85"/>
+      <path d="M 638 470 Q 796 456 842 325" fill="none" stroke="url(#carveArc)" stroke-width="2.5" stroke-linecap="round" opacity="0.55"/>
+      <!-- Crisp diamond sparkles -->
+      <g fill="#e0f2fe" opacity="0.9">
+        <path d="M 960 154 L 964 166 L 976 170 L 964 174 L 960 186 L 956 174 L 944 170 L 956 166 Z"/>
+        <path d="M 1068 298 L 1071 307 L 1080 310 L 1071 313 L 1068 322 L 1065 313 L 1056 310 L 1065 307 Z"/>
+        <path d="M 988 410 L 990.5 417 L 997.5 419.5 L 990.5 422 L 988 429 L 985.5 422 L 978.5 419.5 L 985.5 417 Z"/>
+      </g>
+    </svg>
+    <div class="diamond-glow"></div>
+    <div class="blend"></div>
+    <div class="vignette"></div>
+    <div class="type">
+      <p class="eyebrow">3D HALFPIPE MINE</p>
+      <p class="wordmark">DIAMOND<br>PIPE</p>
+      <div class="rule"></div>
+      <p class="line">One scoop from diamonds.<br><strong>Kickflip instead.</strong></p>
+    </div>
+  </div>
+</body>
+</html>

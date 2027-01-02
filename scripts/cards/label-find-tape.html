@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: 'Silkscreen'; src: url('/public/og/silkscreen-latin-700-normal.woff2') format('woff2'); font-weight: 700; }
+  @font-face { font-family: 'JetBrains Mono Variable'; src: url('/node_modules/@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2') format('woff2'); font-weight: 400 800; }
+
+  html, body { margin: 0; padding: 0; }
+  body { width: 1200px; height: 630px; overflow: hidden; }
+  .card {
+    position: relative;
+    width: 1200px; height: 630px;
+    background: #1d140e;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+  .art {
+    position: absolute;
+    left: 190px;
+    top: -36px;
+    width: 1260px;
+    height: 662px;
+    object-fit: cover;
+    filter: contrast(1.1) saturate(1.16) brightness(1.06);
+  }
+  /* Warm studio side-light beam sweeping over the pouch & tape */
+  .sidelight {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(540px 420px at 74% 38%, rgba(255, 226, 178, 0.24), rgba(255, 200, 120, 0) 70%),
+      linear-gradient(122deg, rgba(255,255,255,0) 48%, rgba(255,244,218,0.16) 53%, rgba(255,255,255,0) 58%);
+    mix-blend-mode: screen;
+    pointer-events: none;
+  }
+  /* Translucent peeling scotch tape glint accent over the pouch corner */
+  .tape-strip {
+    position: absolute;
+    left: 530px;
+    top: 72px;
+    width: 245px;
+    height: 52px;
+    transform: rotate(-16deg);
+    background: linear-gradient(100deg,
+      rgba(255, 248, 232, 0.22) 0%,
+      rgba(255, 255, 255, 0.56) 28%,
+      rgba(255, 246, 228, 0.18) 44%,
+      rgba(255, 248, 236, 0.26) 82%,
+      rgba(255, 255, 255, 0.65) 100%);
+    border-top: 1.5px solid rgba(255, 252, 244, 0.62);
+    border-bottom: 1.5px solid rgba(255, 252, 244, 0.35);
+    border-right: 2px solid rgba(255, 255, 255, 0.85);
+    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.28);
+    backdrop-filter: blur(0.6px);
+  }
+  .tape-strip::after {
+    content: "";
+    position: absolute;
+    left: -1px;
+    top: -1px;
+    bottom: -1px;
+    width: 12px;
+    background: repeating-linear-gradient(
+      135deg,
+      rgba(255,255,255,0.6) 0 4px,
+      transparent 4px 8px
+    );
+    opacity: 0.7;
+  }
+  .blend {
+    position: absolute; inset: 0;
+    background: linear-gradient(
+      90deg,
+      #1a120c 0%,
+      #1c130d 34%,
+      rgba(28, 19, 13, 0.88) 42%,
+      rgba(28, 19, 13, 0.18) 54%,
+      rgba(28, 19, 13, 0) 64%
+    );
+  }
+  .vignette {
+    position: absolute; inset: 0;
+    box-shadow: inset 0 0 90px rgba(0, 0, 0, 0.45);
+    pointer-events: none;
+  }
+  .type {
+    position: absolute;
+    left: 64px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 470px;
+    color: #fff7ea;
+  }
+  .eyebrow {
+    display: inline-block;
+    margin: 0 0 22px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: rgba(239, 68, 68, 0.18);
+    border: 1.5px solid rgba(248, 113, 113, 0.55);
+    font-family: 'JetBrains Mono Variable', ui-monospace, monospace;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #fca5a5;
+  }
+  .wordmark {
+    font-family: 'Silkscreen', monospace;
+    font-size: 62px;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    line-height: 1.08;
+    margin: 0 0 28px;
+    color: #fff8ee;
+    text-shadow: 4px 4px 0 #c82333;
+  }
+  .rule {
+    width: 54px;
+    height: 6px;
+    background: #ef4444;
+    border-radius: 3px;
+    margin: 0 0 26px;
+    box-shadow: 0 0 16px rgba(239, 68, 68, 0.65);
+  }
+  .line {
+    font-family: 'JetBrains Mono Variable', ui-monospace, monospace;
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    line-height: 1.62;
+    margin: 0;
+    color: #f3e4cf;
+  }
+</style>
+</head>
+<body>
+  <div class="card">
+    <img class="art" src="/public/og/art/label-find-tape.png" alt="">
+    <div class="tape-strip"></div>
+    <div class="sidelight"></div>
+    <div class="blend"></div>
+    <div class="vignette"></div>
+    <div class="type">
+      <p class="eyebrow">3D TACTILE PEEL TOY</p>
+      <p class="wordmark">LABEL<br>FIND TAPE</p>
+      <div class="rule"></div>
+      <p class="line">Tilt for the invisible tape edge.<br>Peel clean. Crack the pouch.</p>
+    </div>
+  </div>
+</body>
+</html>

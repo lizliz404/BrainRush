@@ -1,5 +1,6 @@
 import {
   GAME_GENRES,
+  GAME_STAGES,
   gameFacts,
   gameAlternateNames,
   hubIdentity,
@@ -10,12 +11,24 @@ import {
   type GameIdentityFacts,
   type GameMount,
   type GameSlug,
+  type GameStage,
   type WorkerBinding,
 } from './game-facts.ts';
 import { gameContent, type BilingualLine, type FaqItem, type GameContent } from './game-content.ts';
 
-export { gameAlternateNames, hubIdentity, hubIcons, HUB_THEME_COLOR };
-export type { BilingualLine, FaqItem, GameContent, GameGenre, GameIcon, GameIdentityFacts, GameMount, GameSlug, WorkerBinding };
+export { GAME_STAGES, gameAlternateNames, hubIdentity, hubIcons, HUB_THEME_COLOR };
+export type {
+  BilingualLine,
+  FaqItem,
+  GameContent,
+  GameGenre,
+  GameIcon,
+  GameIdentityFacts,
+  GameMount,
+  GameSlug,
+  GameStage,
+  WorkerBinding,
+};
 
 export const siteUrl = 'https://brainrush.run';
 export const contentUpdatedAt = '2026-12-31';
@@ -23,6 +36,8 @@ export const contentUpdatedAt = '2026-12-31';
 export interface GameEntry extends GameIdentityFacts<GameSlug, WorkerBinding>, GameContent {}
 
 export const games: GameEntry[] = gameFacts.map((fact) => ({ ...fact, ...gameContent[fact.slug] }));
+export const shippedGames: GameEntry[] = games.filter((game) => game.stage === 'shipped');
+export const labGames: GameEntry[] = games.filter((game) => game.stage === 'lab');
 
 export const gameSlugs: GameSlug[] = gameFacts.map((game) => game.slug);
 export const canonicalPath = (slug: GameSlug): string => `/${slug}/`;

@@ -1,5 +1,13 @@
 import React from 'react';
-import { canonicalPath, games, hubIdentity, homeSchema, siteUrl } from './catalog.ts';
+import {
+  canonicalPath,
+  hubIdentity,
+  homeSchema,
+  labGames,
+  shippedGames,
+  siteUrl,
+  type GameEntry,
+} from './catalog.ts';
 import { Document, renderDocument } from './Document.tsx';
 
 const hubClientScript = `(()=>{document.addEventListener('click',(e)=>{const l=e.target&&e.target.closest&&e.target.closest('a[data-hub-game]');if(l){try{sessionStorage.setItem('br_from_hub',l.getAttribute('data-hub-game')||'');}catch(_){}}});const b=document.querySelector('[data-plant]');if(!b)return;const c=b.querySelector('[data-plant-count]');const d=new Date();const k='br_water_'+d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();let n=0;try{n=Math.max(0,parseInt(localStorage.getItem(k)||'0',10)||0);}catch(_){}const stageOf=(v)=>v>=15?5:v>=10?4:v>=6?3:v>=3?2:v>=1?1:0;const labelOf=(v)=>v===0?'Water the plant':v===1?'1 drop today · waking up':v<3?v+' drops · waking up':v<6?v+' drops · sprouting':v<10?v+' drops · budding':v<15?v+' drops · blooming!':v+' drops · thriving!';const paint=()=>{b.dataset.stage=String(stageOf(n));if(c)c.textContent=labelOf(n);};paint();b.addEventListener('click',()=>{n+=1;try{localStorage.setItem(k,String(n));}catch(_){}paint();b.classList.remove('is-watered');void b.offsetWidth;b.classList.add('is-watered');});})();`;
@@ -200,6 +208,33 @@ function PlantToy() {
   );
 }
 
+function renderGameCard(game: GameEntry, eager = false) {
+  return (
+    <a
+      key={game.slug}
+      className="game-card"
+      href={canonicalPath(game.slug)}
+      data-hub-game={game.slug}
+    >
+      <div className="game-thumb">
+        <img
+          src={game.cardImage}
+          alt={`${game.cardTitle} cover artwork`}
+          width={800}
+          height={420}
+          loading={eager ? 'eager' : 'lazy'}
+          fetchPriority={eager ? 'high' : undefined}
+          decoding="async"
+        />
+      </div>
+      <div className="game-body">
+        <h2 className="game-title">{game.cardTitle}</h2>
+        <span className="game-chip">{game.genre}</span>
+      </div>
+    </a>
+  );
+}
+
 export function HomePage() {
   return (
     <Document
@@ -223,31 +258,22 @@ export function HomePage() {
         </header>
 
         <main className="hub-main">
-          <section className="hub-grid" aria-label="Browser games">
-            {games.map((game, index) => (
-              <a
-                key={game.slug}
-                className="game-card"
-                href={canonicalPath(game.slug)}
-                data-hub-game={game.slug}
-              >
-                <div className="game-thumb">
-                  <img
-                    src={game.cardImage}
-                    alt={`${game.cardTitle} cover artwork`}
-                    width={800}
-                    height={420}
-                    loading={index === 0 ? 'eager' : 'lazy'}
-                    fetchPriority={index === 0 ? 'high' : undefined}
-                    decoding="async"
-                  />
-                </div>
-                <div className="game-body">
-                  <h2 className="game-title">{game.cardTitle}</h2>
-                  <span className="game-chip">{game.genre}</span>
-                </div>
-              </a>
-            ))}
+          <section className="hub-grid" aria-label="Playable games">
+            {shippedGames.map((game, index) => renderGameCard(game, index === 0))}
+          </section>
+
+          <section className="hub-lab" aria-labelledby="hub-lab-heading">
+            <div className="hub-stage-head">
+              <h2 id="hub-lab-heading" className="hub-stage-title">
+                Early tests &amp; lab builds
+              </h2>
+              <p className="hub-stage-note">
+                Playable experiments and rough-edge prototypes. Some will graduate onto the shelf above; some stay weird.
+              </p>
+            </div>
+            <div className="hub-grid hub-grid--lab" aria-label="Early tests and prototypes">
+              {labGames.map((game) => renderGameCard(game))}
+            </div>
           </section>
         </main>
 

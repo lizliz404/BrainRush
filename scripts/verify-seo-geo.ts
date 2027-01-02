@@ -20,7 +20,7 @@ const root = process.cwd();
  * instead of shipping aliases only on the page search engines never index.
  */
 const EXPECTED_GAME_ALIASES: Record<GameSlug, string[]> = {
-  flappy: [],
+  flappy: ['Flappy FPV'],
   afterbell: ['下课铃后'],
   rewire: ['重连之城'],
   rush: ['速算狂飙', 'BrainRush'],

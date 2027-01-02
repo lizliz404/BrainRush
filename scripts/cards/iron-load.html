@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  html, body { margin: 0; padding: 0; }
+  body { width: 1200px; height: 630px; overflow: hidden; }
+  .card {
+    position: relative;
+    width: 1200px; height: 630px;
+    overflow: hidden;
+    background: #f2eee6;
+    -webkit-font-smoothing: antialiased;
+  }
+  .art {
+    position: absolute;
+    inset: 0;
+    width: 1200px; height: 630px;
+    object-fit: cover;
+  }
+  /* Cleanly patch the top-right XX KG region inside the existing comic badge */
+  .weight-patch {
+    position: absolute;
+    left: 936px;
+    top: 32px;
+    width: 210px;
+    height: 76px;
+    background: #f7f6f1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .weight-text {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 10px;
+    font-family: 'Inter', 'Noto Sans', system-ui, sans-serif;
+    font-weight: 900;
+    font-size: 74px;
+    line-height: 1;
+    letter-spacing: -0.04em;
+    transform: scaleX(0.66) translateY(2px);
+    transform-origin: center;
+    white-space: nowrap;
+  }
+  .weight-num { color: #d92b2b; }
+  .weight-unit { color: #121518; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <img class="art" src="/public/og/art/iron-load-raw.png" alt="">
+    <div class="weight-patch">
+      <div class="weight-text">
+        <span class="weight-num">140</span><span class="weight-unit">KG</span>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
